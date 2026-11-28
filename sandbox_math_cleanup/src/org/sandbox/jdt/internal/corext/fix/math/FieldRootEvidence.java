@@ -8,7 +8,12 @@ import de.regelsuche.math.algorithms.modular.QuadraticRootSearch;
 public record FieldRootEvidence(QuadraticRootSearch.Certificate certificate, String methodKey, String sinkKey,
         String prefix, String indent, boolean swappedInputs, String methodHash, List<String> bindings, List<String> localDefinitions,
         List<JavaSourceContext.Receipt> dependencies, long searchWork, int candidates, FieldCallEvidence callSite, Observation observer) {
-    public record Observation(String producerKey, String producerSource, String observerKey, String observerIdentity) {}
+    public record Observation(String producerKey, String producerSource, String observerKey, String observerIdentity,
+            QuadraticRootSearch.Certificate exactAlternative) {
+        public Observation(String producerKey, String producerSource, String observerKey, String observerIdentity) {
+            this(producerKey, producerSource, observerKey, observerIdentity, null);
+        }
+    }
 
     public FieldRootEvidence(QuadraticRootSearch.Certificate certificate, String methodKey, String sinkKey, String prefix,
             String indent, boolean swappedInputs, String methodHash, List<String> bindings, List<String> localDefinitions,

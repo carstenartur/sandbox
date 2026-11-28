@@ -44,7 +44,10 @@ final class JavaFieldObservedOptimizer {
                         String id = identity(site, bound, observer);
                         var certificate = found.certificate().orElseThrow();
                         authorize(site, id, certificate, options);
-                        var lowered = emitted.lower(certificate.program(), facts);
+                        var raw = JavaGuardedFieldOptimizer.search(JavaFieldExactArms.exactContract(expected), options, work);
+                        var exact = raw.certificate().orElse(null);
+                        var arms = JavaFieldExactArms.verify(expected,certificate,exact,options,work);
+                        var lowered = emitted.lower(certificate.program(), facts, arms);
                         String original = text(source, observer.caller()), replacement = lowered.replacement();
                         int start = observer.caller().getStartPosition();
                         work.charge(replacement.length());
@@ -54,10 +57,10 @@ final class JavaFieldObservedOptimizer {
                                 lowered.changes());
                         rewrite.resolve(ast, source);
                         var record = new FieldRootEvidence.Observation(key(call.caller().resolveBinding()), text(source, call.caller()),
-                                key(observer.caller().resolveBinding()), id);
+                                key(observer.caller().resolveBinding()), id, exact);
                         var proof = new FieldRootEvidence(certificate, key(scalar.resolveBinding()), key(site.sink.resolveMethodBinding()), prefix, "",
                                 swap, MathematicalAnalysis.digest(text(source, scalar)), List.copyOf(site.definitions), List.of(),
-                                JavaSourceContext.receipts(ast), found.work(), found.candidates(), null, record);
+                                JavaSourceContext.receipts(ast), found.work() + raw.work(), found.candidates() + raw.candidates(), null, record);
                         var region = new VerifiedRegion(start, original.length(), null, null, original, replacement, null, rewrite,
                                 null, null, null, null, null, null, null, null, proof);
                         String output = source.substring(0,start) + replacement + source.substring(start + original.length());
@@ -125,8 +128,10 @@ final class JavaFieldObservedOptimizer {
                     require(code.observerIdentity().equals(id) && proof.bindings().equals(List.copyOf(site.definitions))
                             && proof.dependencies().containsAll(local.checkpoint().receipts()));
                     authorize(site, id, proof.certificate(), options);
-                    require(emitter.emit(proof.certificate().program(), facts).equals(replacement));
-                    JavaFieldObserverBindings.verify(emitter, generated, source, proof.certificate().program(), facts);
+                    var arms = JavaFieldExactArms.verify(JavaGuardedFieldOptimizer.normalizedContract(site), proof.certificate(),
+                            code.exactAlternative(), options, work);
+                    require(emitter.emit(proof.certificate().program(), facts, arms).equals(replacement));
+                    JavaFieldObserverBindings.verify(emitter, generated, source, proof.certificate().program(), facts, arms);
                     local.checkpoint().requireCurrent();
                     return;
                 }

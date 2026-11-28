@@ -18,7 +18,7 @@ final class JavaFieldObserverBindings {
     private JavaFieldObserverBindings() {}
 
     static void verify(JavaFieldObservedProgram original, CompilationUnit generated, String generatedSource,
-            QuadraticRootProgram program, JavaFieldGuardFacts facts) {
+            QuadraticRootProgram program, JavaFieldGuardFacts facts, JavaFieldExactArms exact) {
         var site = original.site;
         var caller = requireType(generated.findDeclaringNode(key(original.observer.caller().resolveBinding())), MethodDeclaration.class);
         var owner = requireType(caller.getParent(), TypeDeclaration.class);
@@ -50,7 +50,8 @@ final class JavaFieldObserverBindings {
         var producerInvocations = calls(producer, List.of(), site.work);
         var fallback = only(producerInvocations, site.method.resolveBinding());
         var attempt = only(producerInvocations, functions.get("Coordinates").resolveBinding());
-        verifyCoordinates(original, functions.get("Coordinates"), fallback, attempt, program, facts, generatedSource);
+        if (exact.equal() || exact.unequal()) verifyEarlyReturn(original, producer, attempt);
+        verifyCoordinates(original, functions.get("Coordinates"), fallback, attempt, program, facts, generatedSource, exact);
 
         checkValue(original.left, functions.get("LeftValue"), site.work);
         checkValue(original.right, functions.get("RightValue"), site.work);
@@ -107,6 +108,37 @@ final class JavaFieldObserverBindings {
             });
             require(rawReads[0] == (finish ? 2 : 0) && (!finish || compared.equals(Set.of("a", "b"))));
         }
+    }
+
+    /** The exact exit may return only the original boolean, after populating the buffer and before computing the opposite. */
+    private static void verifyEarlyReturn(JavaFieldObservedProgram original, MethodDeclaration producer, MethodInvocation attempt) {
+        var coordinates = requireType(attempt.getParent(), VariableDeclarationFragment.class).resolveBinding();
+        var terminal = requireType(producer.getBody().statements().getLast(), ReturnStatement.class);
+        var expected = variable(terminal.getExpression());
+        var returns = new ArrayList<ReturnStatement>();
+        producer.accept(new ASTVisitor() {
+            @Override public void preVisit(ASTNode node) { original.site.work.charge(1); }
+            @Override public boolean visit(ReturnStatement node) { returns.add(node); return true; }
+        });
+        require(returns.size() == 2 && returns.getLast() == terminal);
+        var result = returns.getFirst();
+        require(variable(result.getExpression()).isEqualTo(expected));
+        var branch = requireType(result.getParent(), IfStatement.class);
+        var body = requireType(branch.getParent(), Block.class);
+        require(branch.getThenStatement() == result && branch.getElseStatement() == null
+                && body.getParent() instanceof TryStatement &&
+                body.statements().size() == 3 && body.statements().get(1) == branch);
+        var test = requireType(branch.getExpression(), InfixExpression.class);
+        var length = requireType(test.getLeftOperand(), QualifiedName.class);
+        require(test.getOperator() == InfixExpression.Operator.EQUALS && !test.hasExtendedOperands()
+                && Integer.valueOf(3).equals(test.getRightOperand().resolveConstantExpressionValue())
+                && length.getName().getIdentifier().equals("length")
+                && coordinates.isEqualTo(length.getQualifier().resolveBinding()));
+        var firstStore = requireType(requireType(body.statements().getFirst(), ExpressionStatement.class).getExpression(), Assignment.class);
+        var put = requireType(firstStore.getLeftHandSide(), ArrayAccess.class);
+        require(firstStore.getOperator() == Assignment.Operator.ASSIGN
+                && Integer.valueOf(0).equals(put.getIndex().resolveConstantExpressionValue())
+                && bound(requireType(firstStore.getRightHandSide(), MethodInvocation.class)).isEqualTo(original.site.sink.resolveMethodBinding()));
     }
 
     private static void checkState(TypeDeclaration holder, ITypeBinding product) {
@@ -182,7 +214,7 @@ final class JavaFieldObserverBindings {
     }
 
     private static void verifyCoordinates(JavaFieldObservedProgram original, MethodDeclaration helper, MethodInvocation fallback,
-            MethodInvocation attempt, QuadraticRootProgram program, JavaFieldGuardFacts facts, String source) {
+            MethodInvocation attempt, QuadraticRootProgram program, JavaFieldGuardFacts facts, String source, JavaFieldExactArms exact) {
         var site = original.site;
         var returnType = helper.resolveBinding().getReturnType();
         require(returnType.isArray() && big(returnType.getComponentType()));
@@ -223,7 +255,7 @@ final class JavaFieldObserverBindings {
             });
         }
         var decoded = new JavaFieldProgramLowering(site, original.prefix, "        ", facts, witness, roles,
-                key(modulus.resolveBinding())).decode(fast, true, source);
+                key(modulus.resolveBinding())).decode(fast, true, source, exact);
         require(decoded.equals(program));
     }
 

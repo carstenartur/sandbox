@@ -28,9 +28,12 @@ final class MontgomeryObservationQualification {
         assertTrue(instrumented.contains(agreed));
         instrumented = instrumented.replace(agreed,
                 "if (java.util.Arrays.equals(a.v, b.v)) { coverage[2]++; if (!java.util.Arrays.equals(value.v, state.alternateY.v)) coverage[3]++; return a; }");
+        String single = "if (" + prefix + "Pair.length == 3) return isSquare;";
+        assertTrue(instrumented.contains(single));
+        instrumented = instrumented.replace(single, "if (" + prefix + "Pair.length == 3) { coverage[4]++; return isSquare; }");
         int end = instrumented.lastIndexOf('}');
         Path copy = Files.writeString(overlay.resolve("BLS12_381G2HashToCurve.java"), instrumented.substring(0,end)
-                + " public static final long[] coverage = new long[4];\n" + instrumented.substring(end));
+                + " public static final long[] coverage = new long[5];\n" + instrumented.substring(end));
         Path applied = output.resolve("generated/classes"), original = output.resolve("original/classes");
         var compiler = ToolProvider.getSystemJavaCompiler();
         assertEquals(0, compiler.run(null,null,null,"--release","17","-proc:none","-sourcepath","","-cp",applied.toString(),
@@ -46,7 +49,9 @@ final class MontgomeryObservationQualification {
             long[] counts = ((long[])instrument.loadClass(OWNER).getField("coverage").get(null)).clone();
             assertEquals(64,counts[0]+counts[1]);
             assertTrue(counts[0]>0 && counts[1]>0 && counts[3]>0);
-            assertEquals(64,counts[2],"Every measured corpus call must cross the raw representation guard");
+            assertTrue(counts[4] > 0);
+            assertEquals(counts[2],counts[3]);
+            assertEquals(64,counts[2] + counts[4]);
             return counts;
         }
     }

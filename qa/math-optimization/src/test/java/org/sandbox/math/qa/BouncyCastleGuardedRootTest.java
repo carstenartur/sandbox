@@ -169,12 +169,17 @@ class BouncyCastleGuardedRootTest {
             var receipt = new java.util.Properties();
             receipt.setProperty("upstreamCommit", COMMIT);
             receipt.setProperty("observation", proof.observer().observerIdentity());
-            receipt.setProperty("coverageLeftRightAgreeDistinctRaw", Arrays.toString(counts));
+            assertNotNull(proof.observer().exactAlternative());
+            receipt.setProperty("coverageLeftRightAgreeDistinctRawExact", Arrays.toString(counts));
             for (String variant : List.of("original", "generated")) {
                 var directory = path.resolve(variant);
                 receipt.setProperty(variant + "SourceSha256", CorpusFiles.sha256(directory.resolve("BLS12_381G2HashToCurve.java")));
                 receipt.setProperty(variant + "ClassesSha256", GuardedRootBenchmark.classTreeSha256(directory.resolve("classes")));
             }
+            String candidate = String.join("\n", "source-bound-exact-arm-v1", proof.observer().observerIdentity(),
+                    receipt.getProperty("originalSourceSha256"), receipt.getProperty("generatedSourceSha256"));
+            receipt.setProperty("candidate", java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(candidate.getBytes(java.nio.charset.StandardCharsets.UTF_8))));
             try (var writer = Files.newBufferedWriter(path.resolve("root-qualification.properties"))) {
                 receipt.store(writer, "Complete receiver representation guarded on the pinned caller");
             }

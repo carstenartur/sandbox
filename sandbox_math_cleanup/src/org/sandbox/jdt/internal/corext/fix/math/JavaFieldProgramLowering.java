@@ -39,18 +39,18 @@ final class JavaFieldProgramLowering {
         for (var ref : site.constants.values()) external.put(ref.spelling(), ref.key());
     }
 
-    String emit(QuadraticRootProgram program) { return emit(program, false); }
+    String emit(QuadraticRootProgram program) { return emit(program, false, JavaFieldExactArms.NONE); }
 
     /** An observation guard constructs each representative with the same source factory. */
-    String emitCoordinates(QuadraticRootProgram program) { return emit(program, true); }
+    String emitCoordinates(QuadraticRootProgram program, JavaFieldExactArms exact) { return emit(program, true, exact); }
 
-    private String emit(QuadraticRootProgram program, boolean coordinates) {
+    private String emit(QuadraticRootProgram program, boolean coordinates, JavaFieldExactArms exact) {
         var out = new StringBuilder("if (").append(guard()).append(") {\n");
         emitSteps(out, program.prefix(), 3, "    ");
         out.append("    if (").append(reg(program.guardLeft())).append(".equals(").append(reg(program.guardRight())).append(")) {\n");
-        arm(out, program.equal(), program.prefix().size() + 3, "        ", coordinates);
+        arm(out, program.equal(), program.prefix().size() + 3, "        ", coordinates, exact.equal());
         out.append("    }\n");
-        arm(out, program.unequal(), program.prefix().size() + 3, "    ", coordinates);
+        arm(out, program.unequal(), program.prefix().size() + 3, "    ", coordinates, exact.unequal());
         out.append("}\n");
         return out.toString().replace("\n", "\n" + indent);
     }
@@ -112,7 +112,7 @@ final class JavaFieldProgramLowering {
         }
     }
 
-    private void arm(StringBuilder out, Arm arm, int index, String spaces, boolean coordinates) {
+    private void arm(StringBuilder out, Arm arm, int index, String spaces, boolean coordinates, boolean exact) {
         emitSteps(out, arm.steps(), index, spaces);
         String x = reg(arm.real()), y = reg(arm.imaginary());
         if (arm.normalizeRealCharacter()) {
@@ -123,7 +123,7 @@ final class JavaFieldProgramLowering {
         }
         if (coordinates) {
             out.append(spaces).append("return new ").append(site.bigName()).append("[] { ")
-                    .append(x).append(", ").append(y).append(" };\n");
+                    .append(x).append(", ").append(y).append(exact ? ", null };\n" : " };\n");
         } else {
             out.append(spaces).append("return ").append(factory).append('(').append(x).append(", ").append(y).append(");\n");
         }
@@ -154,6 +154,10 @@ final class JavaFieldProgramLowering {
     }
 
     QuadraticRootProgram decode(IfStatement fast, boolean coordinates, String source) {
+        return decode(fast, coordinates, source, JavaFieldExactArms.NONE);
+    }
+
+    QuadraticRootProgram decode(IfStatement fast, boolean coordinates, String source, JavaFieldExactArms exact) {
         require(fast.getElseStatement() == null && JavaFieldCallSite.text(source, fast.getExpression()).equals(guard().replace("\n", "\n" + indent)));
         checkBindings(fast);
         var block = requireType(fast.getThenStatement(), Block.class);
@@ -169,11 +173,11 @@ final class JavaFieldProgramLowering {
         var predicate = requireType(branch.getExpression(), MethodInvocation.class);
         require(jdk(predicate, "equals", "java.lang.Object"));
         int lhs = register(registers, predicate.getExpression()), rhs = register(registers, arg(predicate, 0));
-        return new QuadraticRootProgram(prefixSteps, lhs, rhs, exit(requireType(branch.getThenStatement(), Block.class).statements(), registers, "        ", coordinates, source),
-                exit(body.subList(split + 1, body.size()), registers, "    ", coordinates, source));
+        return new QuadraticRootProgram(prefixSteps, lhs, rhs, exit(requireType(branch.getThenStatement(), Block.class).statements(), registers, "        ", coordinates, source, exact.equal()),
+                exit(body.subList(split + 1, body.size()), registers, "    ", coordinates, source, exact.unequal()));
     }
 
-    private Arm exit(List<?> statements, Map<String,Integer> before, String spaces, boolean coordinates, String source) {
+    private Arm exit(List<?> statements, Map<String,Integer> before, String spaces, boolean coordinates, String source, boolean exact) {
         var registers = new HashMap<>(before);
         require(!statements.isEmpty());
         var ret = requireType(statements.getLast(), ReturnStatement.class);
@@ -184,10 +188,11 @@ final class JavaFieldProgramLowering {
             var array = requireType(ret.getExpression(), ArrayCreation.class);
             var type = array.resolveTypeBinding();
             require(!normalized && type != null && type.isArray() && big(type.getComponentType()) && array.dimensions().isEmpty()
-                    && array.getInitializer() != null && array.getInitializer().expressions().size() == 2);
+                    && array.getInitializer() != null && array.getInitializer().expressions().size() == (exact ? 3 : 2));
             var components = array.getInitializer().expressions();
+            require(!exact || components.get(2) instanceof NullLiteral);
             x = register(registers, (Expression) components.getFirst());
-            y = register(registers, (Expression) components.getLast());
+            y = register(registers, (Expression) components.get(1));
         } else {
             var output = requireType(ret.getExpression(), MethodInvocation.class);
             require(site.checkedStaticCall(output) && site.sink.resolveMethodBinding().isEqualTo(output.resolveMethodBinding()));

@@ -97,9 +97,11 @@ final class JavaFieldObservedProgram {
     }
 
     record Lowered(String replacement, List<JavaSourceRewritePlan.Change> changes) {}
-    String emit(QuadraticRootProgram program, JavaFieldGuardFacts facts) { return lower(program, facts).replacement(); }
+    String emit(QuadraticRootProgram program, JavaFieldGuardFacts facts, JavaFieldExactArms exact) {
+        return lower(program, facts, exact).replacement();
+    }
 
-    Lowered lower(QuadraticRootProgram program, JavaFieldGuardFacts facts) {
+    Lowered lower(QuadraticRootProgram program, JavaFieldGuardFacts facts, JavaFieldExactArms exact) {
         require(!program.equal().normalizeRealCharacter() && !program.unequal().normalizeRealCharacter());
         String state = prefix + "State", local = observer.buffer().getName().getIdentifier();
         var call = observer.producer();
@@ -118,7 +120,7 @@ final class JavaFieldObservedProgram {
         var emitter = new JavaFieldProgramLowering(site, prefix, "        ", facts, witness, site.inputs, site.modulus.key());
         String coords = "\n\n    private static " + type + "[] " + prefix + "Coordinates(" + parameters + ") {\n        "
                 + type + " " + site.modulus.spelling() + " = " + site.modulusField.spelling() + ";\n        "
-                + emitter.emitCoordinates(program) + "return null;\n    }";
+                + emitter.emitCoordinates(program, exact) + "return null;\n    }";
         var original = requireType(scalar.statement(), ExpressionStatement.class);
         var slot = ((Assignment)original.getExpression()).getLeftHandSide();
         String dest = text(site.source, slot);
@@ -131,6 +133,8 @@ final class JavaFieldObservedProgram {
                 + "        if (" + name + " != null) {\n"
                 + "            try {\n"
                 + "                " + dest + " = " + factory + "(" + name + "[0], " + name + "[1]);\n"
+                + (exact.equal() || exact.unequal() ? "                if (" + name + ".length == 3) "
+                        + text(site.source, (ASTNode)scalar.caller().getBody().statements().getLast()) + "\n" : "")
                 + "                " + st + ".other = " + factory + "(" + name + "[0].negate().mod(" + p + "), " + name + "[1].negate().mod(" + p + "));\n"
                 + "            } catch (@java.lang.SuppressWarnings(\"unused\") java.lang.RuntimeException " + prefix + "Exception) {\n"
                 + "                " + st + ".other = null;\n            }\n        }\n"

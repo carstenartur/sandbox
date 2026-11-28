@@ -29,9 +29,9 @@ class FieldObserverBindingsTest {
             var facts = JavaFieldGuardFacts.forNormalization(site, scalar);
             var program = JavaGuardedFieldOptimizer.search(JavaGuardedFieldOptimizer.normalizedContract(site), options, work)
                     .certificate().orElseThrow().program();
-            var generated = source.substring(0, observer.caller().getStartPosition()) + lowering.emit(program, facts)
+            var generated = source.substring(0, observer.caller().getStartPosition()) + lowering.emit(program, facts, JavaFieldExactArms.NONE)
                     + source.substring(observer.caller().getStartPosition() + observer.caller().getLength());
-            JavaFieldObserverBindings.verify(lowering, NormalizedScalarObservationTest.parse(generated), generated, program, facts);
+            JavaFieldObserverBindings.verify(lowering, NormalizedScalarObservationTest.parse(generated), generated, program, facts, JavaFieldExactArms.NONE);
             var coordinate = java.util.regex.Pattern.compile("return new (?:java\\.math\\.)?BigInteger\\[\\] \\{ (\\w+), (\\w+) \\};");
             for (String tampered : List.of(
                     coordinate.matcher(generated).replaceFirst("return new java.math.BigInteger[] { $2, $1 };"),
@@ -41,7 +41,20 @@ class FieldObserverBindingsTest {
                     generated.replace("java.lang.RuntimeException verifiedOrbitException", "java.lang.ArithmeticException verifiedOrbitException"))) {
                 assertNotEquals(generated, tampered);
                 var reparsed = NormalizedScalarObservationTest.parse(tampered);
-                assertThrows(IllegalArgumentException.class, () -> JavaFieldObserverBindings.verify(lowering, reparsed, tampered, program, facts));
+                assertThrows(IllegalArgumentException.class, () -> JavaFieldObserverBindings.verify(lowering, reparsed, tampered, program, facts, JavaFieldExactArms.NONE));
+            }
+            for (var exact : List.of(new JavaFieldExactArms(true,false), new JavaFieldExactArms(false,true))) {
+                String marked = source.substring(0, observer.caller().getStartPosition()) + lowering.emit(program, facts, exact)
+                        + source.substring(observer.caller().getStartPosition() + observer.caller().getLength());
+                JavaFieldObserverBindings.verify(lowering, NormalizedScalarObservationTest.parse(marked), marked, program, facts, exact);
+                for (String forged : List.of(marked.replace(", null };", " };"),
+                        marked.replace(", null };", ", java.math.BigInteger.ZERO };"),
+                        marked.replace("verifiedOrbitPair.length == 3", "verifiedOrbitPair.length == 2"),
+                        marked.replace("if (verifiedOrbitPair.length == 3) return flag;", "if (verifiedOrbitPair.length == 3) return !flag;"))) {
+                    assertNotEquals(marked, forged);
+                    assertThrows(IllegalArgumentException.class, () -> JavaFieldObserverBindings.verify(lowering,
+                            NormalizedScalarObservationTest.parse(forged), forged, program, facts, exact));
+                }
             }
             context.checkpoint().requireCurrent();
         }
