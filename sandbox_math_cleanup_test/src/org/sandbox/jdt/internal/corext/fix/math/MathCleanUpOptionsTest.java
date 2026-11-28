@@ -48,6 +48,16 @@ class MathCleanUpOptionsTest {
    assertEquals(value,assertDoesNotThrow(() -> MathCleanUpOptions.parse(value.toMap(),21)));
   }
  }
+ @Test void tableInterchangeRequiresExplicitRuntimeProfileAndRoundTrips() {
+  var defaults=MathCleanUpOptions.defaults(17);
+  assertFalse(defaults.tableLoopInterchange());
+  var chosen=MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE,"true"),17);
+  assertTrue(chosen.tableLoopInterchange());
+  assertEquals(chosen,MathCleanUpOptions.parse(chosen.toMap(),17));
+  assertTrue(chosen.withValueRuntime(chosen.valueRuntime()).tableLoopInterchange());
+  assertThrows(IllegalArgumentException.class,()->MathCleanUpOptions.parse(
+    Map.of(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE,"true",MathCleanUpOptions.GOAL,"READABILITY"),17));
+ }
  @Test void unknownNamesEnumsBooleansAndNullValuesAreRejected() {
   for(var pair:List.of(Map.entry("cleanup.mathematics.typo","true"),Map.entry(MathCleanUpOptions.KINDS,"BIG_DECIMAL"),Map.entry(MathCleanUpOptions.KINDS,"INT,INT"),Map.entry(MathCleanUpOptions.KINDS,""),Map.entry(MathCleanUpOptions.KINDS,"INT,"),Map.entry(MathCleanUpOptions.SAFETY,"FAST"),Map.entry(MathCleanUpOptions.GOAL,"SPEED"),Map.entry(MathCleanUpOptions.CLEANUP,"yes"),Map.entry(MathCleanUpOptions.CHECKED_OPT_IN,"TRUE"))) {
    assertThrows(IllegalArgumentException.class,()->MathCleanUpOptions.parse(Map.of(pair.getKey(),pair.getValue()),17),pair.toString());
@@ -81,13 +91,14 @@ class MathCleanUpOptionsTest {
  }
  @Test void optionFamiliesAndHistoricalConstructorsRemainIndependent() {
   var defaults=MathCleanUpOptions.defaults(17);
-  assertEquals(16,defaults.toMap().size());
+  assertEquals(17,defaults.toMap().size());
   assertFalse(defaults.fieldInversions());
   assertFalse(defaults.orderedInputPrefix());
   var prefix = MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.ORDERED_INPUT_PREFIX, "true",
           MathCleanUpOptions.GOAL, "LOWER_ESTIMATED_RUNTIME"), 17);
   assertEquals(prefix, MathCleanUpOptions.parse(prefix.toMap(), 17));
   assertTrue(prefix.orderedInputPrefix());
+  assertFalse(prefix.tableLoopInterchange());
   assertEquals(MathCleanUpOptions.ValueRuntime.UNSPECIFIED,defaults.valueRuntime());
   assertEquals(5,defaults.timeoutSeconds());
   assertFalse(defaults.mathematicalOptIn());

@@ -38,10 +38,10 @@ final class ReedSolomonEncodingTiming {
     private ReedSolomonEncodingTiming() {}
 
     static void measure(Path upstreamSources, Path classes, Path results) throws Exception {
-        measure(upstreamSources, null, Set.of(), classes, results);
+        measure(upstreamSources, null, Set.of(), classes, results, false);
     }
 
-    static void measure(Path upstreamSources, Path overlay, Set<String> changed, Path classes, Path results)
+    static void measure(Path upstreamSources, Path overlay, Set<String> changed, Path classes, Path results, boolean paired)
             throws Exception {
         Files.createDirectory(results);
         Files.createDirectory(classes);
@@ -72,7 +72,25 @@ final class ReedSolomonEncodingTiming {
             throw new IOException("Missing or duplicate forks");
         }
 
-        if (!changed.isEmpty()) {
+        if (paired) {
+            // Keep a changed implementation and its own original adjacent. Alternate which runs first
+            // over the three forks, reversing the starting order across workloads and candidates.
+            var candidateNames = changed.stream().sorted().toList();
+            var originals = new ArrayList<>(jobs);
+            Collections.shuffle(originals, new Random(4711));
+            jobs.clear();
+            for (Job original : originals) {
+                int candidateIndex = candidateNames.indexOf(original.variant());
+                if (candidateIndex < 0) {
+                    jobs.add(original);
+                    continue;
+                }
+                var candidate = new Job(original.geometry(), original.variant(), original.fork(), true);
+                boolean candidateFirst = (original.fork() + CASES.indexOf(original.geometry()) + candidateIndex) % 2 == 0;
+                jobs.add(candidateFirst ? candidate : original);
+                jobs.add(candidateFirst ? original : candidate);
+            }
+        } else if (!changed.isEmpty()) {
             var candidates = jobs.stream().filter(job -> changed.contains(job.variant()))
                     .map(job -> new Job(job.geometry(), job.variant(), job.fork(), true)).toList();
             jobs.addAll(candidates);

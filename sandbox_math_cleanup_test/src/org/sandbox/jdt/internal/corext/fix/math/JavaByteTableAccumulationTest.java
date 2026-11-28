@@ -98,6 +98,58 @@ class JavaByteTableAccumulationTest {
         }
     }
 
+    @Test void guardedInterchangeReplaysBindingsGuardedKernelAndFallback() {
+        var values = new java.util.HashMap<>(OPTIONS.toMap());
+        values.put(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE, "true");
+        var options = MathCleanUpOptions.parse(values, 17);
+        // Neither the Java names nor the package identify a known encoder.
+        // Loop bounds are restricted to immutable-in-region int parameters. Use a colliding parameter
+        // name so fresh emitted locals must remain distinct from that declaration.
+        String input = SOURCE.replace("int n,", "int tableSafe,").replace("k < n;", "k < tableSafe;");
+        var before = JavaArrayStoreTest.parse(input);
+        var result = MathematicalAnalysis.analyze(before, input, options, null, -1, 0);
+        var receipt = result.evidence().stream().filter(r -> r.tableLoopInterchange() != null).findFirst()
+                .orElseThrow(() -> new AssertionError(result.diagnostics()));
+        String replacement = receipt.replacement();
+        assertTrue(replacement.contains("boolean tableSafe2"));
+        assertEquals(List.of(Axis.INPUT, Axis.OUTPUT, Axis.POSITION), receipt.tableLoopInterchange().plan().target().order());
+        for (var edit : List.of(
+                List.of("tableEnd > from", "tableEnd >= from"),
+                List.of("destRow != c[tablePeer]", "destRow == c[tablePeer]"),
+                List.of("cells[lookup].length >= 256", "cells[lookup].length >= 255"),
+                List.of("byte[] initialRow = x[0]", "byte[] initialRow = x[1]"),
+                List.of("int tableI = 1;", "int tableI = 2;"),
+                List.of("destRow[tableP] ^=", "destRow[tableP] |="),
+                List.of("sum ^= row", "sum |= row"))) {
+            String bad = replacement.replace(edit.getFirst(), edit.getLast());
+            assertNotEquals(replacement, bad);
+            var after = JavaArrayStoreTest.parse(input.substring(0, receipt.offset()) + bad
+                    + input.substring(receipt.offset() + receipt.length()));
+            var work = new JavaValueSourceSummary.Work(options.workBudget(), options, () -> false);
+            assertThrows(IllegalArgumentException.class, () -> JavaTableLoopInterchange.replay(before, after,
+                    receipt.tableLoopInterchange(), receipt.offset(), bad.length(), work));
+        }
+        String generated = input.substring(0, receipt.offset()) + replacement + input.substring(receipt.offset() + receipt.length());
+        values.put(MathCleanUpOptions.ORDERED_INPUT_PREFIX, "true");
+        var both = MathCleanUpOptions.parse(values, 17);
+        var repeated = MathematicalAnalysis.analyze(JavaArrayStoreTest.parse(generated), generated, both, null, -1, 0);
+        assertTrue(repeated.evidence().stream().noneMatch(r -> r.tableLoopInterchange() != null || r.orderedInputPrefix() != null));
+    }
+
+    @Test void aShadowedJdkNamespaceCannotIntroduceCallsToUserCode() {
+        String shadow = SOURCE.replace("static byte[][] mutable;", """
+                static byte[][] mutable;
+                static final Namespace java = new Namespace();
+                static class Namespace { final Namespace util = this; final Namespace Objects = this;
+                  boolean nonNull(Object ignored) { throw new AssertionError(); } }
+                """);
+        var values = new java.util.HashMap<>(OPTIONS.toMap());
+        values.put(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE, "true");
+        var result = MathematicalAnalysis.analyze(JavaArrayStoreTest.parse(shadow), shadow, MathCleanUpOptions.parse(values, 17), null, -1, 0);
+        assertEquals(1, result.byteTableAccumulations().size());
+        assertTrue(result.evidence().stream().noneMatch(r -> r.tableLoopInterchange() != null));
+    }
+
     @Test void annotatedBodyAndNonlocalBoundKeepTheirOriginalSource() {
         for (var source : List.of(SOURCE.replace("byte[] data =", "/* required source attribution */ byte[] data ="),
                 SOURCE.replace("k < n", "k < n + 1"))) {
