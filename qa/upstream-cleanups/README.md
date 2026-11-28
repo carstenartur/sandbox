@@ -94,13 +94,18 @@ and every transitively dependent imported source project. The reverse dependency
 closure comes from actual resolved `CPE_PROJECT` entries, including PDE container
 resolution. The harness waits for PDE classpath updates before capturing the graph,
 checking Apply and verifying restoration. A new manifest import may add an exact
-accessible package rule on its resolved exporter. PDE may then move that exporter
-forward on the ordinary classpath. The gate checks that the exporter's only prior
-rule denied every type with `IGNORE_IF_BETTER` and that the exporter's class-bearing
-packages are disjoint from every binary root it crosses. A split package, unknown
-root, or crossing of a source, project or modular entry fails qualification. Other
-dependencies retain their relative order and every original entry retains its
-metadata and access rules. Restoration requires the complete original classpath. Unrelated projects are outside the diagnostic scope.
+accessible package rule on its resolved exporter. When PDE rearranges existing ordinary
+classpath libraries after a manifest edit, the gate checks every crossed entry
+for shadowed types, including source packages and transitive exports of required
+projects. A duplicate binary may cross another version only when both entries
+deny every type with `IGNORE_IF_BETTER`, the package has no eligible OSGi provider
+before or after, and ECJ never looks up the duplicate while compiling the original
+or transformed sources of the target and its transitive source callers. The lookup
+trace includes types reached through binary signatures. A lookup of a conflicting
+type, a visible provider change, an unresolved root or a modular crossing fails
+qualification. Classpaths that search all entries for external annotations must
+retain their order. Restoration requires the original dependency order, attributes,
+access rules and source contents. Unrelated projects are outside the diagnostic scope.
 Each CU uses its own project's compiler options, with optional warnings enabled
 and the original language level, release setting and error severities retained.
 Additional occurrences of an existing warning also fail. An error in the original

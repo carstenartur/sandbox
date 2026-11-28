@@ -486,6 +486,7 @@ class UpstreamCleanupTest {
         try (var log = Files.newOutputStream(output.resolve("helper-compile.log"))) {
             compilation = compiler.run(null, log, log, "--release", "25", "-encoding", "UTF-8", "-proc:none",
                     "-classpath", classpath, "-d", classes.toString(), FIXTURES.resolve("CorpusApplication.java").toString(),
+                    FIXTURES.resolve("ClasspathLookupTrace.java").toString(), FIXTURES.resolve("ClasspathTypes.java").toString(),
                     ROOT.resolve("sandbox_test_commons/src/org/sandbox/jdt/ui/tests/quickfix/rules/CompilerDiagnosticAssertions.java").toString());
         }
         assertEquals(0, compilation, Files.readString(output.resolve("helper-compile.log")));

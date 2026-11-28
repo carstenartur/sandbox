@@ -190,14 +190,17 @@ public final class CorpusApplication implements IApplication {
                     } catch (Exception | AssertionError problem) {
                         profileFailure = problem;
                     } finally {
+                        boolean originalRestored = false;
                         try {
                             boolean changedState = !changed(original).isEmpty();
                             restore(original);
                             assertTrue(changed(original).isEmpty(), "Every profile must restore target/caller bytes and source inventory");
                             assertCompilationEnvironment(original, true);
                             if (changedState) diagnostics.assertRestored();
+                            originalRestored = true;
+                            verifyOriginalLookupPrecedence(original);
                         } catch (Exception | AssertionError problem) {
-                            restorationFailed = true;
+                            restorationFailed = !originalRestored;
                             if (profileFailure == null) profileFailure = problem;
                             else profileFailure.addSuppressed(problem);
                         }
@@ -372,6 +375,17 @@ public final class CorpusApplication implements IApplication {
         unrelated.getPackageFragmentRoot(unrelated.getProject().getFolder("src"))
                 .createPackageFragment("unrelated", true, monitor).createCompilationUnit("Broken.java",
                         "package unrelated; class Broken { Missing value; }", true, monitor);
+        var callerClasspath = caller.getRawClasspath();
+        var withPrivateProject = new ArrayList<>(List.of(callerClasspath));
+        withPrivateProject.add(JavaCore.newProjectEntry(unrelated.getPath(), false));
+        try {
+            caller.setRawClasspath(withPrivateProject.toArray(IClasspathEntry[]::new), monitor);
+            var exposed = ClasspathTypes.inspect(leaf, JavaCore.newProjectEntry(caller.getPath()));
+            assertEquals(Set.of("api", "caller"), exposed.sourcePackages(),
+                    "Include transitive exported source packages and exclude the unrelated private project");
+        } finally {
+            caller.setRawClasspath(callerClasspath, monitor);
+        }
         leaf.getProject().getFolder("fixtures").create(true, true, monitor);
         Path fixture = leaf.getProject().getFile("fixtures/Kept.java").getLocation().toFile().toPath();
         Files.writeString(fixture, "class Kept {}", StandardCharsets.UTF_8);
@@ -518,6 +532,7 @@ public final class CorpusApplication implements IApplication {
             assertEquals(oldEntry, List.of(java.getResolvedClasspath(false)).stream()
                     .filter(entry -> Dependency.of(entry).equals(api)).findFirst().orElseThrow(), "Restore the original package access");
             diagnostics.assertRestored();
+            verifyOriginalLookupPrecedence(original);
         } finally {
             project.delete(true, true, monitor);
         }
@@ -545,11 +560,24 @@ public final class CorpusApplication implements IApplication {
             var promoted = withRules(api, new IAccessRule[] {grant, deny});
             var allowed = Map.of(Dependency.of(api), Set.of(grant.getPattern()));
             assertAdditiveDependencies(List.of(unrelated, hidden), List.of(promoted, unrelated), allowed, project);
-            assertThrows(AssertionError.class, () -> assertAdditiveDependencies(
-                    List.of(unrelated, hidden), List.of(hidden, unrelated), allowed, project), "A move requires a new access grant");
-            assertThrows(AssertionError.class, () -> assertAdditiveDependencies(
-                    List.of(hidden, unrelated), List.of(unrelated, promoted), allowed, project), "Keep unrelated entries in order");
+            assertTrue(assertAdditiveDependencies(List.of(unrelated, hidden), List.of(hidden, unrelated), allowed, project).isEmpty(),
+                    "PDE can also move a disjoint runtime dependency with unchanged rules");
+            var probe = project.getPackageFragmentRoot(project.getProject().getFolder("src")).createPackageFragment("client", true, monitor)
+                    .createCompilationUnit("LookupProbe.java", "package client; class LookupProbe { int count(Object x) throws Exception {"
+                            + "return x.getClass().getDeclaredMethod(\"run\").getParameterCount(); } }", true, monitor);
+            var indirect = ClasspathLookupTrace.referencedTypes(project, new ICompilationUnit[] {probe});
+            assertThrows(AssertionError.class, () -> verifyUnusedDuplicates(Set.of("java.lang.reflect.Method"), indirect, project),
+                    "A type returned by a binary method is observed even without a source spelling");
             var shadow = withRules(folder, new IAccessRule[] {deny});
+            var duplicates = assertAdditiveDependencies(List.of(shadow, hidden), List.of(hidden, shadow), Map.of(), project);
+            assertEquals(Set.of("org.junit.jupiter.api.extension.AfterEachCallback"), duplicates);
+            verifyUnusedDuplicates(duplicates, indirect, project);
+            var client = project.getPackageFragmentRoot(project.getProject().getFolder("src")).getPackageFragment("client");
+            var usesDuplicate = client.createCompilationUnit("CallbackUser.java",
+                    "package client; class CallbackUser { org.junit.jupiter.api.extension.AfterEachCallback callback; }", true, monitor);
+            var observed = ClasspathLookupTrace.referencedTypes(project, new ICompilationUnit[] {usesDuplicate});
+            assertThrows(AssertionError.class, () -> verifyUnusedDuplicates(duplicates, observed, project),
+                    "A reference to a duplicate fallback must preserve provider precedence");
             var collision = assertThrows(AssertionError.class, () -> assertAdditiveDependencies(
                     List.of(shadow, hidden), List.of(promoted, shadow), allowed, project));
             assertTrue(collision.getMessage().contains("org.junit.jupiter.api.extension"), collision::getMessage);
@@ -717,7 +745,24 @@ public final class CorpusApplication implements IApplication {
             Map<String, String> ownOptions, Map<String, String> effectiveOptions,
             List<IClasspathEntry> rawClasspath, List<IClasspathEntry> resolvedClasspath, IPath outputLocation,
             List<ICompilationUnit> units, Map<IResource, String> explicitCharsets, Map<IFile, String> effectiveCharsets,
-            Map<Path, Path> physicalLocations, List<Path> sourceRoots) { }
+            Map<Path, Path> physicalLocations, List<Path> sourceRoots, Set<String> visiblePackages, HiddenLookups lookups) { }
+
+    /** The original source and classpath are restored exactly before checking the baseline lookup trace. */
+    private static final class HiddenLookups {
+        final Set<String> pending = new LinkedHashSet<>();
+        Set<String> baseline;
+    }
+
+    private static Set<String> visiblePackages(IJavaProject project) {
+        var model = PluginRegistry.findModel(project.getProject());
+        if (model == null || model.getBundleDescription() == null) return null;
+        var bundle = model.getBundleDescription();
+        if (!bundle.isResolved()) return null;
+        var result = new LinkedHashSet<String>();
+        for (var wire : bundle.getResolvedImports()) result.add(wire.getName());
+        for (var wire : bundle.getContainingState().getStateHelper().getVisiblePackages(bundle)) result.add(wire.getName());
+        return result;
+    }
 
     private static List<ProjectState> capture(List<IJavaProject> scope, IJavaProject target, Path output) throws Exception {
         awaitClasspath();
@@ -745,7 +790,8 @@ public final class CorpusApplication implements IApplication {
             result.add(new ProjectState(project, files,
                     Map.copyOf(project.getOptions(false)), Map.copyOf(project.getOptions(true)),
                     List.of(project.getRawClasspath()), List.of(project.getResolvedClasspath(false)), project.getOutputLocation(),
-                    List.of(units), explicitCharsets(project, units), effectiveCharsets(units), Map.copyOf(locations), List.copyOf(roots)));
+                    List.of(units), explicitCharsets(project, units), effectiveCharsets(units), Map.copyOf(locations), List.copyOf(roots),
+                    visiblePackages(project), new HiddenLookups()));
         }
         Files.write(output.resolve("diagnostic-scope.tsv"), inventory, StandardCharsets.UTF_8);
         return result;
@@ -758,6 +804,7 @@ public final class CorpusApplication implements IApplication {
     private static void assertCompilationEnvironment(List<ProjectState> scope, boolean restored) throws Exception {
         assertStableLocations(scope);
         refreshAndAwaitClasspath(scope);
+        var hiddenDuplicates = new LinkedHashSet<String>();
         boolean dependencyMetadataChanged = false;
         for (ProjectState state : scope) {
             for (String name : List.of("META-INF/MANIFEST.MF", "pom.xml")) {
@@ -776,7 +823,18 @@ public final class CorpusApplication implements IApplication {
             if (restored || !dependencyMetadataChanged) {
                 assertEquals(state.resolvedClasspath(), resolved, "Resolved classpath changed: " + project.getElementName());
             } else {
-                assertAdditiveDependencies(state.resolvedClasspath(), resolved, newImportAccess(state), project);
+                var duplicates = assertAdditiveDependencies(state.resolvedClasspath(), resolved, newImportAccess(state), project);
+                if (!duplicates.isEmpty()) {
+                    var visibleAfter = visiblePackages(project);
+                    assertNotNull(state.visiblePackages(), "Need baseline OSGi wiring to check hidden duplicates");
+                    assertNotNull(visibleAfter, "Need resolved consumer wiring to check hidden duplicates");
+                    for (String type : duplicates) {
+                        String pkg = packageName(type);
+                        assertFalse(state.visiblePackages().contains(pkg) || visibleAfter.contains(pkg),
+                                () -> "A visible OSGi package would change type precedence: " + type);
+                    }
+                    hiddenDuplicates.addAll(duplicates);
+                }
             }
             List<ICompilationUnit> current = List.of(units(project));
             if (restored) assertEquals(state.units(), current, "Restore the complete source inventory");
@@ -786,6 +844,39 @@ public final class CorpusApplication implements IApplication {
             assertEquals(state.effectiveCharsets(), effectiveCharsets(state.units().toArray(ICompilationUnit[]::new)),
                     "Effective source encodings changed: " + project.getElementName());
         }
+        // Include unchanged callers: ECJ can request a hidden type indirectly through a binary signature.
+        for (var state : scope) {
+            var lookups = state.lookups();
+            if (!hiddenDuplicates.isEmpty()) {
+                verifyUnusedDuplicates(hiddenDuplicates, ClasspathLookupTrace.referencedTypes(state.project(), units(state.project())), state.project());
+                lookups.pending.addAll(hiddenDuplicates);
+            }
+        }
+    }
+
+    private static void verifyOriginalLookupPrecedence(List<ProjectState> scope) throws Exception {
+        try {
+            for (var state : scope) {
+                var lookups = state.lookups();
+                if (!lookups.pending.isEmpty()) {
+                    if (lookups.baseline == null)
+                        lookups.baseline = ClasspathLookupTrace.referencedTypes(state.project(), units(state.project()));
+                    verifyUnusedDuplicates(lookups.pending, lookups.baseline, state.project());
+                }
+            }
+        } finally {
+            for (var state : scope) state.lookups().pending.clear();
+        }
+    }
+
+    private static void verifyUnusedDuplicates(Set<String> duplicates, Set<String> references, IJavaProject project) {
+        for (String name : duplicates) assertFalse(references.contains(name),
+                () -> "ECJ queried a type whose hidden provider precedence changed in " + project.getElementName() + ": " + name);
+    }
+
+    private static String packageName(String binaryName) {
+        int end = binaryName.lastIndexOf('.');
+        return end < 0 ? "" : binaryName.substring(0, end);
     }
 
     private record Dependency(int kind, IPath path) {
@@ -832,12 +923,16 @@ public final class CorpusApplication implements IApplication {
         return allowed;
     }
 
-    private static void assertAdditiveDependencies(List<IClasspathEntry> baseline, List<IClasspathEntry> resolved,
+    private static Set<String> assertAdditiveDependencies(List<IClasspathEntry> baseline, List<IClasspathEntry> resolved,
             Map<Dependency, Set<IPath>> allowed, IJavaProject project) throws Exception {
         var existing = new LinkedHashMap<Dependency, IClasspathEntry>();
         for (var entry : baseline) assertNull(existing.put(Dependency.of(entry), entry), "Duplicate baseline dependency: " + entry);
         var remaining = new ArrayList<>(baseline);
         var additions = new LinkedHashSet<Dependency>();
+        var finalEntries = new LinkedHashMap<Dependency, IClasspathEntry>();
+        for (var entry : resolved) finalEntries.put(Dependency.of(entry), entry);
+        var inventories = new LinkedHashMap<Dependency, ClasspathTypes>();
+        var duplicates = new LinkedHashSet<String>();
         for (var entry : resolved) {
             var key = Dependency.of(entry);
             var prior = existing.get(key);
@@ -852,50 +947,47 @@ public final class CorpusApplication implements IApplication {
             if (!prior.equals(entry))
                 assertTrue(containsOnlyImportAdditions(prior, entry, allowed.getOrDefault(key, Set.of())),
                         "Resolved dependency changed beyond newly wired package imports: " + entry);
-            if (index > 0)
-                assertDisjointImportPromotion(project, prior, entry, remaining.subList(0, index));
+            if (index > 0) {
+                assertEquals(IClasspathEntry.CPE_LIBRARY, entry.getEntryKind(), "Only binary libraries may move forward");
+                assertNotEquals(JavaCore.ENABLED, project.getOption(JavaCore.CORE_JAVA_BUILD_EXTERNAL_ANNOTATIONS_FROM_ALL_LOCATIONS, true),
+                        "Preserve classpath order when external annotations are searched across all entries");
+                var moved = inventory(project, entry, inventories);
+                for (var crossed : remaining.subList(0, index)) {
+                    var other = inventory(project, crossed, inventories);
+                    var finalCrossed = finalEntries.get(Dependency.of(crossed));
+                    assertNotNull(finalCrossed, "Crossed dependency disappeared: " + crossed.getPath());
+                    for (String name : moved.binaryNames()) {
+                        assertFalse(other.sourcePackages().contains(packageName(name)),
+                                () -> "Moving " + entry.getPath() + " could shadow workspace sources for " + name);
+                        if (other.binaryNames().contains(name)) {
+                            assertTrue(crossed.getEntryKind() == IClasspathEntry.CPE_LIBRARY && entirelyHidden(prior) && entirelyHidden(entry)
+                                    && entirelyHidden(crossed) && entirelyHidden(finalCrossed),
+                                    () -> "Visible or newly granted dependency could shadow " + name + " in " + project.getElementName());
+                            duplicates.add(name);
+                        }
+                    }
+                }
+            }
             remaining.remove(index);
         }
         assertTrue(remaining.isEmpty(), () -> "Resolved dependencies disappeared: " + remaining);
+        return duplicates;
     }
 
-    private static void assertDisjointImportPromotion(IJavaProject project, IClasspathEntry prior, IClasspathEntry promoted,
-            List<IClasspathEntry> crossed) throws Exception {
-        var before = prior.getAccessRules();
-        var after = promoted.getAccessRules();
-        assertTrue(before.length == 1 && before[0].getKind() == IAccessRule.K_NON_ACCESSIBLE && before[0].ignoreIfBetter()
-                && before[0].getPattern().equals(IPath.fromPortableString("**/*"))
-                && after.length > 1 && after[after.length - 1].equals(before[0]),
-                "Only a newly opened, previously hidden exporter may move: " + prior.getPath());
-        assertNull(project.getModuleDescription(), "Preserve the exact dependency order for modular projects");
-        var classpathRoots = project.getAllPackageFragmentRoots();
-        var packages = new ArrayList<String>();
-        for (var child : binaryRoot(classpathRoots, promoted).getChildren()) {
-            var fragment = (IPackageFragment) child;
-            if (fragment.getOrdinaryClassFiles().length > 0) packages.add(fragment.getElementName());
+    private static ClasspathTypes inventory(IJavaProject project, IClasspathEntry entry, Map<Dependency, ClasspathTypes> cache) throws Exception {
+        var key = Dependency.of(entry);
+        var result = cache.get(key);
+        if (result == null) {
+            result = ClasspathTypes.inspect(project, entry);
+            cache.put(key, result);
         }
-        assertFalse(packages.isEmpty(), "Missing package inventory for the promoted exporter: " + prior.getPath());
-        for (var earlier : crossed) {
-            var root = binaryRoot(classpathRoots, earlier);
-            for (String name : packages) {
-                var fragment = root.getPackageFragment(name);
-                assertFalse(fragment.exists() && fragment.getOrdinaryClassFiles().length > 0,
-                        () -> "Moving " + prior.getPath() + " across " + earlier.getPath() + " could shadow package " + name);
-            }
-        }
+        return result;
     }
 
-    private static IPackageFragmentRoot binaryRoot(IPackageFragmentRoot[] classpathRoots, IClasspathEntry entry) throws Exception {
-        assertEquals(IClasspathEntry.CPE_LIBRARY, entry.getEntryKind(), "Preserve order across source and project entries");
-        for (var attribute : entry.getExtraAttributes())
-            assertFalse((IClasspathAttribute.MODULE.equals(attribute.getName()) && Boolean.parseBoolean(attribute.getValue()))
-                    || IClasspathAttribute.PATCH_MODULE.equals(attribute.getName()), "Preserve module path order: " + entry);
-        var roots = Arrays.stream(classpathRoots).filter(root -> root.getPath().equals(entry.getPath())).toList();
-        assertEquals(1, roots.size(), "Cannot uniquely identify the binary root " + entry.getPath());
-        var root = roots.getFirst();
-        assertEquals(IPackageFragmentRoot.K_BINARY, root.getKind());
-        assertTrue(root.getChildren().length > 0, "Cannot inspect packages of " + entry.getPath());
-        return root;
+    private static boolean entirelyHidden(IClasspathEntry entry) {
+        var rules = entry.getAccessRules();
+        return rules.length == 1 && rules[0].getKind() == IAccessRule.K_NON_ACCESSIBLE && rules[0].ignoreIfBetter()
+                && rules[0].getPattern().equals(IPath.fromPortableString("**/*"));
     }
 
     private static boolean containsOnlyImportAdditions(IClasspathEntry prior, IClasspathEntry entry, Set<IPath> allowed) {
