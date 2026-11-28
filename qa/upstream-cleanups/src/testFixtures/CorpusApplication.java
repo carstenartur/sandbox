@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.jar.JarFile;
 import java.util.jar.Manifest;
 import java.util.TreeMap;
 import java.util.concurrent.CountDownLatch;
@@ -507,8 +508,9 @@ public final class CorpusApplication implements IApplication {
             var wrongRules = new ArrayList<>(List.of(other.getAccessRules()));
             wrongRules.addFirst(JavaCore.newAccessRule(access.get(api).iterator().next(), IAccessRule.K_ACCESSIBLE));
             assertThrows(AssertionError.class, () -> assertAdditiveDependencies(List.of(other),
-                    List.of(withRules(other, wrongRules.toArray(IAccessRule[]::new))), access, java.getElementName()),
+                    List.of(withRules(other, wrongRules.toArray(IAccessRule[]::new))), access, java),
                     "An actual import may change access only on its selected exporter");
+            verifyImportPromotion(oldEntry, other);
             diagnostics.assertNoNewDiagnostics(units(scope));
             restore(original);
             assertCompilationEnvironment(original, true);
@@ -518,6 +520,41 @@ public final class CorpusApplication implements IApplication {
             diagnostics.assertRestored();
         } finally {
             project.delete(true, true, monitor);
+        }
+    }
+
+    private void verifyImportPromotion(IClasspathEntry api, IClasspathEntry unrelated) throws Exception {
+        var project = fixtureProject("promotion", JavaCore.VERSION_21);
+        try {
+            // Even two forbidden copies of the same class can bind differently when reordered.
+            String classFile = "org/junit/jupiter/api/extension/AfterEachCallback.class";
+            Path duplicate = project.getProject().getLocation().toFile().toPath().resolve("duplicate");
+            Path target = duplicate.resolve(classFile);
+            Files.createDirectories(target.getParent());
+            try (var jar = new JarFile(api.getPath().toFile()); var input = jar.getInputStream(jar.getJarEntry(classFile))) {
+                Files.copy(input, target);
+            }
+            project.getProject().refreshLocal(IResource.DEPTH_INFINITE, monitor);
+            var folder = JavaCore.newLibraryEntry(project.getProject().getFolder("duplicate").getFullPath(), null, null);
+            var entries = new ArrayList<>(List.of(project.getRawClasspath()));
+            entries.addAll(List.of(api, unrelated, folder));
+            project.setRawClasspath(entries.toArray(IClasspathEntry[]::new), monitor);
+            var deny = JavaCore.newAccessRule(IPath.fromPortableString("**/*"), IAccessRule.K_NON_ACCESSIBLE | IAccessRule.IGNORE_IF_BETTER);
+            var grant = JavaCore.newAccessRule(IPath.fromPortableString("org/junit/jupiter/api/function/*"), IAccessRule.K_ACCESSIBLE);
+            var hidden = withRules(api, new IAccessRule[] {deny});
+            var promoted = withRules(api, new IAccessRule[] {grant, deny});
+            var allowed = Map.of(Dependency.of(api), Set.of(grant.getPattern()));
+            assertAdditiveDependencies(List.of(unrelated, hidden), List.of(promoted, unrelated), allowed, project);
+            assertThrows(AssertionError.class, () -> assertAdditiveDependencies(
+                    List.of(unrelated, hidden), List.of(hidden, unrelated), allowed, project), "A move requires a new access grant");
+            assertThrows(AssertionError.class, () -> assertAdditiveDependencies(
+                    List.of(hidden, unrelated), List.of(unrelated, promoted), allowed, project), "Keep unrelated entries in order");
+            var shadow = withRules(folder, new IAccessRule[] {deny});
+            var collision = assertThrows(AssertionError.class, () -> assertAdditiveDependencies(
+                    List.of(shadow, hidden), List.of(promoted, shadow), allowed, project));
+            assertTrue(collision.getMessage().contains("org.junit.jupiter.api.extension"), collision::getMessage);
+        } finally {
+            project.getProject().delete(true, true, monitor);
         }
     }
 
@@ -739,7 +776,7 @@ public final class CorpusApplication implements IApplication {
             if (restored || !dependencyMetadataChanged) {
                 assertEquals(state.resolvedClasspath(), resolved, "Resolved classpath changed: " + project.getElementName());
             } else {
-                assertAdditiveDependencies(state.resolvedClasspath(), resolved, newImportAccess(state), project.getElementName());
+                assertAdditiveDependencies(state.resolvedClasspath(), resolved, newImportAccess(state), project);
             }
             List<ICompilationUnit> current = List.of(units(project));
             if (restored) assertEquals(state.units(), current, "Restore the complete source inventory");
@@ -796,28 +833,69 @@ public final class CorpusApplication implements IApplication {
     }
 
     private static void assertAdditiveDependencies(List<IClasspathEntry> baseline, List<IClasspathEntry> resolved,
-            Map<Dependency, Set<IPath>> allowed, String project) {
-        var existing = new LinkedHashSet<Dependency>();
-        for (var entry : baseline) existing.add(Dependency.of(entry));
+            Map<Dependency, Set<IPath>> allowed, IJavaProject project) throws Exception {
+        var existing = new LinkedHashMap<Dependency, IClasspathEntry>();
+        for (var entry : baseline) assertNull(existing.put(Dependency.of(entry), entry), "Duplicate baseline dependency: " + entry);
+        var remaining = new ArrayList<>(baseline);
         var additions = new LinkedHashSet<Dependency>();
-        int retained = 0;
         for (var entry : resolved) {
             var key = Dependency.of(entry);
-            if (!existing.contains(key)) {
-                assertTrue(additions.add(key), "New dependency duplicated: " + project + " " + entry);
+            var prior = existing.get(key);
+            if (prior == null) {
+                assertTrue(additions.add(key), "New dependency duplicated: " + project.getElementName() + " " + entry);
                 assertTrue(key.kind() == IClasspathEntry.CPE_LIBRARY || key.kind() == IClasspathEntry.CPE_PROJECT,
                         "Only additive binary/project dependencies may follow a descriptor update: " + entry);
                 continue;
             }
-            assertTrue(retained < baseline.size(), "Existing dependency duplicated: " + project + " " + entry);
-            var prior = baseline.get(retained++);
-            if (!prior.equals(entry)) {
-                assertEquals(Dependency.of(prior), key, "Resolved dependency order changed: " + project);
+            int index = remaining.indexOf(prior);
+            assertTrue(index >= 0, "Existing dependency duplicated: " + entry);
+            if (!prior.equals(entry))
                 assertTrue(containsOnlyImportAdditions(prior, entry, allowed.getOrDefault(key, Set.of())),
-                        "Resolved dependency changed beyond newly wired package imports: " + project + " " + entry);
+                        "Resolved dependency changed beyond newly wired package imports: " + entry);
+            if (index > 0)
+                assertDisjointImportPromotion(project, prior, entry, remaining.subList(0, index));
+            remaining.remove(index);
+        }
+        assertTrue(remaining.isEmpty(), () -> "Resolved dependencies disappeared: " + remaining);
+    }
+
+    private static void assertDisjointImportPromotion(IJavaProject project, IClasspathEntry prior, IClasspathEntry promoted,
+            List<IClasspathEntry> crossed) throws Exception {
+        var before = prior.getAccessRules();
+        var after = promoted.getAccessRules();
+        assertTrue(before.length == 1 && before[0].getKind() == IAccessRule.K_NON_ACCESSIBLE && before[0].ignoreIfBetter()
+                && before[0].getPattern().equals(IPath.fromPortableString("**/*"))
+                && after.length > 1 && after[after.length - 1].equals(before[0]),
+                "Only a newly opened, previously hidden exporter may move: " + prior.getPath());
+        assertNull(project.getModuleDescription(), "Preserve the exact dependency order for modular projects");
+        var classpathRoots = project.getAllPackageFragmentRoots();
+        var packages = new ArrayList<String>();
+        for (var child : binaryRoot(classpathRoots, promoted).getChildren()) {
+            var fragment = (IPackageFragment) child;
+            if (fragment.getOrdinaryClassFiles().length > 0) packages.add(fragment.getElementName());
+        }
+        assertFalse(packages.isEmpty(), "Missing package inventory for the promoted exporter: " + prior.getPath());
+        for (var earlier : crossed) {
+            var root = binaryRoot(classpathRoots, earlier);
+            for (String name : packages) {
+                var fragment = root.getPackageFragment(name);
+                assertFalse(fragment.exists() && fragment.getOrdinaryClassFiles().length > 0,
+                        () -> "Moving " + prior.getPath() + " across " + earlier.getPath() + " could shadow package " + name);
             }
         }
-        assertEquals(baseline.size(), retained, "Resolved dependency disappeared: " + project);
+    }
+
+    private static IPackageFragmentRoot binaryRoot(IPackageFragmentRoot[] classpathRoots, IClasspathEntry entry) throws Exception {
+        assertEquals(IClasspathEntry.CPE_LIBRARY, entry.getEntryKind(), "Preserve order across source and project entries");
+        for (var attribute : entry.getExtraAttributes())
+            assertFalse((IClasspathAttribute.MODULE.equals(attribute.getName()) && Boolean.parseBoolean(attribute.getValue()))
+                    || IClasspathAttribute.PATCH_MODULE.equals(attribute.getName()), "Preserve module path order: " + entry);
+        var roots = Arrays.stream(classpathRoots).filter(root -> root.getPath().equals(entry.getPath())).toList();
+        assertEquals(1, roots.size(), "Cannot uniquely identify the binary root " + entry.getPath());
+        var root = roots.getFirst();
+        assertEquals(IPackageFragmentRoot.K_BINARY, root.getKind());
+        assertTrue(root.getChildren().length > 0, "Cannot inspect packages of " + entry.getPath());
+        return root;
     }
 
     private static boolean containsOnlyImportAdditions(IClasspathEntry prior, IClasspathEntry entry, Set<IPath> allowed) {
