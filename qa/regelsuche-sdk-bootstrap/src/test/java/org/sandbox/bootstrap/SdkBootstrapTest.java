@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.eclipse.jgit.api.Git;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -106,5 +108,26 @@ class SdkBootstrapTest {
         assertEquals(13, receipt.files().size());
         assertTrue(receipt.files().containsValue(receipt.sdkHash()));
         assertThrows(IOException.class, () -> SdkBootstrap.ensure(temp, Map.of("absent", "0".repeat(64)), () -> {}));
+    }
+
+    @Test
+    void centralRequiresAnImmutableReleaseCoordinateAndTheFullClosure() throws IOException {
+        var mapper = new ObjectMapper();
+        var fixture = (ObjectNode) mapper.readTree(Path.of("../../sandbox_math_cleanup/lib/qualification.json").toFile());
+        fixture.put("distribution", "Maven Central");
+        fixture.put("version", "12.34.56");
+        fixture.put("artifact", "io.github.carstenartur:regelsuche-optimization-sdk:12.34.56");
+        Path file = temp.resolve("receipt.json");
+        mapper.writeValue(file.toFile(), fixture);
+        assertTrue(SdkBootstrap.Receipt.read(file).published());
+        fixture.put("version", "12.34.56-SNAPSHOT");
+        fixture.put("artifact", "io.github.carstenartur:regelsuche-optimization-sdk:12.34.56-SNAPSHOT");
+        mapper.writeValue(file.toFile(), fixture);
+        assertThrows(IOException.class, () -> SdkBootstrap.Receipt.read(file));
+        fixture.put("version", "12.34.56");
+        fixture.put("artifact", "io.github.carstenartur:regelsuche-optimization-sdk:12.34.56");
+        ((ObjectNode) fixture.required("pomSha256")).remove("regelsuche-parent");
+        mapper.writeValue(file.toFile(), fixture);
+        assertThrows(IOException.class, () -> SdkBootstrap.Receipt.read(file));
     }
 }

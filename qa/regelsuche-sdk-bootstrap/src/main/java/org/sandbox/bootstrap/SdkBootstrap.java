@@ -28,7 +28,7 @@ import org.eclipse.jgit.transport.RefSpec;
 import org.eclipse.jgit.transport.TagOpt;
 import org.eclipse.jgit.util.FileUtils;
 
-/** Provision the unpublished SDK for the Maven repository used by the Eclipse workbench. */
+/** Provision the qualified SDK in the Maven repository used by the Eclipse workbench or CI. */
 public final class SdkBootstrap {
     private static final String SDK = "regelsuche-optimization-sdk";
     private static final String PARENT = "regelsuche-parent";
@@ -38,7 +38,7 @@ public final class SdkBootstrap {
 
     private SdkBootstrap() {}
 
-    record Receipt(String revision, String tree, String timestamp, String compiler, String version,
+    record Receipt(boolean published, String revision, String tree, String timestamp, String compiler, String version,
             String sdkHash, Map<String, String> jars, Map<String, String> poms) {
         static Receipt read(Path path) throws IOException {
             var json = new ObjectMapper().readTree(path.toFile());
@@ -47,11 +47,17 @@ public final class SdkBootstrap {
             String version = json.path("version").asText();
             String timestamp = json.path("buildOutputTimestamp").asText();
             String sdkHash = json.path("jarSha256").asText();
-            Instant.parse(timestamp);
+            boolean published = switch (json.path("distribution").asText()) {
+                case "Maven Central" -> true;
+                case "commit-pinned source build" -> false;
+                default -> throw new IOException("Unknown Regelsuche distribution: " + path);
+            };
+            if (!published) Instant.parse(timestamp);
+            String versionPattern = "[0-9]+\\.[0-9]+\\.[0-9]+" + (published ? "" : "-SNAPSHOT");
             if (!UPSTREAM.equals(json.path("sourceRepository").asText()) || !revision.matches("[a-f0-9]{40}")
-                    || !tree.matches("[a-f0-9]{40}") || !version.matches("[0-9]+\\.[0-9]+\\.[0-9]+-SNAPSHOT")
+                    || !tree.matches("[a-f0-9]{40}") || !version.matches(versionPattern)
                     || !("io.github.carstenartur:" + SDK + ":" + version).equals(json.path("artifact").asText())) {
-                throw new IOException("Invalid Regelsuche source qualification: " + path);
+                throw new IOException("Invalid Regelsuche qualification: " + path);
             }
             var jars = new LinkedHashMap<String, String>();
             for (var entry : json.path("artifacts")) {
@@ -67,7 +73,7 @@ public final class SdkBootstrap {
                     || !poms.values().stream().allMatch(hash -> hash.matches("[0-9a-f]{64}"))) {
                 throw new IOException("Incomplete or inconsistent Regelsuche artifact qualification: " + path);
             }
-            return new Receipt(revision, tree, timestamp, json.path("javaCompiler").asText(), version,
+            return new Receipt(published, revision, tree, timestamp, json.path("javaCompiler").asText(), version,
                     sdkHash, jars, poms);
         }
 
@@ -204,6 +210,12 @@ public final class SdkBootstrap {
         Receipt receipt = Receipt.read(sandbox.resolve("sandbox_math_cleanup/lib/qualification.json"));
         var maven = new Maven(sandbox, repo, Path.of(args[2]), Path.of(args[3]));
         ensure(repo, receipt.files(), () -> {
+            if (receipt.published()) {
+                maven.run(sandbox.resolve("qa/regelsuche-sdk-bootstrap"),
+                        List.of("org.apache.maven.plugins:maven-dependency-plugin:3.11.0:resolve"),
+                        Map.of("qualified.sdk.version", receipt.version(), "includeScope", "runtime"), false);
+                return;
+            }
             var target = Files.createDirectories(sandbox.resolve("target"));
             var source = Files.createTempDirectory(target, "qualified-sdk-");
             try {
