@@ -1,9 +1,11 @@
 /* Copyright (c) 2026 Carsten Hammer. SPDX-License-Identifier: EPL-2.0 */
 package org.sandbox.math.qa;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -15,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 import javax.tools.ToolProvider;
 
@@ -45,10 +48,24 @@ final class ReedSolomonEncodingTiming {
             throws Exception {
         Files.createDirectory(results);
         Files.createDirectory(classes);
-        var originalChild = compile(upstreamSources, null, classes.resolve("original"));
-        var appliedChild = changed.isEmpty() ? List.<String>of() : compile(upstreamSources, overlay,
-                classes.resolve("applied"));
+        Path original = classes.resolve("original"), applied = classes.resolve("applied");
+        var originalChild = compile(upstreamSources, null, original);
+        var appliedChild = changed.isEmpty() ? List.<String>of() : compile(upstreamSources, overlay, applied);
+        var trees = changed.isEmpty() ? List.of(original) : List.of(original, applied);
         Path log = results.resolve("last-fork.log");
+        List<Result> measured;
+        var manifests = new ClassManifests(trees, results);
+        manifests.write("before");
+        try (manifests) {
+            measured = runForks(originalChild, appliedChild, changed, results, paired, log);
+        }
+        var summaries = writeSummary(measured, results.resolve("summary.csv"));
+        if (!changed.isEmpty()) writeComparisons(summaries, changed, results.resolve("comparisons.csv"));
+        Files.delete(log);
+    }
+
+    private static List<Result> runForks(List<String> originalChild, List<String> appliedChild, Set<String> changed,
+            Path results, boolean paired, Path log) throws Exception {
         var variants = Set.copyOf(invoke(originalChild, List.of("--variants"), log));
         if (variants.size() != 12 || !variants.contains(DEFAULT)) {
             throw new IOException("Unexpected upstream coding loop inventory: " + variants);
@@ -128,9 +145,39 @@ final class ReedSolomonEncodingTiming {
                         (double) ns / calls, allocationAvailable ? (double) bytes / calls : Double.NaN));
             }
         }
-        var summaries = writeSummary(measured, results.resolve("summary.csv"));
-        if (!changed.isEmpty()) writeComparisons(summaries, changed, results.resolve("comparisons.csv"));
-        Files.delete(log);
+        return measured;
+    }
+
+    record ClassManifests(List<Path> trees, Path results) implements AutoCloseable {
+        void write(String phase) throws IOException {
+            for (Path tree : trees) {
+                var hashes = new TreeMap<String, String>();
+                try (var paths = Files.walk(tree)) {
+                    for (Path file : paths.filter(Files::isRegularFile)
+                            .filter(path -> path.toString().endsWith(".class")).toList()) {
+                        String relative = tree.relativize(file).toString().replace(File.separatorChar, '/');
+                        hashes.put(relative, CorpusFiles.sha256(file));
+                    }
+                }
+                if (phase.equals("before") && !hashes.containsKey("ReedSolomonEncodingBaseline.class"))
+                    throw new IOException("Missing timing driver in class path: " + tree);
+                var contents = new StringBuilder();
+                hashes.forEach((path, hash) -> contents.append(hash).append("  ").append(path).append('\n'));
+                Files.writeString(manifest(tree, phase), contents, StandardOpenOption.CREATE_NEW);
+            }
+        }
+
+        private Path manifest(Path tree, String phase) {
+            return results.resolve(tree.getFileName() + "-classes-" + phase + ".sha256");
+        }
+
+        @Override public void close() throws IOException {
+            write("after");
+            for (Path tree : trees) {
+                if (Files.mismatch(manifest(tree, "before"), manifest(tree, "after")) != -1)
+                    throw new IOException("Benchmark class files changed during forks: " + tree);
+            }
+        }
     }
 
     private static List<String> compile(Path sources, Path overlay, Path classes) throws IOException {
