@@ -861,10 +861,10 @@ public class SetupProbe implements IApplication {
         // Inspect markers only after those operations have also settled.
         awaitWorkspaceJobs(monitor);
         for (String name : List.of("sandbox_triggerpattern", "sandbox_usage_view")) {
-            var project = workspace.getRoot().getProject(name);
-            require(MavenPlugin.getMavenProjectRegistry().getProject(project) != null,
+            var importedProject = workspace.getRoot().getProject(name);
+            require(MavenPlugin.getMavenProjectRegistry().getProject(importedProject) != null,
                     "Missing imported Maven project: " + name);
-            var javaProject = JavaCore.create(project);
+            var javaProject = JavaCore.create(importedProject);
             for (var entry : javaProject.getRawClasspath()) {
                 if ("org.eclipse.m2e.MAVEN2_CLASSPATH_CONTAINER".equals(entry.getPath().toPortableString())) {
                     var container = JavaCore.getClasspathContainer(entry.getPath(), javaProject);
