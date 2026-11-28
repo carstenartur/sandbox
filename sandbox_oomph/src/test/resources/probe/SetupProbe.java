@@ -860,6 +860,23 @@ public class SetupProbe implements IApplication {
         // Saving the workspace and reading its target can enqueue more work.
         // Inspect markers only after those operations have also settled.
         awaitWorkspaceJobs(monitor);
+        for (String name : List.of("sandbox_triggerpattern", "sandbox_usage_view")) {
+            var project = workspace.getRoot().getProject(name);
+            require(MavenPlugin.getMavenProjectRegistry().getProject(project) != null,
+                    "Missing imported Maven project: " + name);
+            var javaProject = JavaCore.create(project);
+            for (var entry : javaProject.getRawClasspath()) {
+                if ("org.eclipse.m2e.MAVEN2_CLASSPATH_CONTAINER".equals(entry.getPath().toPortableString())) {
+                    var container = JavaCore.getClasspathContainer(entry.getPath(), javaProject);
+                    require(container != null, "Unresolved Maven classpath in " + name);
+                    for (var dependency : container.getClasspathEntries()) {
+                        String filename = dependency.getPath().lastSegment();
+                        require(filename == null || !filename.startsWith("org.eclipse.pde.api.tools.annotations-"),
+                                "SpotBugs-only Maven dependency on " + name + " classpath: " + dependency.getPath());
+                    }
+                }
+            }
+        }
         var errors = Arrays.stream(workspace.getRoot().findMarkers(IMarker.PROBLEM, true, IResource.DEPTH_INFINITE))
                 .filter(m -> m.getAttribute(IMarker.SEVERITY, 0) == IMarker.SEVERITY_ERROR)
                 .map(m -> m.getResource().getFullPath() + ": " + m.getAttribute(IMarker.MESSAGE, ""))
