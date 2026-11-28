@@ -28,16 +28,11 @@ Provides the SDK, Platform, JDT, PDE, executable feature, AST View, Java Element
 Provides third-party OSGi bundles used by the target, including Apache Commons IO, Lang and Gson.
 Gson is an explicit target unit so PDE can resolve the generated `sandbox_common_core` bundle in development launches.
 
-### Orbit maven-osgi 4.41.0
+### Orbit maven-osgi 4.42.0
 
-Provides the explicitly aligned Bouncy Castle 1.85 family (bcprov 1.85.2) bundle set:
+The target selects four Bouncy Castle 1.87 bundles from this release. Each of `bcutil`, `bcprov`, `bcpkix` and `bcpg` has OSGi version 1.87.0. Other Orbit dependencies come from the 2026-09 aggregation.
 
-- `bcutil` 1.85.0
-- `bcprov` 1.85.2
-- `bcpkix` 1.85.0
-- `bcpg` 1.85.0
-
-The root Tycho configuration declares the same versions as extra requirements so the resolver cannot mix an accidental older cryptography bundle into the product. Maven dependency management uses `bouncycastle.version` for the 1.85 family and `bouncycastle.bcprov.version` for the provider's patch release. Distribution verification compares the expected and actual versions by bundle identifier rather than requiring all four version strings to be identical.
+The root POM declares Maven version 1.87 and sets the corresponding Tycho extra requirements. Distribution verification checks each bundle identifier and version against the PDE target.
 
 ### EGit/JGit
 

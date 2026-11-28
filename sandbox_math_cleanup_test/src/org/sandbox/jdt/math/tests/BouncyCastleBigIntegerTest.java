@@ -16,9 +16,7 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.jar.JarFile;
 import javax.tools.ToolProvider;
-import org.eclipse.core.runtime.FileLocator;
 import org.eclipse.core.runtime.NullProgressMonitor;
-import org.eclipse.core.runtime.Platform;
 import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTParser;
 import org.eclipse.jdt.core.dom.CompilationUnit;
@@ -35,9 +33,9 @@ class BouncyCastleBigIntegerTest {
     @TempDir Path temporary;
 
     @Test void actualCurveMappingHasAVerifiedSquareAndPreservesPoints() throws Exception {
-        Path dependency = dependency("sandbox.math.bc.jar", "bcprov");
+        Path dependency = BouncyCastleFixture.BINARY.path();
         byte[] bytes;
-        try (var jar = new JarFile(dependency("sandbox.math.bc.sourceArchive", "bcprov.source").toFile());
+        try (var jar = new JarFile(BouncyCastleFixture.SOURCES.path().toFile());
                 var stream = jar.getInputStream(jar.getJarEntry(ENTRY))) { bytes = stream.readAllBytes(); }
         assertEquals("6cd8fbd459615e6936bd8eeea7413ea6a85dc91e6dd558de7d6c118c4d523119",
                 HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)));
@@ -162,10 +160,10 @@ class BouncyCastleBigIntegerTest {
     }
 
     private Pair rewritten(String name, String hash, int changes) throws Exception {
-        Path dependency = dependency("sandbox.math.bc.jar", "bcprov");
+        Path dependency = BouncyCastleFixture.BINARY.path();
         String entry = name.replace('.', '/') + ".java";
         byte[] bytes;
-        try (var jar = new JarFile(dependency("sandbox.math.bc.sourceArchive", "bcprov.source").toFile());
+        try (var jar = new JarFile(BouncyCastleFixture.SOURCES.path().toFile());
                 var stream = jar.getInputStream(jar.getJarEntry(entry))) { bytes = stream.readAllBytes(); }
         assertEquals(hash, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)));
         String original = new String(bytes, StandardCharsets.UTF_8);
@@ -190,10 +188,6 @@ class BouncyCastleBigIntegerTest {
         @Override public void close() throws IOException { try { before.close(); } finally { after.close(); } }
     }
 
-    private static Path dependency(String property, String bundle) throws IOException {
-        String configured = System.getProperty(property);
-        return configured == null ? FileLocator.getBundleFileLocation(Platform.getBundle(bundle)).orElseThrow().toPath() : Path.of(configured);
-    }
     private static CompilationUnit parse(String source, MathematicalAnalysis.SourceEnvironment environment) {
         var parser = ASTParser.newParser(AST.getJLSLatest()); parser.setUnitName(environment.unitName()); parser.setSource(source.toCharArray());
         parser.setEnvironment(environment.classpath().toArray(String[]::new), new String[0], null, true); parser.setResolveBindings(true);
