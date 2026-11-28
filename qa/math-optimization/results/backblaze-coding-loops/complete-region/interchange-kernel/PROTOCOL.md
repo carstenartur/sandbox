@@ -2,7 +2,7 @@
 
 Run the [guarded-interchange protocol](../interchange/PROTOCOL.md) on each of the
 twelve upstream encoders, under both Java profiles. Preserve the previously
-timed inline Java sources and throughput as a separate [reference](../interchange/).
+timed inline Java sources and throughput as a separate [reference](https://github.com/carstenartur/sandbox/blob/22e55d67b353dbd0c54a3ab3b5b02c60543c494d/qa/math-optimization/results/backblaze-coding-loops/complete-region/interchange/README.md).
 The option, SDK, upstream revision, geometries, timing windows and fork
 ordering are the same as in that protocol.
 
@@ -18,5 +18,5 @@ output. The two Java profiles must produce identical source hashes.
 
 Report each of the four candidates against its own original, the upstream
 default and the fastest of all twelve original implementations measured in
-the same run. The earlier [layout pilot](pilot/) used a hand-extracted copy
+the same run. The earlier [layout pilot](https://github.com/carstenartur/sandbox/blob/22e55d67b353dbd0c54a3ab3b5b02c60543c494d/qa/math-optimization/results/backblaze-coding-loops/complete-region/interchange-kernel/pilot/README.md) used a hand-extracted copy
 of the fast block. Its two warm-up profiles motivated this qualification.
