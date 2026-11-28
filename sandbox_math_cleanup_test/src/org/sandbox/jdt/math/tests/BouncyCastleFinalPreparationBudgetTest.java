@@ -3,7 +3,6 @@ package org.sandbox.jdt.math.tests;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -12,9 +11,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.jar.JarFile;
 
-import org.eclipse.core.runtime.FileLocator;
 import org.eclipse.core.runtime.NullProgressMonitor;
-import org.eclipse.core.runtime.Platform;
 import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTParser;
 import org.eclipse.jdt.core.dom.CompilationUnit;
@@ -66,9 +63,9 @@ class BouncyCastleFinalPreparationBudgetTest {
     }
 
     private static void assertBothFragmentsAccepted(boolean mathematical) throws Exception {
-        Path binary = dependency("sandbox.math.bc.jar", "bcprov");
+        Path binary = BouncyCastleFixture.BINARY.path();
         byte[] bytes;
-        try (var archive = new JarFile(dependency("sandbox.math.bc.sourceArchive", "bcprov.source").toFile())) {
+        try (var archive = new JarFile(BouncyCastleFixture.SOURCES.path().toFile())) {
             var entry = archive.getJarEntry(ENTRY);
             assertNotNull(entry, "The pinned bcprov.source 1.85.2 must contain HawkEngine.java");
             try (var input = archive.getInputStream(entry)) {
@@ -151,12 +148,6 @@ class BouncyCastleFinalPreparationBudgetTest {
         assertTrue(evidence.cost().estimatedRuntimeImprovement(), evidence.cost().toString());
         System.out.printf("HAWK_ACCEPTED originalLine=%d offset=%d length=%d%n",
                 line, replacement.offset(), replacement.length());
-    }
-
-    private static Path dependency(String property, String bundle) throws IOException {
-        String configured = System.getProperty(property);
-        return configured == null ? FileLocator.getBundleFileLocation(Platform.getBundle(bundle)).orElseThrow().toPath()
-                : Path.of(configured);
     }
 
     private static CompilationUnit parse(String source, MathematicalAnalysis.SourceEnvironment environment) {

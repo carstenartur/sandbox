@@ -15,8 +15,6 @@ import java.security.MessageDigest;
 import java.util.*;
 import java.util.jar.JarFile;
 import java.util.regex.Pattern;
-import org.eclipse.core.runtime.FileLocator;
-import org.eclipse.core.runtime.Platform;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.dom.*;
 import org.junit.jupiter.api.Test;
@@ -229,10 +227,10 @@ class JavaComputationTaskTest {
                 OptimizationGoal.LOWER_ESTIMATED_RUNTIME, 1_000_000, 20_000, false, 17, List.of());
     }
     private static String nat256() throws Exception {
-        String configured = System.getProperty("sandbox.math.bc.sourceArchive");
-        Path archive = configured == null ? FileLocator.getBundleFileLocation(Platform.getBundle("bcprov.source")).orElseThrow().toPath() : Path.of(configured);
-        assertEquals(configured == null ? "9b15d2ccb83c76f9f393cb8cb97d0cb971d04dee667cc3f9d7f4ac28f582cb91"
-                : "b37ac84b1d5435ab7b8d166c16ab9f75e09f68f8ec50479bae433939b241b03f", hash(Files.readAllBytes(archive)));
+        Path archive = BouncyCastleFixture.SOURCES.path();
+        assertTrue(Set.of("9b15d2ccb83c76f9f393cb8cb97d0cb971d04dee667cc3f9d7f4ac28f582cb91",
+                "b37ac84b1d5435ab7b8d166c16ab9f75e09f68f8ec50479bae433939b241b03f").contains(hash(Files.readAllBytes(archive))),
+                "Expected a pinned Orbit or Maven 1.85.2 source archive");
         try (var jar = new JarFile(archive.toFile()); var input = jar.getInputStream(jar.getJarEntry("org/bouncycastle/math/raw/Nat256.java"))) {
             byte[] bytes = input.readAllBytes();
             assertEquals("5d31e9bbf2ef750ed9e3279680b62724e80d54bc5bd36b3172f17071a01db3c9", hash(bytes));
@@ -243,8 +241,7 @@ class JavaComputationTaskTest {
     private static CompilationUnit parseNat256(String source) throws Exception {
         var parser = ASTParser.newParser(AST.getJLSLatest()); parser.setSource(source.toCharArray());
         parser.setUnitName("org/bouncycastle/math/raw/Nat256.java"); parser.setResolveBindings(true);
-        String configured = System.getProperty("sandbox.math.bc.jar");
-        Path binary = configured == null ? FileLocator.getBundleFileLocation(Platform.getBundle("bcprov")).orElseThrow().toPath() : Path.of(configured);
+        Path binary = BouncyCastleFixture.BINARY.path();
         parser.setEnvironment(new String[]{binary.toString()}, new String[0], null, true);
         Map<String, String> compiler = new HashMap<>(); JavaCore.setComplianceOptions(JavaCore.VERSION_17, compiler); parser.setCompilerOptions(compiler);
         var unit = (CompilationUnit) parser.createAST(null);
