@@ -882,9 +882,11 @@
 					<plugin>
 						<groupId>org.codehaus.mojo</groupId>
 						<artifactId>flatten-maven-plugin</artifactId>
-						<version>1.8.0</version>
+						<version>1.10.0</version>
 						<configuration>
 							<flattenMode>ossrh</flattenMode>
+							<!-- Flatten 1.10 defaults to target/. Keep the module base for the relative SpotBugs filter. -->
+							<outputDirectory>${project.basedir}</outputDirectory>
 							<pomElements><build>remove</build></pomElements>
 						</configuration>
 						<executions><execution>
