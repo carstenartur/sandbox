@@ -1,0 +1,266 @@
+--- a/src/main/java/com/backblaze/erasure/ByteInputOutputTableCodingLoop.java
++++ b/src/main/java/com/backblaze/erasure/ByteInputOutputTableCodingLoop.java
+@@ -17,7 +17,33 @@
+
+         final byte[][] table = Galois.MULTIPLICATION_TABLE;
+
+-        for (int iByte = offset; iByte < offset + byteCount; iByte++) {
++        {
++            // Input, coefficient and lookup arrays must stay stable; the output matrix and rows require exclusive access.
++            int tableEnd = offset + byteCount;
++            boolean tableSafe = offset >= 0 && tableEnd > offset && inputCount > 0 && outputCount > 0 && tableEnd - offset >= outputCount
++                    && java.util.Objects.nonNull(inputs) && inputs.length >= inputCount && java.util.Objects.nonNull(outputs) && outputs.length >= outputCount
++                    && java.util.Objects.nonNull(matrixRows) && matrixRows.length >= outputCount && java.util.Objects.nonNull(table);
++            for (int tableO = 0; tableSafe && tableO < outputCount; ++tableO) {
++                byte[] destRow = outputs[tableO];
++                byte[] coefRow = matrixRows[tableO];
++                tableSafe = java.util.Objects.nonNull(destRow) && destRow.length >= tableEnd && java.util.Objects.nonNull(coefRow) && coefRow.length >= inputCount;
++                for (int tablePeer = 0; tableSafe && tablePeer < outputCount; ++tablePeer) {
++                    tableSafe = destRow != matrixRows[tablePeer] && (tablePeer == tableO || destRow != outputs[tablePeer]);
++                }
++                for (int tableI = 0; tableSafe && tableI < inputCount; ++tableI) {
++                    byte[] inputRow = inputs[tableI];
++                    int lookup = coefRow[tableI] & 255;
++                    tableSafe = java.util.Objects.nonNull(inputRow) && inputRow.length >= tableEnd && inputRow != destRow
++                            && lookup < table.length && java.util.Objects.nonNull(table[lookup]) && table[lookup].length >= 256;
++                    for (int tablePeer = 0; tableSafe && tablePeer < outputCount; ++tablePeer) {
++                        tableSafe = table[lookup] != outputs[tablePeer];
++                    }
++                }
++            }
++            if (tableSafe) {
++                interchangeKernel(table, matrixRows, inputs, inputCount, outputs, outputCount, offset, tableEnd);
++            } else {
++                for (int iByte = offset; iByte < offset + byteCount; iByte++) {
+             {
+                 final int iInput = 0;
+                 final byte[] inputShard = inputs[iInput];
+@@ -40,5 +66,28 @@
+                 }
+             }
+         }
++            }
++        }
++    }
++
++    private static void interchangeKernel(byte[][] table, byte[][] matrixRows, byte[][] inputs, int inputCount, byte[][] outputs, int outputCount, int offset, int tableEnd) {
++        byte[] initialRow = inputs[0];
++        for (int tableO = 0; tableO < outputCount; ++tableO) {
++            byte[] destRow = outputs[tableO];
++            byte[] lookupRow = table[matrixRows[tableO][0] & 255];
++            for (int tableP = offset; tableP < tableEnd; ++tableP) {
++                destRow[tableP] = lookupRow[initialRow[tableP] & 255];
++            }
++        }
++        for (int tableI = 1; tableI < inputCount; ++tableI) {
++            byte[] inputRow = inputs[tableI];
++            for (int tableO = 0; tableO < outputCount; ++tableO) {
++                byte[] destRow = outputs[tableO];
++                byte[] lookupRow = table[matrixRows[tableO][tableI] & 255];
++                for (int tableP = offset; tableP < tableEnd; ++tableP) {
++                    destRow[tableP] ^= lookupRow[inputRow[tableP] & 255];
++                }
++            }
++        }
+     }
+ }
+--- a/src/main/java/com/backblaze/erasure/ByteOutputInputTableCodingLoop.java
++++ b/src/main/java/com/backblaze/erasure/ByteOutputInputTableCodingLoop.java
+@@ -16,7 +16,33 @@
+             int offset, int byteCount) {
+
+         byte [] [] table = Galois.MULTIPLICATION_TABLE;
+-        for (int iByte = offset; iByte < offset + byteCount; iByte++) {
++        {
++            // Input, coefficient and lookup arrays must stay stable; the output matrix and rows require exclusive access.
++            int tableEnd = offset + byteCount;
++            boolean tableSafe = offset >= 0 && tableEnd > offset && inputCount > 0 && outputCount > 0 && tableEnd - offset >= outputCount
++                    && java.util.Objects.nonNull(inputs) && inputs.length >= inputCount && java.util.Objects.nonNull(outputs) && outputs.length >= outputCount
++                    && java.util.Objects.nonNull(matrixRows) && matrixRows.length >= outputCount && java.util.Objects.nonNull(table);
++            for (int tableO = 0; tableSafe && tableO < outputCount; ++tableO) {
++                byte[] destRow = outputs[tableO];
++                byte[] coefRow = matrixRows[tableO];
++                tableSafe = java.util.Objects.nonNull(destRow) && destRow.length >= tableEnd && java.util.Objects.nonNull(coefRow) && coefRow.length >= inputCount;
++                for (int tablePeer = 0; tableSafe && tablePeer < outputCount; ++tablePeer) {
++                    tableSafe = destRow != matrixRows[tablePeer] && (tablePeer == tableO || destRow != outputs[tablePeer]);
++                }
++                for (int tableI = 0; tableSafe && tableI < inputCount; ++tableI) {
++                    byte[] inputRow = inputs[tableI];
++                    int lookup = coefRow[tableI] & 255;
++                    tableSafe = java.util.Objects.nonNull(inputRow) && inputRow.length >= tableEnd && inputRow != destRow
++                            && lookup < table.length && java.util.Objects.nonNull(table[lookup]) && table[lookup].length >= 256;
++                    for (int tablePeer = 0; tableSafe && tablePeer < outputCount; ++tablePeer) {
++                        tableSafe = table[lookup] != outputs[tablePeer];
++                    }
++                }
++            }
++            if (tableSafe) {
++                interchangeKernel(table, matrixRows, inputs, inputCount, outputs, outputCount, offset, tableEnd);
++            } else {
++                for (int iByte = offset; iByte < offset + byteCount; iByte++) {
+             for (int iOutput = 0; iOutput < outputCount; iOutput++) {
+                 byte [] matrixRow = matrixRows[iOutput];
+                 int value = 0;
+@@ -26,5 +52,28 @@
+                 outputs[iOutput][iByte] = (byte) value;
+             }
+         }
++            }
++        }
++    }
++
++    private static void interchangeKernel(byte[][] table, byte[][] matrixRows, byte[][] inputs, int inputCount, byte[][] outputs, int outputCount, int offset, int tableEnd) {
++        byte[] initialRow = inputs[0];
++        for (int tableO = 0; tableO < outputCount; ++tableO) {
++            byte[] destRow = outputs[tableO];
++            byte[] lookupRow = table[matrixRows[tableO][0] & 255];
++            for (int tableP = offset; tableP < tableEnd; ++tableP) {
++                destRow[tableP] = lookupRow[initialRow[tableP] & 255];
++            }
++        }
++        for (int tableI = 1; tableI < inputCount; ++tableI) {
++            byte[] inputRow = inputs[tableI];
++            for (int tableO = 0; tableO < outputCount; ++tableO) {
++                byte[] destRow = outputs[tableO];
++                byte[] lookupRow = table[matrixRows[tableO][tableI] & 255];
++                for (int tableP = offset; tableP < tableEnd; ++tableP) {
++                    destRow[tableP] ^= lookupRow[inputRow[tableP] & 255];
++                }
++            }
++        }
+     }
+ }
+--- a/src/main/java/com/backblaze/erasure/OutputByteInputTableCodingLoop.java
++++ b/src/main/java/com/backblaze/erasure/OutputByteInputTableCodingLoop.java
+@@ -16,7 +16,33 @@
+             int offset, int byteCount) {
+
+         final byte [] [] table = Galois.MULTIPLICATION_TABLE;
+-        for (int iOutput = 0; iOutput < outputCount; iOutput++) {
++        {
++            // Input, coefficient and lookup arrays must stay stable; the output matrix and rows require exclusive access.
++            int tableEnd = offset + byteCount;
++            boolean tableSafe = offset >= 0 && tableEnd > offset && inputCount > 0 && outputCount > 0 && tableEnd - offset >= outputCount
++                    && java.util.Objects.nonNull(inputs) && inputs.length >= inputCount && java.util.Objects.nonNull(outputs) && outputs.length >= outputCount
++                    && java.util.Objects.nonNull(matrixRows) && matrixRows.length >= outputCount && java.util.Objects.nonNull(table);
++            for (int tableO = 0; tableSafe && tableO < outputCount; ++tableO) {
++                byte[] destRow = outputs[tableO];
++                byte[] coefRow = matrixRows[tableO];
++                tableSafe = java.util.Objects.nonNull(destRow) && destRow.length >= tableEnd && java.util.Objects.nonNull(coefRow) && coefRow.length >= inputCount;
++                for (int tablePeer = 0; tableSafe && tablePeer < outputCount; ++tablePeer) {
++                    tableSafe = destRow != matrixRows[tablePeer] && (tablePeer == tableO || destRow != outputs[tablePeer]);
++                }
++                for (int tableI = 0; tableSafe && tableI < inputCount; ++tableI) {
++                    byte[] inputRow = inputs[tableI];
++                    int lookup = coefRow[tableI] & 255;
++                    tableSafe = java.util.Objects.nonNull(inputRow) && inputRow.length >= tableEnd && inputRow != destRow
++                            && lookup < table.length && java.util.Objects.nonNull(table[lookup]) && table[lookup].length >= 256;
++                    for (int tablePeer = 0; tableSafe && tablePeer < outputCount; ++tablePeer) {
++                        tableSafe = table[lookup] != outputs[tablePeer];
++                    }
++                }
++            }
++            if (tableSafe) {
++                interchangeKernel(table, matrixRows, inputs, inputCount, outputs, outputCount, offset, tableEnd);
++            } else {
++                for (int iOutput = 0; iOutput < outputCount; iOutput++) {
+             final byte[] outputShard = outputs[iOutput];
+             final byte[] matrixRow = matrixRows[iOutput];
+             for (int iByte = offset; iByte < offset + byteCount; iByte++) {
+@@ -29,6 +55,29 @@
+                 outputShard[iByte] = (byte) value;
+             }
+         }
++            }
++        }
++    }
++
++    private static void interchangeKernel(byte[][] table, byte[][] matrixRows, byte[][] inputs, int inputCount, byte[][] outputs, int outputCount, int offset, int tableEnd) {
++        byte[] initialRow = inputs[0];
++        for (int tableO = 0; tableO < outputCount; ++tableO) {
++            byte[] destRow = outputs[tableO];
++            byte[] lookupRow = table[matrixRows[tableO][0] & 255];
++            for (int tableP = offset; tableP < tableEnd; ++tableP) {
++                destRow[tableP] = lookupRow[initialRow[tableP] & 255];
++            }
++        }
++        for (int tableI = 1; tableI < inputCount; ++tableI) {
++            byte[] inputRow = inputs[tableI];
++            for (int tableO = 0; tableO < outputCount; ++tableO) {
++                byte[] destRow = outputs[tableO];
++                byte[] lookupRow = table[matrixRows[tableO][tableI] & 255];
++                for (int tableP = offset; tableP < tableEnd; ++tableP) {
++                    destRow[tableP] ^= lookupRow[inputRow[tableP] & 255];
++                }
++            }
++        }
+     }
+
+ }
+--- a/src/main/java/com/backblaze/erasure/OutputInputByteTableCodingLoop.java
++++ b/src/main/java/com/backblaze/erasure/OutputInputByteTableCodingLoop.java
+@@ -16,7 +16,33 @@
+             int offset, int byteCount) {
+
+         final byte [] [] table = Galois.MULTIPLICATION_TABLE;
+-        for (int iOutput = 0; iOutput < outputCount; iOutput++) {
++        {
++            // Input, coefficient and lookup arrays must stay stable; the output matrix and rows require exclusive access.
++            int tableEnd = offset + byteCount;
++            boolean tableSafe = offset >= 0 && tableEnd > offset && inputCount > 0 && outputCount > 0 && tableEnd - offset >= outputCount
++                    && java.util.Objects.nonNull(inputs) && inputs.length >= inputCount && java.util.Objects.nonNull(outputs) && outputs.length >= outputCount
++                    && java.util.Objects.nonNull(matrixRows) && matrixRows.length >= outputCount && java.util.Objects.nonNull(table);
++            for (int tableO = 0; tableSafe && tableO < outputCount; ++tableO) {
++                byte[] destRow = outputs[tableO];
++                byte[] coefRow = matrixRows[tableO];
++                tableSafe = java.util.Objects.nonNull(destRow) && destRow.length >= tableEnd && java.util.Objects.nonNull(coefRow) && coefRow.length >= inputCount;
++                for (int tablePeer = 0; tableSafe && tablePeer < outputCount; ++tablePeer) {
++                    tableSafe = destRow != matrixRows[tablePeer] && (tablePeer == tableO || destRow != outputs[tablePeer]);
++                }
++                for (int tableI = 0; tableSafe && tableI < inputCount; ++tableI) {
++                    byte[] inputRow = inputs[tableI];
++                    int lookup = coefRow[tableI] & 255;
++                    tableSafe = java.util.Objects.nonNull(inputRow) && inputRow.length >= tableEnd && inputRow != destRow
++                            && lookup < table.length && java.util.Objects.nonNull(table[lookup]) && table[lookup].length >= 256;
++                    for (int tablePeer = 0; tableSafe && tablePeer < outputCount; ++tablePeer) {
++                        tableSafe = table[lookup] != outputs[tablePeer];
++                    }
++                }
++            }
++            if (tableSafe) {
++                interchangeKernel(table, matrixRows, inputs, inputCount, outputs, outputCount, offset, tableEnd);
++            } else {
++                for (int iOutput = 0; iOutput < outputCount; iOutput++) {
+             final byte [] outputShard = outputs[iOutput];
+             final byte[] matrixRow = matrixRows[iOutput];
+             {
+@@ -32,6 +58,29 @@
+                 final byte [] multTableRow = table[matrixRow[iInput] & 0xFF];
+                 for (int iByte = offset; iByte < offset + byteCount; iByte++) {
+                     outputShard[iByte] ^= multTableRow[inputShard[iByte] & 0xFF];
++                }
++            }
++        }
++            }
++        }
++    }
++
++    private static void interchangeKernel(byte[][] table, byte[][] matrixRows, byte[][] inputs, int inputCount, byte[][] outputs, int outputCount, int offset, int tableEnd) {
++        byte[] initialRow = inputs[0];
++        for (int tableO = 0; tableO < outputCount; ++tableO) {
++            byte[] destRow = outputs[tableO];
++            byte[] lookupRow = table[matrixRows[tableO][0] & 255];
++            for (int tableP = offset; tableP < tableEnd; ++tableP) {
++                destRow[tableP] = lookupRow[initialRow[tableP] & 255];
++            }
++        }
++        for (int tableI = 1; tableI < inputCount; ++tableI) {
++            byte[] inputRow = inputs[tableI];
++            for (int tableO = 0; tableO < outputCount; ++tableO) {
++                byte[] destRow = outputs[tableO];
++                byte[] lookupRow = table[matrixRows[tableO][tableI] & 255];
++                for (int tableP = offset; tableP < tableEnd; ++tableP) {
++                    destRow[tableP] ^= lookupRow[inputRow[tableP] & 255];
+                 }
+             }
+         }

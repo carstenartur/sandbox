@@ -435,8 +435,9 @@ and window limits. On a selection ending within the method, an unsupported host 
 additional loop in the same class, the cleanup can keep the guarded kernel inline.
 A fresh workbench Apply verifies the bindings of the call and all eight arguments, the
 method signature and loop body, and the original fallback. Undo restores both edits.
-The [qualification protocol](../qa/math-optimization/results/backblaze-coding-loops/complete-region/interchange/PROTOCOL.md)
-compares each generated encoder to its original and to the fastest existing encoder.
+The [qualification protocol](../qa/math-optimization/results/backblaze-coding-loops/complete-region/interchange-kernel/PROTOCOL.md)
+compares each generated encoder to its original and to the fastest existing encoder. The
+[complete public encode results](../qa/math-optimization/results/backblaze-coding-loops/complete-region/interchange-kernel/README.md)
+give the medians and all JVM ranges for all four generated and twelve original implementations.
 
-
-On the pinned Backblaze source the two generated encoders showed higher median throughput than their respective originals in all six comparisons. Three fork ranges were disjoint. The upstream default was faster on all three workloads. The qualification includes the exact patches and complete-call measurements. [Backblaze source and timing qualification](../qa/math-optimization/results/backblaze-coding-loops/complete-region/README.md)
+For the earlier four-input prefix, the two generated encoders showed higher median throughput than their respective originals in all six comparisons. Three fork ranges were disjoint. The upstream default was faster on all three workloads. The qualification includes the exact patches and complete-call measurements. [Backblaze source and timing qualification](../qa/math-optimization/results/backblaze-coding-loops/complete-region/README.md)
