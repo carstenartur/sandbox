@@ -41,7 +41,7 @@ public class GuardedRootBenchmark {
     private static final List<String> VARIANTS = List.of("original", "generated");
     @Param({""}) public String exportDirectory;
     @Param({""}) public String qualificationSha256;
-    @Param({"sqrtOrSqrtZ", "hashToCurve32"}) public String workload;
+    @Param({"sqrtOrSqrtZ", "hashToCurve32", "sign32"}) public String workload;
 
     private Path scratch;
     private final List<URLClassLoader> loaders = new ArrayList<>();
@@ -53,7 +53,7 @@ public class GuardedRootBenchmark {
 
     @Setup(Level.Trial)
     public void setup() throws Exception {
-        if (!"sqrtOrSqrtZ".equals(workload) && !"hashToCurve32".equals(workload))
+        if (!List.of("sqrtOrSqrtZ", "hashToCurve32", "sign32").contains(workload))
             throw new IOException("Unknown guarded root workload: " + workload);
         requireCurrent(Path.of(exportDirectory), qualificationSha256);
         scratch = Files.createTempDirectory("guarded-root-jmh-");
@@ -112,7 +112,7 @@ public class GuardedRootBenchmark {
         if (!classUrl.equals(target.getProtectionDomain().getCodeSource().getLocation()))
             throw new IOException("The benchmark did not load the qualified " + variant + " target");
         Class<?> bridge = loader.loadClass(PACKAGE + "GuardedRootCall");
-        Object call = bridge.getConstructor(boolean.class).newInstance(workload.equals("sqrtOrSqrtZ"));
+        Object call = bridge.getConstructor(boolean.class, boolean.class).newInstance(workload.equals("sqrtOrSqrtZ"), workload.equals("sign32"));
         return new Calls(Supplier.class.cast(call), bridge.getMethod("sample", int.class));
     }
 
@@ -205,14 +205,20 @@ public class GuardedRootBenchmark {
             public final class GuardedRootCall implements Supplier<Object> {
                 private record Root(boolean square, Fp2Element value) { }
                 private final boolean roots;
+                private final byte[] secret;
+                private final org.bouncycastle.math.ec.ECPoint verificationKey;
                 private final BLS12_381G2HashToCurve hashing = new BLS12_381G2HashToCurve(
                         "QUUX-V01-CS02-with-BLS12381G2_XMD:SHA-256_SSWU_RO_".getBytes(StandardCharsets.US_ASCII));
                 private final Fp2Element[] fields = new Fp2Element[32];
                 private final byte[][] messages = new byte[32][32];
                 private int cursor;
 
-                public GuardedRootCall(boolean roots) {
+                public GuardedRootCall(boolean roots, boolean signing) {
                     this.roots = roots;
+                    byte[] ikm = new byte[32];
+                    new Random(3819380L).nextBytes(ikm);
+                    secret = signing ? BLS12_381BasicScheme.keyGenEncoded(ikm, new byte[0]) : null;
+                    verificationKey = signing ? BLS12_381BasicScheme.skToPk(secret) : null;
                     var random = new Random(9380381L);
                     for (int i = 0; i < fields.length; i++) {
                         fields[i] = i < 3 ? Fp2Element.of(i, 0) : Fp2Element.of(
@@ -223,18 +229,21 @@ public class GuardedRootBenchmark {
                 }
 
                 private Object call(int index) {
+                    if (secret != null) return BLS12_381BasicScheme.sign(secret, messages[index]);
                     if (!roots) return hashing.hashToCurve(messages[index]);
                     var value = new Fp2Element[1];
                     boolean square = BLS12_381G2HashToCurve.sqrtOrSqrtZ(fields[index], value);
                     return new Root(square, value[0]);
                 }
 
-                @Override public Object get() { return call(cursor++ & 31); }
+                @Override public Object get() { return call(secret == null ? cursor++ & 31 : 0); }
 
                 public Object sample(int index) {
                     Object result = call(index);
                     if (result instanceof Root root) return List.of(root.square(), root.value().c0(), root.value().c1());
                     var point = (BLS12_381G2Point) result;
+                    if (secret != null && !BLS12_381BasicScheme.verify(verificationKey, messages[index], point))
+                        throw new AssertionError("BLS signature failed public verification");
                     if (point.isInfinity()) return List.of(true);
                     return List.of(false, point.x().c0(), point.x().c1(), point.y().c0(), point.y().c1());
                 }
