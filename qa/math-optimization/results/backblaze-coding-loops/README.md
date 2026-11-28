@@ -7,6 +7,8 @@ It uses Backblaze/JavaReedSolomon at
 Its twelve alternatives implement six loop orders with two different
 finite-field multiplication methods.
 
+The [guarded loop-interchange qualification](complete-region/interchange/README.md) covers all six table access orders. With the caller's explicit stable-input and exclusive-output contract, the cleanup changes four implementations and benchmarks the generated Java against all twelve originals.
+
 The [complete-region follow-up](complete-region/README.md) adds source-bound recognition of two table reductions and tests their mutable Java behavior. The [four-input prefix experiment](complete-region/prefix/README.md) records the exact Apply patch and full-call timing against the original encoders.
 
 ## Initial scan protocol
