@@ -67,7 +67,8 @@ final class JavaFieldObserverEffects {
         check(binding != null && !binding.isRecovered() && !binding.isGenericMethod() && !binding.isVarargs(), "unresolved dispatch");
         if (!checked.add(key(binding))) return;
         IMethodBinding current = definition(binding.getMethodDeclaration(), MethodDeclaration.class).resolveBinding();
-        check(current != null && !current.isRecovered() && key(current).equals(key(binding))
+        if (current == null) throw new IllegalArgumentException("Unresolved observer method declaration");
+        check(!current.isRecovered() && key(current).equals(key(binding))
             && current.getModifiers() == binding.getModifiers() && !Modifier.isNative(current.getModifiers())
             && !Modifier.isSynchronized(current.getModifiers()), "changed or opaque dispatch");
         var before = binding.getDeclaringClass();
