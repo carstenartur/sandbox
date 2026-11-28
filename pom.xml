@@ -885,6 +885,8 @@
 						<version>1.10.0</version>
 						<configuration>
 							<flattenMode>ossrh</flattenMode>
+							<!-- Flatten 1.10 defaults to target/. Keep the module base for the relative SpotBugs filter. -->
+							<outputDirectory>${project.basedir}</outputDirectory>
 							<pomElements><build>remove</build></pomElements>
 						</configuration>
 						<executions><execution>
