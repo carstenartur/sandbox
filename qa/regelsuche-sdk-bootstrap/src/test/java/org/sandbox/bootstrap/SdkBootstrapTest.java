@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +40,7 @@ class SdkBootstrapTest {
         Path settings = temp.resolve("missing-settings.xml");
         String previous = System.setProperty("maven.home", "EMBEDDED");
         try {
-            var maven = new SdkBootstrap.Maven(sandbox, localRepository, settings, settings);
+            var maven = new SdkBootstrap.Maven(sandbox, localRepository, settings, settings, List.of());
             assertDoesNotThrow(() -> maven.run(project, List.of("--offline", "validate"), Map.of(), false));
         } finally {
             if (previous == null) {
@@ -65,16 +66,35 @@ class SdkBootstrapTest {
             Files.createDirectories(repo);
             for (String name : contents.keySet()) Files.copy(build.resolve(name), repo.resolve(name));
         };
-        SdkBootstrap.ensure(repo, contents, acquire);
-        SdkBootstrap.ensure(repo, contents, acquire);
+        SdkBootstrap.ensure(repo, contents, false, acquire);
+        SdkBootstrap.ensure(repo, contents, false, acquire);
         assertEquals(1, builds.get());
         Files.writeString(repo.resolve("sdk.pom"), "different dependency model");
-        assertThrows(IOException.class, () -> SdkBootstrap.ensure(repo, contents, acquire));
+        assertThrows(IOException.class, () -> SdkBootstrap.ensure(repo, contents, false, acquire));
         Files.delete(repo.resolve("parent.pom"));
-        assertThrows(IOException.class, () -> SdkBootstrap.ensure(repo, contents, acquire));
+        assertThrows(IOException.class, () -> SdkBootstrap.ensure(repo, contents, false, acquire));
         assertEquals(1, builds.get());
         Files.delete(repo.resolve("sdk.pom"));
-        assertThrows(IOException.class, () -> SdkBootstrap.ensure(repo, contents, () -> {}));
+        assertThrows(IOException.class, () -> SdkBootstrap.ensure(repo, contents, false, () -> {}));
+    }
+
+    @Test
+    void selectedSettingsProfilesRetainExplicitDeactivations() {
+        var profiles = new ArrayList<String>();
+        SdkBootstrap.addRequestedProfiles(profiles, "profiles=[]", "");
+        SdkBootstrap.addRequestedProfiles(profiles, "profiles=[office, first, second]", "");
+        SdkBootstrap.addRequestedProfiles(profiles, "profiles=[office]", "!");
+        assertEquals(List.of("office", "first", "second", "!office"), profiles);
+    }
+
+    @Test
+    void ciCanReplaceAnOlderSourceSnapshotAtTheSameMavenCoordinate() throws Exception {
+        Path cached = Files.writeString(temp.resolve("sdk.jar"), "new source snapshot");
+        var contents = Map.of("sdk.jar", SdkBootstrap.sha256(cached));
+        Files.writeString(cached, "older source snapshot");
+        assertThrows(IOException.class, () -> SdkBootstrap.ensure(temp, contents, true, () -> {}));
+        SdkBootstrap.ensure(temp, contents, true, () -> Files.writeString(cached, "new source snapshot"));
+        assertEquals(contents.get("sdk.jar"), SdkBootstrap.sha256(cached));
     }
 
     @Test
@@ -107,7 +127,7 @@ class SdkBootstrapTest {
         var receipt = SdkBootstrap.Receipt.read(Path.of("../../sandbox_math_cleanup/lib/qualification.json"));
         assertEquals(13, receipt.files().size());
         assertTrue(receipt.files().containsValue(receipt.sdkHash()));
-        assertThrows(IOException.class, () -> SdkBootstrap.ensure(temp, Map.of("absent", "0".repeat(64)), () -> {}));
+        assertThrows(IOException.class, () -> SdkBootstrap.ensure(temp, Map.of("absent", "0".repeat(64)), false, () -> {}));
     }
 
     @Test

@@ -46,6 +46,10 @@
             <argument>${session.localRepository.basedir}</argument>
             <argument>${session.request.userSettingsFile.absolutePath}</argument>
             <argument>${session.request.globalSettingsFile.absolutePath}</argument>
+            <!-- A literal prefix keeps Maven's Boolean/List settings as String[] arguments. -->
+            <argument>offline=${session.request.offline}</argument>
+            <argument>profiles=${session.request.activeProfiles}</argument>
+            <argument>profiles=${session.request.inactiveProfiles}</argument>
           </arguments>
         </configuration>
       </plugin>

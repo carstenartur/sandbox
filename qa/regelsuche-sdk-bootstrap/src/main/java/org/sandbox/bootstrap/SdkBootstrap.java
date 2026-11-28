@@ -9,6 +9,7 @@ import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -113,14 +114,18 @@ public final class SdkBootstrap {
         if (!hash.equals(sha256(path))) throw new IOException("Qualified SHA-256 differs for " + path);
     }
 
-    static void ensure(Path repo, Map<String, String> contents, Acquisition acquire) throws Exception {
-        boolean missing = false;
+    static void ensure(Path repo, Map<String, String> contents, boolean refreshSourceSnapshot, Acquisition acquire) throws Exception {
+        boolean acquisitionNeeded = false;
         for (var entry : contents.entrySet()) {
             Path path = repo.resolve(entry.getKey());
-            if (Files.notExists(path)) missing = true;
-            else verify(path, entry.getValue());
+            if (Files.notExists(path)) {
+                acquisitionNeeded = true;
+            } else if (!entry.getValue().equals(sha256(path))) {
+                if (!refreshSourceSnapshot) throw new IOException("Qualified SHA-256 differs for " + path);
+                acquisitionNeeded = true;
+            }
         }
-        if (missing) {
+        if (acquisitionNeeded) {
             acquire.run();
             for (var entry : contents.entrySet()) verify(repo.resolve(entry.getKey()), entry.getValue());
         }
@@ -145,7 +150,17 @@ public final class SdkBootstrap {
         }
     }
 
-    record Maven(Path sandbox, Path repo, Path settings, Path globalSettings) {
+    static void addRequestedProfiles(List<String> target, String argument, String prefix) {
+        if (!argument.startsWith("profiles=[") || !argument.endsWith("]")) {
+            throw new IllegalArgumentException("Unexpected Maven profile list: " + argument);
+        }
+        String names = argument.substring("profiles=[".length(), argument.length() - 1);
+        if (!names.isEmpty()) {
+            for (String name : names.split(", ")) target.add(prefix + name);
+        }
+    }
+
+    record Maven(Path sandbox, Path repo, Path settings, Path globalSettings, List<String> profiles) {
         void run(Path cwd, List<String> goals, Map<String, String> properties, boolean reactor) throws Exception {
             var props = new Properties();
             props.putAll(properties);
@@ -157,8 +172,10 @@ public final class SdkBootstrap {
             request.setMavenHome(sandbox.toFile()).setMavenExecutable(sandbox.resolve(wrapper).toFile())
                     .setBaseDirectory(cwd.toFile())
                     .setJavaHome(Path.of(System.getProperty("java.home")).toFile()).setLocalRepositoryDirectory(repo.toFile())
-                    .setBatchMode(true).setNoTransferProgress(true).addArgs(goals).setProperties(props)
-                    .addShellEnvironment("MAVEN_USER_HOME", Path.of(System.getProperty("user.home"), ".m2").toString());
+                    .setBatchMode(true).setNoTransferProgress(true).addArgs(goals).setProperties(props).setProfiles(profiles);
+            if (System.getenv("MAVEN_USER_HOME") == null) {
+                request.addShellEnvironment("MAVEN_USER_HOME", Path.of(System.getProperty("user.home"), ".m2").toString());
+            }
             request.setTimeoutInSeconds(900);
             if (Files.isRegularFile(settings)) request.setUserSettingsFile(settings.toFile());
             if (Files.isRegularFile(globalSettings)) request.setGlobalSettingsFile(globalSettings.toFile());
@@ -208,8 +225,20 @@ public final class SdkBootstrap {
         String override = System.getProperty("bootstrap.workbenchRepository", "");
         Path repo = Files.createDirectories(Path.of(override.isBlank() ? args[1] : override)).toRealPath();
         Receipt receipt = Receipt.read(sandbox.resolve("sandbox_math_cleanup/lib/qualification.json"));
-        var maven = new Maven(sandbox, repo, Path.of(args[2]), Path.of(args[3]));
-        ensure(repo, receipt.files(), () -> {
+        var profiles = new ArrayList<String>();
+        if (args.length > 6) {
+            addRequestedProfiles(profiles, args[5], "");
+            addRequestedProfiles(profiles, args[6], "!");
+        }
+        var maven = new Maven(sandbox, repo, Path.of(args[2]), Path.of(args[3]), profiles);
+        // CI caches can contain an earlier qualified source revision at the same SNAPSHOT coordinate.
+        boolean refreshSourceSnapshot = !receipt.published()
+                && Boolean.parseBoolean(System.getenv("REGELSUCHE_REFRESH_SOURCE_SNAPSHOT"));
+        boolean offline = args.length > 4 && "offline=true".equals(args[4]);
+        ensure(repo, receipt.files(), refreshSourceSnapshot, () -> {
+            if (offline) {
+                throw new IOException("The complete qualified Regelsuche SDK is required in the offline repository: " + repo);
+            }
             if (receipt.published()) {
                 maven.run(sandbox.resolve("qa/regelsuche-sdk-bootstrap"),
                         List.of("org.apache.maven.plugins:maven-dependency-plugin:3.11.0:resolve"),
