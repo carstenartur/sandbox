@@ -18,7 +18,7 @@ final class JavaFieldObservedProgram {
     final JavaFieldOutParameter.Observer observer;
     final JavaFieldReceiverPath left, right;
     final String prefix, product, signType, sign, opposite;
-    final List<String> fields;
+    final List<String> fields, producerGuards;
 
     JavaFieldObservedProgram(JavaGuardedFieldSource site, JavaFieldCallSite scalar, JavaFieldOutParameter.Observer observer, String prefix) {
         this.site = site; this.scalar = scalar; this.observer = observer; this.prefix = prefix;
@@ -83,6 +83,7 @@ final class JavaFieldObservedProgram {
         // Restrict to one representation array: an array-alias topology cannot be inferred from element equality.
         require(members.size() == 1);
         fields = List.copyOf(members);
+        producerGuards = new JavaFieldProducerPrefix(site,effects,type).inspect(scalar,observer);
     }
 
     private record Edit(ASTNode node, String replacement) {}
@@ -106,7 +107,7 @@ final class JavaFieldObservedProgram {
         var decl = requireType(observer.buffer().getParent(), VariableDeclarationStatement.class);
         var edits = List.of(
                 new Edit(decl, state + " " + local + " = new " + state + "();"),
-                new Edit(call, invoke(call, prefix + "Producer", local)),
+                new Edit(call, producerCall(call, local)),
                 new Edit(left.source(), prefix + "Left(" + local + ", " + local + ".roots[0], " + left.arguments(site.source) + ")"),
                 new Edit(right.source(), prefix + "Right(" + local + ", " + local + ".roots[0], " + right.arguments(site.source) + ")"),
                 new Edit(observer.normalization(), observer.value().getName() + " = " + prefix + "Finish(" + local + ", " + observer.value().getName()
@@ -161,14 +162,21 @@ final class JavaFieldObservedProgram {
         return new Lowered(render(observer.caller(), edits) + members, List.copyOf(changes));
     }
 
-    private String invoke(MethodInvocation call, String name, String extra) {
+    private String producerCall(MethodInvocation call, String local) {
+        String specialized = invoke(call, prefix + "Producer", local, true);
+        if (producerGuards.isEmpty()) return specialized;
+        return "(" + String.join(" && ", producerGuards) + " ? " + specialized + " : "
+                + invoke(call, call.getName().getIdentifier(), local, false) + ")";
+    }
+
+    private String invoke(MethodInvocation call, String name, String extra, boolean passState) {
         String owner = call.getExpression() == null ? "" : text(site.source, call.getExpression()) + ".";
         var args = new ArrayList<String>();
         for (Object arg : call.arguments()) {
             if (arg instanceof SimpleName n && observer.buffer().resolveBinding().isEqualTo(n.resolveBinding())) args.add(extra + ".roots");
             else args.add(text(site.source, (ASTNode)arg));
         }
-        args.add(extra);
+        if (passState) args.add(extra);
         return owner + name + "(" + String.join(", ", args) + ")";
     }
     private String branch(JavaFieldReceiverPath path, String state, String suffix) {

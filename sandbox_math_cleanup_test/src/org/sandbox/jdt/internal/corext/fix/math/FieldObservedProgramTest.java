@@ -123,6 +123,129 @@ class FieldObservedProgramTest {
         }
     }
 
+    private static final String BRANCH_FLAG = "boolean flag = !a.testBit(0);";
+    private static final Object[] PREFIX_VECTOR = {1, BigInteger.ZERO, BigInteger.ONE, BigInteger.ONE};
+
+    @Test void producerFrameMaySelectTheObservedBranch() throws Exception {
+        String source = SOURCE.replace(BRANCH_FLAG, "boolean flag = new Throwable().getStackTrace()[0].getMethodName().length() == 7;");
+        assertSameCallerBehavior(source, PREFIX_VECTOR);
+    }
+
+    @Test void transitiveHelperMayInspectTheProducerFrame() throws Exception {
+        String source = SOURCE.replace("static boolean deliver", """
+                static boolean select() { return caller(); }
+                static boolean caller() { return new Throwable().getStackTrace()[2].getMethodName().length() == 7; }
+                static boolean deliver""").replace(BRANCH_FLAG, "boolean flag = select();");
+        assertSameCallerBehavior(source, PREFIX_VECTOR);
+    }
+
+    @Test void producerAndItsOriginalCallersShareLocalTypeIdentity() throws Exception {
+        String source = SOURCE.replace("static boolean deliver", "static Class<?> witness; static boolean deliver")
+                .replace(BRANCH_FLAG, """
+                        enum Marker { VALUE }
+                        if (witness == null) witness = Marker.class;
+                        boolean flag = witness == Marker.class;""")
+                .replace("Word input = new Word(seed, seed);", "deliver(a, b, g, new Word[1]); Word input = new Word(seed, seed);");
+        assertSameCallerBehavior(source, PREFIX_VECTOR);
+    }
+
+    @Test void relocatingAPotentiallyNullLocalPreservesItsHelpfulNpeMessage() throws Exception {
+        String source = SOURCE.replace("static boolean deliver", """
+                static BigInteger trial(BigInteger a) { return a.signum() == 0 ? null : a; }
+                static boolean deliver""").replace(BRANCH_FLAG, "BigInteger trial = trial(a); boolean flag = !trial.testBit(0);");
+        assertSameCallerBehavior(source, PREFIX_VECTOR);
+    }
+
+    private static final String ARGUMENT_SUBTYPE = """
+            final class Argument extends java.math.BigInteger {
+                private static final long serialVersionUID = 1L;
+                Argument(java.math.BigInteger value) { super(value.toByteArray()); }
+                @Override public boolean testBit(int bit) {
+                    return new Throwable().getStackTrace()[1].getMethodName().length() != 7;
+                }
+            }
+            """;
+
+    @Test void aVirtualBigIntegerCallCanObserveItsActualCallingFrame() throws Exception {
+        String source = SOURCE.replace("Word input = new Word(seed, seed);", "a = new Argument(a); Word input = new Word(seed, seed);")
+                + ARGUMENT_SUBTYPE;
+        assertSameCallerBehavior(source, PREFIX_VECTOR);
+    }
+
+    @Test void anEarlierArgumentCannotReplaceAnAlreadyCheckedBigInteger() throws Exception {
+        String source = SOURCE.replace("static boolean deliver(BigInteger a", """
+                static BigInteger substitute(BigInteger a) { return new Argument(a); }
+                static boolean deliver(boolean present, BigInteger a""")
+                .replace(BRANCH_FLAG, "boolean flag = a.testBit(0); if (present) { flag = !a.testBit(0); }")
+                .replace("Word input = new Word(seed, seed);", "BigInteger argument = a; Word input = new Word(seed, seed);")
+                .replace("deliver(a, b, g, buffer);", "deliver((argument = substitute(argument)).signum() == 0, argument, b, g, buffer);")
+                + ARGUMENT_SUBTYPE;
+        assertSameCallerBehavior(source, PREFIX_VECTOR);
+    }
+
+    @Test void anEarlyProductCallCanTriggerCallerSensitiveModulusInitialization() throws Exception {
+        String source = SOURCE.replace("BigInteger field = Q;", "BigInteger field = Modulus.Q;")
+                .replace("static boolean deliver(BigInteger a", "static boolean deliver(Word input, BigInteger a")
+                .replace(BRANCH_FLAG, "Word x = input.pre(input); " + BRANCH_FLAG + " if (flag) { x = x.pre(x); }")
+                .replace("deliver(a, b, g, buffer);", "deliver(input.times(input), a, b, g, buffer);")
+                .replace("int raw() {", "Word pre(Word b) { return new Word(data[0] + b.data[0] + Modulus.STAMP, data[1]); } int raw() {")
+                .replace("return observed.raw();", "return observed.raw() + Modulus.STAMP;")
+                + """
+                final class Modulus {
+                    static final int STAMP = stamp();
+                    static final BigInteger Q = BigInteger.valueOf(19);
+                    private static int stamp() {
+                        for (StackTraceElement frame : new Throwable().getStackTrace())
+                            if (frame.getMethodName().equals("deliver")) return 3;
+                        return 8;
+                    }
+                }
+                """;
+        assertSameCallerBehavior(source, PREFIX_VECTOR);
+    }
+
+    @Test void changingGuardOutcomesMustPreserveTheIdentityOfAnArgumentDeclarationSite() throws Exception {
+        String source = SOURCE.replace("static boolean deliver(BigInteger a", """
+                static Class<?> markerType;
+                static int changes;
+                static boolean remember(Object marker) {
+                    if (markerType == null) markerType = marker.getClass();
+                    if (markerType != marker.getClass()) changes++;
+                    return true;
+                }
+                static boolean deliver(boolean present, BigInteger a""")
+                .replace(BRANCH_FLAG, "boolean flag = present; if (present) { flag = !a.testBit(0); }")
+                .replace("Word input = new Word(seed, seed);", """
+                        BigInteger argument = seed == 3 ? new Argument(a) : a;
+                        Word input = new Word(seed, seed);""")
+                .replace("deliver(a, b, g, buffer);", "deliver(remember(new Object() { /* marker */ }), argument, b, g, buffer);")
+                .replace("return observed.raw();", "return observed.raw() + changes;")
+                + """
+                final class Argument extends java.math.BigInteger {
+                    private static final long serialVersionUID = 1L;
+                    Argument(java.math.BigInteger value) { super(value.toByteArray()); }
+                }
+                """;
+        assertSameCallerBehavior(source, PREFIX_VECTOR, new Object[]{3, BigInteger.ZERO, BigInteger.ONE, BigInteger.ONE});
+    }
+
+    private void assertSameCallerBehavior(String source, Object[]... calls) throws Exception {
+        var result = analyze(source);
+        var document = new Document(source);
+        if (result.changed()) result.newEdit().apply(document);
+        try (var before = compile(source); var after = compile(document.get())) {
+            var original = entry(before);
+            var applied = entry(after);
+            for (var arguments : calls) assertEquals(run(original, arguments), run(applied, arguments));
+        }
+    }
+
+    private static java.lang.reflect.Method entry(ClassLoader loader) throws ReflectiveOperationException {
+        var method = loader.loadClass("Ocean").getDeclaredMethod("run", int.class, BigInteger.class, BigInteger.class, BigInteger.class);
+        method.setAccessible(true);
+        return method;
+    }
+
     private static Object run(java.lang.reflect.Method method, Object[] args) throws Exception {
         try { return method.invoke(null, args); }
         catch (java.lang.reflect.InvocationTargetException failure) {

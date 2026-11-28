@@ -34,6 +34,8 @@ class FieldObserverBindingsTest {
             JavaFieldObserverBindings.verify(lowering, NormalizedScalarObservationTest.parse(generated), generated, program, facts);
             var coordinate = java.util.regex.Pattern.compile("return new (?:java\\.math\\.)?BigInteger\\[\\] \\{ (\\w+), (\\w+) \\};");
             for (String tampered : List.of(
+                    generated.replace("a.getClass() == java.math.BigInteger.class", "b.getClass() == java.math.BigInteger.class"),
+                    generated.replace("a.getClass() == java.math.BigInteger.class", "a.getClass() != java.math.BigInteger.class"),
                     coordinate.matcher(generated).replaceFirst("return new java.math.BigInteger[] { $2, $1 };"),
                     generated.replace("return value.times(p0);", "return value.other(p0);"),
                     generated.replace("java.util.Arrays.equals(a.data, b.data)", "java.util.Arrays.deepEquals(new Object[]{a.data}, new Object[]{b.data})"),

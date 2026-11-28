@@ -43,6 +43,28 @@ final class JavaFieldObserverBindings {
         var callerAdded = List.of("Producer", "Left", "Right", "Finish").stream()
                 .map(name -> key(functions.get(name).resolveBinding())).toList();
         checkCopy(caller, generatedSource, callerCalls, callerAdded, original, false, constructor);
+        if (!original.producerGuards.isEmpty()) {
+            var trial = only(calls(caller, List.of(), site.work), functions.get("Producer").resolveBinding());
+            var choice = requireType(trial.getParent(), ConditionalExpression.class);
+            var fallback = requireType(choice.getElseExpression(), MethodInvocation.class);
+            require(choice.getThenExpression() == trial && staticCall(fallback)
+                    && same(bound(fallback), original.scalar.caller().resolveBinding())
+                    && fallback.arguments().size() + 1 == trial.arguments().size());
+            for (int i=0; i<fallback.arguments().size(); i++) {
+                require(chargedText(generatedSource, arg(fallback,i), site.work)
+                        .equals(chargedText(generatedSource, arg(trial,i), site.work)));
+            }
+            require(chargedText(generatedSource, choice.getExpression(), site.work).equals(String.join(" && ", original.producerGuards)));
+            choice.getExpression().accept(new ASTVisitor() {
+                @Override public void preVisit(ASTNode node) { site.work.charge(1); }
+                @Override public boolean visit(TypeLiteral literal) { require(big(literal.getType().resolveBinding())); return true; }
+                @Override public boolean visit(SimpleName name) {
+                    if (name.resolveBinding() instanceof IVariableBinding v)
+                        require(((List<?>)trial.arguments()).stream().anyMatch(a -> a instanceof SimpleName n && v.isEqualTo(n.resolveBinding())));
+                    return true;
+                }
+            });
+        }
 
         var producer = functions.get("Producer");
         checkCopy(producer, generatedSource, producerCalls, List.of(key(functions.get("Coordinates").resolveBinding())),
@@ -160,6 +182,11 @@ final class JavaFieldObserverBindings {
             String id = key(binding.getMethodDeclaration());
             if (id.equals(expected.get(chargedText(source, call, site.work)))) continue;
             if (added.contains(id)) { require(staticCall(call)); continue; }
+            if (!producer && !original.producerGuards.isEmpty()) {
+                if (same(binding, original.scalar.caller().resolveBinding()) && staticCall(call)) continue;
+                if (jdkType(binding.getDeclaringClass(), "java.lang.Object") && binding.getName().equals("getClass")
+                        && Modifier.isFinal(binding.getModifiers()) && call.arguments().isEmpty()) continue;
+            }
             require(producer && (same(binding, site.sink.resolveMethodBinding()) && staticCall(call)
                     || jdk(call, "negate") || jdk(call, "mod", BIG) && key(site.checkedVariable(arg(call, 0))).equals(site.modulusField.key())));
         }

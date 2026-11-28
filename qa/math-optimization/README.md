@@ -62,30 +62,15 @@ each trial. `target/guarded-root-jmh.json` includes the qualification receipt
 hash; keep it with the receipt when interpreting timings. The CI job runs the
 source and benchmark-integrity tests without a timing threshold.
 
-The optional receiver observation also has a three-arm qualification. Build the pinned SDK first, then run from the repository root:
+The optional downstream receiver is qualified on the pinned G2 caller by ordinary JDT Apply, byte-identical Undo, complete raw hash coordinates and 59 upstream tests for each compiled variant. Run the following test after building the pinned SDK.
 
 ```bash
-qa="$PWD/qa/math-optimization"
-./mvnw -f "$qa/pom.xml" -Dtest=BouncyCastleGuardedRootTest \
+./mvnw -f qa/math-optimization/pom.xml -Dtest=BouncyCastleGuardedRootTest \
   -Dsandbox.math.bc.root.upstream=true \
-  -Dsandbox.math.bc.root.output="$qa/target/exact" \
-  -Dsandbox.math.bc.observer.output="$qa/target/observer" test
-./mvnw -f "$qa/pom.xml" dependency:build-classpath -Dmdep.outputFile="$qa/target/benchmark-classpath"
-"$qa/run-bc-observer-comparison.sh" "$qa/target/exact" "$qa/target/observer" \
-  "$qa/target/benchmark-classpath" "$qa/target/bc-observer-jmh"
+  -Dsandbox.math.bc.observer.output=/tmp/qualified-g2-observer test
 ```
 
-For direct caller-thread allocation counts, use the same exports and dependency classpath. Start a fresh JVM for each of the six rounds and each variant. Alternate the first endpoint between `hashToCurve32` and `sign32`. Use the JMH export unchanged. The report records the fork order and every 64-call counter delta.
-
-```bash
-cp="$qa/target/classes:$(cat "$qa/target/benchmark-classpath")"
-java -XX:ActiveProcessorCount=2 -Xms256m -Xmx768m -cp "$cp" \
-  org.sandbox.math.qa.GuardedRootAllocations "$qa/target/observer" generated hashToCurve32
-```
-
-Run `original` against the observer export and `generated` against the exact export for the other two controls.
-
-This compares the original public calls, the exact raw-root rewrite and the runtime observation guard in fresh JVMs with all six orders. The signing workload times `BLS12_381BasicScheme.sign(byte[], byte[])` on a fixed key and a fixed 32-byte message. Each trial checks 32 test signatures against the public key outside the timed section. The upstream qualification exercises both field branches, all raw Montgomery limbs, 59 unmodified upstream tests in each product, Apply, Undo, repeated Apply, and an independently instrumented coverage copy. [Measurements and source identities](results/2026-11-28-field-observer/README.md)
+The [3-million-unit profile](profiles/bc-g2-observer.properties) reproduces the same source through whole-file Apply and the selected sign comparison. The default 100,000-unit budget yields zero edits. The producer-prefix proof binds the initialized fields, exact integer getters, receiver dispatch and original caller context. The [source and class receipt](results/2026-11-28-field-observer/producer-prefix-qualification.properties) binds this stronger proof to the exact product measured earlier. The comparative timing and isolated thread allocation measurements use the [archived public-call harness, source and class manifests](https://github.com/carstenartur/sandbox/blob/21722c22978b26d661dc3fc38e05698b37c901f3/qa/math-optimization/results/2026-11-28-field-observer/README.md).
 
 The 26 November 2026 local run on Temurin 25.0.5+8 and an AMD EPYC 7763
 measured the generated
