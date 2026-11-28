@@ -4,7 +4,7 @@ On the pinned BLS12-381 implementation, ordinary Apply can follow the local outp
 
 The SDK agreement test receives two completed observations. An isolated speculative calculation can fail, including the explicit range check in `Fp.reduceWide`. Its `RuntimeException` becomes a missing observation before any result or write is published. The exact source then determines the result and any observable exception. The proof applies to this source-bound caller and its successful observation guard.
 
-The public hash allocated 4.86% fewer bytes per call than the previous exact rewrite. None of the four paired public-call timing intervals resolved an improvement. The guard is available through the explicit `cleanup.mathematics.rootObserverGuard` profile option. Existing profiles keep the exact producer.
+Direct caller-thread measurements found 4.77% fewer bytes for G2 hashing and 3.76% fewer for BLS signing than the previous exact rewrite. Allocation relative to unmodified Bouncy Castle was statistically unresolved for both public calls. None of the four paired public-call timing intervals resolved an improvement. The guard is available through the explicit `cleanup.mathematics.rootObserverGuard` profile option. Existing profiles keep the exact producer.
 
 ## Complete public calls
 
@@ -12,6 +12,8 @@ The public hash allocated 4.86% fewer bytes per call than the previous exact rew
 | --- | ---: | ---: | ---: | ---: | ---: |
 | G2 hash of 32-byte messages | 1,234.32 | 1,102.12 | 1,082.12 | −11.69% [−27.03%, +6.88%] | −1.71% [−4.68%, +1.34%] |
 | BasicScheme sign, fixed 32-byte message | 3,931.11 | 3,066.73 | 2,956.32 | −23.73% [−52.41%, +22.25%] | −4.71% [−29.16%, +28.18%] |
+
+The JMH GC profiler includes extra allocations in the last measurement iteration. The trial teardown recomputes 32 original and generated outputs, verifies signatures for the signing workload, hashes class files and closes resources. The following historical data include every iteration.
 
 | Endpoint | Original B/op | Exact B/op | Guard B/op | Guard change vs. original, 95% CI | Guard change vs. exact, 95% CI |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -23,6 +25,17 @@ Each arm ran in six fresh JVMs per endpoint, with all six arm orders. Each fork 
 The hash workload cycles through 32 deterministic input messages. The signing workload uses one fixed key and one prepared 32-byte message on every timed invocation. Key generation, verification of 32 test signatures and comparison of point coordinates are outside the timed intervals. Both public methods return their result to the JMH consumer. A short nine-fork hash pilot preceded the reported series. One hash fork could not load the benchmark harness while Maven was rebuilding it and produced no measurements. Its slot was repeated with a frozen classpath. The reusable runner now freezes the harness before its first fork.
 
 [Per-iteration JMH timing and allocation data, fork order, class hashes and statistics](measurements.json) · [Reproduction commands](../../README.md) · [Bouncy Castle source](https://github.com/bcgit/bc-java/tree/6560e91d0a164b8ab58266f141ee6daeec21a340)
+
+## Allocation on the public caller thread
+
+A separate Temurin 25 run read the calling thread's allocated-byte counter immediately before and after 64 public operations. Each fresh JVM warmed 512 calls per endpoint and ran eight measured blocks. Every result went to a volatile reference. Key generation, output checks, signature verification, class hashing and cleanup occur outside all counter windows. The hash cycles through the same 32 messages and signing uses the same fixed key and message as JMH.
+
+| Endpoint | Original B/op | Exact B/op | Guard B/op | Guard change vs. original, 95% CI | Guard change vs. exact, 95% CI |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| G2 hash | 779,046 | 823,042 | 783,823 | +0.61% [−0.02%, +1.25%] | −4.77% [−5.43%, −4.10%] |
+| BasicScheme sign | 2,230,828 | 2,320,674 | 2,233,443 | +0.12% [−0.01%, +0.24%] | −3.76% [−3.89%, −3.62%] |
+
+Each comparison uses the six paired fork means with the log-ratio interval described above. The independent fork series also contains a separately qualified experiment. Its measurements are outside these comparisons. [Block counters, fork order, JVM flags and qualification hashes](thread-allocations.json)
 
 ## Correctness and artifacts
 

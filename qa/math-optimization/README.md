@@ -75,6 +75,16 @@ qa="$PWD/qa/math-optimization"
   "$qa/target/benchmark-classpath" "$qa/target/bc-observer-jmh"
 ```
 
+For direct caller-thread allocation counts, use the same exports and dependency classpath. Start a fresh JVM for each of the six rounds and each variant. Alternate the first endpoint between `hashToCurve32` and `sign32`. Use the JMH export unchanged. The report records the fork order and every 64-call counter delta.
+
+```bash
+cp="$qa/target/classes:$(cat "$qa/target/benchmark-classpath")"
+java -XX:ActiveProcessorCount=2 -Xms256m -Xmx768m -cp "$cp" \
+  org.sandbox.math.qa.GuardedRootAllocations "$qa/target/observer" generated hashToCurve32
+```
+
+Run `original` against the observer export and `generated` against the exact export for the other two controls.
+
 This compares the original public calls, the exact raw-root rewrite and the runtime observation guard in fresh JVMs with all six orders. The signing workload times `BLS12_381BasicScheme.sign(byte[], byte[])` on a fixed key and a fixed 32-byte message. Each trial checks 32 test signatures against the public key outside the timed section. The upstream qualification exercises both field branches, all raw Montgomery limbs, 59 unmodified upstream tests in each product, Apply, Undo, repeated Apply, and an independently instrumented coverage copy. [Measurements and source identities](results/2026-11-28-field-observer/README.md)
 
 The 26 November 2026 local run on Temurin 25.0.5+8 and an AMD EPYC 7763
