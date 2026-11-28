@@ -17,7 +17,8 @@ final class JavaFieldPrefixDefinitions {
 
     static Definition of(JavaGuardedFieldSource site, IVariableBinding field) {
         site.work.charge(1);
-        require(field != null && !field.isRecovered() && field.isField() && field.getDeclaringClass() != null
+        if (field == null) throw unavailable();
+        require(!field.isRecovered() && field.isField() && field.getDeclaringClass() != null
                 && field.getDeclaringClass().isFromSource() && Modifier.isStatic(field.getModifiers()) && Modifier.isFinal(field.getModifiers()));
         var definition = site.definition(field.getVariableDeclaration());
         require(definition != null);

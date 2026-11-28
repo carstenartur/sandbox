@@ -25,7 +25,8 @@ record JavaFieldReceiverPath(Expression source, String expression, List<Expressi
             require(effects.inspect(method).kind() == JavaFieldObserverEffects.ResultKind.FRESH_PRODUCT);
             boolean receiver = invocation.getExpression() == current;
             Expression side = receiver ? arg(invocation, 0) : invocation.getExpression();
-            require(side != null && (receiver || arg(invocation, 0) == current) && side.resolveTypeBinding().isEqualTo(product));
+            if (side == null) throw unavailable();
+            require((receiver || arg(invocation, 0) == current) && side.resolveTypeBinding().isEqualTo(product));
             if (side instanceof SimpleName name) checkLocal(site, caller, name, effects);
             else {
                 // Only a leading receiver may do work before the root is consumed. Later arguments may not

@@ -133,7 +133,8 @@ final class JavaFieldObserverBindings {
 
     private static void checkState(TypeDeclaration holder, ITypeBinding product) {
         var state = holder.resolveBinding();
-        require(state != null && !state.isRecovered() && Modifier.isFinal(state.getModifiers()) && Modifier.isStatic(state.getModifiers())
+        if (state == null) throw unavailable();
+        require(!state.isRecovered() && Modifier.isFinal(state.getModifiers()) && Modifier.isStatic(state.getModifiers())
                 && Modifier.isPrivate(state.getModifiers()) && jdkType(state.getSuperclass(), "java.lang.Object"));
         var fields = new HashMap<String,ITypeBinding>();
         for (var field : state.getDeclaredFields()) if (!Modifier.isStatic(field.getModifiers())) fields.put(field.getName(), field.getType());
