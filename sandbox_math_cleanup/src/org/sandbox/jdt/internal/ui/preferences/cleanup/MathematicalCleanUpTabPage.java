@@ -170,6 +170,8 @@ public final class MathematicalCleanUpTabPage extends AbstractCleanUpTabPage {
 		ComboPreference goal= createComboPref(group, columns, "Optimization goal:", MathCleanUpOptions.GOAL, //$NON-NLS-1$
 				Arrays.stream(OptimizationGoal.values()).map(Enum::name).toArray(String[]::new),
 				new String[] { "Lower estimated runtime", "Lower allocation", "Readability" }); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        CheckboxPreference rootGuard= createCheckboxPref(group, columns, "Check both quadratic-root orientations at a downstream observer", //$NON-NLS-1$
+                MathCleanUpOptions.ROOT_OBSERVER_GUARD, FALSE_TRUE);
 		CheckboxPreference fieldInversions= createCheckboxPref(group, columns, "Reuse verified byte-field inversions in loops", //$NON-NLS-1$
 				MathCleanUpOptions.FIELD_INVERSIONS, FALSE_TRUE);
         CheckboxPreference inputPrefix = createCheckboxPref(group, columns, "Expand the first four inputs in byte-table loops (benchmark on your workload)", //$NON-NLS-1$
@@ -219,6 +221,8 @@ public final class MathematicalCleanUpTabPage extends AbstractCleanUpTabPage {
 			warning.setVisible(checked);
 			((GridData) warning.getLayoutData()).exclude= !checked;
 			setEnabledIfChanged(goal, active);
+            setEnabledIfChanged(rootGuard, active && safety.hasValue(SafetyProfile.PRESERVE_JAVA.name())
+                    && !mathematical.getChecked() && goal.hasValue(OptimizationGoal.LOWER_ESTIMATED_RUNTIME.name()));
             setEnabledIfChanged(inputPrefix, active && safety.hasValue(SafetyProfile.PRESERVE_JAVA.name())
                     && goal.hasValue(OptimizationGoal.LOWER_ESTIMATED_RUNTIME.name()));
 			setEnabledIfChanged(fieldInversions, active && safety.hasValue(SafetyProfile.PRESERVE_JAVA.name())
@@ -244,12 +248,15 @@ public final class MathematicalCleanUpTabPage extends AbstractCleanUpTabPage {
 			if (!safety.hasValue(SafetyProfile.PRESERVE_JAVA.name()) || mathematical.getChecked()) combined.setChecked(false);
 			if (!safety.hasValue(SafetyProfile.PRESERVE_JAVA.name()) || mathematical.getChecked()
 					|| !goal.hasValue(OptimizationGoal.LOWER_ESTIMATED_RUNTIME.name())) fieldInversions.setChecked(false);
+            if (!safety.hasValue(SafetyProfile.PRESERVE_JAVA.name()) || mathematical.getChecked()
+                    || !goal.hasValue(OptimizationGoal.LOWER_ESTIMATED_RUNTIME.name())) rootGuard.setChecked(false);
             if (!safety.hasValue(SafetyProfile.PRESERVE_JAVA.name()) || !goal.hasValue(OptimizationGoal.LOWER_ESTIMATED_RUNTIME.name()))
                 inputPrefix.setChecked(false);
 			refresh.run();
 		};
 		safety.addObserver((source, value) -> safetyChanged.run());
 		goal.addObserver((source, value) -> safetyChanged.run());
+        rootGuard.addObserver((source, value) -> refresh.run());
         inputPrefix.addObserver((source, value) -> refresh.run());
 		fieldInversions.addObserver((source, value) -> refresh.run());
 		optIn.addObserver((source, value) -> refresh.run());

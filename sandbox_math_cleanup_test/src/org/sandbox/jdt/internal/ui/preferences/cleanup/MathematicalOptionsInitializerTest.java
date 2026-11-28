@@ -13,7 +13,8 @@ import org.sandbox.jdt.internal.ui.fix.FunctionalMathOptions;
 class MathematicalOptionsInitializerTest {
  @Test void defaultsSupplyNormalizedMathematicsAndTheDisabledCombinedOptIn() {
   CleanUpOptions options=new CleanUpOptions();new MathematicalOptionsInitializer().setDefaultOptions(options);
-  assertEquals(17,options.getKeys().size());
+  assertEquals(MathCleanUpOptions.defaults(25).toMap().size()+1,options.getKeys().size());
+  assertEquals("false",options.getValue(MathCleanUpOptions.ROOT_OBSERVER_GUARD));
   assertEquals("false",options.getValue(MathCleanUpOptions.FIELD_INVERSIONS));
   assertEquals("false",options.getValue(MathCleanUpOptions.ORDERED_INPUT_PREFIX));
   assertEquals("false",options.getValue("cleanup.mathematics.tailRecursion"));
