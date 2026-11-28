@@ -13,7 +13,7 @@
 | Java execution environment | Java 25 |
 | Tycho | 5.0.4, from the root `pom.xml` |
 | Orbit aggregation | 2026-09 |
-| Bouncy Castle | 1.85 family (bcprov 1.85.2) from Orbit maven-osgi release 4.41.0 |
+| Bouncy Castle | 1.87 from Orbit maven-osgi release 4.42.0 |
 
 This is a named, pinned release line rather than a floating `latest` Eclipse repository. Installable units with version `0.0.0` select the newest matching IU currently published inside those named repositories, so a completely immutable build would additionally require a mirrored or qualifier-pinned repository snapshot.
 
@@ -36,7 +36,7 @@ The target currently resolves:
 2. the matching Orbit 2026-09 aggregation for Apache Commons and Gson bundles;
 3. the Eclipse license feature;
 4. EGit and JGit;
-5. Bouncy Castle 1.85.0 (`bcutil`, `bcpkix`, `bcpg`) and 1.85.2 (`bcprov`) from the Orbit 4.41 maven-osgi repository;
+5. the four Bouncy Castle bundles (`bcutil`, `bcprov`, `bcpkix`, `bcpg`) at 1.87.0 from the Orbit maven-osgi 4.42.0 release;
 6. SWTBot for real-workbench UI tests.
 
 The exact list is declared in `eclipse.target`; this README is explanatory and must not be treated as a substitute for that file.
@@ -106,7 +106,7 @@ Verify the named release and Orbit URLs, then clear only the relevant local p2/T
 
 ### Bundle version conflict
 
-Compare the target IU list with the root `target-platform-configuration` extra requirements. The Bouncy Castle versions intentionally match Orbit 4.41 per bundle: `bcutil`, `bcpkix` and `bcpg` use 1.85.0, while `bcprov` uses 1.85.2. Do not force the provider back to 1.85.0 merely to make all four version strings equal.
+Check all four Bouncy Castle versions in the root Maven dependency management, the Tycho extra requirements and the PDE target. Maven uses 1.87 and the corresponding Orbit installable units use 1.87.0. When updating, confirm the pinned Orbit repository supplies all four units and the Eclipse consumers accept their exported package versions.
 
 ### IDE and Maven disagree
 

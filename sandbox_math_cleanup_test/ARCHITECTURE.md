@@ -25,6 +25,13 @@ provenance, and complete generated-source rejection. Native workspace tests reta
 the effective project's options through Preview/Apply/Undo. These test profiles
 do not replace the user's production project settings.
 
+The published Bouncy Castle corpus uses the 1.85.2 source and binary archives.
+Tycho and the standalone mathematics POM provision these inputs. A direct PDE
+JUnit launch uses the pinned artifacts in the local Maven repository and fetches
+missing archives from Maven Central into temporary files, verifying their SHA-256
+digests. The `sandbox.math.bc.jar` and `sandbox.math.bc.sourceArchive` properties
+take precedence for explicit fixture paths.
+
 The `swtbot` Maven profile adds real workbench tests for independent numerical
 choices, checked consent and persistence, normal JDT file preview, atomic group
 selection, apply and byte-exact Undo, asynchronous assist, stale source/compiler/

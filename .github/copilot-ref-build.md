@@ -78,7 +78,7 @@ A green lightweight inventory gate does not replace Maven, distribution, or SWTB
 
 ## Target platform
 
-`sandbox_target/eclipse.target` resolves the named Eclipse 2026-09 release, the matching Orbit aggregation, EGit, SWTBot, and the pinned Bouncy Castle bundles from the Orbit 4.41 repository. The 1.85 family uses 1.85.0 for `bcutil`, `bcpkix` and `bcpg`, and 1.85.2 for `bcprov`. The project intentionally uses named release repositories rather than a floating Eclipse `latest` URL.
+`sandbox_target/eclipse.target` resolves Eclipse 2026-09, the matching Orbit aggregation, EGit and SWTBot. A separate Orbit maven-osgi 4.42.0 location supplies the four Bouncy Castle bundles. The target and Tycho extra requirements select OSGi version 1.87.0 for `bcutil`, `bcprov`, `bcpkix` and `bcpg`, corresponding to Maven version 1.87.
 
 Declare shared p2 build dependencies as selected units in that target. Global parent POM p2 repositories add their entire contents to each module's available target and can make p2-to-Maven dependency mapping expensive. JustJ is scoped to `sandbox_product/pom.xml`; the update site uses `addIUTargetRepositoryReferences` with `filterProvided` to publish external dependency sources. The target-only module unbinds the inherited SpotBugs `analyze-compile` execution because it has no bytecode; its target validation and packaging remain active.
 

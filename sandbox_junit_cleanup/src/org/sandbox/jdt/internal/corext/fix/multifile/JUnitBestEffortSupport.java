@@ -1,4 +1,4 @@
-/*******************************************************************************
+/*
  * Copyright (c) 2026 Carsten Hammer.
  *
  * This program and the accompanying materials
@@ -10,18 +10,26 @@
  *******************************************************************************/
 package org.sandbox.jdt.internal.corext.fix.multifile;
 
+import static org.sandbox.jdt.internal.corext.fix.helper.lib.JUnitConstants.ORG_JUNIT_AFTER;
+import static org.sandbox.jdt.internal.corext.fix.helper.lib.JUnitConstants.ORG_JUNIT_AFTERCLASS;
+import static org.sandbox.jdt.internal.corext.fix.helper.lib.JUnitConstants.ORG_JUNIT_BEFORE;
+import static org.sandbox.jdt.internal.corext.fix.helper.lib.JUnitConstants.ORG_JUNIT_BEFORECLASS;
 import static org.sandbox.jdt.internal.corext.fix.helper.lib.JUnitConstants.ORG_JUNIT_CLASS_RULE;
+import static org.sandbox.jdt.internal.corext.fix.helper.lib.JUnitConstants.ORG_JUNIT_EXPERIMENTAL_CATEGORIES_CATEGORY;
 import static org.sandbox.jdt.internal.corext.fix.helper.lib.JUnitConstants.ORG_JUNIT_RULE;
 import static org.sandbox.jdt.internal.corext.fix.helper.lib.JUnitConstants.ORG_JUNIT_RULES_EXPECTED_EXCEPTION;
 import static org.sandbox.jdt.internal.corext.fix.helper.lib.JUnitConstants.ORG_JUNIT_RULES_EXTERNAL_RESOURCE;
 import static org.sandbox.jdt.internal.corext.fix.helper.lib.JUnitConstants.ORG_JUNIT_RULES_TEMPORARY_FOLDER;
 import static org.sandbox.jdt.internal.corext.fix.helper.lib.JUnitConstants.ORG_JUNIT_RUNWITH;
+import static org.sandbox.jdt.internal.corext.fix.helper.lib.JUnitConstants.ORG_JUNIT_TEST;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HexFormat;
@@ -36,10 +44,12 @@ import java.util.Set;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
 
+import org.eclipse.jdt.core.IAnnotatable;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.IJavaElement;
 import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.IType;
+import org.eclipse.jdt.core.ITypeRoot;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.jdt.core.dom.AST;
@@ -48,8 +58,10 @@ import org.eclipse.jdt.core.dom.ASTParser;
 import org.eclipse.jdt.core.dom.ASTRequestor;
 import org.eclipse.jdt.core.dom.ASTVisitor;
 import org.eclipse.jdt.core.dom.Annotation;
+import org.eclipse.jdt.core.dom.Block;
 import org.eclipse.jdt.core.dom.ClassInstanceCreation;
 import org.eclipse.jdt.core.dom.CompilationUnit;
+import org.eclipse.jdt.core.dom.Expression;
 import org.eclipse.jdt.core.dom.FieldDeclaration;
 import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.IVariableBinding;
@@ -68,6 +80,7 @@ import org.eclipse.jdt.core.dom.TypeDeclaration;
 import org.eclipse.jdt.core.dom.TypeLiteral;
 import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
 import org.eclipse.jdt.core.dom.rewrite.ASTRewrite;
+import org.eclipse.jdt.internal.corext.dom.ASTNodes;
 import org.eclipse.jdt.internal.corext.dom.IASTSharedValues;
 import org.eclipse.jdt.internal.corext.fix.CompilationUnitRewriteOperationsFixCore.CompilationUnitRewriteOperationWithSourceRange;
 import org.eclipse.jdt.internal.corext.fix.LinkedProposalModelCore;
@@ -76,6 +89,8 @@ import org.eclipse.jdt.internal.corext.refactoring.util.RefactoringASTParser;
 import org.eclipse.text.edits.TextEditGroup;
 
 import org.sandbox.jdt.cleanup.multifile.JavaProjectCompilationUnits;
+import org.sandbox.jdt.cleanup.multifile.MultiFileCandidateDiagnostic;
+import org.sandbox.jdt.cleanup.multifile.MultiFileCleanUpDiagnostics;
 import org.sandbox.jdt.internal.corext.fix.JUnitCleanUpFixCore;
 import org.sandbox.jdt.internal.corext.fix.helper.ParameterizedMigrationEligibility;
 import org.sandbox.jdt.internal.corext.fix.helper.RuleExpectedExceptionJUnitPlugin;
@@ -95,10 +110,16 @@ import org.sandbox.jdt.internal.corext.fix.helper.lib.TestNameRefactorer;
  */
 public final class JUnitBestEffortSupport {
 
+	private static final String EXTERNAL_RESOURCE_FIXTURE_OUT_OF_SCOPE= "EXTERNAL_RESOURCE_FIXTURE_OUT_OF_SCOPE"; //$NON-NLS-1$
 	private static final String TEST_NAME= "org.junit.rules.TestName"; //$NON-NLS-1$
 	private static final String TIMEOUT= "org.junit.rules.Timeout"; //$NON-NLS-1$
 	private static final String ERROR_COLLECTOR= "org.junit.rules.ErrorCollector"; //$NON-NLS-1$
 	private static final String MARKER_PREFIX= "Sandbox JUnit migration gap "; //$NON-NLS-1$
+	private static final String MIXED_RULE_LIFECYCLE= "MIXED_RULE_LIFECYCLE"; //$NON-NLS-1$
+	private static final String EXTERNAL_RESOURCE_INITIALIZER_UNSUPPORTED= "EXTERNAL_RESOURCE_INITIALIZER_UNSUPPORTED"; //$NON-NLS-1$
+	private static final Set<String> INHERITED_TEST_ANNOTATIONS= Set.of(ORG_JUNIT_TEST, ORG_JUNIT_BEFORE,
+			ORG_JUNIT_AFTER, ORG_JUNIT_BEFORECLASS, ORG_JUNIT_AFTERCLASS, ORG_JUNIT_RULE, ORG_JUNIT_CLASS_RULE,
+			ORG_JUNIT_RUNWITH, ORG_JUNIT_EXPERIMENTAL_CATEGORIES_CATEGORY);
 
 	/** One unresolved construct and the exact source type where it must be completed. */
 	public record Gap(String ownerCompilationUnitHandle, String targetTypeBindingKey,
@@ -116,13 +137,21 @@ public final class JUnitBestEffortSupport {
 			remediation= Objects.requireNonNull(remediation);
 		}
 
+		/** The owner's JUnit 4 rule cannot be registered on a Jupiter test. */
+		public boolean retainsUnselectedFixture() {
+			return EXTERNAL_RESOURCE_FIXTURE_OUT_OF_SCOPE.equals(reasonCode);
+		}
+
 		String markerText() {
 			return MARKER_PREFIX + candidateId + " (" + reasonCode + "): " + explanation //$NON-NLS-1$ //$NON-NLS-2$
 					+ " Manual completion: " + remediation; //$NON-NLS-1$
 		}
 	}
 
-	/** Deterministic analysis retained between project planning and per-file fixes. */
+	/**
+	 * Deterministic analysis retained between project planning and per-file fixes.
+	 * The defer flag indicates that some ExternalResource components must be retained.
+	 */
 	public record Analysis(List<Gap> gaps, boolean disableCoordinatedExternalResource) {
 
 		/** Copies and orders all gaps. */
@@ -147,6 +176,25 @@ public final class JUnitBestEffortSupport {
 			}
 			String handle= unit.getPrimary().getHandleIdentifier();
 			return gaps.stream().filter(gap -> handle.equals(gap.ownerCompilationUnitHandle())).toList();
+		}
+
+		/** Returns the compilation units excluded from coordinated ExternalResource rewriting. */
+		public Set<String> retainedExternalResourceCompilationUnitHandles() {
+			return gaps.stream().filter(gap -> MIXED_RULE_LIFECYCLE.equals(gap.reasonCode())
+					|| EXTERNAL_RESOURCE_INITIALIZER_UNSUPPORTED.equals(gap.reasonCode()))
+					.map(Gap::ownerCompilationUnitHandle).collect(java.util.stream.Collectors.toUnmodifiableSet());
+		}
+
+		/** Includes explicit retention decisions in the ordinary coordinated plan report. */
+		public MultiFileCleanUpDiagnostics withUnselectedFixtureDiagnostics(MultiFileCleanUpDiagnostics planner) {
+			var retained= gaps.stream().filter(Gap::retainsUnselectedFixture).toList();
+			if (retained.isEmpty()) return planner;
+			var candidates= new ArrayList<>(planner.candidates());
+			for (Gap gap : retained) {
+				candidates.add(MultiFileCandidateDiagnostic.rejected(gap.candidateId(), gap.ownerCompilationUnitHandle(),
+						gap.reasonCode(), gap.explanation(), List.of(gap.ownerCompilationUnitHandle())));
+			}
+			return new MultiFileCleanUpDiagnostics(planner.cleanupId(), planner.scope(), candidates);
 		}
 
 		/** Wraps ordinary planner evidence with explicit manual-completion evidence. */
@@ -188,9 +236,8 @@ public final class JUnitBestEffortSupport {
 
 	private static final class ResourceUsage {
 		private final ITypeBinding binding;
-		private final List<SourceType> owners= new ArrayList<>();
-		private boolean instanceRule;
-		private boolean classRule;
+		private final LinkedHashSet<SourceType> owners= new LinkedHashSet<>();
+		private final EnumSet<RuleKind> ruleKinds= EnumSet.noneOf(RuleKind.class);
 
 		ResourceUsage(ITypeBinding binding) {
 			this.binding= binding;
@@ -251,7 +298,7 @@ public final class JUnitBestEffortSupport {
 		int start= -1;
 		if (JavaCore.create(handle) instanceof ICompilationUnit unit) {
 			IType[] types= unit.getAllTypes();
-			IType target= unit.findPrimaryType();
+			IType target= ((ITypeRoot) unit).findPrimaryType();
 			for (IType type : types) {
 				if (typeIdentity.equals(type.getKey()) || typeIdentity.equals(type.getFullyQualifiedName('.'))) {
 					target= type;
@@ -270,6 +317,22 @@ public final class JUnitBestEffortSupport {
 		return new Gap(handle, bindingKey, name, start, candidateId, reasonCode, explanation, remediation);
 	}
 
+	/** Replace general mixed-lifecycle gaps only within the proved adapter component. */
+	public static Analysis reconcileMixed(Analysis analysis, MixedResourcePlan plan) {
+		if (plan.protectedUnits().isEmpty()) return analysis;
+		var gaps= new ArrayList<>(analysis.gaps().stream()
+				.filter(gap -> !(plan.protectedUnits().contains(gap.ownerCompilationUnitHandle())
+						&& (MIXED_RULE_LIFECYCLE.equals(gap.reasonCode())
+								|| "MIXED_RULE_CONTRACT_RETAINED".equals(gap.reasonCode()) //$NON-NLS-1$
+								// The provider stays unchanged. This owner has its own field-write and subtype closure.
+								|| "EXTERNAL_RESOURCE_CALLER_OUT_OF_SCOPE".equals(gap.reasonCode()) //$NON-NLS-1$
+										&& plan.registrations().containsKey(gap.ownerCompilationUnitHandle())))).toList());
+		gaps.addAll(plan.retained());
+		boolean deferred= gaps.stream().anyMatch(gap -> MIXED_RULE_LIFECYCLE.equals(gap.reasonCode())
+				|| EXTERNAL_RESOURCE_INITIALIZER_UNSUPPORTED.equals(gap.reasonCode()));
+		return new Analysis(gaps, deferred);
+	}
+
 	/**
 	 * Returns rewrites that do not change test discovery, lifecycle, runners or
 	 * extension contracts and may therefore proceed beside a quarantined gap.
@@ -280,7 +343,6 @@ public final class JUnitBestEffortSupport {
 		result.retainAll(EnumSet.of(
 				JUnitCleanUpFixCore.ASSERT,
 				JUnitCleanUpFixCore.ASSERT_OPTIMIZATION,
-				JUnitCleanUpFixCore.ASSUME,
 				JUnitCleanUpFixCore.ASSUME_OPTIMIZATION));
 		return result;
 	}
@@ -288,6 +350,12 @@ public final class JUnitBestEffortSupport {
 	/** Analyzes enabled JUnit 4 constructs, including references outside the selected source scope. */
 	public static Analysis analyze(IJavaProject project, ICompilationUnit[] units,
 			EnumSet<JUnitCleanUpFixCore> fixes, IProgressMonitor monitor) throws CoreException {
+		return analyze(project, units, fixes, true, monitor);
+	}
+
+	/** Analyzes JUnit 4 contracts with the retention rules of the selected migration mode. */
+	public static Analysis analyze(IJavaProject project, ICompilationUnit[] units,
+			EnumSet<JUnitCleanUpFixCore> fixes, boolean bestEffort, IProgressMonitor monitor) throws CoreException {
 		Objects.requireNonNull(project);
 		Objects.requireNonNull(units);
 		Objects.requireNonNull(fixes);
@@ -298,7 +366,12 @@ public final class JUnitBestEffortSupport {
 		Map<String, SourceType> sourceTypesByKey= new LinkedHashMap<>();
 		Map<String, Gap> gaps= new LinkedHashMap<>();
 		Map<String, ResourceUsage> usages= new LinkedHashMap<>();
+		Set<SourceType> unsupportedInitializerOwners= new LinkedHashSet<>();
+		Set<SourceType> externalFixtureOwners= new LinkedHashSet<>();
+		boolean migrateExternalResources= fixes.contains(JUnitCleanUpFixCore.EXTERNALRESOURCE)
+				|| fixes.contains(JUnitCleanUpFixCore.RULEEXTERNALRESOURCE);
 
+		boolean changesExecution= changesExecutionContract(fixes);
 		for (Map.Entry<String, CompilationUnit> entry : roots.entrySet()) {
 			String handle= entry.getKey();
 			entry.getValue().accept(new ASTVisitor() {
@@ -321,7 +394,7 @@ public final class JUnitBestEffortSupport {
 									assessment.reasonCode(), assessment.explanation(),
 									remediationFor(assessment.reasonCode()));
 						}
-					} else if (parameterizedRunner && requiresParameterizedClosure(fixes)) {
+					} else if (parameterizedRunner && changesExecution) {
 						String reasonCode= "PARAMETERIZED_COMPONENT_NOT_SELECTED"; //$NON-NLS-1$
 						addGap(gaps, type, "parameterized:" + type.name(), //$NON-NLS-1$
 								reasonCode,
@@ -354,7 +427,8 @@ public final class JUnitBestEffortSupport {
 					if (ownerDeclaration == null) {
 						return true;
 					}
-					SourceType owner= sourceType(handle, ownerDeclaration);
+					SourceType fallbackOwner= sourceType(handle, ownerDeclaration);
+					SourceType owner= sourceTypesByKey.getOrDefault(fallbackOwner.bindingKey(), fallbackOwner);
 					ITypeBinding fieldType= field.getType().resolveBinding();
 					String qualifiedType= qualifiedName(fieldType);
 					if (fixes.contains(JUnitCleanUpFixCore.RULETEMPORARYFOLDER)
@@ -389,28 +463,44 @@ public final class JUnitBestEffortSupport {
 
 					RuleKind ruleKind= ruleKind(field);
 					if (ruleKind != RuleKind.NONE) {
+						if (changesExecution && hasUnselectedFixture(field, sourceTypesByKey)) {
+							externalFixtureOwners.add(owner);
+						}
 						ITypeBinding resource= resourceTypeBinding(field);
-						if (extendsExternalResource(resource)) {
-							if (fixes.contains(JUnitCleanUpFixCore.RULEEXTERNALRESOURCE) && resource.isAnonymous()
-									&& !RuleExternalResourceJUnitPlugin.isEligibleExternalResourceField(field)) {
-								addInheritedAnonymousRuleGaps(gaps, sourceTypesByKey, owner, field, resource);
-								return true;
-							}
-							String resourceKey= JUnitMigrationPlan.typeKey(resource);
-							String usageKey= resourceKey == null ? qualifiedName(resource) : resourceKey;
-							if (usageKey != null && !usageKey.isBlank()) {
-								ResourceUsage usage= usages.computeIfAbsent(usageKey,
-										ignored -> new ResourceUsage(resource));
-								usage.owners.add(owner);
-								usage.instanceRule|= ruleKind == RuleKind.INSTANCE;
-								usage.classRule|= ruleKind == RuleKind.CLASS;
-							}
-						} else if (rulesEnabled(fixes) && !isKnownRuleType(qualifiedType)) {
+						boolean resourceRule= extendsExternalResource(resource);
+						boolean unsupportedAnonymous= resourceRule && fixes.contains(JUnitCleanUpFixCore.RULEEXTERNALRESOURCE)
+								&& resource.isAnonymous() && !RuleExternalResourceJUnitPlugin.isEligibleExternalResourceField(field);
+						if (unsupportedAnonymous) {
+							addInheritedAnonymousRuleGaps(gaps, sourceTypesByKey, owner, field, resource);
+						} else if (!resourceRule && rulesEnabled(fixes) && !isKnownRuleType(qualifiedType)) {
 							addGap(gaps, owner, fieldCandidate("rule", field), //$NON-NLS-1$
 									"UNSUPPORTED_JUNIT4_RULE", //$NON-NLS-1$
 									"The rule type " + (qualifiedType == null ? "<unresolved>" : qualifiedType) //$NON-NLS-1$ //$NON-NLS-2$
 											+ " has no proven automatic Jupiter equivalent.", //$NON-NLS-1$
 									"Implement the rule contract as a Jupiter extension, register it explicitly, and then remove the JUnit 4 rule field."); //$NON-NLS-1$
+						}
+						if (!bestEffort) {
+							if (resourceRule && !unsupportedAnonymous) {
+								recordResourceUsage(usages, resource, owner, ruleKind);
+							}
+							return true;
+						}
+						// The planner accepts only single-fragment declarations. Every
+						// initializer still establishes a dependency for retained JUnit 4 fields.
+						boolean multiple= field.fragments().size() > 1;
+						for (Object value : field.fragments()) {
+							ITypeBinding initializer= selectedInitializerFixture((VariableDeclarationFragment) value,
+									multiple, sourceTypesByKey);
+							if (initializer == null && !resourceRule) {
+								continue;
+							}
+							ITypeBinding fixture= initializer == null ? resource : initializer;
+							recordResourceUsage(usages, fixture, owner, unsupportedAnonymous ? RuleKind.NONE : ruleKind);
+							if (migrateExternalResources && (multiple
+									? !selectedResourceChain(fixture, sourceTypesByKey).isEmpty()
+									: initializer != null && !plannerCoversInitializer(resource, initializer, sourceTypesByKey))) {
+								unsupportedInitializerOwners.add(owner);
+							}
 						}
 					}
 					return true;
@@ -418,32 +508,252 @@ public final class JUnitBestEffortSupport {
 			});
 		}
 
-		if (fixes.contains(JUnitCleanUpFixCore.EXTERNALRESOURCE)
-				|| fixes.contains(JUnitCleanUpFixCore.RULEEXTERNALRESOURCE)) {
+		if (migrateExternalResources) {
 			addUnselectedResourceCallerGaps(units, roots, sourceTypesByKey, usages, gaps, monitor);
 		}
+		if (changesExecution) {
+			Map<IType, Boolean> inheritedRules= new LinkedHashMap<>();
+			for (SourceType type : sourceTypesByKey.values()) {
+				if (inheritsUnselectedRule(type.binding(), sourceTypesByKey, inheritedRules)) externalFixtureOwners.add(type);
+			}
+		}
 
-		boolean mixedLifecycle= false;
-		for (Map.Entry<String, ResourceUsage> entry : usages.entrySet()) {
+		if (!externalFixtureOwners.isEmpty()) {
+			// An inherited rule and its tests must still be discovered by the same engine.
+			expandResourceComponent(resourceRelationships(sourceTypesByKey, List.of(), externalFixtureOwners),
+					externalFixtureOwners);
+			for (SourceType owner : externalFixtureOwners) {
+				addGap(gaps, owner, "external-resource-owner:" + owner.name(), EXTERNAL_RESOURCE_FIXTURE_OUT_OF_SCOPE, //$NON-NLS-1$
+						"A fixture declaration is outside the selected source scope or an ancestor's rule metadata is unavailable. The test's existing lifecycle must be retained.", //$NON-NLS-1$
+						"Provide any unavailable ancestor metadata and select the fixture hierarchy and its callers for coordinated migration."); //$NON-NLS-1$
+			}
+		}
+		boolean retainResources= bestEffort
+				? addRetainedExternalResourceGaps(sourceTypesByKey, usages.values(), unsupportedInitializerOwners, gaps)
+				: addStrictMixedRuleGaps(sourceTypesByKey, usages, gaps);
+		return new Analysis(new ArrayList<>(gaps.values()), retainResources);
+	}
+
+	private static boolean inheritsUnselectedRule(ITypeBinding owner, Map<String, SourceType> selected,
+			Map<IType, Boolean> inheritedRules) throws JavaModelException {
+		for (var parent= owner.getSuperclass(); parent != null; parent= parent.getSuperclass()) {
+			if (parent.isRecovered()) return true;
+			if (selected.containsKey(JUnitMigrationPlan.typeKey(parent))) continue;
+			if (!(parent.getTypeDeclaration().getJavaElement() instanceof IType type)) return true;
+			Boolean hasRule= inheritedRules.get(type);
+			if (hasRule == null) {
+				// An unselected source binding can lose its compiler scope after createASTs.
+				// Read the declarations from the actual ancestor's current Java model.
+				hasRule= declaresRule(type);
+				inheritedRules.put(type, hasRule);
+			}
+			if (hasRule.booleanValue()) return true;
+		}
+		return false;
+	}
+
+	private static boolean declaresRule(IType type) throws JavaModelException {
+		try {
+			for (var field : type.getFields()) if (hasRuleAnnotation(type, field)) return true;
+			for (var method : type.getMethods()) if (hasRuleAnnotation(type, method)) return true;
+			return false;
+		} catch (JavaModelException exception) {
+			// A binding's handle can outlive its source. Missing metadata is not proof of no rule.
+			if (exception.isDoesNotExist()) return true;
+			throw exception;
+		}
+	}
+
+	private static boolean hasRuleAnnotation(IType owner, IAnnotatable member) throws JavaModelException {
+		for (var annotation : member.getAnnotations()) {
+			String name= annotation.getElementName();
+			// Class files expose the qualified annotation name. Source may instead import it.
+			if (ORG_JUNIT_RULE.equals(name) || ORG_JUNIT_CLASS_RULE.equals(name)) return true;
+			if (!owner.isBinary() && ("Rule".equals(name) || "ClassRule".equals(name))) { //$NON-NLS-1$ //$NON-NLS-2$
+				String[][] matches= owner.resolveType(name);
+				if (matches == null || matches.length != 1) return true;
+				String resolved= matches[0][0] + "." + matches[0][1]; //$NON-NLS-1$
+				if (ORG_JUNIT_RULE.equals(resolved) || ORG_JUNIT_CLASS_RULE.equals(resolved)) return true;
+			}
+		}
+		return false;
+	}
+
+	private static boolean hasUnselectedFixture(FieldDeclaration field, Map<String, SourceType> selected) {
+		for (Object value : field.fragments()) {
+			var fragment= (VariableDeclarationFragment) value;
+			ITypeBinding fixture= fragment.getInitializer() == null ? null : fragment.getInitializer().resolveTypeBinding();
+			if (!extendsExternalResource(fixture)) fixture= field.getType().resolveBinding();
+			if (!extendsExternalResource(fixture) || RuleExternalResourceJUnitPlugin.isDedicatedRuleType(fixture)) continue;
+			// An anonymous implementation belongs to this field. Check its named ancestors.
+			for (var current= fixture.isAnonymous() ? fixture.getSuperclass() : fixture; current != null
+					&& !ORG_JUNIT_RULES_EXTERNAL_RESOURCE.equals(qualifiedName(current)); current= current.getSuperclass()) {
+				if (!selected.containsKey(JUnitMigrationPlan.typeKey(current))) return true;
+			}
+		}
+		return false;
+	}
+
+	private static boolean addStrictMixedRuleGaps(Map<String, SourceType> sourceTypes,
+			Map<String, ResourceUsage> usages, Map<String, Gap> gaps) {
+		boolean mixed= false;
+		for (var entry : usages.entrySet()) {
 			ResourceUsage usage= entry.getValue();
-			if (!usage.instanceRule || !usage.classRule) {
-				continue;
-			}
-			mixedLifecycle= true;
-			SourceType target= sourceTypesByKey.get(entry.getKey());
-			if (target == null && !usage.owners.isEmpty()) {
-				target= usage.owners.get(0);
-			}
-			if (target != null) {
+			if (usage.ruleKinds.size() > 1) {
+				mixed= true;
+				SourceType target= sourceTypes.getOrDefault(entry.getKey(), usage.owners.getFirst());
 				String resourceName= qualifiedName(usage.binding);
-				addGap(gaps, target, "external-resource:" //$NON-NLS-1$
-						+ (resourceName == null ? target.name() : resourceName),
-						"MIXED_RULE_LIFECYCLE", //$NON-NLS-1$
+				addGap(gaps, target, "external-resource:" + (resourceName == null ? target.name() : resourceName), //$NON-NLS-1$
+						MIXED_RULE_LIFECYCLE,
 						"The same ExternalResource fixture is used by both @Rule and @ClassRule, so one Jupiter callback lifecycle cannot preserve both contracts.", //$NON-NLS-1$
 						"Split the fixture into separate instance and class extensions, migrate each callback lifecycle, and update the corresponding fields."); //$NON-NLS-1$
 			}
 		}
-		return new Analysis(new ArrayList<>(gaps.values()), mixedLifecycle);
+		return mixed;
+	}
+
+	private static void recordResourceUsage(Map<String, ResourceUsage> usages, ITypeBinding fixture,
+			SourceType owner, RuleKind ruleKind) {
+		String resourceKey= JUnitMigrationPlan.typeKey(fixture);
+		String usageKey= resourceKey == null ? qualifiedName(fixture) : resourceKey;
+		if (usageKey != null && !usageKey.isBlank()) {
+			ResourceUsage usage= usages.computeIfAbsent(usageKey, ignored -> new ResourceUsage(fixture));
+			usage.owners.add(owner);
+			// An unsupported anonymous rule still depends on its source fixture.
+			if (ruleKind != RuleKind.NONE) {
+				usage.ruleKinds.add(ruleKind);
+			}
+		}
+	}
+
+	private static boolean addRetainedExternalResourceGaps(Map<String, SourceType> sourceTypes,
+			Collection<ResourceUsage> usages, Set<SourceType> unsupportedInitializerOwners, Map<String, Gap> gaps) {
+		// The planner can change hooks on the inherited source fixture as well as
+		// the concrete fixture. The binary JUnit base does not couple those hooks.
+		Map<String, EnumSet<RuleKind>> ruleKindsByFixture= new LinkedHashMap<>();
+		Set<SourceType> mixed= new LinkedHashSet<>();
+		for (ResourceUsage usage : usages) {
+			// Keep the established protection for uses with the same exact binding,
+			// including when the ordinary binding is the only evidence available.
+			if (usage.ruleKinds.size() > 1) {
+				mixed.addAll(usage.owners);
+			}
+			for (String key : selectedResourceChain(usage.binding, sourceTypes)) {
+				ruleKindsByFixture.computeIfAbsent(key, ignored -> EnumSet.noneOf(RuleKind.class))
+						.addAll(usage.ruleKinds);
+			}
+		}
+		ruleKindsByFixture.forEach((key, kinds) -> {
+			if (kinds.size() > 1) {
+				mixed.add(sourceTypes.get(key));
+			}
+		});
+		if (mixed.isEmpty() && unsupportedInitializerOwners.isEmpty()) {
+			return false;
+		}
+
+		Map<SourceType, Set<SourceType>> relatedTypes= resourceRelationships(sourceTypes, usages, mixed);
+		expandResourceComponent(relatedTypes, mixed);
+		for (SourceType type : mixed) {
+			addGap(gaps, type, "external-resource:" + type.name(), //$NON-NLS-1$
+					MIXED_RULE_LIFECYCLE,
+					"This type is coupled to an ExternalResource hierarchy used by both @Rule and @ClassRule, so one Jupiter callback lifecycle cannot preserve both contracts.", //$NON-NLS-1$
+					"Split the fixture into separate instance and class extensions, then migrate the related fixtures, rules and test lifecycle together."); //$NON-NLS-1$
+		}
+		// A component reached by a mixed fixture already has an actionable gap.
+		unsupportedInitializerOwners.removeAll(mixed);
+		expandResourceComponent(relatedTypes, unsupportedInitializerOwners);
+		for (SourceType type : unsupportedInitializerOwners) {
+			addGap(gaps, type, "external-resource-initializer:" + type.name(), //$NON-NLS-1$
+					EXTERNAL_RESOURCE_INITIALIZER_UNSUPPORTED,
+					"A Rule initializer identifies a source fixture that the existing Rule rewrite cannot migrate together with its field.", //$NON-NLS-1$
+					"Migrate the fixture, its initializer and all related rules and tests together, or retain their JUnit 4 contract."); //$NON-NLS-1$
+		}
+		return true;
+	}
+
+	private static Map<SourceType, Set<SourceType>> resourceRelationships(Map<String, SourceType> sourceTypes,
+			Collection<ResourceUsage> usages, Set<SourceType> mixed) {
+		Map<SourceType, Set<SourceType>> relatedTypes= new LinkedHashMap<>();
+		Set<SourceType> testContracts= new LinkedHashSet<>();
+		for (SourceType type : sourceTypes.values()) {
+			if (declaresJUnit4TestContract(type.declaration())) {
+				testContracts.add(type);
+			}
+		}
+		for (SourceType type : sourceTypes.values()) {
+			for (String key : selectedResourceChain(type.binding(), sourceTypes)) {
+				connect(relatedTypes, type, sourceTypes.get(key));
+			}
+			// A retained test requires the source annotations on its superclasses.
+			// Their other subclasses can also consume those same annotations.
+			for (ITypeBinding ancestor= type.binding().getSuperclass();
+					ancestor != null && !ancestor.isRecovered(); ancestor= ancestor.getSuperclass()) {
+				SourceType declaration= sourceTypes.get(JUnitMigrationPlan.typeKey(ancestor));
+				if (testContracts.contains(declaration)) {
+					connect(relatedTypes, type, declaration);
+				}
+			}
+		}
+		for (ResourceUsage usage : usages) {
+			Set<String> fixtures= selectedResourceChain(usage.binding, sourceTypes);
+			if (!fixtures.isEmpty()) {
+				SourceType fixture= sourceTypes.get(fixtures.iterator().next());
+				for (SourceType owner : usage.owners) {
+					connect(relatedTypes, fixture, owner);
+				}
+			}
+		}
+
+		// Suppressing a lifecycle rewrite applies to the whole file. Carry
+		// that restriction to contracts declared beside an affected type.
+		Set<SourceType> participants= new LinkedHashSet<>(mixed);
+		participants.addAll(relatedTypes.keySet());
+		Map<String, SourceType> firstTypeByUnit= new LinkedHashMap<>();
+		for (SourceType type : participants) {
+			SourceType first= firstTypeByUnit.putIfAbsent(type.unitHandle(), type);
+			if (first != null) {
+				connect(relatedTypes, first, type);
+			}
+		}
+
+		return relatedTypes;
+	}
+
+	private static void expandResourceComponent(Map<SourceType, Set<SourceType>> relatedTypes, Set<SourceType> affected) {
+		ArrayDeque<SourceType> pending= new ArrayDeque<>(affected);
+		while (!pending.isEmpty()) {
+			for (SourceType related : relatedTypes.getOrDefault(pending.removeFirst(), Set.of())) {
+				if (affected.add(related)) {
+					pending.addLast(related);
+				}
+			}
+		}
+	}
+
+	private static void connect(Map<SourceType, Set<SourceType>> relatedTypes, SourceType first, SourceType second) {
+		if (!first.equals(second)) {
+			relatedTypes.computeIfAbsent(first, ignored -> new LinkedHashSet<>()).add(second);
+			relatedTypes.computeIfAbsent(second, ignored -> new LinkedHashSet<>()).add(first);
+		}
+	}
+
+	static boolean declaresJUnit4TestContract(TypeDeclaration declaration) {
+		return hasInheritedTestAnnotation(declaration.modifiers())
+				|| Arrays.stream(declaration.getMethods()).anyMatch(method -> hasInheritedTestAnnotation(method.modifiers()))
+				|| Arrays.stream(declaration.getFields()).anyMatch(field -> hasInheritedTestAnnotation(field.modifiers()));
+	}
+
+	private static boolean hasInheritedTestAnnotation(List<?> modifiers) {
+		for (Object modifier : modifiers) {
+			if (modifier instanceof Annotation annotation) {
+				ITypeBinding binding= annotation.resolveTypeBinding();
+				if (binding != null && !binding.isRecovered() && INHERITED_TEST_ANNOTATIONS.contains(qualifiedName(binding))) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private static void addUnselectedResourceCallerGaps(ICompilationUnit[] units,
@@ -502,7 +812,8 @@ public final class JUnitBestEffortSupport {
 			addGap(gaps, type, "external-resource:" + type.name(), reason, explanation, remediation); //$NON-NLS-1$
 		}
 		for (ResourceUsage usage : usages.values()) {
-			if (selectedResourceChain(usage.binding, sourceTypes).stream().anyMatch(blocked::contains)) {
+			if (!usage.ruleKinds.isEmpty()
+					&& selectedResourceChain(usage.binding, sourceTypes).stream().anyMatch(blocked::contains)) {
 				for (SourceType owner : usage.owners) {
 					addGap(gaps, owner, "external-resource:" + qualifiedName(usage.binding), //$NON-NLS-1$
 							reason, explanation, remediation);
@@ -671,8 +982,8 @@ public final class JUnitBestEffortSupport {
 					String sample= marker.toString().replace("*/", "* /") //$NON-NLS-1$ //$NON-NLS-2$
 							.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$
 					example.setText(" <pre>\n * " + sample.replace("\n", "\n * ") + "\n * </pre>"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-					todo.fragments().add(example);
-					documentation.tags().add(todo);
+					ASTNodes.getChildListProperty(todo, TagElement.FRAGMENTS_PROPERTY).add(example);
+					ASTNodes.getChildListProperty(documentation, Javadoc.TAGS_PROPERTY).add(todo);
 				}
 				rewrite.set(type, TypeDeclaration.JAVADOC_PROPERTY, documentation, group);
 			}
@@ -688,27 +999,29 @@ public final class JUnitBestEffortSupport {
 		}
 		method.setName(ast.newSimpleName(name));
 		method.setReturnType2(ast.newPrimitiveType(org.eclipse.jdt.core.dom.PrimitiveType.VOID));
-		method.modifiers().add(ast.newModifier(org.eclipse.jdt.core.dom.Modifier.ModifierKeyword.PRIVATE_KEYWORD));
-		method.modifiers().add(ast.newModifier(org.eclipse.jdt.core.dom.Modifier.ModifierKeyword.STATIC_KEYWORD));
+		ASTNodes.getChildListProperty(method, MethodDeclaration.MODIFIERS2_PROPERTY)
+				.add(ast.newModifier(org.eclipse.jdt.core.dom.Modifier.ModifierKeyword.PRIVATE_KEYWORD));
+		ASTNodes.getChildListProperty(method, MethodDeclaration.MODIFIERS2_PROPERTY)
+				.add(ast.newModifier(org.eclipse.jdt.core.dom.Modifier.ModifierKeyword.STATIC_KEYWORD));
 
 		Javadoc javadoc= ast.newJavadoc();
 		TagElement todo= ast.newTagElement();
 		todo.setTagName("@todo"); //$NON-NLS-1$
 		TextElement text= ast.newTextElement();
 		text.setText(javadocText(gap.markerText()));
-		todo.fragments().add(text);
-		javadoc.tags().add(todo);
+		ASTNodes.getChildListProperty(todo, TagElement.FRAGMENTS_PROPERTY).add(text);
+		ASTNodes.getChildListProperty(javadoc, Javadoc.TAGS_PROPERTY).add(todo);
 		method.setJavadoc(javadoc);
 
 		ClassInstanceCreation exception= ast.newClassInstanceCreation();
 		exception.setType(ast.newSimpleType(ast.newSimpleName("UnsupportedOperationException"))); //$NON-NLS-1$
 		StringLiteral message= ast.newStringLiteral();
 		message.setLiteralValue("Manual JUnit migration required: " + gap.reasonCode()); //$NON-NLS-1$
-		exception.arguments().add(message);
+		ASTNodes.getChildListProperty(exception, ClassInstanceCreation.ARGUMENTS_PROPERTY).add(message);
 		ThrowStatement throwStatement= ast.newThrowStatement();
 		throwStatement.setExpression(exception);
-		org.eclipse.jdt.core.dom.Block body= ast.newBlock();
-		body.statements().add(throwStatement);
+		Block body= ast.newBlock();
+		ASTNodes.getChildListProperty(body, Block.STATEMENTS_PROPERTY).add(throwStatement);
 		method.setBody(body);
 		return method;
 	}
@@ -834,6 +1147,39 @@ public final class JUnitBestEffortSupport {
 		return field.getType().resolveBinding();
 	}
 
+	private static ITypeBinding selectedInitializerFixture(VariableDeclarationFragment fragment, boolean multiple,
+			Map<String, SourceType> sourceTypes) {
+		Expression initializer= fragment.getInitializer();
+		if (initializer == null || !multiple && initializer instanceof ClassInstanceCreation) {
+			return null;
+		}
+		ITypeBinding binding= initializer.resolveTypeBinding();
+		return binding != null && !binding.isRecovered() && !selectedResourceChain(binding, sourceTypes).isEmpty()
+				? binding : null;
+	}
+
+	// For a factory or parenthesized expression the planner starts at the declared
+	// field type. Every callback below it would miss the Rule's coordinated lifecycle.
+	private static boolean plannerCoversInitializer(ITypeBinding plannedFixture, ITypeBinding initializer,
+			Map<String, SourceType> sourceTypes) {
+		String plannedKey= JUnitMigrationPlan.typeKey(plannedFixture);
+		boolean inPlannedChain= false;
+		for (ITypeBinding current= initializer; current != null && !current.isRecovered(); current= current.getSuperclass()) {
+			if (ORG_JUNIT_RULES_EXTERNAL_RESOURCE.equals(qualifiedName(current))) {
+				return inPlannedChain;
+			}
+			SourceType selected= sourceTypes.get(JUnitMigrationPlan.typeKey(current));
+			if (selected == null) {
+				return false;
+			}
+			inPlannedChain|= selected.bindingKey().equals(plannedKey);
+			if (!inPlannedChain && JUnitMultiFilePlanner.requiresLocalExternalResourceRewrite(selected.declaration(), current)) {
+				return false;
+			}
+		}
+		return false;
+	}
+
 	private static boolean extendsExternalResource(ITypeBinding binding) {
 		for (ITypeBinding current= binding; current != null; current= current.getSuperclass()) {
 			if (ORG_JUNIT_RULES_EXTERNAL_RESOURCE.equals(qualifiedName(current))) {
@@ -877,7 +1223,7 @@ public final class JUnitBestEffortSupport {
 	}
 
 
-	private static boolean requiresParameterizedClosure(EnumSet<JUnitCleanUpFixCore> fixes) {
+	private static boolean changesExecutionContract(EnumSet<JUnitCleanUpFixCore> fixes) {
 		EnumSet<JUnitCleanUpFixCore> structural= fixes.clone();
 		structural.removeAll(independentlySafeFixes(fixes));
 		return !structural.isEmpty();

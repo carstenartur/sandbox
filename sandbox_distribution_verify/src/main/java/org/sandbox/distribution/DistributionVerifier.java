@@ -65,7 +65,7 @@ public final class DistributionVerifier {
     private final Path evidence;
     private final Platform platform;
 
-    private DistributionVerifier(Path root) throws VerificationException {
+    DistributionVerifier(Path root) throws VerificationException {
         this.root = root.toAbsolutePath().normalize();
         this.evidence = this.root.resolve("target/distribution-verification");
         this.platform = Platform.current();
@@ -81,7 +81,7 @@ public final class DistributionVerifier {
 
         Model model = verifyModel();
         RepositoryEvidence repository = verifyRepository(model.publishedFeatures());
-        ProductEvidence product = verifyProduct(model.publishedFeatures());
+        ProductEvidence product = verifyProduct(model);
 
         verifyInstalledRoots(product, "materialized-product.log");
         verifyDefaultIdeStart(product);
@@ -221,7 +221,8 @@ public final class DistributionVerifier {
         return new Model(
                 targetRelease,
                 targetOrbit,
-                mavenBc + " family (bcprov " + mavenBcprov + ")",
+                mavenBc.equals(mavenBcprov) ? mavenBc : mavenBc + " family (bcprov " + mavenBcprov + ")",
+                expectedBc,
                 List.copyOf(publishedFeatures),
                 targetRepositories);
     }
@@ -351,7 +352,7 @@ public final class DistributionVerifier {
                 units.size(), keys.size(), filesChecked, checksumsChecked, List.copyOf(publishedEvidence));
     }
 
-    private ProductEvidence verifyProduct(List<String> publishedFeatures) throws Exception {
+    private ProductEvidence verifyProduct(Model model) throws Exception {
         Path productRoot = findProductRoot();
         Path launcher = findNativeLauncher(productRoot);
 
@@ -362,6 +363,7 @@ public final class DistributionVerifier {
         require(!plugins.isEmpty(), "Materialized product contains no plug-ins: " + productRoot);
 
         Map<String, List<String>> singletonVersions = new HashMap<>();
+        Map<String, String> installedBc = new LinkedHashMap<>();
         for (Path plugin : plugins) {
             Manifest manifest = readManifest(plugin);
             if (manifest == null) {
@@ -372,20 +374,26 @@ public final class DistributionVerifier {
                 continue;
             }
             String symbolicName = declaration.split(";", 2)[0].trim();
+            String version = Optional.ofNullable(manifest.getMainAttributes().getValue("Bundle-Version")).orElse("");
+            if (BOUNCY_CASTLE_IDS.contains(symbolicName)) {
+                require(installedBc.put(symbolicName, normalizeOsgiVersion(version)) == null,
+                        "Duplicate Bouncy Castle bundle in product: " + symbolicName);
+            }
             if (declaration.replace(" ", "").contains("singleton:=true")) {
-                String version = Optional.ofNullable(
-                        manifest.getMainAttributes().getValue("Bundle-Version")).orElse("");
                 singletonVersions.computeIfAbsent(symbolicName, unused -> new ArrayList<>())
                         .add(version + "@" + plugin.getFileName());
             }
         }
+        require(installedBc.equals(model.bouncyCastleBundles()),
+                "Bouncy Castle versions in materialized product differ from target: expected "
+                        + model.bouncyCastleBundles() + ", found " + installedBc);
         Map<String, List<String>> duplicates = singletonVersions.entrySet().stream()
                 .filter(entry -> entry.getValue().size() > 1)
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         require(duplicates.isEmpty(), "Duplicate singleton bundles in product: " + duplicates);
 
         Path featuresDirectory = productRoot.resolve("features");
-        for (String feature : publishedFeatures) {
+        for (String feature : model.publishedFeatures()) {
             try (Stream<Path> stream = Files.list(featuresDirectory)) {
                 long count = stream.filter(path -> path.getFileName().toString().startsWith(feature + "_"))
                         .count();
@@ -658,7 +666,7 @@ public final class DistributionVerifier {
         Files.writeString(evidence.resolve("verification.md"), markdown);
     }
 
-    private Path findProductRoot() throws Exception {
+    Path findProductRoot() throws Exception {
         Path products = root.resolve("sandbox_product/target/products");
         require(Files.isDirectory(products), "Materialized products directory is missing: " + products);
         List<Path> candidates;
@@ -743,7 +751,7 @@ public final class DistributionVerifier {
         return new ProcessResult(process.exitValue(), false);
     }
 
-    private Document repositoryXml(Path repository, String stem) throws Exception {
+    static Document repositoryXml(Path repository, String stem) throws Exception {
         Path jar = repository.resolve(stem + ".jar");
         if (Files.isRegularFile(jar)) {
             try (ZipFile zip = new ZipFile(jar.toFile())) {
@@ -838,7 +846,7 @@ public final class DistributionVerifier {
         return factory.newDocumentBuilder().parse(stream);
     }
 
-    private static List<Element> elements(Document document, String localName) {
+    static List<Element> elements(Document document, String localName) {
         NodeList nodes = document.getElementsByTagNameNS("*", localName);
         List<Element> result = new ArrayList<>(nodes.getLength());
         for (int index = 0; index < nodes.getLength(); index++) {
@@ -1025,6 +1033,7 @@ public final class DistributionVerifier {
             String eclipseRelease,
             String orbitRelease,
             String bouncyCastleVersion,
+            Map<String, String> bouncyCastleBundles,
             List<String> publishedFeatures,
             List<String> targetRepositories) {
     }

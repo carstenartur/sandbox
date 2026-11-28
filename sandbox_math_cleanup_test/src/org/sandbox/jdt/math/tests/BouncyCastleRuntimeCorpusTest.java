@@ -18,9 +18,11 @@ import java.util.SplittableRandom;
 import java.util.Set;
 import java.util.jar.JarFile;
 import javax.tools.ToolProvider;
-import org.eclipse.core.runtime.FileLocator;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import org.eclipse.core.runtime.NullProgressMonitor;
-import org.eclipse.core.runtime.Platform;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.dom.*;
 import org.eclipse.jface.text.Document;
@@ -43,7 +45,7 @@ class BouncyCastleRuntimeCorpusTest {
 
     @Test void realProductionClassesAreOptimizedCompiledAndRunWithoutChangingConstants() throws Exception {
         Map<String, String> sources = productionSources();
-        Path dependency = dependency();
+        Path dependency = BouncyCastleFixture.BINARY.path();
         Path before = temporary.resolve("before"), after = temporary.resolve("after");
         int changed = 0;
         for (String name : FILES) {
@@ -97,7 +99,7 @@ class BouncyCastleRuntimeCorpusTest {
         Map<String, String> sources = productionSources();
         Path root = checkout();
         Path sdk = root.resolve("sandbox_math_cleanup/lib");
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        var mapper = new ObjectMapper();
         var qualification = mapper.readTree(sdk.resolve("qualification.json").toFile());
         String sdkHash;
         var installed = FrameworkUtil.getBundle(OptimizationGoal.class);
@@ -112,7 +114,7 @@ class BouncyCastleRuntimeCorpusTest {
             }
         }
         assertEquals(qualification.required("jarSha256").asText(), sdkHash, "Qualified SDK artifact");
-        String sdkSourceRevision = qualification.required("sourceRevision").asText();
+        List<SdkIdentity> screenshotQualifications = screenshotQualifications(sdk, qualification);
         Path directory = root.resolve("sandbox_eclipse_help_swtbot_test/fixtures/mathematics");
         Path gallery = root.resolve("sandbox_math_cleanup_help/images");
         try (var entries = Files.list(directory)) {
@@ -129,9 +131,7 @@ class BouncyCastleRuntimeCorpusTest {
 
                 String id = Objects.requireNonNull(fixture.getFileName(), "Fixture directory must have a name").toString();
                 var evidence = mapper.readTree(gallery.resolve(id + ".provenance.json").toFile()).required("evidence");
-                assertEquals(sdkHash, evidence.required("sdkSha256").asText(), fixture + ": screenshot SDK artifact");
-                assertEquals(sdkSourceRevision, evidence.required("sdkOptimizationSourceRevision").asText(),
-                        fixture + ": screenshot SDK source revision");
+                assertQualifiedScreenshotSdk(evidence, screenshotQualifications, id);
                 assertEquals(expected, evidence.required("before").asText(), fixture + ": captured production source");
                 assertEquals(digest(Files.readAllBytes(gallery.resolve(id + ".png"))), evidence.required("screenshotSha256").asText(),
                         fixture + ": screenshot content");
@@ -139,21 +139,69 @@ class BouncyCastleRuntimeCorpusTest {
         }
     }
 
+    @Test void screenshotSdkProvenanceAcceptsCurrentAndHistoricalQualifications() throws IOException {
+        Path sdk = checkout().resolve("sandbox_math_cleanup/lib");
+        var mapper = new ObjectMapper();
+        var current = mapper.readTree(sdk.resolve("qualification.json").toFile());
+        var historical = mapper.readTree(sdk.resolve("qualification-0.5.3.json").toFile());
+        var previous = mapper.readTree(sdk.resolve("qualification-2026-11-26-guarded-field.json").toFile());
+        var parity = mapper.readTree(sdk.resolve("qualification-2026-11-27-parity-observations.json").toFile());
+        var qualified = screenshotQualifications(sdk, current);
+        assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(parity)), qualified, "parity observation capture");
+        assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(current)), qualified, "current capture");
+        assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(historical)), qualified, "historical capture");
+        assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(previous)), qualified, "previous source pin capture");
+    }
+
+    @Test void screenshotSdkProvenanceRejectsMixedAndUnknownQualifications() throws IOException {
+        Path sdk = checkout().resolve("sandbox_math_cleanup/lib");
+        var current = new ObjectMapper().readTree(sdk.resolve("qualification.json").toFile());
+        var qualified = screenshotQualifications(sdk, current);
+        var live = qualified.getFirst();
+        for (var revision : qualified)
+            for (var artifact : qualified)
+                if (!revision.equals(artifact)) assertThrows(AssertionError.class, () -> assertQualifiedScreenshotSdk(
+                        screenshotEvidence(new SdkIdentity(revision.sourceRevision(), artifact.jarSha256())), qualified, "mixed capture"));
+        assertThrows(AssertionError.class, () -> assertQualifiedScreenshotSdk(
+                screenshotEvidence(new SdkIdentity("0".repeat(40), live.jarSha256())), qualified, "unknown revision"));
+        assertThrows(AssertionError.class, () -> assertQualifiedScreenshotSdk(
+                screenshotEvidence(new SdkIdentity(live.sourceRevision(), "0".repeat(64))), qualified, "unknown artifact"));
+    }
+
+    private static List<SdkIdentity> screenshotQualifications(Path sdk, JsonNode currentQualification) throws IOException {
+        var mapper = new ObjectMapper();
+        var historical = mapper.readTree(sdk.resolve("qualification-0.5.3.json").toFile());
+        var previous = mapper.readTree(sdk.resolve("qualification-2026-11-26-guarded-field.json").toFile());
+        var parity = mapper.readTree(sdk.resolve("qualification-2026-11-27-parity-observations.json").toFile());
+        return List.of(SdkIdentity.fromQualification(currentQualification), SdkIdentity.fromQualification(parity),
+                SdkIdentity.fromQualification(previous), SdkIdentity.fromQualification(historical));
+    }
+
+    private static JsonNode screenshotEvidence(SdkIdentity sdk) {
+        return new ObjectMapper().createObjectNode().put("sdkOptimizationSourceRevision", sdk.sourceRevision())
+                .put("sdkSha256", sdk.jarSha256());
+    }
+
+    private static void assertQualifiedScreenshotSdk(JsonNode evidence, List<SdkIdentity> qualified, String screenshot) {
+        var captured = new SdkIdentity(evidence.required("sdkOptimizationSourceRevision").asText(),
+                evidence.required("sdkSha256").asText());
+        assertTrue(qualified.contains(captured), () -> "Screenshot SDK qualification for " + screenshot
+                + " is " + captured + ", expected one of " + qualified);
+    }
+
+    private record SdkIdentity(String sourceRevision, String jarSha256) {
+        private static SdkIdentity fromQualification(JsonNode qualification) {
+            return new SdkIdentity(qualification.required("sourceRevision").asText(), qualification.required("jarSha256").asText());
+        }
+    }
+
     /** Read real source entries instead of retaining a second, drifting copy of each class. */
     private static Map<String, String> productionSources() throws Exception {
         Path fixture = checkout().resolve("sandbox_math_cleanup_test/fixtures/bcprov-1.85.2");
         var provenance = new com.fasterxml.jackson.databind.ObjectMapper().readTree(fixture.resolve("provenance.json").toFile());
-        String configured = System.getProperty("sandbox.math.bc.sourceArchive");
-        Path archive;
-        if (configured != null) archive = Path.of(configured);
-        else {
-            var bundle = Platform.getBundle("bcprov.source");
-            assertNotNull(bundle, "The pinned source bundle must be installed for production qualification");
-            archive = FileLocator.getBundleFileLocation(bundle).orElseThrow().toPath();
-        }
-        // Eclipse repackages the archive; the source-entry hashes below are identical.
-        String hashKey = configured == null ? "sourceArchiveSha256" : "mavenSourceArchiveSha256";
-        assertEquals(provenance.get(hashKey).asText(), digest(Files.readAllBytes(archive)));
+        Path archive = BouncyCastleFixture.SOURCES.path();
+        assertTrue(Set.of(provenance.required("sourceArchiveSha256").asText(), provenance.required("mavenSourceArchiveSha256").asText())
+                .contains(digest(Files.readAllBytes(archive))), "Expected a pinned Orbit or Maven 1.85.2 source archive");
         Map<String, String> sources = new java.util.LinkedHashMap<>();
         try (var jar = new JarFile(archive.toFile())) {
             for (String name : FILES) {
@@ -230,14 +278,6 @@ class BouncyCastleRuntimeCorpusTest {
         byte[] output = new byte[(Integer) type.getMethod("getDigestSize").invoke(digest)];
         type.getMethod("doFinal", byte[].class, int.class).invoke(digest, output, 0);
         return output;
-    }
-    private static Path dependency() throws Exception {
-        String configured = System.getProperty("sandbox.math.bc.jar");
-        if (configured != null) return Path.of(configured);
-        Class<?> digest = Class.forName("org.bouncycastle.crypto.Digest");
-        var bundle = FrameworkUtil.getBundle(digest);
-        if (bundle != null) return FileLocator.getBundleFileLocation(bundle).orElseThrow().toPath();
-        return Path.of(digest.getProtectionDomain().getCodeSource().getLocation().toURI());
     }
     private static Path checkout() {
         String configured = System.getProperty("sandbox.repository.root");

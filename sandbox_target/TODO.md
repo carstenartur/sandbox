@@ -13,7 +13,7 @@ This roadmap tracks work that remains after establishing the current Sandbox tar
 | Java execution environment | Java 25 |
 | Tycho | 5.0.4 |
 | Orbit aggregation | 2026-09 |
-| Bouncy Castle | 1.85 family (bcprov 1.85.2) from Orbit maven-osgi release 4.41.0 |
+| Bouncy Castle | 1.87 from Orbit maven-osgi release 4.42.0 |
 
 `main` builds and tests one active target platform. Compatibility with older Eclipse releases is not currently claimed. Every baseline change needs fresh results from the gates below; the version table is not runtime evidence.
 
@@ -21,7 +21,7 @@ This roadmap tracks work that remains after establishing the current Sandbox tar
 
 - [x] Use a named Eclipse 2026-09 repository instead of a floating Eclipse release URL.
 - [x] Align the Orbit aggregation with Eclipse 2026-09.
-- [x] Pin the four Bouncy Castle bundles to Orbit's explicit 1.85.0/1.85.2 version map.
+- [x] Pin the four Bouncy Castle bundles to 1.87.0 from the Orbit maven-osgi 4.42.0 release.
 - [x] Include JDT, PDE, the Eclipse SDK, EGit/JGit, license information, and SWTBot.
 - [x] Validate the target through Tycho before compiling dependent plug-ins.
 - [x] Keep product, p2 category, Oomph, capability inventory, and active documentation on the same baseline through `RepositoryBaselineConsistencyTest`.

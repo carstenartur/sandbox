@@ -165,6 +165,16 @@ class UpstreamCleanupTest {
                 assertEquals(0, exit, "Cleanup process failed; see " + output.resolve("eclipse.log"));
                 Properties receipt = properties(output.resolve("corpus/receipt.properties"));
                 assertEquals("PASS", receipt.getProperty("status"), receipt.toString());
+                int expectedProjects = switch (family) {
+                    case "core" -> 17;
+                    case "ui" -> 18;
+                    case "swt" -> 12;
+                    default -> throw new IllegalArgumentException(family);
+                };
+                assertEquals(Integer.toString(expectedProjects), receipt.getProperty("projects"), "Pinned project inventory");
+                assertEquals("31", receipt.getProperty("profiles"), "Complete cleanup profile inventory");
+                assertEquals(Integer.toString(expectedProjects * 31), receipt.getProperty("executions"),
+                        "Every pinned project/profile pair must execute");
                 assertTrue(Integer.parseInt(receipt.getProperty("source.units", "0")) > 0, "No source units checked");
                 assertEquals("25", receipt.getProperty("registrations"), "Incomplete runtime cleanup inventory");
             } finally {

@@ -55,8 +55,8 @@ public class RepositoryBaselineConsistencyTest {
 
 	private static final Set<String> BOUNCY_CASTLE_IDS = Set.of("bcutil", "bcprov", "bcpkix", "bcpg"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 	private static final Map<String, String> BOUNCY_CASTLE_VERSIONS = Map.of(
-			"bcutil", "1.85.0", "bcprov", "1.85.2", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-			"bcpkix", "1.85.0", "bcpg", "1.85.0"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+			"bcutil", "1.87.0", "bcprov", "1.87.0", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+			"bcpkix", "1.87.0", "bcpg", "1.87.0"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 	private static final Pattern TYCHO_PROPERTY =
 			Pattern.compile("<tycho-version>([^<]+)</tycho-version>"); //$NON-NLS-1$
 	private static final Pattern ECLIPSE_RELEASE_REPOSITORY = Pattern.compile(
@@ -128,6 +128,9 @@ public class RepositoryBaselineConsistencyTest {
 	public void targetRetainsProductFeaturesTestToolsSourcesAndNativePlatforms() throws Exception {
 		Path root = repositoryRoot();
 		Document target = xml(root, "sandbox_target/eclipse.target");
+		assertEquals(BOUNCY_CASTLE_IDS, values(target, "/target/locations/location[repository/@location="
+				+ "'https://download.eclipse.org/tools/orbit/simrel/maven-osgi/release/4.42.0']/unit/@id"),
+				"The pinned Orbit maven-osgi release must supply the four Bouncy Castle bundles");
 		Set<String> roots = values(target, "/target/locations/location/unit/@id");
 		assertTrue(roots.containsAll(Set.of(
 				"org.eclipse.jdt.feature.group", "org.eclipse.jdt.astview.feature.feature.group",
@@ -216,12 +219,13 @@ public class RepositoryBaselineConsistencyTest {
 	}
 
 	@Test
-	public void bouncyCastleTargetRejectsInvertedOrUniformProviderVersions() {
+	public void bouncyCastleTargetAcceptsThePinnedReleaseAndRejectsStaleBundles() {
 		assertEquals(BOUNCY_CASTLE_VERSIONS, bouncyCastleVersions(bouncyCastleUnits(BOUNCY_CASTLE_VERSIONS)));
-		for (Map<String, String> invalid : List.of(
-				Map.of("bcutil", "1.85.2", "bcprov", "1.85.0", "bcpkix", "1.85.2", "bcpg", "1.85.2"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$
-				Map.of("bcutil", "1.85.0", "bcprov", "1.85.0", "bcpkix", "1.85.0", "bcpg", "1.85.0"))) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$
-			assertThrows(AssertionError.class, () -> bouncyCastleVersions(bouncyCastleUnits(invalid)));
+		assertEquals("1.87", displayBouncyCastleVersions(BOUNCY_CASTLE_VERSIONS)); //$NON-NLS-1$
+		for (String id : BOUNCY_CASTLE_IDS) {
+			Map<String, String> stale = new LinkedHashMap<>(BOUNCY_CASTLE_VERSIONS);
+			stale.put(id, "bcprov".equals(id) ? "1.85.2" : "1.85.0"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			assertThrows(AssertionError.class, () -> bouncyCastleVersions(bouncyCastleUnits(stale)), id);
 		}
 	}
 
