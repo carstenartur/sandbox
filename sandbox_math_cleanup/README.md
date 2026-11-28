@@ -409,3 +409,12 @@ With `BYTE` and `INT` enabled, the cleanup recognizes two loop orders that sum t
 For a checked candidate, select **Expand the first four inputs in byte-table loops** under **Preserve Java behavior** and **Lower estimated runtime**, or set `cleanup.mathematics.orderedInputPrefix=true` in a profile. This option defaults to off. Ordinary Apply expands four input iterations when the count is at least four and keeps the residual loop. The generated program reads the arrays in their original order. Counts below four still run the original body and pay for two additional comparisons.
 
 On the pinned Backblaze source the two generated encoders showed higher median throughput than their respective originals in all six comparisons. Three fork ranges were disjoint. The upstream default was faster on all three workloads. The qualification includes the exact patches and complete-call measurements. [Backblaze source and timing qualification](../qa/math-optimization/results/backblaze-coding-loops/complete-region/README.md)
+
+
+### Downstream observations of quadratic roots
+
+The cleanup profile option `cleanup.mathematics.rootObserverGuard=true` enables **Check both quadratic-root orientations at a downstream observer** under Preserve Java behavior and Lower estimated runtime. The option defaults to off. Use it when qualifying a downstream call for which the raw square root is visible only through a fresh local array.
+
+The analyzer follows the two possible root orientations through the caller’s selected branch. It checks the Java methods, their initialization and writes, the ownership of temporary arrays, and the complete result representation. The original factory constructs both representatives. An unchanged operand or target sign is evaluated once. If the complete results agree, the caller can use either one. Otherwise the caller executes the original scalar calculation and continuation. The method that exposes a raw root to other callers retains its exact contract.
+
+On the pinned Bouncy Castle source, the observation occurs after Montgomery multiplication, sign selection and conditional negation in `mapToCurveAndIso3`. The same Java analysis applies to other eligible source methods. The [upstream qualification and full-call measurements](../qa/math-optimization/results/2026-11-28-field-observer/README.md) include the raw square-root predecessor and the unmodified Java implementation.

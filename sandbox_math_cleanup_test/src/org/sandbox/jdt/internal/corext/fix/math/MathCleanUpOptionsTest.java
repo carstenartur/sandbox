@@ -38,6 +38,24 @@ class MathCleanUpOptionsTest {
   assertEquals(100000,options.workBudget());assertEquals(2000,options.maxStates());
   assertFalse(options.checkedOptIn());assertEquals(17,options.targetJava());assertEquals(List.of(),options.exclusions());
  }
+ @Test void rootObservationRequiresExplicitConsentInThePreserveJavaRuntimeProfile() {
+  String key = MathCleanUpOptions.ROOT_OBSERVER_GUARD;
+  var defaults = MathCleanUpOptions.defaults(17);
+  assertFalse(defaults.rootObserverGuard());
+  assertFalse(MathCleanUpOptions.parse(Map.of(),17).rootObserverGuard());
+  assertEquals("false",defaults.toMap().get(key));
+  var selected = MathCleanUpOptions.parse(Map.of(key,"true"),17);
+  assertTrue(selected.rootObserverGuard());
+  assertFalse(selected.orderedInputPrefix());
+  assertFalse(selected.fieldInversions());
+  assertEquals(selected,MathCleanUpOptions.parse(selected.toMap(),17));
+  assertTrue(selected.withValueRuntime(MathCleanUpOptions.ValueRuntime.UNSPECIFIED).rootObserverGuard());
+  assertThrows(IllegalArgumentException.class,()->MathCleanUpOptions.parse(Map.of(key,"yes"),17));
+  for (var incompatible : List.of(Map.entry(MathCleanUpOptions.GOAL,"READABILITY"),
+      Map.entry(MathCleanUpOptions.MATHEMATICAL_OPT_IN,"true"),Map.entry(MathCleanUpOptions.SAFETY,"GUARDED_FALLBACK"))) {
+   assertThrows(IllegalArgumentException.class,()->MathCleanUpOptions.parse(Map.of(key,"true",incompatible.getKey(),incompatible.getValue()),17));
+  }
+ }
  @Test void kindsSafetyAndGoalAreIndependentAndRoundTrip() {
   for(var kind:NumericKind.values()) for(var safety:SafetyProfile.values()) for(var goal:OptimizationGoal.values()) {
    var map=new HashMap<String,String>();map.put(MathCleanUpOptions.CLEANUP,"true");map.put(MathCleanUpOptions.KINDS,kind.name());
@@ -81,7 +99,7 @@ class MathCleanUpOptionsTest {
  }
  @Test void optionFamiliesAndHistoricalConstructorsRemainIndependent() {
   var defaults=MathCleanUpOptions.defaults(17);
-  assertEquals(16,defaults.toMap().size());
+  assertEquals(17,defaults.toMap().size());
   assertFalse(defaults.fieldInversions());
   assertFalse(defaults.orderedInputPrefix());
   var prefix = MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.ORDERED_INPUT_PREFIX, "true",

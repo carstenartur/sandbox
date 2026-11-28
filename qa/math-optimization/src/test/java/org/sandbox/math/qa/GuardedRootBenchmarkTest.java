@@ -41,7 +41,7 @@ class GuardedRootBenchmarkTest {
 
     @ParameterizedTest
     @EnabledIfSystemProperty(named = "sandbox.math.bc.root.benchmarkExport", matches = ".+")
-    @ValueSource(strings = {"sqrtOrSqrtZ", "hashToCurve32"})
+    @ValueSource(strings = {"sqrtOrSqrtZ", "hashToCurve32", "sign32"})
     void runsTheQualifiedPathsInSeparateLoaders(String workload) throws Exception {
         var benchmark = new GuardedRootBenchmark();
         benchmark.exportDirectory = System.getProperty("sandbox.math.bc.root.benchmarkExport");

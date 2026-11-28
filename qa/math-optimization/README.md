@@ -55,12 +55,27 @@ For a fresh JMH run on that exact generated code:
 ```
 
 This creates a fresh qualification under `target/guarded-root` and measures
-the package helper and public 32-byte hash-to-curve call with two JVM forks.
+the package helper, the public 32-byte hash-to-curve call and a public BasicScheme signature with two JVM forks.
 Both variants include their actual guards, original fallback and normalization.
 The benchmark checks exact outputs and source/class hashes before and after
 each trial. `target/guarded-root-jmh.json` includes the qualification receipt
 hash; keep it with the receipt when interpreting timings. The CI job runs the
 source and benchmark-integrity tests without a timing threshold.
+
+The optional receiver observation also has a three-arm qualification. Build the pinned SDK first, then run from the repository root:
+
+```bash
+qa="$PWD/qa/math-optimization"
+./mvnw -f "$qa/pom.xml" -Dtest=BouncyCastleGuardedRootTest \
+  -Dsandbox.math.bc.root.upstream=true \
+  -Dsandbox.math.bc.root.output="$qa/target/exact" \
+  -Dsandbox.math.bc.observer.output="$qa/target/observer" test
+./mvnw -f "$qa/pom.xml" dependency:build-classpath -Dmdep.outputFile="$qa/target/benchmark-classpath"
+"$qa/run-bc-observer-comparison.sh" "$qa/target/exact" "$qa/target/observer" \
+  "$qa/target/benchmark-classpath" "$qa/target/bc-observer-jmh"
+```
+
+This compares the original public calls, the exact raw-root rewrite and the runtime observation guard in fresh JVMs with all six orders. The signing workload times `BLS12_381BasicScheme.sign(byte[], byte[])` on a fixed key and a fixed 32-byte message. Each trial checks 32 test signatures against the public key outside the timed section. The upstream qualification exercises both field branches, all raw Montgomery limbs, 59 unmodified upstream tests in each product, Apply, Undo, repeated Apply, and an independently instrumented coverage copy. [Measurements and source identities](results/2026-11-28-field-observer/README.md)
 
 The 26 November 2026 local run on Temurin 25.0.5+8 and an AMD EPYC 7763
 measured the generated

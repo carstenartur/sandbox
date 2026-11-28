@@ -52,7 +52,7 @@ class BouncyCastleGuardedRootTest {
             Path sources = checkout.directory().resolve("core/src/main/java");
             String original = Files.readString(sources.resolve(TARGET));
             var originalAst = parse(original, sources);
-            var analysis = analyze(originalAst, original, sources);
+            var analysis = analyze(originalAst, original, sources, original.indexOf("sqrtOfSquare(a, b, g)"));
             var region = analysis.evidence().stream().filter(r -> r.fieldRoot() != null).findFirst()
                     .orElseThrow(() -> new AssertionError(analysis.diagnostics().toString()));
             var proof = region.fieldRoot();
@@ -77,7 +77,7 @@ class BouncyCastleGuardedRootTest {
             undo.apply(document);
             assertEquals(original, document.get());
             var generatedAst = parse(generated, sources);
-            assertFalse(analyze(generatedAst, generated, sources).changed());
+            assertFalse(analyze(generatedAst, generated, sources, generated.indexOf("sqrtOfSquare(a, b, g)")).changed());
             Path output = Path.of(System.getProperty("sandbox.math.bc.root.output", temporary.resolve("products").toString()));
             assertEquals(rootMethodSource(originalAst, original, proof.methodKey()),
                     rootMethodSource(generatedAst, generated, proof.methodKey()),
@@ -119,6 +119,90 @@ class BouncyCastleGuardedRootTest {
         }
     }
 
+    @Test @Timeout(240) void completeMontgomeryObservationOnThePinnedCaller() throws Exception {
+        var mirror = System.getProperty("sandbox.math.bc.root.repository");
+        var remote = URI.create(mirror == null ? REMOTE : mirror);
+        if (mirror != null) try (var repo = Git.open(Path.of(remote).toFile())) {
+            assertEquals(REMOTE, repo.getRepository().getConfig().getString("remote", "origin", "url"));
+        }
+        try (var checkout = mirror == null
+                ? PinnedGitRepository.cloneAtCommit(temporary.resolve("checkout"), remote, REF, COMMIT)
+                : PinnedGitRepository.cloneAt(temporary.resolve("checkout"), remote, REF, COMMIT)) {
+            assertEquals(COMMIT, checkout.headCommit());
+            Path sources = checkout.directory().resolve("core/src/main/java");
+            String before = Files.readString(sources.resolve(TARGET));
+            var initialAst = parse(before, sources);
+            var analysis = analyze(initialAst, before, sources, before.indexOf("if (u.sgn0()"), true);
+            var region = analysis.evidence().stream().filter(r -> r.fieldRoot() != null && r.fieldRoot().observer() != null).findFirst()
+                    .orElseThrow(() -> new AssertionError(analysis.diagnostics().toString()));
+            var proof = region.fieldRoot();
+            var whole = analyze(initialAst, before, sources, -1, true);
+            assertTrue(whole.evidence().stream().anyMatch(r -> r.fieldRoot() != null && r.fieldRoot().observer() != null),
+                    () -> whole.diagnostics().toString());
+            assertTrue(whole.evidence().stream().anyMatch(r -> r.fieldRoot() != null && r.fieldRoot().callSite() != null));
+            var entireDocument = new Document(before);
+            var revertEntire = whole.newEdit().apply(entireDocument);
+            String entire = entireDocument.get();
+            assertFalse(analyze(parse(entire,sources), entire, sources,-1, true).changed());
+            revertEntire.apply(entireDocument);
+            assertEquals(before, entireDocument.get());
+            Path wide = sources.resolve("org/bouncycastle/crypto/bls/Fp2Wide.java");
+            String previousWide = Files.readString(wide);
+            Files.writeString(wide, previousWide + "\n");
+            assertThrows(IllegalArgumentException.class, analysis::newEdit);
+            Files.writeString(wide, previousWide);
+            assertFalse(proof.certificate().program().equal().normalizeRealCharacter());
+            assertFalse(proof.certificate().program().unequal().normalizeRealCharacter());
+            var document = new Document(before);
+            var undo = analysis.newEdit().apply(document);
+            String after = document.get();
+            undo.apply(document);
+            assertEquals(before, document.get());
+            var afterAst = parse(after, sources);
+            for (String key : List.of(proof.methodKey(), proof.observer().producerKey())) {
+                assertEquals(rootMethodSource(initialAst, before, key), rootMethodSource(afterAst, after, key));
+            }
+            var path = Path.of(System.getProperty("sandbox.math.bc.observer.output", temporary.resolve("observed").toString()));
+            assertEquals(run(path.resolve("original"), before, sources, null), run(path.resolve("generated"), after, sources, null));
+            for (String variant : List.of("original", "generated")) officialBlsTests(path.resolve(variant), sources);
+            long[] counts = MontgomeryObservationQualification.verify(path, after, proof.prefix());
+            var receipt = new java.util.Properties();
+            receipt.setProperty("upstreamCommit", COMMIT);
+            receipt.setProperty("observation", proof.observer().observerIdentity());
+            receipt.setProperty("coverageLeftRightAgreeDistinctRaw", Arrays.toString(counts));
+            for (String variant : List.of("original", "generated")) {
+                var directory = path.resolve(variant);
+                receipt.setProperty(variant + "SourceSha256", CorpusFiles.sha256(directory.resolve("BLS12_381G2HashToCurve.java")));
+                receipt.setProperty(variant + "ClassesSha256", GuardedRootBenchmark.classTreeSha256(directory.resolve("classes")));
+            }
+            try (var writer = Files.newBufferedWriter(path.resolve("root-qualification.properties"))) {
+                receipt.store(writer, "Complete receiver representation guarded on the pinned caller");
+            }
+        }
+    }
+
+    /** Compile the upstream test source against each qualified product, in a sibling output directory. */
+    private static void officialBlsTests(Path product, Path sources) throws Exception {
+        String[] suites = { "org.bouncycastle.crypto.bls.BLS12_381G2HashToCurveTest",
+                "org.bouncycastle.crypto.hash2curve.test.BLS12_381BasicSchemeTest",
+                "org.bouncycastle.crypto.hash2curve.test.BLS12_381SerializationTest", "org.bouncycastle.crypto.bls.FpTest" };
+        Path tests = sources.resolve("../../test/java").normalize(), classes = product.resolve("classes");
+        Path output = Files.createDirectories(product.resolve("upstream-tests"));
+        URL junit = junit.framework.TestCase.class.getProtectionDomain().getCodeSource().getLocation();
+        var args = new ArrayList<>(List.of("--release", "17", "-proc:none", "-d", output.toString(), "-cp",
+                classes + java.io.File.pathSeparator + Path.of(junit.toURI()), "-sourcepath", sources + java.io.File.pathSeparator + tests));
+        for (String suite : suites) args.add(tests.resolve(suite.replace('.', '/') + ".java").toString());
+        assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null,args.toArray(String[]::new)));
+        try (var loader = new URLClassLoader(new URL[]{classes.toUri().toURL(),output.toUri().toURL(),junit}, ClassLoader.getPlatformClassLoader())) {
+            var suiteType = loader.loadClass("junit.framework.TestSuite");
+            var test = suiteType.getConstructor().newInstance();
+            for (String suite : suites) suiteType.getMethod("addTestSuite", Class.class).invoke(test, loader.loadClass(suite));
+            var result = loader.loadClass("junit.textui.TestRunner").getMethod("run", loader.loadClass("junit.framework.Test")).invoke(null, test);
+            assertEquals(59, result.getClass().getMethod("runCount").invoke(result));
+            assertEquals(true, result.getClass().getMethod("wasSuccessful").invoke(result));
+        }
+    }
+
     private static CompilationUnit parse(String source, Path sources) {
         var parser = ASTParser.newParser(AST.getJLSLatest());
         parser.setEnvironment(new String[0], new String[]{sources.toString()}, null, true);
@@ -131,11 +215,15 @@ class BouncyCastleGuardedRootTest {
         return ast;
     }
 
-    private static MathematicalAnalysis.Analysis analyze(CompilationUnit ast, String source, Path sources) {
+    private static MathematicalAnalysis.Analysis analyze(CompilationUnit ast, String source, Path sources, int selection) {
+        return analyze(ast, source, sources, selection, false);
+    }
+
+    private static MathematicalAnalysis.Analysis analyze(CompilationUnit ast, String source, Path sources, int selection, boolean observe) {
         var options = MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.CLEANUP, "true",
                 MathCleanUpOptions.WORK_BUDGET, "100000000", MathCleanUpOptions.MAX_STATES, "20000",
-                MathCleanUpOptions.TIMEOUT_SECONDS, "60"), 17);
-        return MathematicalAnalysis.analyze(ast, source, options, null, -1, 0,
+                MathCleanUpOptions.TIMEOUT_SECONDS, "60", MathCleanUpOptions.ROOT_OBSERVER_GUARD, Boolean.toString(observe)), 17);
+        return MathematicalAnalysis.analyze(ast, source, options, null, selection, selection < 0 ? 0 : 1,
                 new MathematicalAnalysis.SourceEnvironment(TARGET, List.of(), List.of(sources.toString()), List.of(),
                         StrictCompilerOptions.allWarnings(17)));
     }

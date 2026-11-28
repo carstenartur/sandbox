@@ -1297,6 +1297,13 @@ public final class MathematicalAnalysis {
       CompilationUnit original, String source, String generated, Map<String, String> compilerOptions, int targetJava, IProgressMonitor monitor, MathematicalAnalysis.SourceEnvironment environment,
       List<GeneratedSourceDiagnostics.Edit> edits
    ) {
+      CompilationUnit generatedAst = parseSource(original, generated, compilerOptions, targetJava, monitor, environment);
+      GeneratedSourceDiagnostics.verify(original, source, generatedAst, generated, edits, monitor);
+      return generatedAst;
+   }
+
+   static CompilationUnit parseSource(CompilationUnit original, String generated, Map<String,String> compilerOptions,
+         int targetJava, IProgressMonitor monitor, SourceEnvironment environment) {
       ASTParser parser = ASTParser.newParser(original.getAST().apiLevel());
       if (original.getJavaElement() != null) {
          parser.setProject(original.getJavaElement().getJavaProject());
@@ -1334,10 +1341,7 @@ public final class MathematicalAnalysis {
       parser.setCompilerOptions(effectiveOptions);
       parser.setResolveBindings(true);
       parser.setSource(generated.toCharArray());
-      CompilationUnit generatedAst = (CompilationUnit)parser.createAST(monitor);
-
-      GeneratedSourceDiagnostics.verify(original, source, generatedAst, generated, edits, monitor);
-      return generatedAst;
+      return (CompilationUnit)parser.createAST(monitor);
    }
 
    static CompilationUnit checkGeneratedSource(CompilationUnit original, String source, String generated, Map<String,String> compilerOptions,
@@ -1346,7 +1350,7 @@ public final class MathematicalAnalysis {
             List.of(new GeneratedSourceDiagnostics.Edit(offset,length,replacementLength)));
    }
 
-   private static Map<String,String> compilerOptions(CompilationUnit ast, SourceEnvironment environment) {
+   static Map<String,String> compilerOptions(CompilationUnit ast, SourceEnvironment environment) {
       return ast.getJavaElement() != null ? Map.copyOf(ast.getJavaElement().getJavaProject().getOptions(true))
             : environment == null ? Map.of() : environment.compilerOptions();
    }

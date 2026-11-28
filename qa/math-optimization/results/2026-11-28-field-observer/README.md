@@ -1,0 +1,41 @@
+# Bouncy Castle downstream field observations
+
+On the pinned BLS12-381 implementation, ordinary Apply can follow the local output of `sqrtOrSqrtZ` into both branches of `mapToCurveAndIso3`. The original factory builds both jointly signed representatives. The generated continuation checks equality of every limb after the branch-specific multiplications, the sign read and conditional negation. If either trial throws or the full observations disagree, it recomputes the exact scalar result and its continuation. The raw producer and its original callers retain their contract.
+
+The SDK agreement test receives two completed observations. An isolated speculative calculation can fail, including the explicit range check in `Fp.reduceWide`. Its `RuntimeException` becomes a missing observation before any result or write is published. The exact source then determines the result and any observable exception. The proof applies to this source-bound caller and its successful observation guard.
+
+The public hash allocated 4.86% fewer bytes per call than the previous exact rewrite. None of the four paired public-call timing intervals resolved an improvement. The guard is available through the explicit `cleanup.mathematics.rootObserverGuard` profile option. Existing profiles keep the exact producer.
+
+## Complete public calls
+
+| Endpoint | Original µs/op | Exact µs/op | Guard µs/op | Guard change vs. original, 95% CI | Guard change vs. exact, 95% CI |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| G2 hash of 32-byte messages | 1,234.32 | 1,102.12 | 1,082.12 | −11.69% [−27.03%, +6.88%] | −1.71% [−4.68%, +1.34%] |
+| BasicScheme sign, fixed 32-byte message | 3,931.11 | 3,066.73 | 2,956.32 | −23.73% [−52.41%, +22.25%] | −4.71% [−29.16%, +28.18%] |
+
+| Endpoint | Original B/op | Exact B/op | Guard B/op | Guard change vs. original, 95% CI | Guard change vs. exact, 95% CI |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| G2 hash | 791,017 | 833,089 | 792,602 | +0.20% [−0.35%, +0.75%] | −4.86% [−5.17%, −4.55%] |
+| BasicScheme sign | 2,700,469 | 2,749,139 | 2,636,973 | −2.35% [−9.94%, +5.89%] | −4.05% [−11.48%, +4.00%] |
+
+Each arm ran in six fresh JVMs per endpoint, with all six arm orders. Each fork used one thread, six one-second warm-up iterations and six one-second measurement iterations. The absolute columns are arithmetic means of six fork means. Changes are geometric means of the within-round ratios. The intervals are two-sided 95% Student t intervals on those six log ratios. This was a shared AMD EPYC 9V74 host on Linux 6.18.57, pinned to logical CPUs 4 and 5, with Temurin 25.0.5+8, two active processors, G1 and JMH 1.37's GC profiler. The signing runs had considerable between-fork variation.
+
+The hash workload cycles through 32 deterministic input messages. The signing workload uses one fixed key and one prepared 32-byte message on every timed invocation. Key generation, verification of 32 test signatures and comparison of point coordinates are outside the timed intervals. Both public methods return their result to the JMH consumer. A short nine-fork hash pilot preceded the reported series. One hash fork could not load the benchmark harness while Maven was rebuilding it and produced no measurements. Its slot was repeated with a frozen classpath. The reusable runner now freezes the harness before its first fork.
+
+[Per-iteration JMH timing and allocation data, fork order, class hashes and statistics](measurements.json) · [Reproduction commands](../../README.md) · [Bouncy Castle source](https://github.com/bcgit/bc-java/tree/6560e91d0a164b8ab58266f141ee6daeec21a340)
+
+## Correctness and artifacts
+
+The ordinary JDT analysis rechecked the SDK certificate and Java bindings, applied the change and undid it byte for byte. A whole-file Apply additionally qualifies the direct raw-root producer and is a fixed point on its second application. Editing `Fp2Wide.java` after analysis invalidates Apply. The candidate's unsigned schedule has one modular exponentiation and omits the raw-root character correction.
+
+The 32 hash messages used 64 mapper calls, 33 on the square branch and 31 on the alternate branch. A separately compiled, instrumented copy observed two distinct raw representations in all 64 calls before normalization. All 64 converged after normalization. The unmodified original, untouched Apply classes and instrumented copy returned identical complete x/y limb arrays. The timed JVMs load the untouched Apply classes.
+
+The original and guarded products each passed 59 unmodified Bouncy Castle tests, including 9 G2 hash-to-curve, 17 BasicScheme, 26 serialization and 7 prime-field tests. Independent frontend tests exercise an observer for which orientation remains visible, an observer that throws for only one representative, escaped arrays, object identity, wrong coordinates and altered emitted dispatch. The failed guard runs the exact source.
+
+| Product | Source SHA-256 | Class manifest SHA-256 |
+| --- | --- | --- |
+| Original | `969b96583ddf32ea5e90487339ebaf1451ff0a1d351ba482e5446d9e946bcd3b` | `9af3b16e7a91b4f3e481e70fa78c0c29e5e88cc9738bb7f759beaa02a4811d98` |
+| Existing exact raw-root Apply | `9de464791911cf2cfda1767dde723265fd29040b2b6385383adfe4d24e093c2a` | `8ba0a60d58a44406227a8653b81e28fc9927d5d3434199f2d16ef19f416944b7` |
+| Downstream guard Apply | `63268bb61219af73197610359d269b86411ef505d43cecf9d5b7cbdf1944b603` | `15401a6cad6aca660f0af04f2fdc6dc1d4a40003970735d438acca3bbc0c857a` |
+
+The upstream revision is `6560e91d0a164b8ab58266f141ee6daeec21a340`. The checked SDK source is `716bda333bd81e2c3e859c4f33d03155523c8a90`, and the Java observation identity is `e398cc8bcfe30667b78af287872bc16583dc4b8c841bbbc016fb1768c66c5bcc`. The previous exact export and its fresh requalification produced identical source and class manifest hashes. The hash-to-curve harness preceded the new fixed-message signing bridge. The measurement file identifies both harness classes separately. Each fork’s qualification hash resolves to its [original receipt](receipts/). The first hash-to-curve receipt predates removal of checkout-dependent paths from the observer identity. Requalification under the portable identity produced identical Java source and class manifests.
