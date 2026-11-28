@@ -52,12 +52,25 @@ class FieldObservedProgramTest {
             .replace("left.longValueExact()*1000L + right.longValueExact()", "new Word(left.intValueExact(), right.intValueExact())") + WORD;
 
     static MathematicalAnalysis.Analysis analyze(String source) {
+        return analyze(source, NormalizedScalarObservationTest.OPTIONS.workBudget(), source.indexOf("if (input.parity()"), 1);
+    }
+
+    private static MathematicalAnalysis.Analysis analyze(String source, long workBudget, int selection, int length) {
         var ast = NormalizedScalarObservationTest.parse(source);
         var values = new java.util.HashMap<>(NormalizedScalarObservationTest.OPTIONS.toMap());
         values.put(MathCleanUpOptions.ROOT_OBSERVER_GUARD,"true");
-        return MathematicalAnalysis.analyze(ast, source, MathCleanUpOptions.parse(values,17), null, source.indexOf("if (input.parity()"), 1,
+        values.put(MathCleanUpOptions.WORK_BUDGET, Long.toString(workBudget));
+        return MathematicalAnalysis.analyze(ast, source, MathCleanUpOptions.parse(values,17), null, selection, length,
                 new MathematicalAnalysis.SourceEnvironment("Ocean.java",java.util.List.of(),java.util.List.of(),java.util.List.of(),
                 org.sandbox.jdt.math.tests.StrictCompilerOptions.allWarnings(17)));
+    }
+
+    @Test void wholeFileWithInsufficientWorkReportsTheBudgetAndEmitsNoEdit() {
+        var result = analyze(SOURCE, 100, -1, 0);
+        assertFalse(result.changed());
+        assertTrue(result.evidence().isEmpty());
+        assertTrue(result.diagnostics().stream().anyMatch(d -> d.code().equals("BUDGET_EXCEEDED")
+                && d.stage() == MathematicalAnalysis.Stage.BUDGET));
     }
 
     @Test void ordinaryRuntimeProfileKeepsTheExactProducer() {

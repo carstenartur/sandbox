@@ -179,6 +179,10 @@ public final class MathematicalAnalysis {
          }
          return new Analysis(result.replacements(), result.diagnostics(), result.sourceDigest(), result.compilerOptions(),
                result.evidence(), result.documentation(), dependencies, dependencies.receipts(), result.byteTableAccumulations());
+      } catch (JavaValueSourceSummary.WorkLimitExceeded exhausted) {
+         var diagnostic = new Diagnostic("BUDGET_EXCEEDED", "Source analysis exceeds the configured work budget", //$NON-NLS-1$ //$NON-NLS-2$
+               0, source.length(), Stage.BUDGET);
+         return new Analysis(List.of(), List.of(diagnostic), digest(source), compilerOptions(ast,environment));
       } catch (JavaValueSourceSummary.DeadlineExceeded expired) {
          return cancelled(digest(source), compilerOptions(ast,environment));
       } catch (OperationCanceledException cancelled) {

@@ -158,6 +158,7 @@ class BouncyCastleGuardedRootTest {
             String after = document.get();
             undo.apply(document);
             assertEquals(before, document.get());
+            verifyObserverReviewProfile(before, sources, after);
             var afterAst = parse(after, sources);
             for (String key : List.of(proof.methodKey(), proof.observer().producerKey())) {
                 assertEquals(rootMethodSource(initialAst, before, key), rootMethodSource(afterAst, after, key));
@@ -179,6 +180,25 @@ class BouncyCastleGuardedRootTest {
                 receipt.store(writer, "Complete receiver representation guarded on the pinned caller");
             }
         }
+    }
+
+    private static void verifyObserverReviewProfile(String source, Path sources, String qualified) throws Exception {
+        var ast = parse(source, sources);
+        var env = new MathematicalAnalysis.SourceEnvironment(TARGET, List.of(), List.of(sources.toString()), List.of(),
+                StrictCompilerOptions.allWarnings(17));
+        var defaults = MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.CLEANUP, "true", MathCleanUpOptions.ROOT_OBSERVER_GUARD, "true"), 17);
+        var small = MathematicalAnalysis.analyze(ast, source, defaults, null, -1, 0, env);
+        assertFalse(small.changed());
+        assertTrue(small.diagnostics().stream().anyMatch(d -> d.code().equals("BUDGET_EXCEEDED")));
+        var review = ProjectMathScan.profile(Path.of("qa/math-optimization/profiles/bc-g2-observer.properties"), 17);
+        var result = MathematicalAnalysis.analyze(ast, source, review, null, -1, 0, env);
+        assertEquals(1, result.evidence().size(), () -> result.diagnostics().toString());
+        assertNotNull(result.evidence().getFirst().fieldRoot().observer());
+        var document = new Document(source);
+        var undo = result.newEdit().apply(document);
+        assertEquals(qualified, document.get());
+        undo.apply(document);
+        assertEquals(source, document.get());
     }
 
     /** Compile the upstream test source against each qualified product, in a sibling output directory. */

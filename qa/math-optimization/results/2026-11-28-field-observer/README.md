@@ -6,6 +6,21 @@ The SDK agreement test receives two completed observations. An isolated speculat
 
 Direct caller-thread measurements found 4.77% fewer bytes for G2 hashing and 3.76% fewer for BLS signing than the previous exact rewrite. Allocation relative to unmodified Bouncy Castle was statistically unresolved for both public calls. None of the four paired public-call timing intervals resolved an improvement. The guard is available through the explicit `cleanup.mathematics.rootObserverGuard` profile option. Existing profiles keep the exact producer.
 
+## Getting the qualified edit
+
+The [G2 review profile](../../profiles/bc-g2-observer.properties) enables the observer under Preserve Java behavior and Lower estimated runtime, with 3,000,000 file work units, 20,000 states and a 15-second deadline. Quick Assist on the sign comparison and whole-file Apply both produced the measured observer source SHA-256 `63268bb61219af73197610359d269b86411ef505d43cecf9d5b7cbdf1944b603`. Undo recovered the original bytes.
+
+| File budget | States | Seconds | Selected sign comparison | Whole file |
+| ---: | ---: | ---: | --- | --- |
+| 100,000 (GUI default) | 2,000 | 5 | Budget exhausted, zero edits | Budget exhausted, zero edits |
+| 1,000,000 | 2,000 | 5 | Budget exhausted, zero edits | Budget exhausted, zero edits |
+| 2,000,000 | 20,000 | 15 | Budget exhausted, zero edits | Budget exhausted, zero edits |
+| 3,000,000 | 2,000 | 5 | Timed observer source | Timed observer source |
+| 3,000,000 | 20,000 | 15 | Timed observer source | Timed observer source |
+| 100,000,000 | 20,000 | 60 | Timed observer source | Observer and exact raw-root rewrite |
+
+The observer's SDK search receipt records 1,002,142 units. The total file budget also covers source analysis, candidate certification, Java emission and independent replay. The 3-million profile is a tested setting, and the deadline depends on host load. The checked caller is from the pinned upstream Git revision. The older 1.85.2 source archive uses separate `sqrtOrNull()` calls and does not contain `sqrtOrSqrtZ`.
+
 ## Complete public calls
 
 | Endpoint | Original µs/op | Exact µs/op | Guard µs/op | Guard change vs. original, 95% CI | Guard change vs. exact, 95% CI |
