@@ -2,6 +2,10 @@
 
 The prototype avoided the second observer evaluation on 34 of 64 intermediate roots of the pinned Bouncy Castle G2 hash. All 32 public hash results had identical raw coordinates. Direct allocation counts found a further 0.60% reduction at that endpoint relative to the previously qualified observer. Neither complete public-call timing resolved a difference. The prototype runs on the research branch and is outside the 0.5.4 SDK and 1.3.11 Sandbox release candidates. [Baseline product and public-call measurements](../2026-11-28-field-observer/README.md)
 
+## Java applicability of the prototype
+
+This frozen research checkout predates the [subsequent admission proof for copied Java producer prefixes](https://github.com/carstenartur/sandbox/commit/b8c06ff90048b26119baf597786f38377f0837fb). Its Java adapter can accept a different program that observes its method frame, local class identity or implicit exception message. The mathematical two-contract exit comparison and the concrete Bouncy Castle measurements in this report remain scoped to their checked programs. Any broader Java integration requires the stronger producer-prefix, binding and initialization proofs. The corrected baseline independently regenerated the same measured Bouncy Castle observer classes.
+
 ## Certificate and Java replay
 
 The Java adapter quotes one original field program, modulus and primality evidence. It requests independently checked certificates with the exact-pair and joint-sign observation contracts. An exit may use the exact result only when both programs have the same SSA prefix, compare the same pair of registers in the same order, and agree on the complete exit instructions, both coordinate registers and the character-normalization flag. The adapter considers each exit independently and charges structural comparisons, including the literal words. The existing SDK verifier already supports these two observation contracts.
