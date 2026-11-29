@@ -2,7 +2,6 @@
 package org.sandbox.functional.core.model;
 
 import java.math.BigInteger;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.sandbox.functional.core.operation.FilterOp;
@@ -71,9 +70,7 @@ public record NumericIteration(LoopModel pipeline, String elementType, Execution
             });
         }
         if (original.getTerminal() instanceof ForEachTerminal forEach) {
-            var statements = forEach.bodyStatements();
-            copy.setTerminal(new ForEachTerminal(statements == null ? null : new ArrayList<>(statements),
-                    forEach.ordered(), forEach.function()));
+            copy.setTerminal(new ForEachTerminal(forEach.bodyStatements(), forEach.ordered(), forEach.function()));
         } else {
             // All other sealed terminal types, source, element and metadata are immutable values.
             copy.setTerminal(original.getTerminal());

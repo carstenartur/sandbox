@@ -15,6 +15,7 @@ package org.sandbox.functional.core.terminal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -33,6 +34,25 @@ class TerminalOperationTest {
         assertThat(forEach.ordered()).isFalse();
     }
     
+    @Test
+    void forEachOwnsItsEditableStatementList() {
+        List<String> input = new ArrayList<>(List.of("emit(item)"));
+        input.add(null);
+        ForEachTerminal terminal = new ForEachTerminal(input);
+        input.clear();
+
+        List<String> statements = terminal.bodyStatements();
+        assertThat(statements).containsExactly("emit(item)", null);
+        statements.add("finish()");
+        assertThat(terminal.bodyStatements()).endsWith("finish()");
+        assertThat(input).isEmpty();
+    }
+
+    @Test
+    void forEachPreservesAnAbsentBody() {
+        assertThat(new ForEachTerminal(null).bodyStatements()).isNull();
+    }
+
     @Test
     void testForEachTerminalSingleArg() {
         ForEachTerminal forEach = new ForEachTerminal(
