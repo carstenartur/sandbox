@@ -16,7 +16,9 @@ package org.sandbox.mining.core;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -65,6 +67,8 @@ import org.sandbox.mining.core.report.JsonReporter;
 import org.sandbox.mining.core.report.NetBeansReporter;
 import org.sandbox.mining.core.report.ReportAggregator;
 import org.sandbox.mining.core.report.StatisticsCollector;
+import org.yaml.snakeyaml.error.MarkedYAMLException;
+import org.yaml.snakeyaml.error.YAMLException;
 
 /**
  * CLI entry point for AI-powered commit analysis.
@@ -136,12 +140,42 @@ this.llmClientFactory = llmClientFactory;
 }
 
 public static void main(String[] args) {
+int exitCode = execute(args, System.err);
+if (exitCode != 0) {
+System.exit(exitCode);
+}
+}
+
+static int execute(String[] args, PrintStream errors) {
 try {
-new MiningCli().run(args);
+new MiningCli().run(args, errors);
+return 0;
 } catch (Exception e) {
-System.err.println("Error: " + e.getMessage());
-e.printStackTrace();
-System.exit(1);
+errors.println(failureMessage(e));
+return 1;
+}
+}
+
+private static String failureMessage(Exception failure) {
+return switch (failure) {
+case OptionException option -> option.getMessage();
+case IntegerOptionException option -> option.getMessage();
+case MarkedYAMLException yaml when yaml.getProblemMark() != null ->
+    "Invalid mining YAML in --config at line " + (yaml.getProblemMark().getLine() + 1) + "."; //$NON-NLS-1$ //$NON-NLS-2$
+case YAMLException ignored -> "Invalid mining configuration. Check the YAML syntax in --config."; //$NON-NLS-1$
+case NoSuchFileException ignored -> "Mining input file not found. Check --config and the configured input paths."; //$NON-NLS-1$
+case AccessDeniedException ignored -> "Mining file access denied. Check permissions on the input and output directories."; //$NON-NLS-1$
+case IOException ignored -> "Mining I/O failed. Check the input files, state and output directory."; //$NON-NLS-1$
+case GitAPIException ignored -> "Git operation failed. Check the repository address, revision and access."; //$NON-NLS-1$
+default -> "Mining failed (" + failure.getClass().getSimpleName() + "). Check the options and configuration."; //$NON-NLS-1$ //$NON-NLS-2$
+};
+}
+
+/** Only messages assembled from known option names and validated numeric limits are shown to the user. */
+private static final class OptionException extends IllegalArgumentException {
+private static final long serialVersionUID = 1L;
+OptionException(String message) {
+super(message);
 }
 }
 
@@ -153,6 +187,10 @@ System.exit(1);
  * @throws GitAPIException if a Git operation fails
  */
 public void run(String[] args) throws IOException, GitAPIException {
+run(args, System.err);
+}
+
+private void run(String[] args, PrintStream errors) throws IOException, GitAPIException {
 long startTimeMs = System.currentTimeMillis();
 stagedCandidateCount = 0;
 completedEvaluations.clear();
@@ -188,12 +226,12 @@ case OPT_SANDBOX_ROOT:
 sandboxRoot = Path.of(requireArg(args, ++i, OPT_SANDBOX_ROOT));
 break;
 case OPT_BATCH_SIZE:
-batchSize = Integer.parseInt(requireArg(args, ++i, OPT_BATCH_SIZE));
+batchSize = integerArg(args, ++i, OPT_BATCH_SIZE);
 break;
 case OPT_COMMITS_PER_REQUEST:
-commitsPerRequest = Integer.parseInt(requireArg(args, ++i, OPT_COMMITS_PER_REQUEST));
+commitsPerRequest = integerArg(args, ++i, OPT_COMMITS_PER_REQUEST);
 if (commitsPerRequest < 1) {
-throw new IllegalArgumentException(
+throw new OptionException(
 "--commits-per-request must be >= 1 but was " + commitsPerRequest); //$NON-NLS-1$
 }
 break;
@@ -201,9 +239,9 @@ case OPT_OUTPUT:
 outputDir = Path.of(requireArg(args, ++i, OPT_OUTPUT));
 break;
 case OPT_MAX_FAILURE_DURATION:
-maxFailureDurationSeconds = Integer.parseInt(requireArg(args, ++i, OPT_MAX_FAILURE_DURATION));
+maxFailureDurationSeconds = integerArg(args, ++i, OPT_MAX_FAILURE_DURATION);
 if (maxFailureDurationSeconds < 10) {
-throw new IllegalArgumentException(
+throw new OptionException(
 "--max-failure-duration must be at least 10 seconds but was " //$NON-NLS-1$
 + maxFailureDurationSeconds);
 }
@@ -221,7 +259,7 @@ case OPT_COMMIT_LIST:
 commitListPath = Path.of(requireArg(args, ++i, OPT_COMMIT_LIST));
 break;
 case OPT_MAX_DURATION:
-maxDurationMinutes = Integer.parseInt(requireArg(args, ++i, OPT_MAX_DURATION));
+maxDurationMinutes = integerArg(args, ++i, OPT_MAX_DURATION);
 break;
 case OPT_COMPARISON_MODE:
 comparisonMode = true;
@@ -242,7 +280,7 @@ case OPT_STRICT_NETBEANS:
 strictNetbeans = true;
 break;
 default:
-System.err.println("Unknown option: " + args[i]); //$NON-NLS-1$
+errors.println("Unknown option: " + args[i]); //$NON-NLS-1$
 printUsage();
 return;
 }
@@ -258,13 +296,15 @@ statePath = sandboxRoot.resolve(".github/refactoring-mining/state.json"); //$NON
 // Use miningLog for all informational output; when --strict-netbeans is set
 // it redirects to stderr so stdout stays clean for pipe-friendly output.
 if (strictNetbeans) {
-miningLog = System.err;
+miningLog = errors;
 }
 
 miningLog.println("=== Sandbox Mining Core ==="); //$NON-NLS-1$
+if (!strictNetbeans) {
 miningLog.println("Config: " + configPath); //$NON-NLS-1$
 miningLog.println("State:  " + statePath); //$NON-NLS-1$
 miningLog.println("Output: " + outputDir); //$NON-NLS-1$
+}
 
 MiningConfig config = MiningConfig.parse(configPath);
 MiningState state = MiningState.load(statePath);
@@ -919,9 +959,26 @@ System.out.println("  --output-format <format>     Output format: json, netbeans
 System.out.println("  --strict-netbeans            Only NetBeans format on stdout, info on stderr"); //$NON-NLS-1$
 }
 
+private static final class IntegerOptionException extends NumberFormatException {
+private static final long serialVersionUID = 1L;
+IntegerOptionException(String option, NumberFormatException cause) {
+super("Option " + option + " requires an integer"); //$NON-NLS-1$ //$NON-NLS-2$
+initCause(cause);
+}
+}
+
+private static int integerArg(String[] args, int index, String option) {
+String value = requireArg(args, index, option);
+try {
+return Integer.parseInt(value);
+} catch (NumberFormatException e) {
+throw new IntegerOptionException(option, e);
+}
+}
+
 private static String requireArg(String[] args, int index, String option) {
 if (index >= args.length) {
-throw new IllegalArgumentException("Option " + option + " requires a value");
+throw new OptionException("Option " + option + " requires a value"); //$NON-NLS-1$ //$NON-NLS-2$
 }
 return args[index];
 }

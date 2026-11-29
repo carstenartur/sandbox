@@ -14,11 +14,14 @@
 package org.sandbox.mining;
 
 import java.io.IOException;
+import java.io.PrintStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -41,6 +44,8 @@ import org.sandbox.mining.report.MarkdownReporter;
 import org.sandbox.mining.report.MiningReport;
 import org.sandbox.mining.scanner.SourceScanner;
 import org.sandbox.mining.scanner.StandaloneAstParser;
+import org.yaml.snakeyaml.error.MarkedYAMLException;
+import org.yaml.snakeyaml.error.YAMLException;
 
 /**
  * CLI entry point for the refactoring mining tool.
@@ -81,17 +86,36 @@ public class MiningCli {
 			Map.entry("try-with-resources", "/org/sandbox/jdt/triggerpattern/internal/try-with-resources.sandbox-hint")); //$NON-NLS-1$ //$NON-NLS-2$
 
 	public static void main(String[] args) {
+		System.exit(execute(args, System.err));
+	}
+
+	static int execute(String[] args, PrintStream errors) {
 		try {
-			int exitCode = run(args);
-			System.exit(exitCode);
+			return run(args, errors);
 		} catch (Exception e) {
-			System.err.println("Error: " + e.getMessage()); //$NON-NLS-1$
-			e.printStackTrace();
-			System.exit(1);
+			errors.println(failureMessage(e));
+			return 1;
 		}
 	}
 
+	private static String failureMessage(Exception failure) {
+		return switch (failure) {
+		case MarkedYAMLException yaml when yaml.getProblemMark() != null ->
+		    "Invalid mining YAML in --config at line " + (yaml.getProblemMark().getLine() + 1) + "."; //$NON-NLS-1$ //$NON-NLS-2$
+		case YAMLException ignored -> "Invalid mining configuration. Check the YAML syntax in --config."; //$NON-NLS-1$
+		case NoSuchFileException ignored -> "Mining input file not found. Check --config and --hints."; //$NON-NLS-1$
+		case AccessDeniedException ignored -> "Mining file access denied. Check permissions on the input and output directories."; //$NON-NLS-1$
+		case HintParseException hint -> "Invalid mining hint at line " + hint.getLineNumber() + ". Check the hint syntax."; //$NON-NLS-1$ //$NON-NLS-2$
+		case IOException ignored -> "Mining I/O failed. Check the input files and output directory."; //$NON-NLS-1$
+		default -> "Mining scan failed (" + failure.getClass().getSimpleName() + "). Check the options and configuration."; //$NON-NLS-1$ //$NON-NLS-2$
+		};
+	}
+
 	static int run(String[] args) throws IOException, GitAPIException, HintParseException {
+		return run(args, System.err);
+	}
+
+	private static int run(String[] args, PrintStream errors) throws IOException, GitAPIException, HintParseException {
 		String configPath = null;
 		String hintsDir = null;
 		String repoUrl = null;
@@ -100,33 +124,33 @@ public class MiningCli {
 		boolean dryRun = false;
 
 		for (int i = 0; i < args.length; i++) {
-			switch (args[i]) {
-			case "--config": //$NON-NLS-1$
-				configPath = args[++i];
-				break;
-			case "--hints": //$NON-NLS-1$
-				hintsDir = args[++i];
-				break;
-			case "--repo": //$NON-NLS-1$
-				repoUrl = args[++i];
-				break;
-			case "--output": //$NON-NLS-1$
-				outputDir = args[++i];
-				break;
-			case "--format": //$NON-NLS-1$
-				format = args[++i];
-				break;
-			case "--dry-run": //$NON-NLS-1$
+			String option = args[i];
+			String value = i + 1 < args.length ? args[i + 1] : null;
+			switch (option) {
+			case "--config" -> configPath = value; //$NON-NLS-1$
+			case "--hints" -> hintsDir = value; //$NON-NLS-1$
+			case "--repo" -> repoUrl = value; //$NON-NLS-1$
+			case "--output" -> outputDir = value; //$NON-NLS-1$
+			case "--format" -> format = value; //$NON-NLS-1$
+			case "--dry-run" -> { //$NON-NLS-1$
 				dryRun = true;
-				break;
-			case "--help": //$NON-NLS-1$
+				continue;
+			}
+			case "--help" -> { //$NON-NLS-1$
 				printUsage();
 				return 0;
-			default:
-				System.err.println("Unknown option: " + args[i]); //$NON-NLS-1$
+			}
+			default -> {
+				errors.println("Unknown option: " + option); //$NON-NLS-1$
 				printUsage();
 				return 1;
 			}
+			}
+			if (value == null) {
+				errors.println("Option " + option + " requires a value"); //$NON-NLS-1$ //$NON-NLS-2$
+				return 1;
+			}
+			i++;
 		}
 
 		initializeGuards();
@@ -148,13 +172,13 @@ public class MiningCli {
 		}
 
 		if (repos.isEmpty()) {
-			System.err.println("No repositories to scan. Use --config or --repo."); //$NON-NLS-1$
+			errors.println("No repositories to scan. Use --config or --repo."); //$NON-NLS-1$
 			return 1;
 		}
 
 		List<HintFile> hintFiles = loadHintFiles(config, hintsDir);
 		if (hintFiles.isEmpty()) {
-			System.err.println("No hint files found. Check your configuration."); //$NON-NLS-1$
+			errors.println("No hint files found. Check your configuration."); //$NON-NLS-1$
 			return 1;
 		}
 
@@ -180,7 +204,7 @@ public class MiningCli {
 				System.out.println("  Found " + matchCount + " match(es) in " //$NON-NLS-1$ //$NON-NLS-2$
 						+ repoReport.getFileCounts().getOrDefault(repoName, 0) + " file(s)."); //$NON-NLS-1$
 			} catch (Exception e) {
-				System.err.println("  Error scanning " + repoName + ": " + e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$
+				errors.println("  Error scanning " + repoName + ": " + e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$
 				totalReport.addError(repoName, e.getMessage());
 				totalReport.addFileCount(repoName, 0);
 			} finally {
