@@ -30,9 +30,10 @@ public record ResolvedContainerFlowSearchPlan(List<ResolvedSearchTarget> targets
 		targets= List.copyOf(Objects.requireNonNull(targets, "targets")); //$NON-NLS-1$
 		Set<String> keys= HashSet.newHashSet(targets.size());
 		for (ResolvedSearchTarget target : targets) {
-			if (!keys.add(target.stableKey())) {
+			String key= target.stableKey();
+			if (!keys.add(key)) {
 				throw new IllegalArgumentException(
-						"Duplicate resolved container flow target: " + target.stableKey()); //$NON-NLS-1$
+						"Duplicate resolved container flow target: " + key); //$NON-NLS-1$
 			}
 		}
 	}
@@ -82,8 +83,8 @@ public record ResolvedContainerFlowSearchPlan(List<ResolvedSearchTarget> targets
 
 		/** Stable deterministic de-duplication key. */
 		public String stableKey() {
-			return sourceNodeId + '|' + searchKind + '|' + targetKind + '|'
-					+ javaElementHandle + '|' + signatureIndex;
+			return ContainerFlowSearchPlan.keyPart(sourceNodeId) + '|' + searchKind + '|' + targetKind + '|'
+					+ ContainerFlowSearchPlan.keyPart(javaElementHandle) + '|' + signatureIndex;
 		}
 	}
 
