@@ -1,0 +1,67 @@
+[
+  {
+    "id": 46208045014,
+    "name": "Java CI with Maven",
+    "event": "push",
+    "head_sha": "3e19e745a3c6c0f1cb242953f87f6569e9cb70b4",
+    "status": "completed",
+    "conclusion": "success",
+    "run_number": 9652,
+    "run_attempt": 1,
+    "created_at": "2026-11-29T00:47:02Z",
+    "updated_at": "2026-11-29T01:14:18Z",
+    "html_url": "https://github.com/carstenartur/sandbox/actions/runs/46208045014"
+  },
+  {
+    "id": 46208045093,
+    "name": "Core Module Build",
+    "event": "push",
+    "head_sha": "3e19e745a3c6c0f1cb242953f87f6569e9cb70b4",
+    "status": "completed",
+    "conclusion": "success",
+    "run_number": 3141,
+    "run_attempt": 1,
+    "created_at": "2026-11-29T00:47:02Z",
+    "updated_at": "2026-11-29T00:48:56Z",
+    "html_url": "https://github.com/carstenartur/sandbox/actions/runs/46208045093"
+  },
+  {
+    "id": 46208045031,
+    "name": "CodeQL",
+    "event": "push",
+    "head_sha": "3e19e745a3c6c0f1cb242953f87f6569e9cb70b4",
+    "status": "completed",
+    "conclusion": "success",
+    "run_number": 9447,
+    "run_attempt": 1,
+    "created_at": "2026-11-29T00:47:02Z",
+    "updated_at": "2026-11-29T00:59:31Z",
+    "html_url": "https://github.com/carstenartur/sandbox/actions/runs/46208045031"
+  },
+  {
+    "id": 46208044986,
+    "name": "Codacy Security Scan",
+    "event": "push",
+    "head_sha": "3e19e745a3c6c0f1cb242953f87f6569e9cb70b4",
+    "status": "completed",
+    "conclusion": "success",
+    "run_number": 9303,
+    "run_attempt": 1,
+    "created_at": "2026-11-29T00:47:02Z",
+    "updated_at": "2026-11-29T00:56:02Z",
+    "html_url": "https://github.com/carstenartur/sandbox/actions/runs/46208044986"
+  },
+  {
+    "id": 46208045008,
+    "name": "Test Source Inventory",
+    "event": "push",
+    "head_sha": "3e19e745a3c6c0f1cb242953f87f6569e9cb70b4",
+    "status": "completed",
+    "conclusion": "success",
+    "run_number": 7926,
+    "run_attempt": 1,
+    "created_at": "2026-11-29T00:47:02Z",
+    "updated_at": "2026-11-29T00:47:16Z",
+    "html_url": "https://github.com/carstenartur/sandbox/actions/runs/46208045008"
+  }
+]
