@@ -28,6 +28,7 @@ import org.eclipse.jdt.core.dom.Expression;
 import org.eclipse.jdt.core.dom.ExpressionStatement;
 import org.eclipse.jdt.core.dom.FieldDeclaration;
 import org.eclipse.jdt.core.dom.IExtendedModifier;
+import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.ImportDeclaration;
 import org.eclipse.jdt.core.dom.InfixExpression;
 import org.eclipse.jdt.core.dom.MarkerAnnotation;
@@ -89,12 +90,16 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	}
 	
 	/**
-	 * Returns the placeholder bindings.
+	 * Returns a snapshot of the placeholder bindings. The map and its lists can be
+	 * edited independently of the matcher. The AST nodes are the original matched nodes.
 	 * 
 	 * @return a map of placeholder names to bound AST nodes or lists of AST nodes
 	 */
 	public Map<String, Object> getBindings() {
-		return new HashMap<>(bindings);
+		Map<String, Object> snapshot = new HashMap<>();
+		bindings.forEach((name, value) ->
+				snapshot.put(name, value instanceof List<?> nodes ? new ArrayList<>(nodes) : value));
+		return snapshot;
 	}
 
 	/** Unresolved semantic identities retained for required-binding execution. */
@@ -215,20 +220,9 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 			// Use the cleaned placeholder name (without type constraint) for binding
 			String placeholderName = placeholderInfo.name();
 			
-			// Check if this placeholder has been bound before
-			if (bindings.containsKey(placeholderName)) {
-				// Placeholder already bound - must match the previously bound node
-				Object boundValue = bindings.get(placeholderName);
-				if (boundValue instanceof ASTNode) {
-					ASTNode boundNode = (ASTNode) boundValue;
-					return boundNode.subtreeMatch(reusableMatcher, otherNode);
-				}
-				// If it's a list binding, that's an error - shouldn't happen for SimpleName
-				return false;
-			}
-			// First occurrence - bind the placeholder to this node
-			bindings.put(placeholderName, otherNode);
-			return true;
+			Object bound = bindings.putIfAbsent(placeholderName, otherNode);
+			return bound == null
+					|| (bound instanceof ASTNode boundNode && boundNode.subtreeMatch(reusableMatcher, otherNode));
 		}
 		
 		// Not a placeholder - use default matching
@@ -500,7 +494,7 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 *         no matching import is found
 	 * @since 1.3.8
 	 */
-	private String resolveSimpleNameViaImports(SimpleName simpleName) {
+	final String resolveSimpleNameViaImports(SimpleName simpleName) {
 		CompilationUnit cu = findCompilationUnit(simpleName);
 		if (cu == null) {
 			return null;
@@ -556,11 +550,10 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 * 
 	 * @param patternType the pattern constructor type
 	 * @param sourceType the source constructor type
-	 * @param sourceNode the source AST node (used to find the CompilationUnit for imports)
 	 * @return {@code true} if the types match
 	 * @since 1.3.8
 	 */
-	private boolean matchConstructorTypes(Type patternType, Type sourceType, ASTNode sourceNode) {
+	private boolean matchConstructorTypes(Type patternType, Type sourceType) {
 		// Try structural match first
 		if (patternType.subtreeMatch(this, sourceType)) {
 			return true;
@@ -578,17 +571,13 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 		if (patternName instanceof QualifiedName patternQN && sourceName instanceof SimpleName sourceSN) {
 			String patternFqn = patternQN.getFullyQualifiedName();
 			
-			// Check java.lang.* types (implicitly imported)
-			if (patternFqn.startsWith("java.lang.")) { //$NON-NLS-1$
-				String patternSimple = patternQN.getName().getIdentifier();
-				if (patternSimple.equals(sourceSN.getIdentifier())) {
-					return true;
-				}
+			ITypeBinding binding = sourceType.resolveBinding();
+			if (binding != null && !binding.isRecovered()) {
+				return patternFqn.equals(binding.getErasure().getQualifiedName());
 			}
-			
-			// Resolve via explicit imports
 			String resolvedFqn = resolveSimpleNameViaImports(sourceSN);
-			return patternFqn.equals(resolvedFqn);
+			return resolvedFqn != null ? patternFqn.equals(resolvedFqn)
+					: patternFqn.equals("java.lang." + sourceSN.getIdentifier()); //$NON-NLS-1$
 		}
 		
 		return false;
@@ -673,7 +662,7 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 		}
 		
 		// Match constructor type with FQN-to-SimpleName support
-		if (!matchConstructorTypes(patternNode.getType(), otherCreation.getType(), otherCreation)) {
+		if (!matchConstructorTypes(patternNode.getType(), otherCreation.getType())) {
 			return false;
 		}
 		
@@ -897,29 +886,7 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 		
 		int variadicStart = fixedBefore;
 		int variadicEnd = otherStmts.size() - fixedAfter;
-		List<ASTNode> variadicStmts = new ArrayList<>(otherStmts.subList(variadicStart, variadicEnd));
-		
-		// Check if already bound
-		if (bindings.containsKey(placeholderName)) {
-			Object boundValue = bindings.get(placeholderName);
-			if (boundValue instanceof List<?>) {
-				@SuppressWarnings("unchecked")
-				List<ASTNode> boundList = (List<ASTNode>) boundValue;
-				if (boundList.size() != variadicStmts.size()) {
-					return false;
-				}
-				for (int i = 0; i < boundList.size(); i++) {
-					if (!boundList.get(i).subtreeMatch(reusableMatcher, variadicStmts.get(i))) {
-						return false;
-					}
-				}
-				return true;
-			}
-			return false;
-		}
-		// First occurrence - bind to list
-		bindings.put(placeholderName, variadicStmts);
-		return true;
+		return bindOrMatchList(placeholderName, otherStmts.subList(variadicStart, variadicEnd));
 	}
 	
 	/**
@@ -1024,7 +991,7 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 		
 		int variadicStart = fixedBefore;
 		int variadicEnd = otherArgs.size() - fixedAfter;
-		List<ASTNode> variadicArgs = new ArrayList<>(otherArgs.subList(variadicStart, variadicEnd));
+		List<Expression> variadicArgs = otherArgs.subList(variadicStart, variadicEnd);
 		
 		// Validate type constraints for all variadic arguments if specified
 		if (info.typeConstraint() != null) {
@@ -1035,27 +1002,16 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 			}
 		}
 		
-		// Check if already bound
-		if (bindings.containsKey(placeholderName)) {
-			Object boundValue = bindings.get(placeholderName);
-			if (boundValue instanceof List<?>) {
-				@SuppressWarnings("unchecked")
-				List<ASTNode> boundList = (List<ASTNode>) boundValue;
-				if (boundList.size() != variadicArgs.size()) {
-					return false;
-				}
-				for (int i = 0; i < boundList.size(); i++) {
-					if (!boundList.get(i).subtreeMatch(reusableMatcher, variadicArgs.get(i))) {
-						return false;
-					}
-				}
-				return true;
-			}
-			return false;
+		return bindOrMatchList(placeholderName, variadicArgs);
+	}
+
+	private boolean bindOrMatchList(String name, List<? extends ASTNode> nodes) {
+		Object bound = bindings.get(name);
+		if (bound == null) {
+			bindings.put(name, new ArrayList<>(nodes));
+			return true;
 		}
-		// First occurrence - bind to list
-		bindings.put(placeholderName, variadicArgs);
-		return true;
+		return bound instanceof List<?> previous && reusableMatcher.safeSubtreeListMatch(previous, nodes);
 	}
 	
 	/**
@@ -1105,35 +1061,7 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 				PlaceholderInfo info = parsePlaceholder(name);
 				
 				if (info.isMulti()) {
-					// Multi-placeholder: bind to list of all parameters
-					String placeholderName = info.name();
-					
-					// Check if already bound
-					if (bindings.containsKey(placeholderName)) {
-						Object boundValue = bindings.get(placeholderName);
-						if (boundValue instanceof List<?>) {
-							@SuppressWarnings("unchecked")
-							List<ASTNode> boundList = (List<ASTNode>) boundValue;
-							if (boundList.size() != otherParams.size()) {
-								return false;
-							}
-							for (int i = 0; i < boundList.size(); i++) {
-								if (!boundList.get(i).subtreeMatch(reusableMatcher, otherParams.get(i))) {
-									return false;
-								}
-							}
-							// Multi-placeholder matched successfully
-						} else {
-							return false;
-						}
-					} else {
-						// First occurrence - bind to list
-						bindings.put(placeholderName, new ArrayList<>(otherParams));
-					}
-					
-					// Note: We do NOT match the body here. For METHOD_DECLARATION patterns,
-					// body constraints should be handled via @BodyConstraint annotation.
-					return true;
+					return bindOrMatchList(info.name(), otherParams);
 				}
 			}
 		}

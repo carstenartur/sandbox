@@ -15,7 +15,9 @@ package org.sandbox.jdt.triggerpattern.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -52,6 +54,30 @@ public class VariadicPlaceholderTest {
 	
 	private final PatternParser parser = new PatternParser();
 	private final TriggerPatternEngine engine = new TriggerPatternEngine();
+
+	@Test
+	public void editingExportedBindingsPreservesRepeatedVariadicMatches() {
+		ASTNode pattern = parser.parse(Pattern.of("method($first, $rest$)", PatternKind.METHOD_CALL));
+		MethodInvocation original = parseMethodInvocation("class Test { void m() { method(1, 2, 3); } }");
+		PlaceholderAstMatcher matcher = new PlaceholderAstMatcher();
+		assertTrue(pattern.subtreeMatch(matcher, original));
+		PlaceholderAstMatcher merged = new PlaceholderAstMatcher();
+		merged.mergeBindings(matcher);
+
+		var bindings = matcher.getBindings();
+		List<?> rest = assertInstanceOf(List.class, bindings.get("$rest$"));
+		List<?> arguments = original.arguments();
+		assertSame(arguments.getFirst(), bindings.get("$first"));
+		assertSame(arguments.get(1), rest.getFirst());
+		assertSame(arguments.getLast(), rest.getLast());
+		rest.clear();
+
+		ASTNode equivalent = ASTNode.copySubtree(original.getAST(), original);
+		assertTrue(pattern.subtreeMatch(matcher, equivalent));
+		assertTrue(pattern.subtreeMatch(merged, equivalent));
+		MethodInvocation reordered = parseMethodInvocation("class Test { void m() { method(1, 3, 2); } }");
+		assertFalse(pattern.subtreeMatch(matcher, reordered));
+	}
 	
 	// ========================
 	// Mixed Argument Patterns
