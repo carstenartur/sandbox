@@ -14,6 +14,7 @@
 package org.sandbox.mining.core.report;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -41,7 +42,7 @@ public class DslEnhancementReporter {
 		private final String limitation;
 		private final List<KnownRule> rules;
 
-		DslLimitationGroup(String limitation, List<KnownRule> rules) {
+		DslLimitationGroup(String limitation, Collection<KnownRule> rules) {
 			this.limitation = limitation;
 			this.rules = List.copyOf(rules);
 		}

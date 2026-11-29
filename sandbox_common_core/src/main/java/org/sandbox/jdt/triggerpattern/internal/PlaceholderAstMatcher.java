@@ -527,14 +527,7 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 * @return the CompilationUnit, or {@code null} if not found
 	 */
 	private CompilationUnit findCompilationUnit(ASTNode node) {
-		ASTNode current = node;
-		while (current != null) {
-			if (current instanceof CompilationUnit cu) {
-				return cu;
-			}
-			current = current.getParent();
-		}
-		return null;
+		return node != null && node.getRoot() instanceof CompilationUnit cu ? cu : null;
 	}
 	
 	/**

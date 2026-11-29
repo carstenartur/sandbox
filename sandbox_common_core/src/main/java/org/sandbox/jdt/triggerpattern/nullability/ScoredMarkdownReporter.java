@@ -174,7 +174,7 @@ public class ScoredMarkdownReporter {
 		if (s == null) {
 			return ""; //$NON-NLS-1$
 		}
-		String cleaned = s.replace("\n", " ").replace("\r", ""); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		String cleaned = s.replace('\n', ' ').replace("\r", ""); //$NON-NLS-1$ //$NON-NLS-2$
 		if (cleaned.length() <= maxLen) {
 			return cleaned;
 		}

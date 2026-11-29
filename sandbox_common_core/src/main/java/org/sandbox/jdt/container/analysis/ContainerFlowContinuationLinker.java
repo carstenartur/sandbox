@@ -59,10 +59,10 @@ public final class ContainerFlowContinuationLinker {
 			nodesById.put(node.stableId(), node);
 		}
 		List<LocatedFlowEdge> edges= new ArrayList<>(component.edges());
-		Set<String> edgeKeys= new LinkedHashSet<>();
+		Set<String> edgeKeys= LinkedHashSet.newLinkedHashSet(component.edges().size());
 		component.edges().forEach(edge -> edgeKeys.add(edgeKey(edge)));
 		List<LocatedFlowDiagnostic> diagnostics= new ArrayList<>(component.diagnostics());
-		Set<String> diagnosticKeys= new LinkedHashSet<>();
+		Set<String> diagnosticKeys= LinkedHashSet.newLinkedHashSet(component.diagnostics().size());
 		component.diagnostics().forEach(diagnostic -> diagnosticKeys.add(diagnosticKey(diagnostic)));
 		boolean rejected= !continuations.complete();
 
