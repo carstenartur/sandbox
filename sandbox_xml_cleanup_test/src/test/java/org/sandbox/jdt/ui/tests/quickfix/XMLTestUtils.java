@@ -72,28 +72,7 @@ public class XMLTestUtils {
      */
     private static Document parseXml(String xml, boolean ignoreComments) 
             throws ParserConfigurationException, SAXException, IOException {
-        DocumentBuilderFactory factory = createSecureDocumentBuilderFactory(ignoreComments);
-        
-        DocumentBuilder builder = factory.newDocumentBuilder();
-        Document doc = builder.parse(new InputSource(new StringReader(xml)));
-        
-        // Remove whitespace-only text nodes
-        removeWhitespaceNodes(doc.getDocumentElement());
-        doc.normalizeDocument();
-        
-        return doc;
-    }
-    
-    /**
-     * Create a secure DocumentBuilderFactory with XXE protections.
-     * 
-     * @param ignoreComments whether to ignore comments during parsing
-     * @return a configured DocumentBuilderFactory
-     * @throws ParserConfigurationException if security features cannot be set
-     */
-    private static DocumentBuilderFactory createSecureDocumentBuilderFactory(boolean ignoreComments) 
-            throws ParserConfigurationException {
-        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newDefaultInstance();
         factory.setIgnoringElementContentWhitespace(true);
         factory.setIgnoringComments(ignoreComments);
         factory.setNamespaceAware(true);
@@ -103,8 +82,17 @@ public class XMLTestUtils {
         factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
         factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
         factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+
+        DocumentBuilder builder = factory.newDocumentBuilder();
+        Document doc = builder.parse(new InputSource(new StringReader(xml)));
         
-        return factory;
+        // Remove whitespace-only text nodes
+        removeWhitespaceNodes(doc.getDocumentElement());
+        doc.normalizeDocument();
+
+        return doc;
     }
     
     /**

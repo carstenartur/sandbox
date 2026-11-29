@@ -118,10 +118,9 @@ public class GroupOrderingTest {
 
 	private static void compare(boolean fail, List<String> expected) {
 		failInner= fail;
-		for (boolean vintage : List.of(true, false)) {
+		for (var fixture : List.of(Legacy.class, Migrated.class)) {
 			events.clear();
-			var summary= GroupLaunch.run(vintage ? Legacy.class : Migrated.class,
-					vintage ? "junit-vintage" : "junit-jupiter", false);
+			var summary= GroupLaunch.run(fixture, fixture == Legacy.class ? "junit-vintage" : "junit-jupiter", false);
 			counts(summary, 1, fail ? 0 : 1, fail ? 1 : 0, 0, 2, 0);
 			if (fail) {
 				assertSame(setupFailure, summary.getFailures().getFirst().getException());

@@ -1421,6 +1421,9 @@ public final class MathematicalAnalysis {
          diagnostics = List.copyOf(diagnostics);
          compilerOptions = Map.copyOf(compilerOptions);
          evidence = List.copyOf(evidence);
+         for (var region : evidence) if (region.tableLoopInterchange() != null && region.tableLoopInterchange().kernel() != null
+               && !replacements.contains(region.tableLoopInterchange().kernel().member()))
+            throw new IllegalArgumentException("TABLE_LOOP_INTERCHANGE_HELPER_MISSING"); //$NON-NLS-1$
          this.replacements = replacements;
          this.diagnostics = diagnostics;
          this.sourceDigest = sourceDigest;

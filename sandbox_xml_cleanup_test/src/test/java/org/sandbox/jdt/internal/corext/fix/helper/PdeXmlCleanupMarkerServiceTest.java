@@ -127,7 +127,7 @@ class PdeXmlCleanupMarkerServiceTest {
 		// The workspace boundary preserves the source delimiter, whereas the
 		// standalone serializer uses the host delimiter. Do not normalize actual output.
 		return SchemaTransformationUtils.transform(source, StandardCharsets.UTF_8, indent)
-				.replace("\r\n", "\n").replace("\r", "\n") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+				.replace("\r\n", "\n").replace('\r', '\n') //$NON-NLS-1$ //$NON-NLS-2$
 				.replace("\n", lineDelimiter); //$NON-NLS-1$
 	}
 

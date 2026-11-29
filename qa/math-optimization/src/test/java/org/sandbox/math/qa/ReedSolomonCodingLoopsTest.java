@@ -149,7 +149,9 @@ class ReedSolomonCodingLoopsTest {
             assertEquals("ANALYZED", row.required("status").asText());
             String path = row.required("path").asText();
             String name = path.substring(0, path.length() - ".java".length()).replace('/', '.');
-            if (row.required("acceptedRegions").asInt() > 0) {
+            int accepted = row.required("acceptedRegions").asInt();
+            assertEquals(interchange ? 2 * accepted : accepted, row.required("textEdits").asInt(), path);
+            if (accepted > 0) {
                 String after = CorpusFiles.sha256(output.resolve("generated").resolve(path));
                 assertEquals(row.required("afterSha256").asText(), after);
                 assertFalse(after.equals(CorpusFiles.sha256(sourceRoot.resolve(path))));
@@ -161,6 +163,8 @@ class ReedSolomonCodingLoopsTest {
         }
         assertEquals(entries, seen);
         assertEquals(6, reductions.size());
+        assertEquals(changed.size(), report.required("acceptedRegions").asInt());
+        assertEquals((interchange ? 2 : 1) * changed.size(), report.required("textEdits").asInt());
         assertEquals(interchange ? 4 : prefixCandidate ? 2 : 0, changed.size());
         if (interchange) {
             assertEquals(Set.of("ByteOutputInputTableCodingLoop", "OutputByteInputTableCodingLoop",
@@ -168,12 +172,15 @@ class ReedSolomonCodingLoopsTest {
         }
         if (prefixCandidate || interchange) {
             Path measured = Path.of("qa/math-optimization/results/backblaze-coding-loops/complete-region",
-                    interchange ? "interchange" : "prefix", "sources.tsv");
+                    interchange ? "interchange-kernel" : "prefix", "sources.tsv");
             var hashes = Files.readAllLines(measured);
             assertEquals(changed.size() + 1, hashes.size());
             for (String line : hashes.subList(1, hashes.size())) {
                 String[] columns = line.split("\t");
-                String file = Path.of(columns[0]).getFileName().toString();
+                Path path = Path.of("src/main/java").relativize(Path.of(columns[0]));
+                assertEquals(columns[1], CorpusFiles.sha256(sourceRoot.resolve(path)), "upstream " + path);
+                assertEquals(columns[2], CorpusFiles.sha256(output.resolve("generated").resolve(path)), "Apply " + path);
+                String file = path.getFileName().toString();
                 assertEquals(columns[2], changed.get(file.substring(0, file.length() - ".java".length())), file);
             }
         }
