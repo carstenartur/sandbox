@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 2,
+  "candidateId": "ff846cdd6db9118ff58673b2e016c9ca512b5334a5cdbac8b721d9e446c1fff1",
+  "revision": 1,
+  "candidateOrdinal": 0,
+  "dslRule": "java.nio.charset.Charset.forName(\"UTF-8\")\n\u003d\u003e\njava.nio.charset.StandardCharsets.UTF_8\n;;",
+  "beforeExample": "package test;\n\nimport java.nio.charset.Charset;\n\npublic class Example {\n    public void method() {\n        Charset cs \u003d Charset.forName(\"UTF-8\");\n    }\n}\n",
+  "afterExample": "package test;\n\nimport java.nio.charset.Charset;\nimport java.nio.charset.StandardCharsets;\n\npublic class Example {\n    public void method() {\n        Charset cs \u003d StandardCharsets.UTF_8;\n    }\n}\n",
+  "negativeExample": "package test;\n\nimport java.nio.charset.Charset;\n\npublic class Example {\n    public void method() {\n        // Should not match: different charset name\n        Charset cs1 \u003d Charset.forName(\"Cp1252\");\n        // Should not match: different method\n        Charset cs2 \u003d Charset.defaultCharset();\n    }\n}\n",
+  "targetHintFile": "encoding.sandbox-hint",
+  "sourceCommit": "57d006e2383956e6bfdeff6d18b5e7fa53ca4758",
+  "sourceRepo": "https://github.com/carstenartur/sandbox",
+  "sourceEvidence": {
+    "path": "sandbox_encoding_quickfix/src/org/sandbox/jdt/internal/corext/fix/helper/CharsetForNameExplicitEncoding.java",
+    "before": "\t\tif (!JavaModelUtil.is50OrHigher(cuRewrite.getCu().getJavaProject())) {\n\t\t\t/**\n\t\t\t * For Java 1.4 and older just do nothing\n\t\t\t */",
+    "after": "\t\tif (!JavaModelUtil.is18OrHigher(cuRewrite.getCu().getJavaProject())) {\n\t\t\t/**\n\t\t\t * For Java 17 and older just do nothing\n\t\t\t */",
+    "diffHunk": "diff --git a/sandbox_encoding_quickfix/src/org/sandbox/jdt/internal/corext/fix/helper/CharsetForNameExplicitEncoding.java b/sandbox_encoding_quickfix/src/org/sandbox/jdt/internal/corext/fix/helper/CharsetForNameExplicitEncoding.java\nindex b1da3d2..ed047f4 100644\n--- a/sandbox_encoding_quickfix/src/org/sandbox/jdt/internal/corext/fix/helper/CharsetForNameExplicitEncoding.java\n+++ b/sandbox_encoding_quickfix/src/org/sandbox/jdt/internal/corext/fix/helper/CharsetForNameExplicitEncoding.java\n@@ -72,9 +79,9 @@\n \t\t\tTextEditGroup group,ChangeBehavior cb, ReferenceHolder\u003cASTNode, Object\u003e data) {\n \t\tASTRewrite rewrite\u003d cuRewrite.getASTRewrite();\n \t\tAST ast\u003d cuRewrite.getRoot().getAST();\n-\t\tif (!JavaModelUtil.is50OrHigher(cuRewrite.getCu().getJavaProject())) {\n+\t\tif (!JavaModelUtil.is18OrHigher(cuRewrite.getCu().getJavaProject())) {\n \t\t\t/**\n-\t\t\t * For Java 1.4 and older just do nothing\n+\t\t\t * For Java 17 and older just do nothing\n \t\t\t */\n \t\t\treturn;\n \t\t}\n"
+  },
+  "category": "Charset Modernization",
+  "summary": "Replaces `Charset.forName(\"UTF-8\")` with `StandardCharsets.UTF_8` for consistency and readability.",
+  "sourceVersion": "8",
+  "status": "DSL_VALID",
+  "discoveredAt": "2026-11-29T02:21:18.805310485Z",
+  "ruleFingerprint": "sha256:f64d45cafa2c46a9ea9ea3a487d6b0543548585331f868156e017750cc2768ec",
+  "behaviorFingerprint": "sha256:0403d2668b7716a1e4fa6e5a80ba506a63c14a2be11e1a0b861ae9fb08dcfafe",
+  "verification": {
+    "successful": false,
+    "stage": "AFTER_REWRITE",
+    "message": "Transformed syntax tree does not equal afterExample",
+    "verifiedAt": "2026-11-29T02:24:23.661160904Z",
+    "verifierVersion": "9",
+    "matches": 1,
+    "replacements": 1
+  },
+  "transitions": []
+}

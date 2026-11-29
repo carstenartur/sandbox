@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 2,
+  "candidateId": "5500e93ceda20700c28c421ad3d67193e166dec3aadd777ff10d8bc8b8d1254d",
+  "revision": 1,
+  "candidateOrdinal": 0,
+  "dslRule": "@org.junit.ClassRule public static $Type $name \u003d $init;\n\u003d\u003e\n@org.junit.jupiter.api.extension.RegisterExtension public static $Type $name \u003d $init;\n;;",
+  "beforeExample": "package test;\n\nimport org.junit.ClassRule;\nimport org.junit.rules.ExternalResource;\n\npublic class MyTestClass {\n    @ClassRule\n    public static ExternalResource staticResource \u003d new ExternalResource() {\n        @Override protected void before() throws Throwable { System.out.println(\"BeforeClass\"); }\n        @Override protected void after() { System.out.println(\"AfterClass\"); }\n    };\n    \n    public void someOtherMethod() { /* ... */ }\n}",
+  "afterExample": "package test;\n\nimport org.junit.rules.ExternalResource;\nimport org.junit.jupiter.api.extension.RegisterExtension;\n\npublic class MyTestClass {\n    @RegisterExtension\n    public static ExternalResource staticResource \u003d new ExternalResource() {\n        @Override protected void before() throws Throwable { System.out.println(\"BeforeClass\"); }\n        @Override protected void after() { System.out.println(\"AfterClass\"); }\n    };\n    \n    public void someOtherMethod() { /* ... */ }\n}",
+  "negativeExample": "package test;\n\nimport org.junit.Rule;\nimport org.junit.rules.ExternalResource;\n\npublic class MyTestClass {\n    @Rule \n    public ExternalResource instanceResource \u003d new ExternalResource() {\n        @Override protected void before() throws Throwable { System.out.println(\"BeforeEach\"); }\n        @Override protected void after() { System.out.println(\"AfterEach\"); }\n    };\n    // This field should not be touched as it\u0027s not annotated with @ClassRule\n    public static ExternalResource anotherStaticResource \u003d new ExternalResource() {\n        @Override protected void before() throws Throwable { System.out.println(\"Other static before\"); }\n        @Override protected void after() { System.out.println(\"Other static after\"); }\n    };\n}",
+  "targetHintFile": "junit-rules.sandbox-hint",
+  "sourceCommit": "8115c7075d96ea0ba75b41c279314262db42afd3",
+  "sourceRepo": "https://github.com/carstenartur/sandbox",
+  "sourceEvidence": {
+    "path": "sandbox_junit_cleanup_test/src/org/eclipse/jdt/ui/tests/quickfix/Java8/JUnitCleanupCases.java",
+    "before": "\t@ClassRule\n    public static ExternalResource staticResource \u003d new StaticExternalResource();",
+    "after": "\t@RegisterExtension\n\tpublic static ExternalResource staticResource \u003d new StaticExternalResource();",
+    "diffHunk": "diff --git a/sandbox_junit_cleanup_test/src/org/eclipse/jdt/ui/tests/quickfix/Java8/JUnitCleanupCases.java b/sandbox_junit_cleanup_test/src/org/eclipse/jdt/ui/tests/quickfix/Java8/JUnitCleanupCases.java\nindex 0391e3d..c827a1a 100644\n--- a/sandbox_junit_cleanup_test/src/org/eclipse/jdt/ui/tests/quickfix/Java8/JUnitCleanupCases.java\n+++ b/sandbox_junit_cleanup_test/src/org/eclipse/jdt/ui/tests/quickfix/Java8/JUnitCleanupCases.java\n@@ -845,8 +844,8 @@\n         }\n     }\n \n-\t@ClassRule\n-    public static ExternalResource staticResource \u003d new StaticExternalResource();\n+\t@RegisterExtension\n+\tpublic static ExternalResource staticResource \u003d new StaticExternalResource();\n \n     // Klasse mit Konstruktor\n     final class ConstructedExternalResource implements BeforeEachCallback, AfterEachCallback {\n"
+  },
+  "category": "JUnit Migration",
+  "summary": "Migrates @ClassRule annotation on static fields to @RegisterExtension, suitable for JUnit 4 to 5 migration.",
+  "sourceVersion": "8",
+  "status": "DSL_VALID",
+  "discoveredAt": "2026-11-29T02:23:50.683025986Z",
+  "ruleFingerprint": "sha256:2667e51a9db87331edfde665cf1a93b740f43f8c935a25bcb3c8d28b477bf009",
+  "behaviorFingerprint": "sha256:2f99a3ab42572b19308d374a46f21973b503078da112081066defec0a245ecce",
+  "verification": {
+    "successful": false,
+    "stage": "DEPENDENCY_RESOLUTION",
+    "message": "Java compile error at line 3: The import org.junit cannot be resolved",
+    "verifiedAt": "2026-11-29T02:24:23.683700175Z",
+    "verifierVersion": "9",
+    "matches": 0,
+    "replacements": 0
+  },
+  "transitions": []
+}
