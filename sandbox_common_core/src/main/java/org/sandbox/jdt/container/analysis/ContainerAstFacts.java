@@ -14,12 +14,16 @@ import java.util.List;
 import java.util.Optional;
 
 import org.eclipse.jdt.core.dom.ASTMatcher;
+import org.eclipse.jdt.core.dom.ASTNode;
+import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
+import org.eclipse.jdt.core.dom.AnonymousClassDeclaration;
 import org.eclipse.jdt.core.dom.Assignment;
 import org.eclipse.jdt.core.dom.Block;
 import org.eclipse.jdt.core.dom.Expression;
 import org.eclipse.jdt.core.dom.ExpressionStatement;
 import org.eclipse.jdt.core.dom.FieldAccess;
 import org.eclipse.jdt.core.dom.IBinding;
+import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.IVariableBinding;
 import org.eclipse.jdt.core.dom.NumberLiteral;
 import org.eclipse.jdt.core.dom.ParenthesizedExpression;
@@ -115,5 +119,17 @@ final class ContainerAstFacts {
 		return binding instanceof IVariableBinding variableBinding
 				? Optional.of(variableBinding)
 				: Optional.empty();
+	}
+
+	static ITypeBinding enclosingType(ASTNode reference) {
+		for (ASTNode parent= reference.getParent(); parent != null; parent= parent.getParent()) {
+			if (parent instanceof AbstractTypeDeclaration type) {
+				return type.resolveBinding();
+			}
+			if (parent instanceof AnonymousClassDeclaration type) {
+				return type.resolveBinding();
+			}
+		}
+		return null;
 	}
 }

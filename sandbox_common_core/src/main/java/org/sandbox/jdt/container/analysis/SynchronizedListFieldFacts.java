@@ -13,9 +13,6 @@ package org.sandbox.jdt.container.analysis;
 import static org.sandbox.jdt.container.analysis.ContainerAstFacts.unwrap;
 import static org.sandbox.jdt.container.analysis.ContainerAstFacts.variableBinding;
 
-import org.eclipse.jdt.core.dom.ASTNode;
-import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
-import org.eclipse.jdt.core.dom.AnonymousClassDeclaration;
 import org.eclipse.jdt.core.dom.ClassInstanceCreation;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.Expression;
@@ -87,21 +84,9 @@ final class SynchronizedListFieldFacts {
 			return null;
 		}
 		IVariableBinding declaration= field.getVariableDeclaration();
-		ITypeBinding receiver= enclosingType(reference);
+		ITypeBinding receiver= ContainerAstFacts.enclosingType(reference);
 		return !declaration.isRecovered() && receiver != null && !receiver.isRecovered()
 				&& receiver.getTypeDeclaration().isEqualTo(declaration.getDeclaringClass()) ? declaration : null;
-	}
-
-	private static ITypeBinding enclosingType(ASTNode reference) {
-		for (ASTNode parent= reference.getParent(); parent != null; parent= parent.getParent()) {
-			if (parent instanceof AbstractTypeDeclaration type) {
-				return type.resolveBinding();
-			}
-			if (parent instanceof AnonymousClassDeclaration type) {
-				return type.resolveBinding();
-			}
-		}
-		return null;
 	}
 
 }
