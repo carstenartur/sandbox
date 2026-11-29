@@ -13,6 +13,8 @@
  *******************************************************************************/
 package org.sandbox.ast.api.info;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -39,19 +41,19 @@ public record MethodInfo(
 	 * @param parameters list of parameters
 	 * @param modifiers set of modifiers
 	 */
-<span class="fc" id="L42">	public MethodInfo {</span>
-<span class="fc bfc" id="L43" title="All 2 branches covered.">		if (name == null) {</span>
-<span class="fc" id="L44">			throw new IllegalArgumentException(&quot;Method name cannot be null&quot;);</span>
+<span class="fc" id="L44">	public MethodInfo {</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">		if (name == null) {</span>
+<span class="fc" id="L46">			throw new IllegalArgumentException(&quot;Method name cannot be null&quot;);</span>
 		}
-<span class="fc bfc" id="L46" title="All 2 branches covered.">		if (name.isEmpty()) {</span>
-<span class="fc" id="L47">			throw new IllegalArgumentException(&quot;Method name cannot be empty&quot;);</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">		if (name.isEmpty()) {</span>
+<span class="fc" id="L49">			throw new IllegalArgumentException(&quot;Method name cannot be empty&quot;);</span>
 		}
-<span class="fc bfc" id="L49" title="All 2 branches covered.">		if (returnType == null) {</span>
-<span class="fc" id="L50">			throw new IllegalArgumentException(&quot;Return type cannot be null&quot;);</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">		if (returnType == null) {</span>
+<span class="fc" id="L52">			throw new IllegalArgumentException(&quot;Return type cannot be null&quot;);</span>
 		}
-<span class="pc bpc" id="L52" title="1 of 2 branches missed.">		parameters = parameters == null ? List.of() : List.copyOf(parameters);</span>
-<span class="pc bpc" id="L53" title="1 of 2 branches missed.">		modifiers = modifiers == null ? Set.of() : Set.copyOf(modifiers);</span>
-<span class="fc" id="L54">	}</span>
+<span class="pc bpc" id="L54" title="1 of 2 branches missed.">		parameters = parameters == null ? List.of() : List.copyOf(parameters);</span>
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">		modifiers = modifiers == null ? Set.of() : Set.copyOf(modifiers);</span>
+<span class="fc" id="L56">	}</span>
 	
 	/**
 	 * Checks if this is Math.max().
@@ -59,10 +61,10 @@ public record MethodInfo(
 	 * @return true if Math.max
 	 */
 	public boolean isMathMax() {
-<span class="pc bpc" id="L62" title="1 of 4 branches missed.">		return name.equals(&quot;max&quot;) &amp;&amp; </span>
-			   declaringType != null &amp;&amp; 
-<span class="pc bpc" id="L64" title="1 of 2 branches missed.">			   declaringType.is(&quot;java.lang.Math&quot;) &amp;&amp;</span>
-<span class="pc bpc" id="L65" title="1 of 2 branches missed.">			   parameters.size() == 2;</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">		return declaringType != null &amp;&amp;</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">			   &quot;max&quot;.equals(name) &amp;&amp;</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">			   declaringType.is(&quot;java.lang.Math&quot;) &amp;&amp;</span>
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">			   parameters.size() == 2;</span>
 	}
 	
 	/**
@@ -71,10 +73,10 @@ public record MethodInfo(
 	 * @return true if Math.min
 	 */
 	public boolean isMathMin() {
-<span class="pc bpc" id="L74" title="1 of 4 branches missed.">		return name.equals(&quot;min&quot;) &amp;&amp; </span>
-			   declaringType != null &amp;&amp; 
-<span class="pc bpc" id="L76" title="1 of 2 branches missed.">			   declaringType.is(&quot;java.lang.Math&quot;) &amp;&amp;</span>
-<span class="pc bpc" id="L77" title="1 of 2 branches missed.">			   parameters.size() == 2;</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">		return declaringType != null &amp;&amp;</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">			   &quot;min&quot;.equals(name) &amp;&amp;</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">			   declaringType.is(&quot;java.lang.Math&quot;) &amp;&amp;</span>
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">			   parameters.size() == 2;</span>
 	}
 	
 	/**
@@ -83,10 +85,10 @@ public record MethodInfo(
 	 * @return true if List.add
 	 */
 	public boolean isListAdd() {
-<span class="pc bpc" id="L86" title="2 of 4 branches missed.">		return name.equals(&quot;add&quot;) &amp;&amp; </span>
-			   declaringType != null &amp;&amp; 
-<span class="pc bpc" id="L88" title="1 of 2 branches missed.">			   declaringType.isList() &amp;&amp;</span>
-<span class="pc bpc" id="L89" title="1 of 2 branches missed.">			   parameters.size() == 1;</span>
+<span class="pc bpc" id="L88" title="1 of 2 branches missed.">		return declaringType != null &amp;&amp;</span>
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">			   &quot;add&quot;.equals(name) &amp;&amp;</span>
+<span class="pc bpc" id="L90" title="1 of 2 branches missed.">			   declaringType.isList() &amp;&amp;</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">			   parameters.size() == 1;</span>
 	}
 	
 	/**
@@ -95,10 +97,10 @@ public record MethodInfo(
 	 * @return true if List.get
 	 */
 	public boolean isListGet() {
-<span class="pc bpc" id="L98" title="2 of 4 branches missed.">		return name.equals(&quot;get&quot;) &amp;&amp; </span>
-			   declaringType != null &amp;&amp; 
-<span class="pc bpc" id="L100" title="1 of 2 branches missed.">			   declaringType.isList() &amp;&amp;</span>
-<span class="pc bpc" id="L101" title="1 of 2 branches missed.">			   parameters.size() == 1;</span>
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">		return declaringType != null &amp;&amp;</span>
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">			   &quot;get&quot;.equals(name) &amp;&amp;</span>
+<span class="pc bpc" id="L102" title="1 of 2 branches missed.">			   declaringType.isList() &amp;&amp;</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">			   parameters.size() == 1;</span>
 	}
 	
 	/**
@@ -107,10 +109,10 @@ public record MethodInfo(
 	 * @return true if Collection.stream
 	 */
 	public boolean isCollectionStream() {
-<span class="pc bpc" id="L110" title="2 of 4 branches missed.">		return name.equals(&quot;stream&quot;) &amp;&amp; </span>
-			   declaringType != null &amp;&amp; 
-<span class="pc bpc" id="L112" title="1 of 2 branches missed.">			   declaringType.isCollection() &amp;&amp;</span>
-<span class="pc bpc" id="L113" title="1 of 2 branches missed.">			   parameters.isEmpty();</span>
+<span class="pc bpc" id="L112" title="1 of 2 branches missed.">		return declaringType != null &amp;&amp;</span>
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">			   &quot;stream&quot;.equals(name) &amp;&amp;</span>
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">			   declaringType.isCollection() &amp;&amp;</span>
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">			   parameters.isEmpty();</span>
 	}
 	
 	/**
@@ -121,18 +123,18 @@ public record MethodInfo(
 	 * @return true if signature matches
 	 */
 	public boolean hasSignature(String methodName, String... parameterTypes) {
-<span class="fc bfc" id="L124" title="All 2 branches covered.">		if (!name.equals(methodName)) {</span>
-<span class="fc" id="L125">			return false;</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">		if (!name.equals(methodName)) {</span>
+<span class="fc" id="L127">			return false;</span>
 		}
-<span class="fc bfc" id="L127" title="All 2 branches covered.">		if (parameters.size() != parameterTypes.length) {</span>
-<span class="fc" id="L128">			return false;</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">		if (parameters.size() != parameterTypes.length) {</span>
+<span class="fc" id="L130">			return false;</span>
 		}
-<span class="fc bfc" id="L130" title="All 2 branches covered.">		for (int i = 0; i &lt; parameterTypes.length; i++) {</span>
-<span class="pc bpc" id="L131" title="1 of 2 branches missed.">			if (!parameters.get(i).type().is(parameterTypes[i])) {</span>
-<span class="nc" id="L132">				return false;</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">		for (int i = 0; i &lt; parameterTypes.length; i++) {</span>
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">			if (!parameters.get(i).type().is(parameterTypes[i])) {</span>
+<span class="nc" id="L134">				return false;</span>
 			}
 		}
-<span class="fc" id="L135">		return true;</span>
+<span class="fc" id="L137">		return true;</span>
 	}
 	
 	/**
@@ -142,7 +144,7 @@ public record MethodInfo(
 	 * @return true if modifier is present
 	 */
 	public boolean hasModifier(Modifier modifier) {
-<span class="fc" id="L145">		return modifiers.contains(modifier);</span>
+<span class="fc" id="L147">		return modifiers.contains(modifier);</span>
 	}
 	
 	/**
@@ -151,7 +153,7 @@ public record MethodInfo(
 	 * @return true if static
 	 */
 	public boolean isStatic() {
-<span class="fc" id="L154">		return hasModifier(Modifier.STATIC);</span>
+<span class="fc" id="L156">		return hasModifier(Modifier.STATIC);</span>
 	}
 	
 	/**
@@ -160,7 +162,7 @@ public record MethodInfo(
 	 * @return true if public
 	 */
 	public boolean isPublic() {
-<span class="fc" id="L163">		return hasModifier(Modifier.PUBLIC);</span>
+<span class="fc" id="L165">		return hasModifier(Modifier.PUBLIC);</span>
 	}
 	
 	/**
@@ -169,7 +171,7 @@ public record MethodInfo(
 	 * @return true if private
 	 */
 	public boolean isPrivate() {
-<span class="fc" id="L172">		return hasModifier(Modifier.PRIVATE);</span>
+<span class="fc" id="L174">		return hasModifier(Modifier.PRIVATE);</span>
 	}
 	
 	/**
@@ -178,7 +180,7 @@ public record MethodInfo(
 	 * @return true if abstract
 	 */
 	public boolean isAbstract() {
-<span class="fc" id="L181">		return hasModifier(Modifier.ABSTRACT);</span>
+<span class="fc" id="L183">		return hasModifier(Modifier.ABSTRACT);</span>
 	}
 	
 	/**
@@ -187,7 +189,7 @@ public record MethodInfo(
 	 * @return true if final
 	 */
 	public boolean isFinal() {
-<span class="fc" id="L190">		return hasModifier(Modifier.FINAL);</span>
+<span class="fc" id="L192">		return hasModifier(Modifier.FINAL);</span>
 	}
 	
 	/**
@@ -196,36 +198,36 @@ public record MethodInfo(
 	 * @return method signature
 	 */
 	public String signature() {
-<span class="fc" id="L199">		String params = parameters.stream()</span>
-<span class="fc" id="L200">			.map(p -&gt; p.type().simpleName())</span>
-<span class="fc" id="L201">			.collect(Collectors.joining(&quot;, &quot;));</span>
-<span class="fc" id="L202">		return String.format(&quot;%s(%s)&quot;, name, params);</span>
+<span class="fc" id="L201">		String params = parameters.stream()</span>
+<span class="fc" id="L202">			.map(p -&gt; p.type().simpleName())</span>
+<span class="fc" id="L203">			.collect(Collectors.joining(&quot;, &quot;));</span>
+<span class="fc" id="L204">		return String.format(&quot;%s(%s)&quot;, name, params);</span>
 	}
 	
 	@Override
 	public boolean equals(Object obj) {
-<span class="fc bfc" id="L207" title="All 2 branches covered.">		if (this == obj) return true;</span>
-<span class="pc bpc" id="L208" title="1 of 2 branches missed.">		if (!(obj instanceof MethodInfo other)) return false;</span>
-<span class="pc bpc" id="L209" title="1 of 2 branches missed.">		return Objects.equals(name, other.name) &amp;&amp;</span>
-<span class="pc bpc" id="L210" title="1 of 2 branches missed.">			   Objects.equals(declaringType, other.declaringType) &amp;&amp;</span>
-<span class="pc bpc" id="L211" title="1 of 2 branches missed.">			   Objects.equals(returnType, other.returnType) &amp;&amp;</span>
-<span class="pc bpc" id="L212" title="1 of 2 branches missed.">			   Objects.equals(parameters, other.parameters);</span>
+<span class="fc bfc" id="L209" title="All 2 branches covered.">		if (this == obj) return true;</span>
+<span class="pc bpc" id="L210" title="1 of 2 branches missed.">		if (!(obj instanceof MethodInfo other)) return false;</span>
+<span class="pc bpc" id="L211" title="1 of 2 branches missed.">		return Objects.equals(name, other.name) &amp;&amp;</span>
+<span class="pc bpc" id="L212" title="1 of 2 branches missed.">			   Objects.equals(declaringType, other.declaringType) &amp;&amp;</span>
+<span class="pc bpc" id="L213" title="1 of 2 branches missed.">			   Objects.equals(returnType, other.returnType) &amp;&amp;</span>
+<span class="pc bpc" id="L214" title="1 of 2 branches missed.">			   Objects.equals(parameters, other.parameters);</span>
 	}
 	
 	@Override
 	public int hashCode() {
-<span class="nc" id="L217">		return Objects.hash(name, declaringType, returnType, parameters);</span>
+<span class="nc" id="L219">		return Objects.hash(name, declaringType, returnType, parameters);</span>
 	}
 	
 	/**
 	 * Builder for creating MethodInfo instances.
 	 */
-<span class="fc" id="L223">	public static class Builder {</span>
+<span class="fc" id="L225">	public static class Builder {</span>
 		private String name;
 		private TypeInfo declaringType;
 		private TypeInfo returnType;
-<span class="fc" id="L227">		private List&lt;ParameterInfo&gt; parameters = new java.util.ArrayList&lt;&gt;();</span>
-<span class="fc" id="L228">		private Set&lt;Modifier&gt; modifiers = Set.of();</span>
+<span class="fc" id="L229">		private List&lt;ParameterInfo&gt; parameters = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L230">		private Set&lt;Modifier&gt; modifiers = Set.of();</span>
 		
 		/**
 		 * Creates a builder with the given method name.
@@ -234,9 +236,9 @@ public record MethodInfo(
 		 * @return new Builder
 		 */
 		public static Builder named(String name) {
-<span class="fc" id="L237">			Builder builder = new Builder();</span>
-<span class="fc" id="L238">			builder.name = name;</span>
-<span class="fc" id="L239">			return builder;</span>
+<span class="fc" id="L239">			Builder builder = new Builder();</span>
+<span class="fc" id="L240">			builder.name = name;</span>
+<span class="fc" id="L241">			return builder;</span>
 		}
 		
 		/**
@@ -246,8 +248,8 @@ public record MethodInfo(
 		 * @return this builder
 		 */
 		public Builder declaringType(TypeInfo declaringType) {
-<span class="fc" id="L249">			this.declaringType = declaringType;</span>
-<span class="fc" id="L250">			return this;</span>
+<span class="fc" id="L251">			this.declaringType = declaringType;</span>
+<span class="fc" id="L252">			return this;</span>
 		}
 		
 		/**
@@ -257,8 +259,8 @@ public record MethodInfo(
 		 * @return this builder
 		 */
 		public Builder returnType(TypeInfo returnType) {
-<span class="fc" id="L260">			this.returnType = returnType;</span>
-<span class="fc" id="L261">			return this;</span>
+<span class="fc" id="L262">			this.returnType = returnType;</span>
+<span class="fc" id="L263">			return this;</span>
 		}
 		
 		/**
@@ -268,8 +270,8 @@ public record MethodInfo(
 		 * @return this builder
 		 */
 		public Builder parameters(List&lt;ParameterInfo&gt; parameters) {
-<span class="nc" id="L271">			this.parameters = parameters;</span>
-<span class="nc" id="L272">			return this;</span>
+<span class="pc bpc" id="L273" title="1 of 2 branches missed.">			this.parameters = parameters == null ? new ArrayList&lt;&gt;() : new ArrayList&lt;&gt;(parameters);</span>
+<span class="fc" id="L274">			return this;</span>
 		}
 		
 		/**
@@ -279,8 +281,8 @@ public record MethodInfo(
 		 * @return this builder
 		 */
 		public Builder addParameter(ParameterInfo parameter) {
-<span class="fc" id="L282">			parameters.add(parameter);</span>
-<span class="fc" id="L283">			return this;</span>
+<span class="fc" id="L284">			parameters.add(parameter);</span>
+<span class="fc" id="L285">			return this;</span>
 		}
 		
 		/**
@@ -290,8 +292,8 @@ public record MethodInfo(
 		 * @return this builder
 		 */
 		public Builder modifiers(Set&lt;Modifier&gt; modifiers) {
-<span class="fc" id="L293">			this.modifiers = modifiers;</span>
-<span class="fc" id="L294">			return this;</span>
+<span class="pc bpc" id="L295" title="1 of 2 branches missed.">			this.modifiers = modifiers == null ? Set.of() : new HashSet&lt;&gt;(modifiers);</span>
+<span class="fc" id="L296">			return this;</span>
 		}
 		
 		/**
@@ -300,7 +302,7 @@ public record MethodInfo(
 		 * @return new MethodInfo
 		 */
 		public MethodInfo build() {
-<span class="fc" id="L303">			return new MethodInfo(name, declaringType, returnType, parameters, modifiers);</span>
+<span class="fc" id="L305">			return new MethodInfo(name, declaringType, returnType, parameters, modifiers);</span>
 		}
 	}
 }

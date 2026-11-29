@@ -249,30 +249,30 @@ public final class PatternIndex {
 
 		@SuppressWarnings(&quot;unchecked&quot;)
 <span class="fc" id="L251">		List&lt;Statement&gt; statements = block.statements();</span>
-<span class="fc" id="L252">		PlaceholderAstMatcher shape = new FqnAwarePlaceholderAstMatcher();</span>
+<span class="fc" id="L252">		FqnAwarePlaceholderAstMatcher matcher = new FqnAwarePlaceholderAstMatcher();</span>
+<span class="fc" id="L253">		matcher.setCaseInsensitive(caseInsensitive);</span>
 
-<span class="fc bfc" id="L254" title="All 2 branches covered.">		for (IndexEntry entry : entries) {</span>
-<span class="fc" id="L255">			ASTNode patternNode = entry.patternNode();</span>
-<span class="pc bpc" id="L256" title="1 of 2 branches missed.">			if (!(patternNode instanceof Block patternBlock)) {</span>
+<span class="fc bfc" id="L255" title="All 2 branches covered.">		for (IndexEntry entry : entries) {</span>
+<span class="fc" id="L256">			ASTNode patternNode = entry.patternNode();</span>
+<span class="pc bpc" id="L257" title="1 of 2 branches missed.">			if (!(patternNode instanceof Block patternBlock)) {</span>
 				continue;
 			}
 			@SuppressWarnings(&quot;unchecked&quot;)
-<span class="fc" id="L260">			List&lt;Statement&gt; patternStatements = patternBlock.statements();</span>
-<span class="fc" id="L261">			int minimumSize = shape.minimumStatementCount(patternStatements);</span>
-<span class="fc bfc" id="L262" title="All 2 branches covered.">			boolean variadic = minimumSize != patternStatements.size();</span>
+<span class="fc" id="L261">			List&lt;Statement&gt; patternStatements = patternBlock.statements();</span>
+<span class="fc" id="L262">			int minimumSize = matcher.minimumStatementCount(patternStatements);</span>
+<span class="fc bfc" id="L263" title="All 2 branches covered.">			boolean variadic = minimumSize != patternStatements.size();</span>
 			// Empty source ranges have no anchor and cannot be rewritten.
-<span class="fc" id="L264">			minimumSize = Math.max(1, minimumSize);</span>
-<span class="pc bpc" id="L265" title="1 of 4 branches missed.">			if (patternStatements.isEmpty() || minimumSize &gt; statements.size()) {</span>
-<span class="fc" id="L266">				continue;</span>
+<span class="fc" id="L265">			minimumSize = Math.max(1, minimumSize);</span>
+<span class="pc bpc" id="L266" title="1 of 4 branches missed.">			if (patternStatements.isEmpty() || minimumSize &gt; statements.size()) {</span>
+<span class="fc" id="L267">				continue;</span>
 			}
 
-<span class="fc bfc" id="L269" title="All 2 branches covered.">			for (int start = 0; start &lt;= statements.size() - minimumSize; start++) {</span>
-<span class="fc" id="L270">				SemanticRewritePlanContext.checkCanceled();</span>
-<span class="fc bfc" id="L271" title="All 2 branches covered.">				int maximumSize = variadic ? statements.size() - start : minimumSize;</span>
-<span class="fc bfc" id="L272" title="All 2 branches covered.">				for (int size = minimumSize; size &lt;= maximumSize; size++) {</span>
-<span class="fc" id="L273">					SemanticRewritePlanContext.checkCanceled();</span>
-<span class="fc" id="L274">					PlaceholderAstMatcher matcher = new FqnAwarePlaceholderAstMatcher();</span>
-<span class="fc" id="L275">					matcher.setCaseInsensitive(caseInsensitive);</span>
+<span class="fc bfc" id="L270" title="All 2 branches covered.">			for (int start = 0; start &lt;= statements.size() - minimumSize; start++) {</span>
+<span class="fc" id="L271">				SemanticRewritePlanContext.checkCanceled();</span>
+<span class="fc bfc" id="L272" title="All 2 branches covered.">				int maximumSize = variadic ? statements.size() - start : minimumSize;</span>
+<span class="fc bfc" id="L273" title="All 2 branches covered.">				for (int size = minimumSize; size &lt;= maximumSize; size++) {</span>
+<span class="fc" id="L274">					SemanticRewritePlanContext.checkCanceled();</span>
+<span class="fc" id="L275">					matcher.clearBindings();</span>
 					// Match the original list: copying subtrees would discard bindings,
 					// parent/import context and source-node identity used by guards.
 <span class="fc bfc" id="L278" title="All 2 branches covered.">					if (matcher.matchStatementsWithMultiPlaceholders(patternStatements,</span>

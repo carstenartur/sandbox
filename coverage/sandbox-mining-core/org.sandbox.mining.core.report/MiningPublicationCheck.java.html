@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>MiningPublicationCheck.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">sandbox_coverage</a> &gt; <a href="../index.html" class="el_bundle">sandbox-mining-core</a> &gt; <a href="index.source.html" class="el_package">org.sandbox.mining.core.report</a> &gt; <span class="el_source">MiningPublicationCheck.java</span></div><h1>MiningPublicationCheck.java</h1><pre class="source lang-java linenums">/*******************************************************************************
+ * Copyright (c) 2026 Carsten Hammer.
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License 2.0, available at
+ * https://www.eclipse.org/legal/epl-2.0/
+ * SPDX-License-Identifier: EPL-2.0
+ *******************************************************************************/
+package org.sandbox.mining.core.report;
+
+import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
+
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintStream;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
+
+import com.google.gson.Strictness;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
+
+/** Checks repository origins in records that the mining workflows publish. */
+public final class MiningPublicationCheck {
+<span class="fc" id="L33">	private static final Set&lt;String&gt; OPTIONS = Set.of(&quot;--config&quot;, &quot;--candidate&quot;, &quot;--candidate-dir&quot;, &quot;--fixture&quot;, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$</span>
+			&quot;--evaluations&quot;, &quot;--statistics&quot;, &quot;--state&quot;, &quot;--triage-report&quot;, &quot;--repo-url-env&quot;); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+
+	private MiningPublicationCheck() {
+	}
+
+	public static void main(String[] args) {
+<span class="nc bnc" id="L40" title="All 2 branches missed.">		if (!check(args, System::getenv, System.err)) {</span>
+<span class="nc" id="L41">			System.exit(1);</span>
+		}
+<span class="nc" id="L43">	}</span>
+
+	static boolean check(String[] args, Function&lt;String, String&gt; environment, PrintStream errors) {
+<span class="pc bpc" id="L46" title="1 of 4 branches missed.">		if (args.length == 0 || args.length % 2 != 0) {</span>
+<span class="fc" id="L47">			errors.println(&quot;Expected one or more pairs of a mining publication option and its input.&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L48">			return false;</span>
+		}
+<span class="fc bfc" id="L50" title="All 2 branches covered.">		for (int i = 0; i &lt; args.length; i += 2) {</span>
+<span class="fc" id="L51">			String option = args[i];</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">			if (!OPTIONS.contains(option)) {</span>
+<span class="fc" id="L53">				errors.println(&quot;Unknown mining publication option.&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L54">				return false;</span>
+			}
+<span class="fc" id="L56">			String value = args[i + 1];</span>
+			try {
+<span class="fc bfc" id="L58" title="All 3 branches covered.">				switch (option) {</span>
+				case &quot;--repo-url-env&quot; -&gt; { //$NON-NLS-1$
+<span class="fc" id="L60">					String origin = environment.apply(value);</span>
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">					if (origin == null) {</span>
+<span class="fc" id="L62">						throw new IllegalArgumentException();</span>
+					}
+<span class="nc" id="L64">					checkOrigin(origin);</span>
+<span class="nc" id="L65">				}</span>
+<span class="fc" id="L66">				case &quot;--candidate-dir&quot; -&gt; checkCandidateDirectory(Path.of(value)); //$NON-NLS-1$</span>
+<span class="fc" id="L67">				default -&gt; checkFile(option, Path.of(value));</span>
+				}
+<span class="fc" id="L69">			} catch (IOException | RuntimeException ex) {</span>
+				// Parser diagnostics and file names can contain the original repository credentials.
+<span class="fc" id="L71">				errors.println(&quot;Invalid mining publication input for &quot; + option //$NON-NLS-1$</span>
+						+ &quot;. HTTP(S) repository origins require a host and must omit user information, query, and fragment.&quot;); //$NON-NLS-1$
+<span class="fc" id="L73">				return false;</span>
+<span class="fc" id="L74">			}</span>
+		}
+<span class="fc" id="L76">		return true;</span>
+	}
+
+	private static void checkOrigin(String value) {
+<span class="fc" id="L80">		String origin = value.strip();</span>
+<span class="fc bfc" id="L81" title="All 4 branches covered.">		if (!origin.regionMatches(true, 0, &quot;https:&quot;, 0, 6) &amp;&amp; !origin.regionMatches(true, 0, &quot;http:&quot;, 0, 5)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L82">			return;</span>
+		}
+<span class="fc" id="L84">		URI uri = URI.create(origin);</span>
+<span class="fc bfc" id="L85" title="All 6 branches covered.">		if (uri.getHost() == null || uri.getRawUserInfo() != null || uri.getRawQuery() != null</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">				|| uri.getRawFragment() != null) {</span>
+<span class="fc" id="L87">			throw new IllegalArgumentException();</span>
+		}
+<span class="fc" id="L89">	}</span>
+
+	private static void checkCandidateDirectory(Path directory) throws IOException {
+<span class="pc bpc" id="L92" title="1 of 2 branches missed.">		if (!Files.isDirectory(directory, NOFOLLOW_LINKS)) {</span>
+<span class="nc" id="L93">			throw new IOException();</span>
+		}
+<span class="fc" id="L95">		try (var entries = Files.newDirectoryStream(directory)) {</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">			for (Path entry : entries) {</span>
+<span class="fc" id="L97">				Path name = entry.getFileName();</span>
+<span class="pc bpc" id="L98" title="1 of 4 branches missed.">				if (name == null || !name.toString().endsWith(&quot;-candidate.json&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L99">					throw new IOException();</span>
+				}
+				// Each staged candidate is a single object, just like a permanent fixture.
+<span class="fc" id="L102">				checkFile(&quot;--fixture&quot;, entry); //$NON-NLS-1$</span>
+<span class="fc" id="L103">			}</span>
+		}
+<span class="fc" id="L105">	}</span>
+
+	private static void checkFile(String option, Path path) throws IOException {
+<span class="fc bfc" id="L108" title="All 2 branches covered.">		if (!Files.isRegularFile(path, NOFOLLOW_LINKS)) {</span>
+<span class="fc" id="L109">			throw new IOException();</span>
+		}
+<span class="fc" id="L111">		try (var input = Files.newInputStream(path, NOFOLLOW_LINKS);</span>
+<span class="fc" id="L112">				var reader = new InputStreamReader(input, StandardCharsets.UTF_8.newDecoder())) {</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">			if (&quot;--config&quot;.equals(option)) { //$NON-NLS-1$</span>
+<span class="fc" id="L114">				LoaderOptions settings = new LoaderOptions();</span>
+<span class="fc" id="L115">				settings.setAllowDuplicateKeys(false);</span>
+<span class="fc" id="L116">				Map&lt;?, ?&gt; root = new Yaml(new SafeConstructor(settings)).load(reader);</span>
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">				Map&lt;?, ?&gt; mining = root == null ? null : (Map&lt;?, ?&gt;) root.get(&quot;mining&quot;); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L118" title="2 of 4 branches missed.">				if (mining == null || mining.get(&quot;repositories&quot;) == null) { //$NON-NLS-1$</span>
+<span class="nc" id="L119">					return;</span>
+				}
+<span class="fc bfc" id="L121" title="All 2 branches covered.">				for (Object repo : (Iterable&lt;?&gt;) mining.get(&quot;repositories&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L122">					checkOrigin((String) ((Map&lt;?, ?&gt;) repo).get(&quot;url&quot;)); //$NON-NLS-1$</span>
+<span class="fc" id="L123">				}</span>
+<span class="fc" id="L124">				return;</span>
+			}
+<span class="fc" id="L126">			try (var json = new JsonReader(reader)) {</span>
+<span class="fc" id="L127">				json.setStrictness(Strictness.STRICT);</span>
+<span class="fc" id="L128">				checkJson(option, json);</span>
+<span class="pc bpc" id="L129" title="1 of 2 branches missed.">				if (json.peek() != JsonToken.END_DOCUMENT) {</span>
+<span class="nc" id="L130">					throw new IOException();</span>
+				}
+			}
+<span class="pc bpc" id="L133" title="3 of 4 branches missed.">		}</span>
+<span class="fc" id="L134">	}</span>
+
+	@FunctionalInterface
+	private interface FieldCheck {
+		void read(JsonReader json) throws IOException;
+	}
+
+	private static void checkJson(String option, JsonReader json) throws IOException {
+<span class="pc bpc" id="L142" title="1 of 6 branches missed.">		switch (option) {</span>
+		case &quot;--candidate&quot;, &quot;--fixture&quot; -&gt; { //$NON-NLS-1$ //$NON-NLS-2$
+<span class="fc" id="L144">			var fields = Map.&lt;String, FieldCheck&gt;of(&quot;sourceRepo&quot;, MiningPublicationCheck::readOrigin); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L145" title="All 4 branches covered.">			if (&quot;--candidate&quot;.equals(option) &amp;&amp; json.peek() == JsonToken.BEGIN_ARRAY) { //$NON-NLS-1$</span>
+<span class="fc" id="L146">				readRecords(json, fields);</span>
+			} else {
+<span class="fc" id="L148">				readObject(json, fields);</span>
+			}
+<span class="fc" id="L150">		}</span>
+<span class="fc" id="L151">		case &quot;--evaluations&quot; -&gt; readRecords(json, Map.of(&quot;repoUrl&quot;, MiningPublicationCheck::readOrigin)); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L152">		case &quot;--statistics&quot; -&gt; readObject(json, Map.of(&quot;perRepository&quot;, MiningPublicationCheck::readOptionalRepositoryKeys)); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L153">		case &quot;--state&quot; -&gt; readObject(json, Map.of(&quot;repositories&quot;, MiningPublicationCheck::readOptionalRepositoryKeys)); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L154">		case &quot;--triage-report&quot; -&gt; readObject(json, Map.of( //$NON-NLS-1$</span>
+<span class="fc" id="L155">				&quot;summary&quot;, summary -&gt; readObject(summary, Map.of(&quot;repositories&quot;, MiningPublicationCheck::readRepositoryKeys)), //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L156">				&quot;matches&quot;, matches -&gt; readRecords(matches, Map.of(&quot;repository&quot;, MiningPublicationCheck::readOrigin)), //$NON-NLS-1$ //$NON-NLS-2$</span>
+				&quot;errors&quot;, MiningPublicationCheck::readRepositoryKeys)); //$NON-NLS-1$
+<span class="nc" id="L158">		default -&gt; throw new IllegalArgumentException();</span>
+		}
+<span class="fc" id="L160">	}</span>
+
+	private static void readOrigin(JsonReader json) throws IOException {
+<span class="fc bfc" id="L163" title="All 2 branches covered.">		if (json.peek() == JsonToken.NULL) {</span>
+<span class="fc" id="L164">			json.nextNull();</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">		} else if (json.peek() == JsonToken.STRING) {</span>
+<span class="fc" id="L166">			checkOrigin(json.nextString());</span>
+		} else {
+<span class="fc" id="L168">			throw new IOException();</span>
+		}
+<span class="fc" id="L170">	}</span>
+
+	private static void readOptionalRepositoryKeys(JsonReader json) throws IOException {
+<span class="fc bfc" id="L173" title="All 2 branches covered.">		if (json.peek() == JsonToken.NULL) {</span>
+<span class="fc" id="L174">			json.nextNull();</span>
+		} else {
+<span class="fc" id="L176">			readRepositoryKeys(json);</span>
+		}
+<span class="fc" id="L178">	}</span>
+
+	private static void readRepositoryKeys(JsonReader json) throws IOException {
+<span class="fc" id="L181">		json.beginObject();</span>
+<span class="fc bfc" id="L182" title="All 2 branches covered.">		while (json.hasNext()) {</span>
+<span class="fc" id="L183">			checkOrigin(json.nextName());</span>
+<span class="fc" id="L184">			json.skipValue();</span>
+		}
+<span class="fc" id="L186">		json.endObject();</span>
+<span class="fc" id="L187">	}</span>
+
+	private static void readRecords(JsonReader json, Map&lt;String, FieldCheck&gt; fields) throws IOException {
+<span class="fc" id="L190">		json.beginArray();</span>
+<span class="fc bfc" id="L191" title="All 2 branches covered.">		while (json.hasNext()) {</span>
+<span class="fc" id="L192">			readObject(json, fields);</span>
+		}
+<span class="fc" id="L194">		json.endArray();</span>
+<span class="fc" id="L195">	}</span>
+
+	private static void readObject(JsonReader json, Map&lt;String, FieldCheck&gt; fields) throws IOException {
+<span class="fc" id="L198">		json.beginObject();</span>
+<span class="fc bfc" id="L199" title="All 2 branches covered.">		while (json.hasNext()) {</span>
+<span class="fc" id="L200">			FieldCheck check = fields.get(json.nextName());</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">			if (check == null) {</span>
+<span class="fc" id="L202">				json.skipValue();</span>
+			} else {
+<span class="fc" id="L204">				check.read(json);</span>
+			}
+<span class="fc" id="L206">		}</span>
+<span class="fc" id="L207">		json.endObject();</span>
+<span class="fc" id="L208">	}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

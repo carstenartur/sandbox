@@ -14,12 +14,16 @@ import java.util.List;
 import java.util.Optional;
 
 import org.eclipse.jdt.core.dom.ASTMatcher;
+import org.eclipse.jdt.core.dom.ASTNode;
+import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
+import org.eclipse.jdt.core.dom.AnonymousClassDeclaration;
 import org.eclipse.jdt.core.dom.Assignment;
 import org.eclipse.jdt.core.dom.Block;
 import org.eclipse.jdt.core.dom.Expression;
 import org.eclipse.jdt.core.dom.ExpressionStatement;
 import org.eclipse.jdt.core.dom.FieldAccess;
 import org.eclipse.jdt.core.dom.IBinding;
+import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.IVariableBinding;
 import org.eclipse.jdt.core.dom.NumberLiteral;
 import org.eclipse.jdt.core.dom.ParenthesizedExpression;
@@ -36,85 +40,97 @@ final class ContainerAstFacts {
 	}
 
 	static Expression unwrap(Expression expression) {
-<span class="fc" id="L39">		Expression result= expression;</span>
-<span class="fc bfc" id="L40" title="All 2 branches covered.">		while (result instanceof ParenthesizedExpression parenthesized) {</span>
-<span class="fc" id="L41">			result= parenthesized.getExpression();</span>
+<span class="fc" id="L43">		Expression result= expression;</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">		while (result instanceof ParenthesizedExpression parenthesized) {</span>
+<span class="fc" id="L45">			result= parenthesized.getExpression();</span>
 		}
-<span class="fc" id="L43">		return result;</span>
+<span class="fc" id="L47">		return result;</span>
 	}
 
 	static ExpressionStatement expressionStatement(Assignment assignment) {
-<span class="pc bpc" id="L47" title="1 of 2 branches missed.">		return assignment.getParent() instanceof ExpressionStatement statement ? statement : null;</span>
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">		return assignment.getParent() instanceof ExpressionStatement statement ? statement : null;</span>
 	}
 
 	static Assignment assignment(Statement statement) {
-<span class="fc bfc" id="L51" title="All 2 branches covered.">		if (!(statement instanceof ExpressionStatement expressionStatement)) {</span>
-<span class="fc" id="L52">			return null;</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">		if (!(statement instanceof ExpressionStatement expressionStatement)) {</span>
+<span class="fc" id="L56">			return null;</span>
 		}
-<span class="fc" id="L54">		Expression expression= unwrap(expressionStatement.getExpression());</span>
-<span class="pc bpc" id="L55" title="1 of 2 branches missed.">		return expression instanceof Assignment assignment ? assignment : null;</span>
+<span class="fc" id="L58">		Expression expression= unwrap(expressionStatement.getExpression());</span>
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">		return expression instanceof Assignment assignment ? assignment : null;</span>
 	}
 
 	static Statement nextStatement(Statement statement) {
-<span class="pc bpc" id="L59" title="1 of 2 branches missed.">		if (!(statement.getParent() instanceof Block block)) {</span>
-<span class="nc" id="L60">			return null;</span>
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">		if (!(statement.getParent() instanceof Block block)) {</span>
+<span class="nc" id="L64">			return null;</span>
 		}
-<span class="fc" id="L62">		List&lt;?&gt; statements= block.statements();</span>
-<span class="fc" id="L63">		int index= statements.indexOf(statement);</span>
-<span class="pc bpc" id="L64" title="2 of 4 branches missed.">		return index &gt;= 0 &amp;&amp; index + 1 &lt; statements.size()</span>
-<span class="fc" id="L65">				? (Statement) statements.get(index + 1)</span>
-<span class="nc" id="L66">				: null;</span>
+<span class="fc" id="L66">		List&lt;?&gt; statements= block.statements();</span>
+<span class="fc" id="L67">		int index= statements.indexOf(statement);</span>
+<span class="pc bpc" id="L68" title="2 of 4 branches missed.">		return index &gt;= 0 &amp;&amp; index + 1 &lt; statements.size()</span>
+<span class="fc" id="L69">				? (Statement) statements.get(index + 1)</span>
+<span class="nc" id="L70">				: null;</span>
 	}
 
 	static boolean isArrayLength(Expression expression, Expression array) {
-<span class="fc" id="L70">		Expression unwrapped= unwrap(expression);</span>
-<span class="fc bfc" id="L71" title="All 2 branches covered.">		if (unwrapped instanceof QualifiedName qualifiedName) {</span>
-<span class="pc bpc" id="L72" title="1 of 2 branches missed.">			return &quot;length&quot;.equals(qualifiedName.getName().getIdentifier()) //$NON-NLS-1$</span>
-<span class="pc bpc" id="L73" title="1 of 2 branches missed.">					&amp;&amp; sameVariable(array, qualifiedName.getQualifier());</span>
+<span class="fc" id="L74">		Expression unwrapped= unwrap(expression);</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">		if (unwrapped instanceof QualifiedName qualifiedName) {</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">			return &quot;length&quot;.equals(qualifiedName.getName().getIdentifier()) //$NON-NLS-1$</span>
+<span class="pc bpc" id="L77" title="1 of 2 branches missed.">					&amp;&amp; sameVariable(array, qualifiedName.getQualifier());</span>
 		}
-<span class="fc bfc" id="L75" title="All 2 branches covered.">		if (unwrapped instanceof FieldAccess fieldAccess) {</span>
-<span class="pc bpc" id="L76" title="1 of 2 branches missed.">			return &quot;length&quot;.equals(fieldAccess.getName().getIdentifier()) //$NON-NLS-1$</span>
-<span class="pc bpc" id="L77" title="1 of 2 branches missed.">					&amp;&amp; sameVariable(array, fieldAccess.getExpression());</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">		if (unwrapped instanceof FieldAccess fieldAccess) {</span>
+<span class="pc bpc" id="L80" title="1 of 2 branches missed.">			return &quot;length&quot;.equals(fieldAccess.getName().getIdentifier()) //$NON-NLS-1$</span>
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">					&amp;&amp; sameVariable(array, fieldAccess.getExpression());</span>
 		}
-<span class="fc" id="L79">		return false;</span>
+<span class="fc" id="L83">		return false;</span>
 	}
 
 	static boolean isOne(Expression expression) {
-<span class="fc" id="L83">		Expression unwrapped= unwrap(expression);</span>
-<span class="fc" id="L84">		Object constant= unwrapped.resolveConstantExpressionValue();</span>
-<span class="fc bfc" id="L85" title="All 2 branches covered.">		if (constant instanceof Number number) {</span>
-<span class="fc bfc" id="L86" title="All 2 branches covered.">			return number.longValue() == 1L;</span>
+<span class="fc" id="L87">		Expression unwrapped= unwrap(expression);</span>
+<span class="fc" id="L88">		Object constant= unwrapped.resolveConstantExpressionValue();</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">		if (constant instanceof Number number) {</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">			return number.longValue() == 1L;</span>
 		}
-<span class="pc bpc" id="L88" title="3 of 4 branches missed.">		return unwrapped instanceof NumberLiteral literal &amp;&amp; &quot;1&quot;.equals(literal.getToken()); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L92" title="3 of 4 branches missed.">		return unwrapped instanceof NumberLiteral literal &amp;&amp; &quot;1&quot;.equals(literal.getToken()); //$NON-NLS-1$</span>
 	}
 
 	static boolean sameVariable(Expression first, Expression second) {
-<span class="fc" id="L92">		Expression left= unwrap(first);</span>
-<span class="fc" id="L93">		Expression right= unwrap(second);</span>
-<span class="fc" id="L94">		Optional&lt;IVariableBinding&gt; leftBinding= variableBinding(left);</span>
-<span class="fc" id="L95">		Optional&lt;IVariableBinding&gt; rightBinding= variableBinding(right);</span>
-<span class="pc bpc" id="L96" title="2 of 4 branches missed.">		if (leftBinding.isPresent() &amp;&amp; rightBinding.isPresent()) {</span>
-<span class="fc" id="L97">			return leftBinding.get().getVariableDeclaration()</span>
-<span class="fc" id="L98">					.isEqualTo(rightBinding.get().getVariableDeclaration());</span>
+<span class="fc" id="L96">		Expression left= unwrap(first);</span>
+<span class="fc" id="L97">		Expression right= unwrap(second);</span>
+<span class="fc" id="L98">		Optional&lt;IVariableBinding&gt; leftBinding= variableBinding(left);</span>
+<span class="fc" id="L99">		Optional&lt;IVariableBinding&gt; rightBinding= variableBinding(right);</span>
+<span class="pc bpc" id="L100" title="2 of 4 branches missed.">		if (leftBinding.isPresent() &amp;&amp; rightBinding.isPresent()) {</span>
+<span class="fc" id="L101">			return leftBinding.get().getVariableDeclaration()</span>
+<span class="fc" id="L102">					.isEqualTo(rightBinding.get().getVariableDeclaration());</span>
 		}
-<span class="nc" id="L100">		return left.subtreeMatch(new ASTMatcher(true), right);</span>
+<span class="nc" id="L104">		return left.subtreeMatch(new ASTMatcher(true), right);</span>
 	}
 
 	static Optional&lt;IVariableBinding&gt; variableBinding(Expression expression) {
-<span class="fc" id="L104">		Expression unwrapped= unwrap(expression);</span>
-<span class="fc" id="L105">		IBinding binding= null;</span>
-<span class="fc bfc" id="L106" title="All 2 branches covered.">		if (unwrapped instanceof SimpleName simpleName) {</span>
-<span class="fc" id="L107">			binding= simpleName.resolveBinding();</span>
-<span class="pc bpc" id="L108" title="1 of 2 branches missed.">		} else if (unwrapped instanceof QualifiedName qualifiedName) {</span>
-<span class="nc" id="L109">			binding= qualifiedName.resolveBinding();</span>
-<span class="fc bfc" id="L110" title="All 2 branches covered.">		} else if (unwrapped instanceof FieldAccess fieldAccess) {</span>
-<span class="fc" id="L111">			binding= fieldAccess.resolveFieldBinding();</span>
-<span class="pc bpc" id="L112" title="1 of 2 branches missed.">		} else if (unwrapped instanceof SuperFieldAccess superFieldAccess) {</span>
-<span class="nc" id="L113">			binding= superFieldAccess.resolveFieldBinding();</span>
+<span class="fc" id="L108">		Expression unwrapped= unwrap(expression);</span>
+<span class="fc" id="L109">		IBinding binding= null;</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">		if (unwrapped instanceof SimpleName simpleName) {</span>
+<span class="fc" id="L111">			binding= simpleName.resolveBinding();</span>
+<span class="pc bpc" id="L112" title="1 of 2 branches missed.">		} else if (unwrapped instanceof QualifiedName qualifiedName) {</span>
+<span class="nc" id="L113">			binding= qualifiedName.resolveBinding();</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">		} else if (unwrapped instanceof FieldAccess fieldAccess) {</span>
+<span class="fc" id="L115">			binding= fieldAccess.resolveFieldBinding();</span>
+<span class="pc bpc" id="L116" title="1 of 2 branches missed.">		} else if (unwrapped instanceof SuperFieldAccess superFieldAccess) {</span>
+<span class="nc" id="L117">			binding= superFieldAccess.resolveFieldBinding();</span>
 		}
-<span class="fc bfc" id="L115" title="All 2 branches covered.">		return binding instanceof IVariableBinding variableBinding</span>
-<span class="fc" id="L116">				? Optional.of(variableBinding)</span>
-<span class="fc" id="L117">				: Optional.empty();</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">		return binding instanceof IVariableBinding variableBinding</span>
+<span class="fc" id="L120">				? Optional.of(variableBinding)</span>
+<span class="fc" id="L121">				: Optional.empty();</span>
+	}
+
+	static ITypeBinding enclosingType(ASTNode reference) {
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">		for (ASTNode parent= reference.getParent(); parent != null; parent= parent.getParent()) {</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">			if (parent instanceof AbstractTypeDeclaration type) {</span>
+<span class="fc" id="L127">				return type.resolveBinding();</span>
+			}
+<span class="fc bfc" id="L129" title="All 2 branches covered.">			if (parent instanceof AnonymousClassDeclaration type) {</span>
+<span class="fc" id="L130">				return type.resolveBinding();</span>
+			}
+		}
+<span class="nc" id="L133">		return null;</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

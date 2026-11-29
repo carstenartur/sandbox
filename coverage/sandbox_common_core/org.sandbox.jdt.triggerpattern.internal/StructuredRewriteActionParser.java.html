@@ -50,7 +50,7 @@ final class StructuredRewriteActionParser {
 			try {
 <span class="fc" id="L51">				catalog.validate(action);</span>
 <span class="fc" id="L52">			} catch (IllegalArgumentException exception) {</span>
-<span class="fc" id="L53">				throw error(exception.getMessage());</span>
+<span class="fc" id="L53">				throw error(exception.getMessage(), exception);</span>
 <span class="fc" id="L54">			}</span>
 <span class="fc" id="L55">			actions.add(action);</span>
 <span class="fc" id="L56">			skipWhitespace();</span>
@@ -97,7 +97,7 @@ final class StructuredRewriteActionParser {
 		try {
 <span class="fc" id="L98">			return new StructuredRewriteAction(name, arguments, lineNumber);</span>
 <span class="nc" id="L99">		} catch (IllegalArgumentException exception) {</span>
-<span class="nc" id="L100">			throw error(exception.getMessage());</span>
+<span class="nc" id="L100">			throw error(exception.getMessage(), exception);</span>
 		}
 	}
 
@@ -195,7 +195,7 @@ final class StructuredRewriteActionParser {
 <span class="fc" id="L195">			return RewriteActionValue.literal(</span>
 <span class="fc" id="L196">					SemanticPlanValue.integer(Long.parseLong(source.substring(start, offset))));</span>
 <span class="nc" id="L197">		} catch (NumberFormatException exception) {</span>
-<span class="nc" id="L198">			throw error(&quot;Integer action value is out of range&quot;); //$NON-NLS-1$</span>
+<span class="nc" id="L198">			throw error(&quot;Integer action value is out of range&quot;, exception); //$NON-NLS-1$</span>
 		}
 	}
 
@@ -288,7 +288,11 @@ final class StructuredRewriteActionParser {
 	}
 
 	private HintParseException error(String message) {
-<span class="fc" id="L291">		return new HintParseException(message + &quot; at action offset &quot; + offset, lineNumber); //$NON-NLS-1$</span>
+<span class="fc" id="L291">		return error(message, null);</span>
+	}
+
+	private HintParseException error(String message, Throwable cause) {
+<span class="fc" id="L295">		return new HintParseException(message + &quot; at action offset &quot; + offset, lineNumber, cause); //$NON-NLS-1$</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

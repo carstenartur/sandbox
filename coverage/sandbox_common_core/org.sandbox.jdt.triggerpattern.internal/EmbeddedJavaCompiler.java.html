@@ -201,11 +201,11 @@ public final class EmbeddedJavaCompiler {
 	static String buildSyntheticSource(String className, String embeddedCode) {
 <span class="fc" id="L202">		StringBuilder sb = new StringBuilder();</span>
 <span class="fc" id="L203">		sb.append(&quot;package &quot;).append(SYNTHETIC_PACKAGE).append(&quot;;\n&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L204">		sb.append(&quot;\n&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L204">		sb.append('\n');</span>
 <span class="fc" id="L205">		sb.append(&quot;public class &quot;).append(className).append(&quot; {\n&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
 <span class="fc" id="L206">		sb.append(embeddedCode);</span>
 <span class="fc bfc" id="L207" title="All 2 branches covered.">		if (!embeddedCode.endsWith(&quot;\n&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L208">			sb.append(&quot;\n&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L208">			sb.append('\n');</span>
 		}
 <span class="fc" id="L210">		sb.append(&quot;}\n&quot;); //$NON-NLS-1$</span>
 <span class="fc" id="L211">		return sb.toString();</span>

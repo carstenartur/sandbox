@@ -14,6 +14,7 @@
 package org.sandbox.ast.api.stmt;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.expr.ASTExpr;
@@ -53,12 +54,12 @@ public record ForLoopStmt(
 	 * @param updaters the loop update expressions
 	 * @param body the loop body statement
 	 */
-<span class="fc" id="L56">	public ForLoopStmt {</span>
-<span class="fc bfc" id="L57" title="All 2 branches covered.">		initializers = initializers == null ? List.of() : List.copyOf(initializers);</span>
-<span class="fc bfc" id="L58" title="All 2 branches covered.">		condition = condition == null ? Optional.empty() : condition;</span>
-<span class="fc bfc" id="L59" title="All 2 branches covered.">		updaters = updaters == null ? List.of() : List.copyOf(updaters);</span>
-<span class="fc bfc" id="L60" title="All 2 branches covered.">		body = body == null ? Optional.empty() : body;</span>
-<span class="fc" id="L61">	}</span>
+<span class="fc" id="L57">	public ForLoopStmt {</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">		initializers = initializers == null ? List.of() : List.copyOf(initializers);</span>
+<span class="fc" id="L59">		condition = Objects.requireNonNullElse(condition, Optional.empty());</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">		updaters = updaters == null ? List.of() : List.copyOf(updaters);</span>
+<span class="fc" id="L61">		body = Objects.requireNonNullElse(body, Optional.empty());</span>
+<span class="fc" id="L62">	}</span>
 	
 	/**
 	 * Checks if this loop has initializers.
@@ -66,7 +67,7 @@ public record ForLoopStmt(
 	 * @return true if initializers are present
 	 */
 	public boolean hasInitializers() {
-<span class="fc bfc" id="L69" title="All 2 branches covered.">		return !initializers.isEmpty();</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">		return !initializers.isEmpty();</span>
 	}
 	
 	/**
@@ -75,7 +76,7 @@ public record ForLoopStmt(
 	 * @return true if condition is present
 	 */
 	public boolean hasCondition() {
-<span class="fc" id="L78">		return condition.isPresent();</span>
+<span class="fc" id="L79">		return condition.isPresent();</span>
 	}
 	
 	/**
@@ -84,7 +85,7 @@ public record ForLoopStmt(
 	 * @return true if updaters are present
 	 */
 	public boolean hasUpdaters() {
-<span class="fc bfc" id="L87" title="All 2 branches covered.">		return !updaters.isEmpty();</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">		return !updaters.isEmpty();</span>
 	}
 	
 	/**
@@ -93,7 +94,7 @@ public record ForLoopStmt(
 	 * @return true if body is present
 	 */
 	public boolean hasBody() {
-<span class="fc" id="L96">		return body.isPresent();</span>
+<span class="fc" id="L97">		return body.isPresent();</span>
 	}
 	
 	/**
@@ -102,7 +103,7 @@ public record ForLoopStmt(
 	 * @return initializer count
 	 */
 	public int initializerCount() {
-<span class="fc" id="L105">		return initializers.size();</span>
+<span class="fc" id="L106">		return initializers.size();</span>
 	}
 	
 	/**
@@ -111,7 +112,7 @@ public record ForLoopStmt(
 	 * @return updater count
 	 */
 	public int updaterCount() {
-<span class="fc" id="L114">		return updaters.size();</span>
+<span class="fc" id="L115">		return updaters.size();</span>
 	}
 	
 	/**
@@ -121,10 +122,10 @@ public record ForLoopStmt(
 	 * @return the initializer, or empty if index out of bounds
 	 */
 	public Optional&lt;ASTExpr&gt; initializer(int index) {
-<span class="fc bfc" id="L124" title="All 4 branches covered.">		if (index &lt; 0 || index &gt;= initializers.size()) {</span>
-<span class="fc" id="L125">			return Optional.empty();</span>
+<span class="fc bfc" id="L125" title="All 4 branches covered.">		if (index &lt; 0 || index &gt;= initializers.size()) {</span>
+<span class="fc" id="L126">			return Optional.empty();</span>
 		}
-<span class="fc" id="L127">		return Optional.of(initializers.get(index));</span>
+<span class="fc" id="L128">		return Optional.of(initializers.get(index));</span>
 	}
 	
 	/**
@@ -134,10 +135,10 @@ public record ForLoopStmt(
 	 * @return the updater, or empty if index out of bounds
 	 */
 	public Optional&lt;ASTExpr&gt; updater(int index) {
-<span class="fc bfc" id="L137" title="All 4 branches covered.">		if (index &lt; 0 || index &gt;= updaters.size()) {</span>
-<span class="fc" id="L138">			return Optional.empty();</span>
+<span class="fc bfc" id="L138" title="All 4 branches covered.">		if (index &lt; 0 || index &gt;= updaters.size()) {</span>
+<span class="fc" id="L139">			return Optional.empty();</span>
 		}
-<span class="fc" id="L140">		return Optional.of(updaters.get(index));</span>
+<span class="fc" id="L141">		return Optional.of(updaters.get(index));</span>
 	}
 	
 	/**
@@ -146,17 +147,17 @@ public record ForLoopStmt(
 	 * @return true if condition is absent
 	 */
 	public boolean isInfiniteLoop() {
-<span class="fc" id="L149">		return condition.isEmpty();</span>
+<span class="fc" id="L150">		return condition.isEmpty();</span>
 	}
 	
 	/**
 	 * Builder for creating ForLoopStmt instances.
 	 */
-<span class="fc" id="L155">	public static class Builder {</span>
-<span class="fc" id="L156">		private java.util.ArrayList&lt;ASTExpr&gt; initializers = new java.util.ArrayList&lt;&gt;();</span>
-<span class="fc" id="L157">		private Optional&lt;ASTExpr&gt; condition = Optional.empty();</span>
-<span class="fc" id="L158">		private java.util.ArrayList&lt;ASTExpr&gt; updaters = new java.util.ArrayList&lt;&gt;();</span>
-<span class="fc" id="L159">		private Optional&lt;ASTStmt&gt; body = Optional.empty();</span>
+<span class="fc" id="L156">	public static class Builder {</span>
+<span class="fc" id="L157">		private java.util.ArrayList&lt;ASTExpr&gt; initializers = new java.util.ArrayList&lt;&gt;();</span>
+<span class="fc" id="L158">		private Optional&lt;ASTExpr&gt; condition = Optional.empty();</span>
+<span class="fc" id="L159">		private java.util.ArrayList&lt;ASTExpr&gt; updaters = new java.util.ArrayList&lt;&gt;();</span>
+<span class="fc" id="L160">		private Optional&lt;ASTStmt&gt; body = Optional.empty();</span>
 		
 		/**
 		 * Sets the initializers.
@@ -165,8 +166,8 @@ public record ForLoopStmt(
 		 * @return this builder
 		 */
 		public Builder initializers(List&lt;ASTExpr&gt; initializers) {
-<span class="pc bpc" id="L168" title="1 of 2 branches missed.">			this.initializers = new java.util.ArrayList&lt;&gt;(initializers == null ? List.of() : initializers);</span>
-<span class="fc" id="L169">			return this;</span>
+<span class="pc bpc" id="L169" title="1 of 2 branches missed.">			this.initializers = new java.util.ArrayList&lt;&gt;(initializers == null ? List.of() : initializers);</span>
+<span class="fc" id="L170">			return this;</span>
 		}
 		
 		/**
@@ -176,8 +177,8 @@ public record ForLoopStmt(
 		 * @return this builder
 		 */
 		public Builder addInitializer(ASTExpr initializer) {
-<span class="fc" id="L179">			this.initializers.add(initializer);</span>
-<span class="fc" id="L180">			return this;</span>
+<span class="fc" id="L180">			this.initializers.add(initializer);</span>
+<span class="fc" id="L181">			return this;</span>
 		}
 		
 		/**
@@ -187,8 +188,8 @@ public record ForLoopStmt(
 		 * @return this builder
 		 */
 		public Builder condition(ASTExpr condition) {
-<span class="fc" id="L190">			this.condition = Optional.ofNullable(condition);</span>
-<span class="fc" id="L191">			return this;</span>
+<span class="fc" id="L191">			this.condition = Optional.ofNullable(condition);</span>
+<span class="fc" id="L192">			return this;</span>
 		}
 		
 		/**
@@ -198,8 +199,8 @@ public record ForLoopStmt(
 		 * @return this builder
 		 */
 		public Builder updaters(List&lt;ASTExpr&gt; updaters) {
-<span class="pc bpc" id="L201" title="1 of 2 branches missed.">			this.updaters = new java.util.ArrayList&lt;&gt;(updaters == null ? List.of() : updaters);</span>
-<span class="fc" id="L202">			return this;</span>
+<span class="pc bpc" id="L202" title="1 of 2 branches missed.">			this.updaters = new java.util.ArrayList&lt;&gt;(updaters == null ? List.of() : updaters);</span>
+<span class="fc" id="L203">			return this;</span>
 		}
 		
 		/**
@@ -209,8 +210,8 @@ public record ForLoopStmt(
 		 * @return this builder
 		 */
 		public Builder addUpdater(ASTExpr updater) {
-<span class="fc" id="L212">			this.updaters.add(updater);</span>
-<span class="fc" id="L213">			return this;</span>
+<span class="fc" id="L213">			this.updaters.add(updater);</span>
+<span class="fc" id="L214">			return this;</span>
 		}
 		
 		/**
@@ -220,8 +221,8 @@ public record ForLoopStmt(
 		 * @return this builder
 		 */
 		public Builder body(ASTStmt body) {
-<span class="fc" id="L223">			this.body = Optional.ofNullable(body);</span>
-<span class="fc" id="L224">			return this;</span>
+<span class="fc" id="L224">			this.body = Optional.ofNullable(body);</span>
+<span class="fc" id="L225">			return this;</span>
 		}
 		
 		/**
@@ -230,7 +231,7 @@ public record ForLoopStmt(
 		 * @return the for loop statement
 		 */
 		public ForLoopStmt build() {
-<span class="fc" id="L233">			return new ForLoopStmt(initializers, condition, updaters, body);</span>
+<span class="fc" id="L234">			return new ForLoopStmt(initializers, condition, updaters, body);</span>
 		}
 	}
 	
@@ -240,7 +241,7 @@ public record ForLoopStmt(
 	 * @return a new builder
 	 */
 	public static Builder builder() {
-<span class="fc" id="L243">		return new Builder();</span>
+<span class="fc" id="L244">		return new Builder();</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

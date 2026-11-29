@@ -111,8 +111,8 @@ public final class BuiltInGuardRegistration {
 <span class="fc" id="L111">		return context.getSemanticPlan().value(parsed.node(), name)</span>
 <span class="fc" id="L112">				.filter(ListValue.class::isInstance)</span>
 <span class="fc" id="L113">				.map(ListValue.class::cast)</span>
-<span class="fc" id="L114">				.map(value -&gt; value.values().contains(expected))</span>
-<span class="fc" id="L115">				.orElse(false);</span>
+<span class="fc" id="L114">				.filter(value -&gt; value.values().contains(expected))</span>
+<span class="fc" id="L115">				.isPresent();</span>
 	}
 
 	private static boolean evaluatePlannedRelation(GuardContext context, Object... args) {

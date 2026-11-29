@@ -66,6 +66,7 @@ public final class ImportDirective {
 <span class="fc" id="L66">	private static final java.util.regex.Pattern MEMBER_SUFFIX = java.util.regex.Pattern.compile(</span>
 			TYPE_NAME + &quot;\\.([A-Za-z][A-Za-z0-9_]*+)\\b&quot;); //$NON-NLS-1$
 
+	private final boolean readOnly;
 	private final List&lt;String&gt; addImports;
 	private final List&lt;String&gt; removeImports;
 	private final List&lt;String&gt; addStaticImports;
@@ -75,13 +76,9 @@ public final class ImportDirective {
 	/**
 	 * Creates an empty import directive.
 	 */
-<span class="fc" id="L78">	public ImportDirective() {</span>
-<span class="fc" id="L79">		this.addImports = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L80">		this.removeImports = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L81">		this.addStaticImports = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L82">		this.removeStaticImports = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L83">		this.replaceStaticImports = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L84">	}</span>
+	public ImportDirective() {
+<span class="fc" id="L80">		this(null, null, null, null);</span>
+<span class="fc" id="L81">	}</span>
 	
 	/**
 	 * Creates an import directive with the given imports.
@@ -92,22 +89,37 @@ public final class ImportDirective {
 	 * @param removeStaticImports static imports to remove
 	 */
 	public ImportDirective(List&lt;String&gt; addImports, List&lt;String&gt; removeImports,
-<span class="fc" id="L95">			List&lt;String&gt; addStaticImports, List&lt;String&gt; removeStaticImports) {</span>
-<span class="pc bpc" id="L96" title="1 of 2 branches missed.">		this.addImports = addImports != null ? new ArrayList&lt;&gt;(addImports) : new ArrayList&lt;&gt;();</span>
-<span class="pc bpc" id="L97" title="1 of 2 branches missed.">		this.removeImports = removeImports != null ? new ArrayList&lt;&gt;(removeImports) : new ArrayList&lt;&gt;();</span>
-<span class="pc bpc" id="L98" title="1 of 2 branches missed.">		this.addStaticImports = addStaticImports != null ? new ArrayList&lt;&gt;(addStaticImports) : new ArrayList&lt;&gt;();</span>
-<span class="pc bpc" id="L99" title="1 of 2 branches missed.">		this.removeStaticImports = removeStaticImports != null ? new ArrayList&lt;&gt;(removeStaticImports) : new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L100">		this.replaceStaticImports = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L101">	}</span>
+<span class="fc" id="L92">			List&lt;String&gt; addStaticImports, List&lt;String&gt; removeStaticImports) {</span>
+<span class="fc" id="L93">		this.readOnly = false;</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">		this.addImports = addImports != null ? new ArrayList&lt;&gt;(addImports) : new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">		this.removeImports = removeImports != null ? new ArrayList&lt;&gt;(removeImports) : new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">		this.addStaticImports = addStaticImports != null ? new ArrayList&lt;&gt;(addStaticImports) : new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">		this.removeStaticImports = removeStaticImports != null ? new ArrayList&lt;&gt;(removeStaticImports) : new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L98">		this.replaceStaticImports = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L99">	}</span>
 	
+<span class="fc" id="L101">	private ImportDirective(ImportDirective source) {</span>
+<span class="fc" id="L102">		readOnly = true;</span>
+<span class="fc" id="L103">		addImports = source.addImports.stream().toList();</span>
+<span class="fc" id="L104">		removeImports = source.removeImports.stream().toList();</span>
+<span class="fc" id="L105">		addStaticImports = source.addStaticImports.stream().toList();</span>
+<span class="fc" id="L106">		removeStaticImports = source.removeStaticImports.stream().toList();</span>
+<span class="fc" id="L107">		replaceStaticImports = Collections.unmodifiableMap(new LinkedHashMap&lt;&gt;(source.replaceStaticImports));</span>
+<span class="fc" id="L108">	}</span>
+
+	/** Captures the directives once when a rule or report takes ownership. */
+	static ImportDirective snapshot(ImportDirective source) {
+<span class="fc bfc" id="L112" title="All 4 branches covered.">		return source == null || source.readOnly ? source : new ImportDirective(source);</span>
+	}
+
 	/**
 	 * Adds a regular import.
 	 * 
 	 * @param qualifiedName the fully qualified type name (e.g., {@code &quot;java.util.Objects&quot;})
 	 */
 	public void addImport(String qualifiedName) {
-<span class="fc" id="L109">		addImports.add(qualifiedName);</span>
-<span class="fc" id="L110">	}</span>
+<span class="fc" id="L121">		addImports.add(qualifiedName);</span>
+<span class="fc" id="L122">	}</span>
 	
 	/**
 	 * Adds a regular import to be removed.
@@ -115,8 +127,8 @@ public final class ImportDirective {
 	 * @param qualifiedName the fully qualified type name to remove
 	 */
 	public void removeImport(String qualifiedName) {
-<span class="fc" id="L118">		removeImports.add(qualifiedName);</span>
-<span class="fc" id="L119">	}</span>
+<span class="fc" id="L130">		removeImports.add(qualifiedName);</span>
+<span class="fc" id="L131">	}</span>
 	
 	/**
 	 * Adds a static import.
@@ -125,8 +137,8 @@ public final class ImportDirective {
 	 *        (e.g., {@code &quot;java.util.Objects.requireNonNull&quot;})
 	 */
 	public void addStaticImport(String qualifiedName) {
-<span class="fc" id="L128">		addStaticImports.add(qualifiedName);</span>
-<span class="fc" id="L129">	}</span>
+<span class="fc" id="L140">		addStaticImports.add(qualifiedName);</span>
+<span class="fc" id="L141">	}</span>
 	
 	/**
 	 * Adds a static import to be removed.
@@ -134,8 +146,8 @@ public final class ImportDirective {
 	 * @param qualifiedName the fully qualified static member name to remove
 	 */
 	public void removeStaticImport(String qualifiedName) {
-<span class="fc" id="L137">		removeStaticImports.add(qualifiedName);</span>
-<span class="fc" id="L138">	}</span>
+<span class="fc" id="L149">		removeStaticImports.add(qualifiedName);</span>
+<span class="fc" id="L150">	}</span>
 	
 	/**
 	 * Adds a static import replacement mapping.
@@ -151,8 +163,8 @@ public final class ImportDirective {
 	 * @param newType the fully qualified new type name
 	 */
 	public void replaceStaticImport(String oldType, String newType) {
-<span class="fc" id="L154">		replaceStaticImports.put(oldType, newType);</span>
-<span class="fc" id="L155">	}</span>
+<span class="fc" id="L166">		replaceStaticImports.put(oldType, newType);</span>
+<span class="fc" id="L167">	}</span>
 	
 	/**
 	 * Returns the list of imports to add.
@@ -160,7 +172,7 @@ public final class ImportDirective {
 	 * @return unmodifiable list of imports to add
 	 */
 	public List&lt;String&gt; getAddImports() {
-<span class="fc" id="L163">		return Collections.unmodifiableList(addImports);</span>
+<span class="fc" id="L175">		return Collections.unmodifiableList(addImports);</span>
 	}
 	
 	/**
@@ -169,7 +181,7 @@ public final class ImportDirective {
 	 * @return unmodifiable list of imports to remove
 	 */
 	public List&lt;String&gt; getRemoveImports() {
-<span class="fc" id="L172">		return Collections.unmodifiableList(removeImports);</span>
+<span class="fc" id="L184">		return Collections.unmodifiableList(removeImports);</span>
 	}
 	
 	/**
@@ -178,7 +190,7 @@ public final class ImportDirective {
 	 * @return unmodifiable list of static imports to add
 	 */
 	public List&lt;String&gt; getAddStaticImports() {
-<span class="fc" id="L181">		return Collections.unmodifiableList(addStaticImports);</span>
+<span class="fc" id="L193">		return Collections.unmodifiableList(addStaticImports);</span>
 	}
 	
 	/**
@@ -187,7 +199,7 @@ public final class ImportDirective {
 	 * @return unmodifiable list of static imports to remove
 	 */
 	public List&lt;String&gt; getRemoveStaticImports() {
-<span class="fc" id="L190">		return Collections.unmodifiableList(removeStaticImports);</span>
+<span class="fc" id="L202">		return Collections.unmodifiableList(removeStaticImports);</span>
 	}
 	
 	/**
@@ -199,7 +211,7 @@ public final class ImportDirective {
 	 * @return unmodifiable map of old type → new type
 	 */
 	public Map&lt;String, String&gt; getReplaceStaticImports() {
-<span class="fc" id="L202">		return Collections.unmodifiableMap(replaceStaticImports);</span>
+<span class="fc" id="L214">		return Collections.unmodifiableMap(replaceStaticImports);</span>
 	}
 	
 	/**
@@ -208,9 +220,9 @@ public final class ImportDirective {
 	 * @return {@code true} if empty
 	 */
 	public boolean isEmpty() {
-<span class="fc bfc" id="L211" title="All 4 branches covered.">		return addImports.isEmpty() &amp;&amp; removeImports.isEmpty()</span>
-<span class="pc bpc" id="L212" title="2 of 4 branches missed.">				&amp;&amp; addStaticImports.isEmpty() &amp;&amp; removeStaticImports.isEmpty()</span>
-<span class="pc bpc" id="L213" title="1 of 2 branches missed.">				&amp;&amp; replaceStaticImports.isEmpty();</span>
+<span class="fc bfc" id="L223" title="All 4 branches covered.">		return addImports.isEmpty() &amp;&amp; removeImports.isEmpty()</span>
+<span class="pc bpc" id="L224" title="2 of 4 branches missed.">				&amp;&amp; addStaticImports.isEmpty() &amp;&amp; removeStaticImports.isEmpty()</span>
+<span class="pc bpc" id="L225" title="1 of 2 branches missed.">				&amp;&amp; replaceStaticImports.isEmpty();</span>
 	}
 	
 	/**
@@ -224,11 +236,11 @@ public final class ImportDirective {
 	 * @return an {@link ImportDirective} with detected imports
 	 */
 	public static ImportDirective detectFromPattern(String replacementPattern) {
-<span class="fc" id="L227">		ImportDirective directive = new ImportDirective();</span>
-<span class="fc bfc" id="L228" title="All 2 branches covered.">		for (String fqn : extractFqns(replacementPattern)) {</span>
-<span class="fc" id="L229">			directive.addImport(fqn);</span>
-<span class="fc" id="L230">		}</span>
-<span class="fc" id="L231">		return directive;</span>
+<span class="fc" id="L239">		ImportDirective directive = new ImportDirective();</span>
+<span class="fc bfc" id="L240" title="All 2 branches covered.">		for (String fqn : extractFqns(replacementPattern)) {</span>
+<span class="fc" id="L241">			directive.addImport(fqn);</span>
+<span class="fc" id="L242">		}</span>
+<span class="fc" id="L243">		return directive;</span>
 	}
 	
 	/**
@@ -244,30 +256,30 @@ public final class ImportDirective {
 	 * @return an {@link ImportDirective} with detected removeImport candidates
 	 */
 	public static ImportDirective detectRemovedTypes(String sourcePattern, List&lt;RewriteAlternative&gt; alternatives) {
-<span class="fc" id="L247">		ImportDirective directive = new ImportDirective();</span>
-<span class="pc bpc" id="L248" title="1 of 8 branches missed.">		if (sourcePattern == null || sourcePattern.isEmpty() || alternatives == null || alternatives.isEmpty()) {</span>
-<span class="fc" id="L249">			return directive;</span>
+<span class="fc" id="L259">		ImportDirective directive = new ImportDirective();</span>
+<span class="pc bpc" id="L260" title="1 of 8 branches missed.">		if (sourcePattern == null || sourcePattern.isEmpty() || alternatives == null || alternatives.isEmpty()) {</span>
+<span class="fc" id="L261">			return directive;</span>
 		}
 		
-<span class="fc" id="L252">		Set&lt;String&gt; sourceFqns = extractFqns(sourcePattern);</span>
-<span class="fc bfc" id="L253" title="All 2 branches covered.">		if (sourceFqns.isEmpty()) {</span>
-<span class="fc" id="L254">			return directive;</span>
+<span class="fc" id="L264">		Set&lt;String&gt; sourceFqns = extractFqns(sourcePattern);</span>
+<span class="fc bfc" id="L265" title="All 2 branches covered.">		if (sourceFqns.isEmpty()) {</span>
+<span class="fc" id="L266">			return directive;</span>
 		}
 		
 		// Collect all FQNs from all replacement patterns
-<span class="fc" id="L258">		Set&lt;String&gt; replacementFqns = new HashSet&lt;&gt;();</span>
-<span class="fc bfc" id="L259" title="All 2 branches covered.">		for (RewriteAlternative alt : alternatives) {</span>
-<span class="fc" id="L260">			replacementFqns.addAll(extractFqns(alt.replacementPattern()));</span>
-<span class="fc" id="L261">		}</span>
+<span class="fc" id="L270">		Set&lt;String&gt; replacementFqns = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L271" title="All 2 branches covered.">		for (RewriteAlternative alt : alternatives) {</span>
+<span class="fc" id="L272">			replacementFqns.addAll(extractFqns(alt.replacementPattern()));</span>
+<span class="fc" id="L273">		}</span>
 		
 		// Types in source but not in any replacement are candidates for removeImport
-<span class="fc bfc" id="L264" title="All 2 branches covered.">		for (String fqn : sourceFqns) {</span>
-<span class="fc bfc" id="L265" title="All 2 branches covered.">			if (!replacementFqns.contains(fqn)) {</span>
-<span class="fc" id="L266">				directive.removeImport(fqn);</span>
+<span class="fc bfc" id="L276" title="All 2 branches covered.">		for (String fqn : sourceFqns) {</span>
+<span class="fc bfc" id="L277" title="All 2 branches covered.">			if (!replacementFqns.contains(fqn)) {</span>
+<span class="fc" id="L278">				directive.removeImport(fqn);</span>
 			}
-<span class="fc" id="L268">		}</span>
+<span class="fc" id="L280">		}</span>
 		
-<span class="fc" id="L270">		return directive;</span>
+<span class="fc" id="L282">		return directive;</span>
 	}
 	
 	/**
@@ -287,49 +299,49 @@ public final class ImportDirective {
 	 * @return an {@link ImportDirective} with all inferred import directives
 	 */
 	public static ImportDirective inferFromFqnPatterns(String sourcePattern, List&lt;String&gt; replacementPatterns) {
-<span class="fc" id="L290">		ImportDirective directive = new ImportDirective();</span>
-<span class="fc bfc" id="L291" title="All 4 branches covered.">		if (replacementPatterns == null || replacementPatterns.isEmpty()) {</span>
-<span class="fc" id="L292">			return directive;</span>
+<span class="fc" id="L302">		ImportDirective directive = new ImportDirective();</span>
+<span class="fc bfc" id="L303" title="All 4 branches covered.">		if (replacementPatterns == null || replacementPatterns.isEmpty()) {</span>
+<span class="fc" id="L304">			return directive;</span>
 		}
 		
-<span class="fc" id="L295">		Set&lt;String&gt; sourceFqns = extractFqns(sourcePattern);</span>
-<span class="fc" id="L296">		Map&lt;String, String&gt; sourceFqnMethods = extractFqnMethods(sourcePattern);</span>
+<span class="fc" id="L307">		Set&lt;String&gt; sourceFqns = extractFqns(sourcePattern);</span>
+<span class="fc" id="L308">		Map&lt;String, String&gt; sourceFqnMethods = extractFqnMethods(sourcePattern);</span>
 		
-<span class="fc" id="L298">		Set&lt;String&gt; replacementFqns = new HashSet&lt;&gt;();</span>
-<span class="fc" id="L299">		Map&lt;String, String&gt; replacementFqnMethods = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L300" title="All 2 branches covered.">		for (String replacement : replacementPatterns) {</span>
-<span class="fc" id="L301">			replacementFqns.addAll(extractFqns(replacement));</span>
-<span class="fc" id="L302">			replacementFqnMethods.putAll(extractFqnMethods(replacement));</span>
-<span class="fc" id="L303">		}</span>
+<span class="fc" id="L310">		Set&lt;String&gt; replacementFqns = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L311">		Map&lt;String, String&gt; replacementFqnMethods = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L312" title="All 2 branches covered.">		for (String replacement : replacementPatterns) {</span>
+<span class="fc" id="L313">			replacementFqns.addAll(extractFqns(replacement));</span>
+<span class="fc" id="L314">			replacementFqnMethods.putAll(extractFqnMethods(replacement));</span>
+<span class="fc" id="L315">		}</span>
 		
 		// addImport: FQN types in replacement (regardless of source)
-<span class="fc bfc" id="L306" title="All 2 branches covered.">		for (String fqn : replacementFqns) {</span>
-<span class="fc" id="L307">			directive.addImport(fqn);</span>
-<span class="fc" id="L308">		}</span>
+<span class="fc bfc" id="L318" title="All 2 branches covered.">		for (String fqn : replacementFqns) {</span>
+<span class="fc" id="L319">			directive.addImport(fqn);</span>
+<span class="fc" id="L320">		}</span>
 		
 		// removeImport: FQN types in source but not in replacement
-<span class="fc bfc" id="L311" title="All 2 branches covered.">		for (String fqn : sourceFqns) {</span>
-<span class="fc bfc" id="L312" title="All 2 branches covered.">			if (!replacementFqns.contains(fqn)) {</span>
-<span class="fc" id="L313">				directive.removeImport(fqn);</span>
+<span class="fc bfc" id="L323" title="All 2 branches covered.">		for (String fqn : sourceFqns) {</span>
+<span class="fc bfc" id="L324" title="All 2 branches covered.">			if (!replacementFqns.contains(fqn)) {</span>
+<span class="fc" id="L325">				directive.removeImport(fqn);</span>
 			}
-<span class="fc" id="L315">		}</span>
+<span class="fc" id="L327">		}</span>
 		
 		// replaceStaticImport: Detect when source and replacement have FQN.method()
 		// patterns with the same method name but different types
 		// e.g., org.junit.Assert.assertEquals → org.junit.jupiter.api.Assertions.assertEquals
-<span class="fc bfc" id="L320" title="All 2 branches covered.">		for (Map.Entry&lt;String, String&gt; sourceEntry : sourceFqnMethods.entrySet()) {</span>
-<span class="fc" id="L321">			String sourceMethod = sourceEntry.getKey(); // e.g., &quot;assertEquals&quot;</span>
-<span class="fc" id="L322">			String sourceType = sourceEntry.getValue(); // e.g., &quot;org.junit.Assert&quot;</span>
-<span class="fc bfc" id="L323" title="All 2 branches covered.">			for (Map.Entry&lt;String, String&gt; replEntry : replacementFqnMethods.entrySet()) {</span>
-<span class="fc" id="L324">				String replMethod = replEntry.getKey();</span>
-<span class="fc" id="L325">				String replType = replEntry.getValue();</span>
-<span class="fc bfc" id="L326" title="All 4 branches covered.">				if (sourceMethod.equals(replMethod) &amp;&amp; !sourceType.equals(replType)) {</span>
-<span class="fc" id="L327">					directive.replaceStaticImport(sourceType, replType);</span>
+<span class="fc bfc" id="L332" title="All 2 branches covered.">		for (Map.Entry&lt;String, String&gt; sourceEntry : sourceFqnMethods.entrySet()) {</span>
+<span class="fc" id="L333">			String sourceMethod = sourceEntry.getKey(); // e.g., &quot;assertEquals&quot;</span>
+<span class="fc" id="L334">			String sourceType = sourceEntry.getValue(); // e.g., &quot;org.junit.Assert&quot;</span>
+<span class="fc bfc" id="L335" title="All 2 branches covered.">			for (Map.Entry&lt;String, String&gt; replEntry : replacementFqnMethods.entrySet()) {</span>
+<span class="fc" id="L336">				String replMethod = replEntry.getKey();</span>
+<span class="fc" id="L337">				String replType = replEntry.getValue();</span>
+<span class="fc bfc" id="L338" title="All 4 branches covered.">				if (sourceMethod.equals(replMethod) &amp;&amp; !sourceType.equals(replType)) {</span>
+<span class="fc" id="L339">					directive.replaceStaticImport(sourceType, replType);</span>
 				}
-<span class="fc" id="L329">			}</span>
-<span class="fc" id="L330">		}</span>
+<span class="fc" id="L341">			}</span>
+<span class="fc" id="L342">		}</span>
 		
-<span class="fc" id="L332">		return directive;</span>
+<span class="fc" id="L344">		return directive;</span>
 	}
 	
 	/**
@@ -343,9 +355,9 @@ public final class ImportDirective {
 	 * @return map of method name to FQN type
 	 */
 	private static Map&lt;String, String&gt; extractFqnMethods(String pattern) {
-<span class="fc" id="L346">		Map&lt;String, String&gt; result = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L347">		matchQualifiedNames(pattern, MEMBER_SUFFIX, (type, suffix) -&gt; result.put(suffix.group(2), type));</span>
-<span class="fc" id="L348">		return result;</span>
+<span class="fc" id="L358">		Map&lt;String, String&gt; result = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L359">		matchQualifiedNames(pattern, MEMBER_SUFFIX, (type, suffix) -&gt; result.put(suffix.group(2), type));</span>
+<span class="fc" id="L360">		return result;</span>
 	}
 
 	/**
@@ -359,9 +371,9 @@ public final class ImportDirective {
 	 * @return set of fully qualified type names found in the pattern
 	 */
 	private static Set&lt;String&gt; extractFqns(String pattern) {
-<span class="fc" id="L362">		Set&lt;String&gt; fqns = new HashSet&lt;&gt;();</span>
-<span class="fc" id="L363">		matchQualifiedNames(pattern, TYPE_SUFFIX, (type, suffix) -&gt; fqns.add(type));</span>
-<span class="fc" id="L364">		return fqns;</span>
+<span class="fc" id="L374">		Set&lt;String&gt; fqns = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L375">		matchQualifiedNames(pattern, TYPE_SUFFIX, (type, suffix) -&gt; fqns.add(type));</span>
+<span class="fc" id="L376">		return fqns;</span>
 	}
 
 	/**
@@ -370,26 +382,26 @@ public final class ImportDirective {
 	 */
 	private static void matchQualifiedNames(String pattern, java.util.regex.Pattern suffixPattern,
 			BiConsumer&lt;String, Matcher&gt; onMatch) {
-<span class="fc bfc" id="L373" title="All 4 branches covered.">		if (pattern == null || pattern.isEmpty()) {</span>
-<span class="fc" id="L374">			return;</span>
+<span class="fc bfc" id="L385" title="All 4 branches covered.">		if (pattern == null || pattern.isEmpty()) {</span>
+<span class="fc" id="L386">			return;</span>
 		}
-<span class="fc" id="L376">		String code = JavaSourceMask.codeOnly(pattern);</span>
-<span class="fc" id="L377">		Matcher segment = PACKAGE_SEGMENT.matcher(code);</span>
-<span class="fc" id="L378">		Matcher suffix = suffixPattern.matcher(code);</span>
-<span class="fc" id="L379">		int next = 0;</span>
-<span class="fc bfc" id="L380" title="All 2 branches covered.">		while (segment.find(next)) {</span>
-<span class="fc" id="L381">			int start = segment.start();</span>
-<span class="fc" id="L382">			next = segment.end();</span>
-<span class="fc bfc" id="L383" title="All 4 branches covered.">			while (next &lt; code.length() &amp;&amp; code.charAt(next) == '.'</span>
-<span class="fc bfc" id="L384" title="All 2 branches covered.">					&amp;&amp; segment.region(next + 1, code.length()).lookingAt()) {</span>
-<span class="fc" id="L385">				next = segment.end();</span>
+<span class="fc" id="L388">		String code = JavaSourceMask.codeOnly(pattern);</span>
+<span class="fc" id="L389">		Matcher segment = PACKAGE_SEGMENT.matcher(code);</span>
+<span class="fc" id="L390">		Matcher suffix = suffixPattern.matcher(code);</span>
+<span class="fc" id="L391">		int next = 0;</span>
+<span class="fc bfc" id="L392" title="All 2 branches covered.">		while (segment.find(next)) {</span>
+<span class="fc" id="L393">			int start = segment.start();</span>
+<span class="fc" id="L394">			next = segment.end();</span>
+<span class="fc bfc" id="L395" title="All 4 branches covered.">			while (next &lt; code.length() &amp;&amp; code.charAt(next) == '.'</span>
+<span class="fc bfc" id="L396" title="All 2 branches covered.">					&amp;&amp; segment.region(next + 1, code.length()).lookingAt()) {</span>
+<span class="fc" id="L397">				next = segment.end();</span>
 			}
-<span class="fc bfc" id="L387" title="All 2 branches covered.">			if (suffix.region(next, code.length()).lookingAt()) {</span>
-<span class="fc" id="L388">				onMatch.accept(code.substring(start, suffix.end(1)), suffix);</span>
-<span class="fc" id="L389">				next = suffix.end();</span>
+<span class="fc bfc" id="L399" title="All 2 branches covered.">			if (suffix.region(next, code.length()).lookingAt()) {</span>
+<span class="fc" id="L400">				onMatch.accept(code.substring(start, suffix.end(1)), suffix);</span>
+<span class="fc" id="L401">				next = suffix.end();</span>
 			}
-<span class="fc" id="L391">		}</span>
-<span class="fc" id="L392">	}</span>
+<span class="fc" id="L403">		}</span>
+<span class="fc" id="L404">	}</span>
 
 	/**
 	 * Merges another directive into this one.
@@ -397,36 +409,36 @@ public final class ImportDirective {
 	 * @param other the directive to merge
 	 */
 	public void merge(ImportDirective other) {
-<span class="pc bpc" id="L400" title="1 of 2 branches missed.">		if (other == null) {</span>
-<span class="nc" id="L401">			return;</span>
+<span class="pc bpc" id="L412" title="1 of 2 branches missed.">		if (other == null) {</span>
+<span class="nc" id="L413">			return;</span>
 		}
-<span class="fc" id="L403">		addImports.addAll(other.addImports);</span>
-<span class="fc" id="L404">		removeImports.addAll(other.removeImports);</span>
-<span class="fc" id="L405">		addStaticImports.addAll(other.addStaticImports);</span>
-<span class="fc" id="L406">		removeStaticImports.addAll(other.removeStaticImports);</span>
-<span class="fc" id="L407">		replaceStaticImports.putAll(other.replaceStaticImports);</span>
-<span class="fc" id="L408">	}</span>
+<span class="fc" id="L415">		addImports.addAll(other.addImports);</span>
+<span class="fc" id="L416">		removeImports.addAll(other.removeImports);</span>
+<span class="fc" id="L417">		addStaticImports.addAll(other.addStaticImports);</span>
+<span class="fc" id="L418">		removeStaticImports.addAll(other.removeStaticImports);</span>
+<span class="fc" id="L419">		replaceStaticImports.putAll(other.replaceStaticImports);</span>
+<span class="fc" id="L420">	}</span>
 	
 	@Override
 	public String toString() {
-<span class="nc" id="L412">		StringBuilder sb = new StringBuilder(&quot;ImportDirective[&quot;); //$NON-NLS-1$</span>
-<span class="nc bnc" id="L413" title="All 2 branches missed.">		if (!addImports.isEmpty()) {</span>
-<span class="nc" id="L414">			sb.append(&quot;add=&quot;).append(addImports); //$NON-NLS-1$</span>
+<span class="nc" id="L424">		StringBuilder sb = new StringBuilder(&quot;ImportDirective[&quot;); //$NON-NLS-1$</span>
+<span class="nc bnc" id="L425" title="All 2 branches missed.">		if (!addImports.isEmpty()) {</span>
+<span class="nc" id="L426">			sb.append(&quot;add=&quot;).append(addImports); //$NON-NLS-1$</span>
 		}
-<span class="nc bnc" id="L416" title="All 2 branches missed.">		if (!removeImports.isEmpty()) {</span>
-<span class="nc" id="L417">			sb.append(&quot;, remove=&quot;).append(removeImports); //$NON-NLS-1$</span>
+<span class="nc bnc" id="L428" title="All 2 branches missed.">		if (!removeImports.isEmpty()) {</span>
+<span class="nc" id="L429">			sb.append(&quot;, remove=&quot;).append(removeImports); //$NON-NLS-1$</span>
 		}
-<span class="nc bnc" id="L419" title="All 2 branches missed.">		if (!addStaticImports.isEmpty()) {</span>
-<span class="nc" id="L420">			sb.append(&quot;, addStatic=&quot;).append(addStaticImports); //$NON-NLS-1$</span>
+<span class="nc bnc" id="L431" title="All 2 branches missed.">		if (!addStaticImports.isEmpty()) {</span>
+<span class="nc" id="L432">			sb.append(&quot;, addStatic=&quot;).append(addStaticImports); //$NON-NLS-1$</span>
 		}
-<span class="nc bnc" id="L422" title="All 2 branches missed.">		if (!removeStaticImports.isEmpty()) {</span>
-<span class="nc" id="L423">			sb.append(&quot;, removeStatic=&quot;).append(removeStaticImports); //$NON-NLS-1$</span>
+<span class="nc bnc" id="L434" title="All 2 branches missed.">		if (!removeStaticImports.isEmpty()) {</span>
+<span class="nc" id="L435">			sb.append(&quot;, removeStatic=&quot;).append(removeStaticImports); //$NON-NLS-1$</span>
 		}
-<span class="nc bnc" id="L425" title="All 2 branches missed.">		if (!replaceStaticImports.isEmpty()) {</span>
-<span class="nc" id="L426">			sb.append(&quot;, replaceStatic=&quot;).append(replaceStaticImports); //$NON-NLS-1$</span>
+<span class="nc bnc" id="L437" title="All 2 branches missed.">		if (!replaceStaticImports.isEmpty()) {</span>
+<span class="nc" id="L438">			sb.append(&quot;, replaceStatic=&quot;).append(replaceStaticImports); //$NON-NLS-1$</span>
 		}
-<span class="nc" id="L428">		sb.append(']');</span>
-<span class="nc" id="L429">		return sb.toString();</span>
+<span class="nc" id="L440">		sb.append(']');</span>
+<span class="nc" id="L441">		return sb.toString();</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

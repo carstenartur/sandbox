@@ -122,7 +122,7 @@ public interface ASTExpr extends ASTWrapper {
 	 * @return true if the expression has this type
 	 */
 	default boolean hasType(String qualifiedTypeName) {
-<span class="fc" id="L125">		return type().map(t -&gt; t.is(qualifiedTypeName)).orElse(false);</span>
+<span class="fc" id="L125">		return type().filter(t -&gt; t.is(qualifiedTypeName)).isPresent();</span>
 	}
 	
 	/**
@@ -132,7 +132,7 @@ public interface ASTExpr extends ASTWrapper {
 	 * @return true if the expression has this type
 	 */
 	default boolean hasType(Class&lt;?&gt; clazz) {
-<span class="fc" id="L135">		return type().map(t -&gt; t.is(clazz)).orElse(false);</span>
+<span class="fc" id="L135">		return type().filter(t -&gt; t.is(clazz)).isPresent();</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

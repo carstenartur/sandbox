@@ -15,6 +15,7 @@ package org.sandbox.ast.api.jdt;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -103,10 +104,10 @@ public final class JDTConverter {
 	 * @return the fluent expression wrapper, or empty if expression is null
 	 */
 	public static Optional&lt;ASTExpr&gt; convertExpression(Expression expression) {
-<span class="fc bfc" id="L106" title="All 2 branches covered.">		if (expression == null) {</span>
-<span class="fc" id="L107">			return Optional.empty();</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">		if (expression == null) {</span>
+<span class="fc" id="L108">			return Optional.empty();</span>
 		}
-<span class="fc" id="L109">		return Optional.of(convertExpressionNonNull(expression));</span>
+<span class="fc" id="L110">		return Optional.of(convertExpressionNonNull(expression));</span>
 	}
 
 	/**
@@ -116,21 +117,21 @@ public final class JDTConverter {
 	 * @return the fluent method invocation wrapper
 	 */
 	public static MethodInvocationExpr convert(MethodInvocation node) {
-<span class="fc bfc" id="L119" title="All 2 branches covered.">		if (node == null) {</span>
-<span class="fc" id="L120">			throw new IllegalArgumentException(&quot;MethodInvocation must not be null&quot;);</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">		if (node == null) {</span>
+<span class="fc" id="L121">			throw new IllegalArgumentException(&quot;MethodInvocation must not be null&quot;);</span>
 		}
-<span class="fc" id="L122">		Optional&lt;ASTExpr&gt; receiver = convertExpression(node.getExpression());</span>
-<span class="fc" id="L123">		List&lt;Expression&gt; jdtArgs = node.arguments();</span>
-<span class="fc" id="L124">		List&lt;ASTExpr&gt; arguments = jdtArgs.stream()</span>
-<span class="fc" id="L125">				.map(JDTConverter::convertExpressionNonNull)</span>
-<span class="fc" id="L126">				.toList();</span>
-<span class="fc" id="L127">		Optional&lt;MethodInfo&gt; method = convertMethodBinding(node.resolveMethodBinding());</span>
+<span class="fc" id="L123">		Optional&lt;ASTExpr&gt; receiver = convertExpression(node.getExpression());</span>
+<span class="fc" id="L124">		List&lt;Expression&gt; jdtArgs = node.arguments();</span>
+<span class="fc" id="L125">		List&lt;ASTExpr&gt; arguments = jdtArgs.stream()</span>
+<span class="fc" id="L126">				.map(JDTConverter::convertExpressionNonNull)</span>
+<span class="fc" id="L127">				.toList();</span>
+<span class="fc" id="L128">		Optional&lt;MethodInfo&gt; method = convertMethodBinding(node.resolveMethodBinding());</span>
 		// Fallback: create minimal MethodInfo from node name when binding is unresolved
-<span class="pc bpc" id="L129" title="1 of 2 branches missed.">		if (method.isEmpty()) {</span>
-<span class="fc" id="L130">			method = createMinimalMethodInfo(node.getName().getIdentifier(), jdtArgs.size());</span>
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">		if (method.isEmpty()) {</span>
+<span class="fc" id="L131">			method = createMinimalMethodInfo(node.getName().getIdentifier(), jdtArgs.size());</span>
 		}
-<span class="fc" id="L132">		Optional&lt;TypeInfo&gt; type = convertTypeBinding(node.resolveTypeBinding());</span>
-<span class="fc" id="L133">		return new MethodInvocationExpr(receiver, arguments, method, type);</span>
+<span class="fc" id="L133">		Optional&lt;TypeInfo&gt; type = convertTypeBinding(node.resolveTypeBinding());</span>
+<span class="fc" id="L134">		return new MethodInvocationExpr(receiver, arguments, method, type);</span>
 	}
 
 	/**
@@ -140,26 +141,26 @@ public final class JDTConverter {
 	 * @return the fluent simple name wrapper
 	 */
 	public static SimpleNameExpr convert(SimpleName node) {
-<span class="fc bfc" id="L143" title="All 2 branches covered.">		if (node == null) {</span>
-<span class="fc" id="L144">			throw new IllegalArgumentException(&quot;SimpleName must not be null&quot;);</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">		if (node == null) {</span>
+<span class="fc" id="L145">			throw new IllegalArgumentException(&quot;SimpleName must not be null&quot;);</span>
 		}
-<span class="fc" id="L146">		String identifier = node.getIdentifier();</span>
-<span class="fc" id="L147">		IBinding binding = node.resolveBinding();</span>
+<span class="fc" id="L147">		String identifier = node.getIdentifier();</span>
+<span class="fc" id="L148">		IBinding binding = node.resolveBinding();</span>
 
-<span class="fc" id="L149">		Optional&lt;VariableInfo&gt; variableBinding = Optional.empty();</span>
-<span class="fc" id="L150">		Optional&lt;MethodInfo&gt; methodBinding = Optional.empty();</span>
-<span class="fc" id="L151">		Optional&lt;TypeInfo&gt; typeBinding = Optional.empty();</span>
+<span class="fc" id="L150">		Optional&lt;VariableInfo&gt; variableBinding = Optional.empty();</span>
+<span class="fc" id="L151">		Optional&lt;MethodInfo&gt; methodBinding = Optional.empty();</span>
+<span class="fc" id="L152">		Optional&lt;TypeInfo&gt; typeBinding = Optional.empty();</span>
 
-<span class="pc bpc" id="L153" title="1 of 2 branches missed.">		if (binding instanceof IVariableBinding vb) {</span>
-<span class="nc" id="L154">			variableBinding = convertVariableBinding(vb);</span>
-<span class="pc bpc" id="L155" title="1 of 2 branches missed.">		} else if (binding instanceof IMethodBinding mb) {</span>
-<span class="nc" id="L156">			methodBinding = convertMethodBinding(mb);</span>
-<span class="pc bpc" id="L157" title="1 of 2 branches missed.">		} else if (binding instanceof ITypeBinding tb) {</span>
-<span class="nc" id="L158">			typeBinding = convertTypeBinding(tb);</span>
+<span class="pc bpc" id="L154" title="1 of 2 branches missed.">		if (binding instanceof IVariableBinding vb) {</span>
+<span class="nc" id="L155">			variableBinding = convertVariableBinding(vb);</span>
+<span class="pc bpc" id="L156" title="1 of 2 branches missed.">		} else if (binding instanceof IMethodBinding mb) {</span>
+<span class="nc" id="L157">			methodBinding = convertMethodBinding(mb);</span>
+<span class="pc bpc" id="L158" title="1 of 2 branches missed.">		} else if (binding instanceof ITypeBinding tb) {</span>
+<span class="nc" id="L159">			typeBinding = convertTypeBinding(tb);</span>
 		}
 
-<span class="fc" id="L161">		Optional&lt;TypeInfo&gt; type = convertTypeBinding(node.resolveTypeBinding());</span>
-<span class="fc" id="L162">		return new SimpleNameExpr(identifier, variableBinding, methodBinding, typeBinding, type);</span>
+<span class="fc" id="L162">		Optional&lt;TypeInfo&gt; type = convertTypeBinding(node.resolveTypeBinding());</span>
+<span class="fc" id="L163">		return new SimpleNameExpr(identifier, variableBinding, methodBinding, typeBinding, type);</span>
 	}
 
 	/**
@@ -179,10 +180,10 @@ public final class JDTConverter {
 	 * @return the identifier if expression is a SimpleName, otherwise empty
 	 */
 	public static Optional&lt;String&gt; identifierOf(Expression expression) {
-<span class="fc bfc" id="L182" title="All 2 branches covered.">		if (expression instanceof SimpleName sn) {</span>
-<span class="fc" id="L183">			return Optional.of(sn.getIdentifier());</span>
+<span class="fc bfc" id="L183" title="All 2 branches covered.">		if (expression instanceof SimpleName sn) {</span>
+<span class="fc" id="L184">			return Optional.of(sn.getIdentifier());</span>
 		}
-<span class="fc" id="L185">		return Optional.empty();</span>
+<span class="fc" id="L186">		return Optional.empty();</span>
 	}
 
 	/**
@@ -192,15 +193,15 @@ public final class JDTConverter {
 	 * @return the fluent field access wrapper
 	 */
 	public static FieldAccessExpr convert(FieldAccess node) {
-<span class="pc bpc" id="L195" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L196">			throw new IllegalArgumentException(&quot;FieldAccess must not be null&quot;);</span>
+<span class="pc bpc" id="L196" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L197">			throw new IllegalArgumentException(&quot;FieldAccess must not be null&quot;);</span>
 		}
-<span class="fc" id="L198">		ASTExpr receiver = convertExpressionNonNull(node.getExpression());</span>
-<span class="fc" id="L199">		String fieldName = node.getName().getIdentifier();</span>
-<span class="fc" id="L200">		Optional&lt;VariableInfo&gt; field = Optional.ofNullable(node.resolveFieldBinding())</span>
-<span class="fc" id="L201">				.flatMap(JDTConverter::convertVariableBinding);</span>
-<span class="fc" id="L202">		Optional&lt;TypeInfo&gt; type = convertTypeBinding(node.resolveTypeBinding());</span>
-<span class="fc" id="L203">		return new FieldAccessExpr(receiver, fieldName, field, type);</span>
+<span class="fc" id="L199">		ASTExpr receiver = convertExpressionNonNull(node.getExpression());</span>
+<span class="fc" id="L200">		String fieldName = node.getName().getIdentifier();</span>
+<span class="fc" id="L201">		Optional&lt;VariableInfo&gt; field = Optional.ofNullable(node.resolveFieldBinding())</span>
+<span class="fc" id="L202">				.flatMap(JDTConverter::convertVariableBinding);</span>
+<span class="fc" id="L203">		Optional&lt;TypeInfo&gt; type = convertTypeBinding(node.resolveTypeBinding());</span>
+<span class="fc" id="L204">		return new FieldAccessExpr(receiver, fieldName, field, type);</span>
 	}
 
 	/**
@@ -210,13 +211,13 @@ public final class JDTConverter {
 	 * @return the fluent cast expression wrapper
 	 */
 	public static CastExpr convert(CastExpression node) {
-<span class="pc bpc" id="L213" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L214">			throw new IllegalArgumentException(&quot;CastExpression must not be null&quot;);</span>
+<span class="pc bpc" id="L214" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L215">			throw new IllegalArgumentException(&quot;CastExpression must not be null&quot;);</span>
 		}
-<span class="fc" id="L216">		TypeInfo castType = convertTypeBindingOrUnresolved(node.getType().resolveBinding());</span>
-<span class="fc" id="L217">		ASTExpr expression = convertExpressionNonNull(node.getExpression());</span>
-<span class="fc" id="L218">		Optional&lt;TypeInfo&gt; type = convertTypeBinding(node.resolveTypeBinding());</span>
-<span class="fc" id="L219">		return new CastExpr(castType, expression, type);</span>
+<span class="fc" id="L217">		TypeInfo castType = convertTypeBindingOrUnresolved(node.getType().resolveBinding());</span>
+<span class="fc" id="L218">		ASTExpr expression = convertExpressionNonNull(node.getExpression());</span>
+<span class="fc" id="L219">		Optional&lt;TypeInfo&gt; type = convertTypeBinding(node.resolveTypeBinding());</span>
+<span class="fc" id="L220">		return new CastExpr(castType, expression, type);</span>
 	}
 
 	/**
@@ -226,20 +227,20 @@ public final class JDTConverter {
 	 * @return the fluent infix expression wrapper
 	 */
 	public static InfixExpr convert(InfixExpression node) {
-<span class="pc bpc" id="L229" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L230">			throw new IllegalArgumentException(&quot;InfixExpression must not be null&quot;);</span>
+<span class="pc bpc" id="L230" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L231">			throw new IllegalArgumentException(&quot;InfixExpression must not be null&quot;);</span>
 		}
-<span class="fc" id="L232">		ASTExpr left = convertExpressionNonNull(node.getLeftOperand());</span>
-<span class="fc" id="L233">		ASTExpr right = convertExpressionNonNull(node.getRightOperand());</span>
-<span class="fc" id="L234">		InfixOperator operator = convertOperator(node.getOperator());</span>
+<span class="fc" id="L233">		ASTExpr left = convertExpressionNonNull(node.getLeftOperand());</span>
+<span class="fc" id="L234">		ASTExpr right = convertExpressionNonNull(node.getRightOperand());</span>
+<span class="fc" id="L235">		InfixOperator operator = convertOperator(node.getOperator());</span>
 
-<span class="fc" id="L236">		List&lt;Expression&gt; jdtExtended = node.extendedOperands();</span>
-<span class="fc" id="L237">		List&lt;ASTExpr&gt; extended = jdtExtended.stream()</span>
-<span class="fc" id="L238">				.map(JDTConverter::convertExpressionNonNull)</span>
-<span class="fc" id="L239">				.toList();</span>
+<span class="fc" id="L237">		List&lt;Expression&gt; jdtExtended = node.extendedOperands();</span>
+<span class="fc" id="L238">		List&lt;ASTExpr&gt; extended = jdtExtended.stream()</span>
+<span class="fc" id="L239">				.map(JDTConverter::convertExpressionNonNull)</span>
+<span class="fc" id="L240">				.toList();</span>
 
-<span class="fc" id="L241">		Optional&lt;TypeInfo&gt; type = convertTypeBinding(node.resolveTypeBinding());</span>
-<span class="fc" id="L242">		return new InfixExpr(left, right, extended, operator, type);</span>
+<span class="fc" id="L242">		Optional&lt;TypeInfo&gt; type = convertTypeBinding(node.resolveTypeBinding());</span>
+<span class="fc" id="L243">		return new InfixExpr(left, right, extended, operator, type);</span>
 	}
 
 	// -----------------------------------------------------------------------
@@ -253,10 +254,10 @@ public final class JDTConverter {
 	 * @return the fluent statement wrapper, or empty if statement is null
 	 */
 	public static Optional&lt;ASTStmt&gt; convertStatement(Statement statement) {
-<span class="fc bfc" id="L256" title="All 2 branches covered.">		if (statement == null) {</span>
-<span class="fc" id="L257">			return Optional.empty();</span>
+<span class="fc bfc" id="L257" title="All 2 branches covered.">		if (statement == null) {</span>
+<span class="fc" id="L258">			return Optional.empty();</span>
 		}
-<span class="fc" id="L259">		return Optional.of(convertStatementNonNull(statement));</span>
+<span class="fc" id="L260">		return Optional.of(convertStatementNonNull(statement));</span>
 	}
 
 	/**
@@ -266,13 +267,13 @@ public final class JDTConverter {
 	 * @return the fluent enhanced for wrapper
 	 */
 	public static EnhancedForStmt convert(EnhancedForStatement node) {
-<span class="pc bpc" id="L269" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L270">			throw new IllegalArgumentException(&quot;EnhancedForStatement must not be null&quot;);</span>
+<span class="pc bpc" id="L270" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L271">			throw new IllegalArgumentException(&quot;EnhancedForStatement must not be null&quot;);</span>
 		}
-<span class="fc" id="L272">		Optional&lt;VariableInfo&gt; parameter = convertSingleVariableDeclaration(node.getParameter());</span>
-<span class="fc" id="L273">		Optional&lt;ASTExpr&gt; iterable = convertExpression(node.getExpression());</span>
-<span class="fc" id="L274">		Optional&lt;ASTStmt&gt; body = convertStatement(node.getBody());</span>
-<span class="fc" id="L275">		return new EnhancedForStmt(parameter, iterable, body);</span>
+<span class="fc" id="L273">		Optional&lt;VariableInfo&gt; parameter = convertSingleVariableDeclaration(node.getParameter());</span>
+<span class="fc" id="L274">		Optional&lt;ASTExpr&gt; iterable = convertExpression(node.getExpression());</span>
+<span class="fc" id="L275">		Optional&lt;ASTStmt&gt; body = convertStatement(node.getBody());</span>
+<span class="fc" id="L276">		return new EnhancedForStmt(parameter, iterable, body);</span>
 	}
 
 	/**
@@ -282,12 +283,12 @@ public final class JDTConverter {
 	 * @return the fluent while loop wrapper
 	 */
 	public static WhileLoopStmt convert(WhileStatement node) {
-<span class="pc bpc" id="L285" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L286">			throw new IllegalArgumentException(&quot;WhileStatement must not be null&quot;);</span>
+<span class="pc bpc" id="L286" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L287">			throw new IllegalArgumentException(&quot;WhileStatement must not be null&quot;);</span>
 		}
-<span class="fc" id="L288">		Optional&lt;ASTExpr&gt; condition = convertExpression(node.getExpression());</span>
-<span class="fc" id="L289">		Optional&lt;ASTStmt&gt; body = convertStatement(node.getBody());</span>
-<span class="fc" id="L290">		return new WhileLoopStmt(condition, body);</span>
+<span class="fc" id="L289">		Optional&lt;ASTExpr&gt; condition = convertExpression(node.getExpression());</span>
+<span class="fc" id="L290">		Optional&lt;ASTStmt&gt; body = convertStatement(node.getBody());</span>
+<span class="fc" id="L291">		return new WhileLoopStmt(condition, body);</span>
 	}
 
 	/**
@@ -297,20 +298,20 @@ public final class JDTConverter {
 	 * @return the fluent for loop wrapper
 	 */
 	public static ForLoopStmt convert(ForStatement node) {
-<span class="pc bpc" id="L300" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L301">			throw new IllegalArgumentException(&quot;ForStatement must not be null&quot;);</span>
+<span class="pc bpc" id="L301" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L302">			throw new IllegalArgumentException(&quot;ForStatement must not be null&quot;);</span>
 		}
-<span class="fc" id="L303">		List&lt;Expression&gt; jdtInits = node.initializers();</span>
-<span class="fc" id="L304">		List&lt;ASTExpr&gt; initializers = jdtInits.stream()</span>
-<span class="fc" id="L305">				.map(JDTConverter::convertExpressionNonNull)</span>
-<span class="fc" id="L306">				.toList();</span>
-<span class="fc" id="L307">		Optional&lt;ASTExpr&gt; condition = convertExpression(node.getExpression());</span>
-<span class="fc" id="L308">		List&lt;Expression&gt; jdtUpdaters = node.updaters();</span>
-<span class="fc" id="L309">		List&lt;ASTExpr&gt; updaters = jdtUpdaters.stream()</span>
-<span class="fc" id="L310">				.map(JDTConverter::convertExpressionNonNull)</span>
-<span class="fc" id="L311">				.toList();</span>
-<span class="fc" id="L312">		Optional&lt;ASTStmt&gt; body = convertStatement(node.getBody());</span>
-<span class="fc" id="L313">		return new ForLoopStmt(initializers, condition, updaters, body);</span>
+<span class="fc" id="L304">		List&lt;Expression&gt; jdtInits = node.initializers();</span>
+<span class="fc" id="L305">		List&lt;ASTExpr&gt; initializers = jdtInits.stream()</span>
+<span class="fc" id="L306">				.map(JDTConverter::convertExpressionNonNull)</span>
+<span class="fc" id="L307">				.toList();</span>
+<span class="fc" id="L308">		Optional&lt;ASTExpr&gt; condition = convertExpression(node.getExpression());</span>
+<span class="fc" id="L309">		List&lt;Expression&gt; jdtUpdaters = node.updaters();</span>
+<span class="fc" id="L310">		List&lt;ASTExpr&gt; updaters = jdtUpdaters.stream()</span>
+<span class="fc" id="L311">				.map(JDTConverter::convertExpressionNonNull)</span>
+<span class="fc" id="L312">				.toList();</span>
+<span class="fc" id="L313">		Optional&lt;ASTStmt&gt; body = convertStatement(node.getBody());</span>
+<span class="fc" id="L314">		return new ForLoopStmt(initializers, condition, updaters, body);</span>
 	}
 
 	/**
@@ -320,13 +321,13 @@ public final class JDTConverter {
 	 * @return the fluent if statement wrapper
 	 */
 	public static IfStmt convert(IfStatement node) {
-<span class="pc bpc" id="L323" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L324">			throw new IllegalArgumentException(&quot;IfStatement must not be null&quot;);</span>
+<span class="pc bpc" id="L324" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L325">			throw new IllegalArgumentException(&quot;IfStatement must not be null&quot;);</span>
 		}
-<span class="fc" id="L326">		Optional&lt;ASTExpr&gt; condition = convertExpression(node.getExpression());</span>
-<span class="fc" id="L327">		Optional&lt;ASTStmt&gt; thenStmt = convertStatement(node.getThenStatement());</span>
-<span class="fc" id="L328">		Optional&lt;ASTStmt&gt; elseStmt = convertStatement(node.getElseStatement());</span>
-<span class="fc" id="L329">		return new IfStmt(condition, thenStmt, elseStmt);</span>
+<span class="fc" id="L327">		Optional&lt;ASTExpr&gt; condition = convertExpression(node.getExpression());</span>
+<span class="fc" id="L328">		Optional&lt;ASTStmt&gt; thenStmt = convertStatement(node.getThenStatement());</span>
+<span class="fc" id="L329">		Optional&lt;ASTStmt&gt; elseStmt = convertStatement(node.getElseStatement());</span>
+<span class="fc" id="L330">		return new IfStmt(condition, thenStmt, elseStmt);</span>
 	}
 
 	// -----------------------------------------------------------------------
@@ -340,10 +341,10 @@ public final class JDTConverter {
 	 * @return the type info, or empty if binding is null
 	 */
 	public static Optional&lt;TypeInfo&gt; convertTypeBinding(ITypeBinding binding) {
-<span class="fc bfc" id="L343" title="All 2 branches covered.">		if (binding == null) {</span>
-<span class="fc" id="L344">			return Optional.empty();</span>
+<span class="fc bfc" id="L344" title="All 2 branches covered.">		if (binding == null) {</span>
+<span class="fc" id="L345">			return Optional.empty();</span>
 		}
-<span class="fc" id="L346">		return Optional.of(convertTypeBindingNonNull(binding));</span>
+<span class="fc" id="L347">		return Optional.of(convertTypeBindingNonNull(binding));</span>
 	}
 
 	/**
@@ -353,19 +354,18 @@ public final class JDTConverter {
 	 * @return the method info, or empty if binding is null
 	 */
 	public static Optional&lt;MethodInfo&gt; convertMethodBinding(IMethodBinding binding) {
-<span class="fc bfc" id="L356" title="All 2 branches covered.">		if (binding == null) {</span>
-<span class="fc" id="L357">			return Optional.empty();</span>
+<span class="fc bfc" id="L357" title="All 2 branches covered.">		if (binding == null) {</span>
+<span class="fc" id="L358">			return Optional.empty();</span>
 		}
-<span class="fc" id="L359">		String name = binding.getName();</span>
-<span class="fc" id="L360">		TypeInfo declaringType = convertTypeBindingOrUnresolved(binding.getDeclaringClass());</span>
-<span class="fc" id="L361">		TypeInfo returnType = convertTypeBindingOrUnresolved(binding.getReturnType());</span>
+<span class="fc" id="L360">		String name = binding.getName();</span>
+<span class="fc" id="L361">		TypeInfo declaringType = convertTypeBindingOrUnresolved(binding.getDeclaringClass());</span>
+<span class="fc" id="L362">		TypeInfo returnType = convertTypeBindingOrUnresolved(binding.getReturnType());</span>
 
-<span class="fc" id="L363">		ITypeBinding[] paramTypes = binding.getParameterTypes();</span>
-<span class="fc" id="L364">		String[] paramNames = parameterNames(paramTypes.length);</span>
-<span class="fc" id="L365">		List&lt;ParameterInfo&gt; parameters = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L364">		ITypeBinding[] paramTypes = binding.getParameterTypes();</span>
+<span class="fc" id="L365">		List&lt;ParameterInfo&gt; parameters = new ArrayList&lt;&gt;(paramTypes.length);</span>
 <span class="fc bfc" id="L366" title="All 2 branches covered.">		for (int i = 0; i &lt; paramTypes.length; i++) {</span>
 <span class="fc" id="L367">			TypeInfo paramType = convertTypeBindingOrUnresolved(paramTypes[i]);</span>
-<span class="fc" id="L368">			parameters.add(ParameterInfo.of(paramNames[i], paramType));</span>
+<span class="fc" id="L368">			parameters.add(ParameterInfo.of(&quot;arg&quot; + i, paramType));</span>
 		}
 
 <span class="fc" id="L371">		Set&lt;Modifier&gt; modifiers = Modifier.fromJdtFlags(binding.getModifiers());</span>
@@ -522,28 +522,20 @@ public final class JDTConverter {
 <span class="fc" id="L522">		return Optional.of(new VariableInfo(name, type, modifiers, false, true, false));</span>
 	}
 
-	private static String[] parameterNames(int count) {
-<span class="fc" id="L526">		String[] names = new String[count];</span>
-<span class="fc bfc" id="L527" title="All 2 branches covered.">		for (int i = 0; i &lt; count; i++) {</span>
-<span class="fc" id="L528">			names[i] = &quot;arg&quot; + i;</span>
-		}
-<span class="fc" id="L530">		return names;</span>
-	}
-
-<span class="fc" id="L533">	private static final TypeInfo UNRESOLVED_TYPE = TypeInfo.Builder.of(&quot;&lt;unresolved&gt;&quot;)</span>
-<span class="fc" id="L534">			.simpleName(&quot;&lt;unresolved&gt;&quot;)</span>
-<span class="fc" id="L535">			.build();</span>
+<span class="fc" id="L525">	private static final TypeInfo UNRESOLVED_TYPE = TypeInfo.Builder.of(&quot;&lt;unresolved&gt;&quot;)</span>
+<span class="fc" id="L526">			.simpleName(&quot;&lt;unresolved&gt;&quot;)</span>
+<span class="fc" id="L527">			.build();</span>
 
 	/**
 	 * Creates a minimal MethodInfo when binding resolution is unavailable.
 	 * Preserves the method name and parameter count from the JDT node.
 	 */
 	private static Optional&lt;MethodInfo&gt; createMinimalMethodInfo(String name, int argCount) {
-<span class="fc" id="L542">		List&lt;ParameterInfo&gt; params = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L543" title="All 2 branches covered.">		for (int i = 0; i &lt; argCount; i++) {</span>
-<span class="fc" id="L544">			params.add(ParameterInfo.of(&quot;arg&quot; + i, UNRESOLVED_TYPE));</span>
+<span class="fc" id="L534">		List&lt;ParameterInfo&gt; params = new ArrayList&lt;&gt;(argCount);</span>
+<span class="fc bfc" id="L535" title="All 2 branches covered.">		for (int i = 0; i &lt; argCount; i++) {</span>
+<span class="fc" id="L536">			params.add(ParameterInfo.of(&quot;arg&quot; + i, UNRESOLVED_TYPE));</span>
 		}
-<span class="fc" id="L546">		return Optional.of(new MethodInfo(name, null, UNRESOLVED_TYPE, params, Set.of()));</span>
+<span class="fc" id="L538">		return Optional.of(new MethodInfo(name, null, UNRESOLVED_TYPE, params, Set.of()));</span>
 	}
 
 	// -----------------------------------------------------------------------
@@ -555,16 +547,16 @@ public final class JDTConverter {
 	 * Future phases can add specific converters for these types.
 	 */
 	record UnsupportedExpr(Optional&lt;TypeInfo&gt; type) implements ASTExpr {
-<span class="fc" id="L558">		UnsupportedExpr {</span>
-<span class="pc bpc" id="L559" title="1 of 2 branches missed.">			type = type == null ? Optional.empty() : type;</span>
-<span class="fc" id="L560">		}</span>
+<span class="fc" id="L550">		UnsupportedExpr {</span>
+<span class="fc" id="L551">			type = Objects.requireNonNullElse(type, Optional.empty());</span>
+<span class="fc" id="L552">		}</span>
 	}
 
 	/**
 	 * Wrapper for JDT statement types not yet supported by sandbox-ast-api.
 	 * Future phases can add specific converters for these types.
 	 */
-<span class="fc" id="L567">	record UnsupportedStmt() implements ASTStmt {</span>
+<span class="fc" id="L559">	record UnsupportedStmt() implements ASTStmt {</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

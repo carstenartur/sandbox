@@ -180,7 +180,7 @@ import org.sandbox.functional.core.terminal.*;
      * Renders a block-lambda with comments.
      * Generates code like: {@code pipeline.method(var -&gt; { // comment\n return expr; })}
      */
-    private String renderBlockLambda(String pipeline, String method, List&lt;String&gt; comments,
+    private String renderBlockLambda(String pipeline, String method, Iterable&lt;String&gt; comments,
                                       String returnStatement, String variableName) {
 <span class="fc" id="L185">        StringBuilder sb = new StringBuilder();</span>
 <span class="fc" id="L186">        sb.append(pipeline).append('.').append(method).append('(').append(variableName).append(&quot; -&gt; {\n&quot;);</span>

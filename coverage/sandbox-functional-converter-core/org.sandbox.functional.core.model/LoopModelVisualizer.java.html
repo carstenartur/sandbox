@@ -94,7 +94,7 @@ public final class LoopModelVisualizer {
 <span class="fc bfc" id="L94" title="All 2 branches covered.">		if (model.getSource() != null) {</span>
 <span class="fc" id="L95">			SourceDescriptor src = model.getSource();</span>
 <span class="fc" id="L96">			sb.append(&quot;║ Source: &quot;).append(src.type()) //$NON-NLS-1$</span>
-<span class="fc" id="L97">				.append(&quot; \&quot;&quot;).append(src.expression()).append(&quot;\&quot;&quot;) //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L97">				.append(&quot; \&quot;&quot;).append(src.expression()).append('&quot;') //$NON-NLS-1$</span>
 <span class="fc" id="L98">				.append(&quot; (&quot;).append(src.elementTypeName()).append(&quot;)\n&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
 <span class="fc" id="L99">		} else {</span>
 <span class="fc" id="L100">			sb.append(&quot;║ Source: [not set]\n&quot;); //$NON-NLS-1$</span>
@@ -212,7 +212,7 @@ public final class LoopModelVisualizer {
 <span class="fc bfc" id="L212" title="All 2 branches covered.">		for (int i = 0; i &lt; model.getOperations().size(); i++) {</span>
 <span class="fc" id="L213">			Operation op = model.getOperations().get(i);</span>
 <span class="fc" id="L214">			sb.append(&quot;  [&quot;).append(i).append(&quot;] &quot;).append(op.operationType()) //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L215">				.append(&quot;(&quot;).append(op.expression()).append(&quot;)\n&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L215">				.append('(').append(op.expression()).append(&quot;)\n&quot;); //$NON-NLS-1$</span>
 
 <span class="fc" id="L217">			List&lt;String&gt; comments = getComments(op);</span>
 <span class="fc bfc" id="L218" title="All 2 branches covered.">			if (!comments.isEmpty()) {</span>
@@ -281,7 +281,7 @@ public final class LoopModelVisualizer {
 <span class="fc bfc" id="L281" title="All 2 branches covered.">		String connector = isLast ? &quot;└── &quot; : &quot;├── &quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
 <span class="fc" id="L282">		sb.append(prefix).append(connector)</span>
 <span class="fc" id="L283">			.append(node.getKind())</span>
-<span class="fc" id="L284">			.append(&quot; [&quot;).append(node.getDecision()).append(&quot;]&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L284">			.append(&quot; [&quot;).append(node.getDecision()).append(']'); //$NON-NLS-1$</span>
 
 <span class="fc bfc" id="L286" title="All 2 branches covered.">		if (node.getLoopModel() != null) {</span>
 <span class="fc" id="L287">			LoopModel m = node.getLoopModel();</span>
@@ -345,52 +345,50 @@ public final class LoopModelVisualizer {
 	}
 
 	private static List&lt;String&gt; getComments(Operation op) {
-<span class="fc bfc" id="L348" title="All 2 branches covered.">		if (op instanceof FilterOp f) {</span>
-<span class="fc" id="L349">			return f.getComments();</span>
-		}
-<span class="pc bpc" id="L351" title="1 of 2 branches missed.">		if (op instanceof MapOp m) {</span>
-<span class="fc" id="L352">			return m.getComments();</span>
-		}
-<span class="nc" id="L354">		return List.of();</span>
+<span class="pc bpc" id="L348" title="1 of 3 branches missed.">		return switch (op) {</span>
+<span class="fc" id="L349">			case FilterOp filter -&gt; filter.getComments();</span>
+<span class="fc" id="L350">			case MapOp map -&gt; map.getComments();</span>
+<span class="nc" id="L351">			default -&gt; List.of();</span>
+		};
 	}
 
 	private static String renderTerminal(TerminalOperation term) {
-<span class="pc bpc" id="L358" title="4 of 6 branches missed.">		return switch (term) {</span>
-<span class="pc bpc" id="L359" title="1 of 2 branches missed.">			case ForEachTerminal fe -&gt; fe.ordered() ? &quot;forEachOrdered(...)&quot; : &quot;forEach(...)&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L360">			case CollectTerminal ct -&gt; &quot;collect(&quot; + ct.collectorType() + &quot;)&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L361">			case ReduceTerminal rt -&gt; &quot;reduce(&quot; + rt.reduceType() + &quot;)&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L362">			case MatchTerminal mt -&gt; mt.operationType() + &quot;(&quot; + mt.predicate() + &quot;)&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L363">			case FindTerminal ft -&gt; ft.operationType() + &quot;()&quot;; //$NON-NLS-1$</span>
-<span class="nc" id="L364">			default -&gt; term.operationType() + &quot;()&quot;; //$NON-NLS-1$</span>
+<span class="pc bpc" id="L356" title="4 of 6 branches missed.">		return switch (term) {</span>
+<span class="pc bpc" id="L357" title="1 of 2 branches missed.">			case ForEachTerminal fe -&gt; fe.ordered() ? &quot;forEachOrdered(...)&quot; : &quot;forEach(...)&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L358">			case CollectTerminal ct -&gt; &quot;collect(&quot; + ct.collectorType() + &quot;)&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L359">			case ReduceTerminal rt -&gt; &quot;reduce(&quot; + rt.reduceType() + &quot;)&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L360">			case MatchTerminal mt -&gt; mt.operationType() + &quot;(&quot; + mt.predicate() + &quot;)&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L361">			case FindTerminal ft -&gt; ft.operationType() + &quot;()&quot;; //$NON-NLS-1$</span>
+<span class="nc" id="L362">			default -&gt; term.operationType() + &quot;()&quot;; //$NON-NLS-1$</span>
 		};
 	}
 
 	private static void appendTerminalDetails(StringBuilder sb, TerminalOperation term) {
-<span class="pc bpc" id="L369" title="3 of 5 branches missed.">		switch (term) {</span>
-<span class="fc" id="L370">			case ForEachTerminal fe -&gt; {</span>
-<span class="fc" id="L371">				sb.append(&quot;  ordered = &quot;).append(fe.ordered()).append('\n'); //$NON-NLS-1$</span>
-<span class="pc bpc" id="L372" title="1 of 2 branches missed.">				if (!fe.bodyStatements().isEmpty()) {</span>
-<span class="fc" id="L373">					sb.append(&quot;  bodyStatements = &quot;).append(fe.bodyStatements()).append('\n'); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L367" title="3 of 5 branches missed.">		switch (term) {</span>
+<span class="fc" id="L368">			case ForEachTerminal fe -&gt; {</span>
+<span class="fc" id="L369">				sb.append(&quot;  ordered = &quot;).append(fe.ordered()).append('\n'); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L370" title="1 of 2 branches missed.">				if (!fe.bodyStatements().isEmpty()) {</span>
+<span class="fc" id="L371">					sb.append(&quot;  bodyStatements = &quot;).append(fe.bodyStatements()).append('\n'); //$NON-NLS-1$</span>
 				}
 			}
-<span class="nc" id="L376">			case CollectTerminal ct -&gt; {</span>
-<span class="nc" id="L377">				sb.append(&quot;  collectorType = &quot;).append(ct.collectorType()).append('\n'); //$NON-NLS-1$</span>
-<span class="nc bnc" id="L378" title="All 2 branches missed.">				if (ct.targetVariable() != null) {</span>
-<span class="nc" id="L379">					sb.append(&quot;  targetVariable = &quot;).append(ct.targetVariable()).append('\n'); //$NON-NLS-1$</span>
+<span class="nc" id="L374">			case CollectTerminal ct -&gt; {</span>
+<span class="nc" id="L375">				sb.append(&quot;  collectorType = &quot;).append(ct.collectorType()).append('\n'); //$NON-NLS-1$</span>
+<span class="nc bnc" id="L376" title="All 2 branches missed.">				if (ct.targetVariable() != null) {</span>
+<span class="nc" id="L377">					sb.append(&quot;  targetVariable = &quot;).append(ct.targetVariable()).append('\n'); //$NON-NLS-1$</span>
 				}
 			}
-<span class="fc" id="L382">			case ReduceTerminal rt -&gt; {</span>
-<span class="fc" id="L383">				sb.append(&quot;  reduceType = &quot;).append(rt.reduceType()).append('\n'); //$NON-NLS-1$</span>
-<span class="fc" id="L384">				sb.append(&quot;  identity = &quot;).append(rt.identity()).append('\n'); //$NON-NLS-1$</span>
-<span class="fc" id="L385">				sb.append(&quot;  accumulator = &quot;).append(rt.accumulator()).append('\n'); //$NON-NLS-1$</span>
-<span class="pc bpc" id="L386" title="1 of 2 branches missed.">				if (rt.combiner() != null) {</span>
-<span class="nc" id="L387">					sb.append(&quot;  combiner = &quot;).append(rt.combiner()).append('\n'); //$NON-NLS-1$</span>
+<span class="fc" id="L380">			case ReduceTerminal rt -&gt; {</span>
+<span class="fc" id="L381">				sb.append(&quot;  reduceType = &quot;).append(rt.reduceType()).append('\n'); //$NON-NLS-1$</span>
+<span class="fc" id="L382">				sb.append(&quot;  identity = &quot;).append(rt.identity()).append('\n'); //$NON-NLS-1$</span>
+<span class="fc" id="L383">				sb.append(&quot;  accumulator = &quot;).append(rt.accumulator()).append('\n'); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L384" title="1 of 2 branches missed.">				if (rt.combiner() != null) {</span>
+<span class="nc" id="L385">					sb.append(&quot;  combiner = &quot;).append(rt.combiner()).append('\n'); //$NON-NLS-1$</span>
 				}
 			}
-<span class="nc" id="L390">			case MatchTerminal mt -&gt;</span>
-<span class="nc" id="L391">				sb.append(&quot;  predicate = &quot;).append(mt.predicate()).append('\n'); //$NON-NLS-1$</span>
+<span class="nc" id="L388">			case MatchTerminal mt -&gt;</span>
+<span class="nc" id="L389">				sb.append(&quot;  predicate = &quot;).append(mt.predicate()).append('\n'); //$NON-NLS-1$</span>
 			default -&gt; { /* no extra details */ }
 		}
-<span class="fc" id="L394">	}</span>
+<span class="fc" id="L392">	}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

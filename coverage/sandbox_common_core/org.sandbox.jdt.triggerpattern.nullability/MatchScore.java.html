@@ -13,7 +13,6 @@
  *******************************************************************************/
 package org.sandbox.jdt.triggerpattern.nullability;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -38,21 +37,21 @@ public record MatchScore(
 	/**
 	 * Canonical constructor with validation.
 	 */
-<span class="fc" id="L41">	public MatchScore {</span>
-<span class="fc bfc" id="L42" title="All 4 branches covered.">		if (trivialChange &lt; 0 || trivialChange &gt; 10) {</span>
-<span class="fc" id="L43">			throw new IllegalArgumentException(&quot;trivialChange must be between 0 and 10&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L40">	public MatchScore {</span>
+<span class="fc bfc" id="L41" title="All 4 branches covered.">		if (trivialChange &lt; 0 || trivialChange &gt; 10) {</span>
+<span class="fc" id="L42">			throw new IllegalArgumentException(&quot;trivialChange must be between 0 and 10&quot;); //$NON-NLS-1$</span>
 		}
-<span class="fc" id="L45">		Objects.requireNonNull(nullStatus, &quot;nullStatus&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L46">		Objects.requireNonNull(severity, &quot;severity&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L47">		Objects.requireNonNull(reason, &quot;reason&quot;); //$NON-NLS-1$</span>
-<span class="pc bpc" id="L48" title="1 of 2 branches missed.">		evidence = evidence != null ? Collections.unmodifiableList(evidence) : List.of();</span>
-<span class="fc" id="L49">	}</span>
+<span class="fc" id="L44">		Objects.requireNonNull(nullStatus, &quot;nullStatus&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L45">		Objects.requireNonNull(severity, &quot;severity&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L46">		Objects.requireNonNull(reason, &quot;reason&quot;); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L47" title="1 of 2 branches missed.">		evidence = evidence != null ? List.copyOf(evidence) : List.of();</span>
+<span class="fc" id="L48">	}</span>
 
 	/**
 	 * Convenience constructor without evidence.
 	 */
 	public MatchScore(int trivialChange, NullStatus nullStatus, MatchSeverity severity, String reason) {
-<span class="fc" id="L55">		this(trivialChange, nullStatus, severity, reason, List.of());</span>
-<span class="fc" id="L56">	}</span>
+<span class="fc" id="L54">		this(trivialChange, nullStatus, severity, reason, List.of());</span>
+<span class="fc" id="L55">	}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

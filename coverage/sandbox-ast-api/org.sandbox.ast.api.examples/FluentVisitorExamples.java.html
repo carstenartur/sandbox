@@ -121,8 +121,8 @@ import org.sandbox.ast.api.visitor.FluentVisitor;
 <span class="nc" id="L121">		FluentVisitor visitor = FluentVisitor.builder()</span>
 <span class="nc" id="L122">		.onEnhancedFor()</span>
 <span class="nc" id="L123">		.when(ef -&gt; ef.iterable()</span>
-<span class="nc" id="L124">		.map(expr -&gt; expr.hasType(&quot;java.util.List&quot;))</span>
-<span class="nc" id="L125">		.orElse(false))</span>
+<span class="nc" id="L124">		.filter(expr -&gt; expr.hasType(&quot;java.util.List&quot;))</span>
+<span class="nc" id="L125">		.isPresent())</span>
 <span class="nc" id="L126">		.then(results::add)</span>
 <span class="nc" id="L127">		.build();</span>
 
@@ -142,8 +142,8 @@ import org.sandbox.ast.api.visitor.FluentVisitor;
 <span class="nc" id="L142">		FluentVisitor visitor = FluentVisitor.builder()</span>
 <span class="nc" id="L143">				.onIfStatement()</span>
 <span class="nc" id="L144">				.when(is -&gt; is.condition()</span>
-<span class="nc" id="L145">						.map(expr -&gt; expr instanceof SimpleNameExpr)</span>
-<span class="nc" id="L146">						.orElse(false))</span>
+<span class="nc" id="L145">						.filter(expr -&gt; expr instanceof SimpleNameExpr)</span>
+<span class="nc" id="L146">						.isPresent())</span>
 <span class="nc" id="L147">				.then(results::add)</span>
 <span class="nc" id="L148">				.build();</span>
 		
@@ -193,8 +193,8 @@ import org.sandbox.ast.api.visitor.FluentVisitor;
 <span class="nc" id="L193">		.when(mi -&gt; mi.methodName().equals(Optional.of(&quot;add&quot;)))</span>
 <span class="nc bnc" id="L194" title="All 2 branches missed.">		.when(mi -&gt; mi.argumentCount() &gt; 0)</span>
 <span class="nc" id="L195">		.when(mi -&gt; mi.method()</span>
-<span class="nc" id="L196">		.map(MethodInfo::isListAdd)</span>
-<span class="nc" id="L197">		.orElse(false))</span>
+<span class="nc" id="L196">		.filter(MethodInfo::isListAdd)</span>
+<span class="nc" id="L197">		.isPresent())</span>
 <span class="nc" id="L198">		.then(results::add)</span>
 <span class="nc" id="L199">		.build();</span>
 

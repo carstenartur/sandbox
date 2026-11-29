@@ -2,7 +2,6 @@
 package org.sandbox.functional.core.model;
 
 import java.math.BigInteger;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.sandbox.functional.core.operation.FilterOp;
@@ -19,86 +18,86 @@ import org.sandbox.functional.core.terminal.ForEachTerminal;
  */
 public record NumericIteration(LoopModel pipeline, String elementType, Execution execution,
         EncounterOrder encounterOrder, Terminal terminal) {
-<span class="fc" id="L22">    public enum Execution { SEQUENTIAL, PARALLEL, UNKNOWN }</span>
-<span class="fc" id="L23">    public enum EncounterOrder { ORDERED, UNORDERED, UNKNOWN }</span>
+<span class="fc" id="L21">    public enum Execution { SEQUENTIAL, PARALLEL, UNKNOWN }</span>
+<span class="fc" id="L22">    public enum EncounterOrder { ORDERED, UNORDERED, UNKNOWN }</span>
 
     /** Additive counted iteration after source admission. The adapter supplies the count and its guards. */
     public record CountedSum(FunctionalExpression.TypedBody summand, UlrExpression start, BigInteger stride,
             UlrExpression initial, UlrExpression.Overflow overflow) {
-<span class="nc" id="L28">        public CountedSum {</span>
-<span class="nc" id="L29">            Objects.requireNonNull(overflow);</span>
-<span class="nc" id="L30">            var index = summand.parameter();</span>
-<span class="nc bnc" id="L31" title="All 6 branches missed.">            if (!index.type().integral() || start.type() != index.type() || stride.signum() == 0</span>
-<span class="nc bnc" id="L32" title="All 4 branches missed.">                    || !summand.result().type().integral() || !initial.type().integral()</span>
-<span class="nc bnc" id="L33" title="All 6 branches missed.">                    || (initial.type() == UlrExpression.Type.INTEGER) != (overflow == UlrExpression.Overflow.EXACT)) {</span>
-<span class="nc" id="L34">                throw new IllegalArgumentException(&quot;Invalid ULR counted sum&quot;);</span>
+<span class="nc" id="L27">        public CountedSum {</span>
+<span class="nc" id="L28">            Objects.requireNonNull(overflow);</span>
+<span class="nc" id="L29">            var index = summand.parameter();</span>
+<span class="nc bnc" id="L30" title="All 6 branches missed.">            if (!index.type().integral() || start.type() != index.type() || stride.signum() == 0</span>
+<span class="nc bnc" id="L31" title="All 4 branches missed.">                    || !summand.result().type().integral() || !initial.type().integral()</span>
+<span class="nc bnc" id="L32" title="All 6 branches missed.">                    || (initial.type() == UlrExpression.Type.INTEGER) != (overflow == UlrExpression.Overflow.EXACT)) {</span>
+<span class="nc" id="L33">                throw new IllegalArgumentException(&quot;Invalid ULR counted sum&quot;);</span>
             }
-<span class="nc" id="L36">        }</span>
-<span class="nc" id="L37">        public UlrExpression.Read index() { return summand.parameter(); }</span>
+<span class="nc" id="L35">        }</span>
+<span class="nc" id="L36">        public UlrExpression.Read index() { return summand.parameter(); }</span>
     }
 
-<span class="fc" id="L40">    public NumericIteration {</span>
-<span class="fc" id="L41">        pipeline = copyPipeline(Objects.requireNonNull(pipeline));</span>
-<span class="fc" id="L42">        Objects.requireNonNull(elementType);</span>
-<span class="fc" id="L43">        Objects.requireNonNull(execution);</span>
-<span class="fc" id="L44">        Objects.requireNonNull(encounterOrder);</span>
-<span class="fc" id="L45">        Objects.requireNonNull(terminal);</span>
-<span class="fc" id="L46">    }</span>
+<span class="fc" id="L39">    public NumericIteration {</span>
+<span class="fc" id="L40">        pipeline = copyPipeline(Objects.requireNonNull(pipeline));</span>
+<span class="fc" id="L41">        Objects.requireNonNull(elementType);</span>
+<span class="fc" id="L42">        Objects.requireNonNull(execution);</span>
+<span class="fc" id="L43">        Objects.requireNonNull(encounterOrder);</span>
+<span class="fc" id="L44">        Objects.requireNonNull(terminal);</span>
+<span class="fc" id="L45">    }</span>
 
     /** Returns an independent editable copy of the inspected pipeline. */
     @Override
     public LoopModel pipeline() {
-<span class="fc" id="L51">        return copyPipeline(pipeline);</span>
+<span class="fc" id="L50">        return copyPipeline(pipeline);</span>
     }
 
     private static LoopModel copyPipeline(LoopModel original) {
-<span class="fc" id="L55">        var copy = new LoopModel(original.getSource(), original.getElement(), original.getMetadata());</span>
-<span class="fc bfc" id="L56" title="All 2 branches covered.">        for (Operation operation : original.getOperations()) {</span>
+<span class="fc" id="L54">        var copy = new LoopModel(original.getSource(), original.getElement(), original.getMetadata());</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        for (Operation operation : original.getOperations()) {</span>
             // Map and filter comments are mutable; the other sealed operation types are values.
-<span class="fc bfc" id="L58" title="All 2 branches covered.">            if (operation instanceof MapOp map) {</span>
-<span class="fc" id="L59">                var copiedMap = new MapOp(map.expression(), map.targetType(), map.outputVariableName(),</span>
-<span class="fc" id="L60">                        map.isSideEffect(), map.function(), MapOp.Kind.fromMethod(map.operationType()));</span>
-<span class="fc" id="L61">                copiedMap.addComments(map.getComments());</span>
-<span class="fc" id="L62">                copy.addOperation(copiedMap);</span>
-<span class="pc bpc" id="L63" title="1 of 2 branches missed.">            } else if (operation instanceof FilterOp filter) {</span>
-<span class="fc" id="L64">                var copiedFilter = new FilterOp(filter.expression(), filter.function());</span>
-<span class="fc" id="L65">                copiedFilter.addComments(filter.getComments());</span>
-<span class="fc" id="L66">                copy.addOperation(copiedFilter);</span>
-<span class="fc" id="L67">            } else {</span>
-<span class="nc" id="L68">                copy.addOperation(operation);</span>
-            }
-<span class="fc" id="L70">        }</span>
-<span class="fc bfc" id="L71" title="All 2 branches covered.">        if (original.getTerminal() instanceof ForEachTerminal forEach) {</span>
-<span class="fc" id="L72">            var statements = forEach.bodyStatements();</span>
-<span class="pc bpc" id="L73" title="1 of 2 branches missed.">            copy.setTerminal(new ForEachTerminal(statements == null ? null : new ArrayList&lt;&gt;(statements),</span>
-<span class="fc" id="L74">                    forEach.ordered(), forEach.function()));</span>
-<span class="fc" id="L75">        } else {</span>
+<span class="pc bpc" id="L57" title="1 of 3 branches missed.">            copy.addOperation(switch (operation) {</span>
+<span class="fc" id="L58">                case MapOp map -&gt; {</span>
+<span class="fc" id="L59">                    var copiedMap = new MapOp(map.expression(), map.targetType(), map.outputVariableName(),</span>
+<span class="fc" id="L60">                            map.isSideEffect(), map.function(), MapOp.Kind.fromMethod(map.operationType()));</span>
+<span class="fc" id="L61">                    copiedMap.addComments(map.getComments());</span>
+<span class="fc" id="L62">                    yield copiedMap;</span>
+                }
+<span class="fc" id="L64">                case FilterOp filter -&gt; {</span>
+<span class="fc" id="L65">                    var copiedFilter = new FilterOp(filter.expression(), filter.function());</span>
+<span class="fc" id="L66">                    copiedFilter.addComments(filter.getComments());</span>
+<span class="fc" id="L67">                    yield copiedFilter;</span>
+                }
+<span class="nc" id="L69">                default -&gt; operation;</span>
+            });
+<span class="fc" id="L71">        }</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (original.getTerminal() instanceof ForEachTerminal forEach) {</span>
+<span class="fc" id="L73">            copy.setTerminal(new ForEachTerminal(forEach.bodyStatements(), forEach.ordered(), forEach.function()));</span>
+        } else {
             // All other sealed terminal types, source, element and metadata are immutable values.
-<span class="fc" id="L77">            copy.setTerminal(original.getTerminal());</span>
+<span class="fc" id="L76">            copy.setTerminal(original.getTerminal());</span>
         }
-<span class="fc" id="L79">        return copy;</span>
+<span class="fc" id="L78">        return copy;</span>
     }
 
     /** Original terminal/result shape, including optional versus identity reduction. */
     public record Terminal(String operation, String resultType, boolean optional,
             String identity, Accumulator accumulator, String originalSyntax) {
-<span class="fc" id="L85">        public Terminal {</span>
-<span class="fc" id="L86">            Objects.requireNonNull(operation);</span>
-<span class="fc" id="L87">            Objects.requireNonNull(resultType);</span>
-<span class="fc" id="L88">            Objects.requireNonNull(originalSyntax);</span>
-<span class="fc" id="L89">        }</span>
+<span class="fc" id="L84">        public Terminal {</span>
+<span class="fc" id="L85">            Objects.requireNonNull(operation);</span>
+<span class="fc" id="L86">            Objects.requireNonNull(resultType);</span>
+<span class="fc" id="L87">            Objects.requireNonNull(originalSyntax);</span>
+<span class="fc" id="L88">        }</span>
     }
 
     /** A binary accumulator is not a unary FunctionalExpression. */
     public record Accumulator(String expression, List&lt;String&gt; inputTypes,
             String outputType, String functionType) {
-<span class="fc" id="L95">        public Accumulator {</span>
-<span class="fc" id="L96">            Objects.requireNonNull(expression);</span>
-<span class="fc" id="L97">            inputTypes = List.copyOf(inputTypes);</span>
-<span class="pc bpc" id="L98" title="1 of 2 branches missed.">            if (inputTypes.size() != 2) throw new IllegalArgumentException(&quot;A reduction accumulator is binary&quot;);</span>
-<span class="fc" id="L99">            Objects.requireNonNull(outputType);</span>
-<span class="fc" id="L100">            Objects.requireNonNull(functionType);</span>
-<span class="fc" id="L101">        }</span>
+<span class="fc" id="L94">        public Accumulator {</span>
+<span class="fc" id="L95">            Objects.requireNonNull(expression);</span>
+<span class="fc" id="L96">            inputTypes = List.copyOf(inputTypes);</span>
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">            if (inputTypes.size() != 2) throw new IllegalArgumentException(&quot;A reduction accumulator is binary&quot;);</span>
+<span class="fc" id="L98">            Objects.requireNonNull(outputType);</span>
+<span class="fc" id="L99">            Objects.requireNonNull(functionType);</span>
+<span class="fc" id="L100">        }</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

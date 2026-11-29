@@ -13,6 +13,8 @@
  *******************************************************************************/
 package org.sandbox.jdt.internal.common;
 
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.function.BiPredicate;
 
@@ -59,7 +61,7 @@ public class MethodCallVisitorBuilder extends HelperVisitorBuilder&lt;ASTNode&gt
     private final Class&lt;?&gt; typeClass;
     private final Set&lt;String&gt; methodNames;
     private String importFQN;
-<span class="pc" id="L62">    private boolean includeStaticImports = false;</span>
+<span class="pc" id="L64">    private boolean includeStaticImports = false;</span>
     
     /**
      * Creates a new method call visitor builder with a type name.
@@ -67,11 +69,11 @@ public class MethodCallVisitorBuilder extends HelperVisitorBuilder&lt;ASTNode&gt
      * @param typeFQN the fully qualified name of the type containing the methods
      * @param methodNames the set of method names to find
      */
-<span class="fc" id="L70">    public MethodCallVisitorBuilder(String typeFQN, Set&lt;String&gt; methodNames) {</span>
-<span class="fc" id="L71">        this.typeFQN = typeFQN;</span>
-<span class="fc" id="L72">        this.typeClass = null;</span>
-<span class="fc" id="L73">        this.methodNames = methodNames;</span>
-<span class="fc" id="L74">    }</span>
+<span class="fc" id="L72">    public MethodCallVisitorBuilder(String typeFQN, Set&lt;String&gt; methodNames) {</span>
+<span class="fc" id="L73">        this.typeFQN = typeFQN;</span>
+<span class="fc" id="L74">        this.typeClass = null;</span>
+<span class="fc" id="L75">        this.methodNames = Collections.unmodifiableSet(new LinkedHashSet&lt;&gt;(methodNames));</span>
+<span class="fc" id="L76">    }</span>
     
     /**
      * Creates a new method call visitor builder with a Class object.
@@ -79,11 +81,11 @@ public class MethodCallVisitorBuilder extends HelperVisitorBuilder&lt;ASTNode&gt
      * @param typeClass the class containing the methods
      * @param methodNames the set of method names to find
      */
-<span class="nc" id="L82">    public MethodCallVisitorBuilder(Class&lt;?&gt; typeClass, Set&lt;String&gt; methodNames) {</span>
-<span class="nc" id="L83">        this.typeFQN = null;</span>
-<span class="nc" id="L84">        this.typeClass = typeClass;</span>
-<span class="nc" id="L85">        this.methodNames = methodNames;</span>
-<span class="nc" id="L86">    }</span>
+<span class="nc" id="L84">    public MethodCallVisitorBuilder(Class&lt;?&gt; typeClass, Set&lt;String&gt; methodNames) {</span>
+<span class="nc" id="L85">        this.typeFQN = null;</span>
+<span class="nc" id="L86">        this.typeClass = typeClass;</span>
+<span class="nc" id="L87">        this.methodNames = Collections.unmodifiableSet(new LinkedHashSet&lt;&gt;(methodNames));</span>
+<span class="nc" id="L88">    }</span>
     
     /**
      * Configures the builder to also process static imports for each method.
@@ -92,8 +94,8 @@ public class MethodCallVisitorBuilder extends HelperVisitorBuilder&lt;ASTNode&gt
      * @return this builder for chaining
      */
     public MethodCallVisitorBuilder andStaticImports() {
-<span class="fc" id="L95">        this.includeStaticImports = true;</span>
-<span class="fc" id="L96">        return this;</span>
+<span class="fc" id="L97">        this.includeStaticImports = true;</span>
+<span class="fc" id="L98">        return this;</span>
     }
     
     /**
@@ -103,56 +105,56 @@ public class MethodCallVisitorBuilder extends HelperVisitorBuilder&lt;ASTNode&gt
      * @return this builder for chaining
      */
     public MethodCallVisitorBuilder andImportsOf(String importFQN) {
-<span class="fc" id="L106">        this.importFQN = importFQN;</span>
-<span class="fc" id="L107">        return this;</span>
+<span class="fc" id="L108">        this.importFQN = importFQN;</span>
+<span class="fc" id="L109">        return this;</span>
     }
     
     @Override
     protected &lt;V, H&gt; void executeVisitors(ReferenceHolder&lt;V, H&gt; holder, 
             BiPredicate&lt;ASTNode, ReferenceHolder&lt;V, H&gt;&gt; processor) {
         // Visit method invocations for each method name
-<span class="pc bpc" id="L114" title="1 of 2 branches missed.">        if (typeFQN != null) {</span>
-<span class="fc" id="L115">            methodNames.forEach(methodName -&gt; {</span>
-<span class="fc" id="L116">                HelperVisitorFactory.callMethodInvocationVisitor(typeFQN, methodName, compilationUnit,</span>
-<span class="fc" id="L117">                        holder, nodesprocessed, (node, h) -&gt; processor.test(node, h));</span>
-<span class="fc" id="L118">            });</span>
+<span class="pc bpc" id="L116" title="1 of 2 branches missed.">        if (typeFQN != null) {</span>
+<span class="fc" id="L117">            methodNames.forEach(methodName -&gt; {</span>
+<span class="fc" id="L118">                HelperVisitorFactory.callMethodInvocationVisitor(typeFQN, methodName, compilationUnit,</span>
+<span class="fc" id="L119">                        holder, nodesprocessed, (node, h) -&gt; processor.test(node, h));</span>
+<span class="fc" id="L120">            });</span>
             
             // Optionally include static imports for each method
-<span class="fc bfc" id="L121" title="All 2 branches covered.">            if (includeStaticImports) {</span>
-<span class="fc" id="L122">                methodNames.forEach(methodName -&gt; {</span>
-<span class="fc" id="L123">                    HelperVisitorFactory.callImportDeclarationVisitor(typeFQN + &quot;.&quot; + methodName, //$NON-NLS-1$</span>
-<span class="fc" id="L124">                            compilationUnit, holder, nodesprocessed, (node, h) -&gt; processor.test(node, h));</span>
-<span class="fc" id="L125">                });</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">            if (includeStaticImports) {</span>
+<span class="fc" id="L124">                methodNames.forEach(methodName -&gt; {</span>
+<span class="fc" id="L125">                    HelperVisitorFactory.callImportDeclarationVisitor(typeFQN + &quot;.&quot; + methodName, //$NON-NLS-1$</span>
+<span class="fc" id="L126">                            compilationUnit, holder, nodesprocessed, (node, h) -&gt; processor.test(node, h));</span>
+<span class="fc" id="L127">                });</span>
             }
             
             // Optionally include the regular import
-<span class="fc bfc" id="L129" title="All 2 branches covered.">            if (importFQN != null) {</span>
-<span class="fc" id="L130">                HelperVisitorFactory.callImportDeclarationVisitor(importFQN, compilationUnit,</span>
-<span class="fc" id="L131">                        holder, nodesprocessed, (node, h) -&gt; processor.test(node, h));</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">            if (importFQN != null) {</span>
+<span class="fc" id="L132">                HelperVisitorFactory.callImportDeclarationVisitor(importFQN, compilationUnit,</span>
+<span class="fc" id="L133">                        holder, nodesprocessed, (node, h) -&gt; processor.test(node, h));</span>
             }
-<span class="nc bnc" id="L133" title="All 2 branches missed.">        } else if (typeClass != null) {</span>
-<span class="nc" id="L134">            methodNames.forEach(methodName -&gt; {</span>
-<span class="nc" id="L135">                HelperVisitorFactory.callMethodInvocationVisitor(typeClass, methodName, compilationUnit,</span>
-<span class="nc" id="L136">                        holder, nodesprocessed, (node, h) -&gt; processor.test(node, h));</span>
-<span class="nc" id="L137">            });</span>
+<span class="nc bnc" id="L135" title="All 2 branches missed.">        } else if (typeClass != null) {</span>
+<span class="nc" id="L136">            methodNames.forEach(methodName -&gt; {</span>
+<span class="nc" id="L137">                HelperVisitorFactory.callMethodInvocationVisitor(typeClass, methodName, compilationUnit,</span>
+<span class="nc" id="L138">                        holder, nodesprocessed, (node, h) -&gt; processor.test(node, h));</span>
+<span class="nc" id="L139">            });</span>
             
             // For Class&lt;?&gt; variant, we can also support imports now using the FQN from Class
-<span class="nc bnc" id="L140" title="All 4 branches missed.">            if (includeStaticImports || importFQN != null) {</span>
-<span class="nc" id="L141">                String classFQN = typeClass.getName();</span>
+<span class="nc bnc" id="L142" title="All 4 branches missed.">            if (includeStaticImports || importFQN != null) {</span>
+<span class="nc" id="L143">                String classFQN = typeClass.getName();</span>
                 
-<span class="nc bnc" id="L143" title="All 2 branches missed.">                if (includeStaticImports) {</span>
-<span class="nc" id="L144">                    methodNames.forEach(methodName -&gt; {</span>
-<span class="nc" id="L145">                        HelperVisitorFactory.callImportDeclarationVisitor(classFQN + &quot;.&quot; + methodName, //$NON-NLS-1$</span>
-<span class="nc" id="L146">                                compilationUnit, holder, nodesprocessed, (node, h) -&gt; processor.test(node, h));</span>
-<span class="nc" id="L147">                    });</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">                if (includeStaticImports) {</span>
+<span class="nc" id="L146">                    methodNames.forEach(methodName -&gt; {</span>
+<span class="nc" id="L147">                        HelperVisitorFactory.callImportDeclarationVisitor(classFQN + &quot;.&quot; + methodName, //$NON-NLS-1$</span>
+<span class="nc" id="L148">                                compilationUnit, holder, nodesprocessed, (node, h) -&gt; processor.test(node, h));</span>
+<span class="nc" id="L149">                    });</span>
                 }
                 
-<span class="nc bnc" id="L150" title="All 2 branches missed.">                if (importFQN != null) {</span>
-<span class="nc" id="L151">                    HelperVisitorFactory.callImportDeclarationVisitor(importFQN, compilationUnit,</span>
-<span class="nc" id="L152">                            holder, nodesprocessed, (node, h) -&gt; processor.test(node, h));</span>
+<span class="nc bnc" id="L152" title="All 2 branches missed.">                if (importFQN != null) {</span>
+<span class="nc" id="L153">                    HelperVisitorFactory.callImportDeclarationVisitor(importFQN, compilationUnit,</span>
+<span class="nc" id="L154">                            holder, nodesprocessed, (node, h) -&gt; processor.test(node, h));</span>
                 }
             }
         }
-<span class="fc" id="L156">    }</span>
+<span class="fc" id="L158">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

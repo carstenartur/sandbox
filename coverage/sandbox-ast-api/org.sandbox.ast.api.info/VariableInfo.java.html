@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.ast.api.info;
 
+import java.util.HashSet;
 import java.util.Set;
 
 /**
@@ -37,18 +38,18 @@ public record VariableInfo(
 	 * @param isParameter true if this is a parameter
 	 * @param isRecordComponent true if this is a record component
 	 */
-<span class="fc" id="L40">	public VariableInfo {</span>
-<span class="fc bfc" id="L41" title="All 2 branches covered.">		if (name == null) {</span>
-<span class="fc" id="L42">			throw new IllegalArgumentException(&quot;Variable name cannot be null&quot;);</span>
+<span class="fc" id="L41">	public VariableInfo {</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">		if (name == null) {</span>
+<span class="fc" id="L43">			throw new IllegalArgumentException(&quot;Variable name cannot be null&quot;);</span>
 		}
-<span class="fc bfc" id="L44" title="All 2 branches covered.">		if (name.isEmpty()) {</span>
-<span class="fc" id="L45">			throw new IllegalArgumentException(&quot;Variable name cannot be empty&quot;);</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">		if (name.isEmpty()) {</span>
+<span class="fc" id="L46">			throw new IllegalArgumentException(&quot;Variable name cannot be empty&quot;);</span>
 		}
-<span class="fc bfc" id="L47" title="All 2 branches covered.">		if (type == null) {</span>
-<span class="fc" id="L48">			throw new IllegalArgumentException(&quot;Variable type cannot be null&quot;);</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">		if (type == null) {</span>
+<span class="fc" id="L49">			throw new IllegalArgumentException(&quot;Variable type cannot be null&quot;);</span>
 		}
-<span class="pc bpc" id="L50" title="1 of 2 branches missed.">		modifiers = modifiers == null ? Set.of() : Set.copyOf(modifiers);</span>
-<span class="fc" id="L51">	}</span>
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">		modifiers = modifiers == null ? Set.of() : Set.copyOf(modifiers);</span>
+<span class="fc" id="L52">	}</span>
 	
 	/**
 	 * Checks if this variable has the specified modifier.
@@ -57,7 +58,7 @@ public record VariableInfo(
 	 * @return true if modifier is present
 	 */
 	public boolean hasModifier(Modifier modifier) {
-<span class="fc" id="L60">		return modifiers.contains(modifier);</span>
+<span class="fc" id="L61">		return modifiers.contains(modifier);</span>
 	}
 	
 	/**
@@ -66,7 +67,7 @@ public record VariableInfo(
 	 * @return true if static
 	 */
 	public boolean isStatic() {
-<span class="fc" id="L69">		return hasModifier(Modifier.STATIC);</span>
+<span class="fc" id="L70">		return hasModifier(Modifier.STATIC);</span>
 	}
 	
 	/**
@@ -75,7 +76,7 @@ public record VariableInfo(
 	 * @return true if final
 	 */
 	public boolean isFinal() {
-<span class="fc" id="L78">		return hasModifier(Modifier.FINAL);</span>
+<span class="fc" id="L79">		return hasModifier(Modifier.FINAL);</span>
 	}
 	
 	/**
@@ -84,7 +85,7 @@ public record VariableInfo(
 	 * @return true if public
 	 */
 	public boolean isPublic() {
-<span class="fc" id="L87">		return hasModifier(Modifier.PUBLIC);</span>
+<span class="fc" id="L88">		return hasModifier(Modifier.PUBLIC);</span>
 	}
 	
 	/**
@@ -93,7 +94,7 @@ public record VariableInfo(
 	 * @return true if private
 	 */
 	public boolean isPrivate() {
-<span class="fc" id="L96">		return hasModifier(Modifier.PRIVATE);</span>
+<span class="fc" id="L97">		return hasModifier(Modifier.PRIVATE);</span>
 	}
 	
 	/**
@@ -103,7 +104,7 @@ public record VariableInfo(
 	 * @return true if type matches
 	 */
 	public boolean hasType(String typeName) {
-<span class="fc" id="L106">		return type.is(typeName);</span>
+<span class="fc" id="L107">		return type.is(typeName);</span>
 	}
 	
 	/**
@@ -113,7 +114,7 @@ public record VariableInfo(
 	 * @return true if type matches
 	 */
 	public boolean hasType(Class&lt;?&gt; clazz) {
-<span class="fc" id="L116">		return type.is(clazz);</span>
+<span class="fc" id="L117">		return type.is(clazz);</span>
 	}
 	
 	/**
@@ -122,16 +123,16 @@ public record VariableInfo(
 	 * @return true if local variable
 	 */
 	public boolean isLocalVariable() {
-<span class="fc bfc" id="L125" title="All 6 branches covered.">		return !isField &amp;&amp; !isParameter &amp;&amp; !isRecordComponent;</span>
+<span class="fc bfc" id="L126" title="All 6 branches covered.">		return !isField &amp;&amp; !isParameter &amp;&amp; !isRecordComponent;</span>
 	}
 	
 	/**
 	 * Builder for creating VariableInfo instances.
 	 */
-<span class="fc" id="L131">	public static class Builder {</span>
+<span class="fc" id="L132">	public static class Builder {</span>
 		private String name;
 		private TypeInfo type;
-<span class="fc" id="L134">		private Set&lt;Modifier&gt; modifiers = Set.of();</span>
+<span class="fc" id="L135">		private Set&lt;Modifier&gt; modifiers = Set.of();</span>
 		private boolean isField;
 		private boolean isParameter;
 		private boolean isRecordComponent;
@@ -143,9 +144,9 @@ public record VariableInfo(
 		 * @return new Builder
 		 */
 		public static Builder named(String name) {
-<span class="fc" id="L146">			Builder builder = new Builder();</span>
-<span class="fc" id="L147">			builder.name = name;</span>
-<span class="fc" id="L148">			return builder;</span>
+<span class="fc" id="L147">			Builder builder = new Builder();</span>
+<span class="fc" id="L148">			builder.name = name;</span>
+<span class="fc" id="L149">			return builder;</span>
 		}
 		
 		/**
@@ -155,8 +156,8 @@ public record VariableInfo(
 		 * @return this builder
 		 */
 		public Builder type(TypeInfo type) {
-<span class="fc" id="L158">			this.type = type;</span>
-<span class="fc" id="L159">			return this;</span>
+<span class="fc" id="L159">			this.type = type;</span>
+<span class="fc" id="L160">			return this;</span>
 		}
 		
 		/**
@@ -166,8 +167,8 @@ public record VariableInfo(
 		 * @return this builder
 		 */
 		public Builder modifiers(Set&lt;Modifier&gt; modifiers) {
-<span class="fc" id="L169">			this.modifiers = modifiers;</span>
-<span class="fc" id="L170">			return this;</span>
+<span class="pc bpc" id="L170" title="1 of 2 branches missed.">			this.modifiers = modifiers == null ? Set.of() : new HashSet&lt;&gt;(modifiers);</span>
+<span class="fc" id="L171">			return this;</span>
 		}
 		
 		/**
@@ -176,8 +177,8 @@ public record VariableInfo(
 		 * @return this builder
 		 */
 		public Builder field() {
-<span class="fc" id="L179">			this.isField = true;</span>
-<span class="fc" id="L180">			return this;</span>
+<span class="fc" id="L180">			this.isField = true;</span>
+<span class="fc" id="L181">			return this;</span>
 		}
 		
 		/**
@@ -186,8 +187,8 @@ public record VariableInfo(
 		 * @return this builder
 		 */
 		public Builder parameter() {
-<span class="fc" id="L189">			this.isParameter = true;</span>
-<span class="fc" id="L190">			return this;</span>
+<span class="fc" id="L190">			this.isParameter = true;</span>
+<span class="fc" id="L191">			return this;</span>
 		}
 		
 		/**
@@ -196,8 +197,8 @@ public record VariableInfo(
 		 * @return this builder
 		 */
 		public Builder recordComponent() {
-<span class="fc" id="L199">			this.isRecordComponent = true;</span>
-<span class="fc" id="L200">			return this;</span>
+<span class="fc" id="L200">			this.isRecordComponent = true;</span>
+<span class="fc" id="L201">			return this;</span>
 		}
 		
 		/**
@@ -206,7 +207,7 @@ public record VariableInfo(
 		 * @return new VariableInfo
 		 */
 		public VariableInfo build() {
-<span class="fc" id="L209">			return new VariableInfo(name, type, modifiers, isField, isParameter, isRecordComponent);</span>
+<span class="fc" id="L210">			return new VariableInfo(name, type, modifiers, isField, isParameter, isRecordComponent);</span>
 		}
 	}
 }

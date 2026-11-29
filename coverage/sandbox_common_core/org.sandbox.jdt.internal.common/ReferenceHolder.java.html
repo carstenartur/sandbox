@@ -21,9 +21,6 @@
  */
 
 
-import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.eclipse.jdt.core.dom.ASTNode;
@@ -34,7 +31,8 @@ import org.eclipse.jdt.core.dom.ASTNode;
  * 
  * &lt;p&gt;This class does not allow null to be used as a key or value because it is derived from ConcurrentHashMap.&lt;/p&gt;
  * 
- * &lt;p&gt;&lt;strong&gt;Thread Safety:&lt;/strong&gt; This class is thread-safe due to its ConcurrentHashMap base.&lt;/p&gt;
+ * &lt;p&gt;&lt;strong&gt;Thread Safety:&lt;/strong&gt; Map operations are thread-safe, and assignments to the visitor reference are visible across threads.
+ * Access to a visitor's own mutable state requires separate coordination.&lt;/p&gt;
  * 
  * @param &lt;V&gt; the type of keys maintained by this map
  * @param &lt;T&gt; the type of mapped values
@@ -42,7 +40,7 @@ import org.eclipse.jdt.core.dom.ASTNode;
  * @author chammer
  * @since 1.15
  */
-<span class="fc" id="L45">public class ReferenceHolder&lt;V,T&gt; extends ConcurrentHashMap&lt;V,T&gt; implements HelperVisitorProvider&lt;V,T,ReferenceHolder&lt;V,T&gt;&gt; {</span>
+<span class="fc" id="L43">public class ReferenceHolder&lt;V,T&gt; extends ConcurrentHashMap&lt;V,T&gt; implements HelperVisitorProvider&lt;V,T,ReferenceHolder&lt;V,T&gt;&gt; {</span>
 
 	/**
 	 * Serial version UID for serialization compatibility.
@@ -52,7 +50,7 @@ import org.eclipse.jdt.core.dom.ASTNode;
 	/**
 	 * The associated helper visitor for processing AST nodes.
 	 */
-	private transient HelperVisitor&lt;ReferenceHolder&lt;V,T&gt;,V,T&gt; hv;
+	private transient volatile HelperVisitor&lt;ReferenceHolder&lt;V,T&gt;,V,T&gt; hv;
 	
 	/**
 	 * Creates a new empty ReferenceHolder.
@@ -64,7 +62,7 @@ import org.eclipse.jdt.core.dom.ASTNode;
 	 * @since 1.16
 	 */
 	public static &lt;V,T&gt; ReferenceHolder&lt;V,T&gt; create() {
-<span class="fc" id="L67">		return new ReferenceHolder&lt;&gt;();</span>
+<span class="fc" id="L65">		return new ReferenceHolder&lt;&gt;();</span>
 	}
 	
 	/**
@@ -75,7 +73,7 @@ import org.eclipse.jdt.core.dom.ASTNode;
 	 * @since 1.16
 	 */
 	public static ReferenceHolder&lt;ASTNode, Object&gt; createForNodes() {
-<span class="fc" id="L78">		return new ReferenceHolder&lt;&gt;();</span>
+<span class="fc" id="L76">		return new ReferenceHolder&lt;&gt;();</span>
 	}
 	
 	/**
@@ -87,7 +85,7 @@ import org.eclipse.jdt.core.dom.ASTNode;
 	 * @since 1.16
 	 */
 	public static &lt;T&gt; ReferenceHolder&lt;Integer, T&gt; createIndexed() {
-<span class="fc" id="L90">		return new ReferenceHolder&lt;&gt;();</span>
+<span class="fc" id="L88">		return new ReferenceHolder&lt;&gt;();</span>
 	}
 	
 	/**
@@ -101,11 +99,11 @@ import org.eclipse.jdt.core.dom.ASTNode;
 	 */
 	@SuppressWarnings(&quot;unchecked&quot;)
 	public &lt;R&gt; R getAs(V key, Class&lt;R&gt; clazz) {
-<span class="nc" id="L104">		T value = get(key);</span>
-<span class="nc bnc" id="L105" title="All 4 branches missed.">		if (value != null &amp;&amp; clazz.isInstance(value)) {</span>
-<span class="nc" id="L106">			return (R) value;</span>
+<span class="nc" id="L102">		T value = get(key);</span>
+<span class="nc bnc" id="L103" title="All 4 branches missed.">		if (value != null &amp;&amp; clazz.isInstance(value)) {</span>
+<span class="nc" id="L104">			return (R) value;</span>
 		}
-<span class="nc" id="L108">		return null;</span>
+<span class="nc" id="L106">		return null;</span>
 	}
 	
 	/**
@@ -118,7 +116,7 @@ import org.eclipse.jdt.core.dom.ASTNode;
 	 * @since 1.16
 	 */
 	public T putTyped(V key, T value) {
-<span class="nc" id="L121">		return put(key, value);</span>
+<span class="nc" id="L119">		return put(key, value);</span>
 	}
 
 	/**
@@ -128,7 +126,7 @@ import org.eclipse.jdt.core.dom.ASTNode;
 	 */
 	@Override
 	public HelperVisitor&lt;ReferenceHolder&lt;V,T&gt;,V,T&gt; getHelperVisitor() {
-<span class="fc" id="L131">		return hv;</span>
+<span class="fc" id="L129">		return hv;</span>
 	}
 
 	/**
@@ -139,35 +137,8 @@ import org.eclipse.jdt.core.dom.ASTNode;
 	 */
 	@Override
 	public void setHelperVisitor(HelperVisitor&lt;ReferenceHolder&lt;V,T&gt;,V,T&gt; hv) {
-<span class="fc" id="L142">		this.hv=hv;</span>
-<span class="fc" id="L143">	}</span>
-
-	/**
-	 * Custom serialization method for writing this object to an ObjectOutputStream.
-	 * Uses default serialization behavior.
-	 * 
-	 * @param stream the object output stream
-	 * @throws IOException if an I/O error occurs
-	 */
-	@SuppressWarnings(&quot;static-method&quot;)
-	private void writeObject(ObjectOutputStream stream)
-			throws IOException {
-<span class="nc" id="L155">		stream.defaultWriteObject();</span>
-<span class="nc" id="L156">	}</span>
-
-	/**
-	 * Custom deserialization method for reading this object from an ObjectInputStream.
-	 * Uses default deserialization behavior.
-	 * 
-	 * @param stream the object input stream
-	 * @throws IOException if an I/O error occurs
-	 * @throws ClassNotFoundException if the class of a serialized object cannot be found
-	 */
-	@SuppressWarnings(&quot;static-method&quot;)
-	private void readObject(ObjectInputStream stream)
-			throws IOException, ClassNotFoundException {
-<span class="nc" id="L169">		stream.defaultReadObject();</span>
-<span class="nc" id="L170">	}</span>
+<span class="fc" id="L140">		this.hv=hv;</span>
+<span class="fc" id="L141">	}</span>
 
 	/**
 	 * Returns the hash code value for this reference holder.
@@ -177,7 +148,7 @@ import org.eclipse.jdt.core.dom.ASTNode;
 	 */
 	@Override
 	public int hashCode() {
-<span class="nc" id="L180">		return super.hashCode();</span>
+<span class="nc" id="L151">		return super.hashCode();</span>
 	}
 
 	/**
@@ -189,7 +160,7 @@ import org.eclipse.jdt.core.dom.ASTNode;
 	 */
 	@Override
 	public boolean equals(Object o) {
-<span class="nc" id="L192">		return super.equals(o);</span>
+<span class="nc" id="L163">		return super.equals(o);</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.ast.api.expr;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.info.MethodInfo;
@@ -59,18 +60,18 @@ public record SimpleNameExpr(
 	 * @param typeBinding the resolved type binding
 	 * @param type the expression type
 	 */
-<span class="fc" id="L62">	public SimpleNameExpr {</span>
-<span class="fc bfc" id="L63" title="All 2 branches covered.">		if (identifier == null) {</span>
-<span class="fc" id="L64">			throw new IllegalArgumentException(&quot;Identifier cannot be null&quot;);</span>
+<span class="fc" id="L63">	public SimpleNameExpr {</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">		if (identifier == null) {</span>
+<span class="fc" id="L65">			throw new IllegalArgumentException(&quot;Identifier cannot be null&quot;);</span>
 		}
-<span class="fc bfc" id="L66" title="All 2 branches covered.">		if (identifier.isEmpty()) {</span>
-<span class="fc" id="L67">			throw new IllegalArgumentException(&quot;Identifier cannot be empty&quot;);</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">		if (identifier.isEmpty()) {</span>
+<span class="fc" id="L68">			throw new IllegalArgumentException(&quot;Identifier cannot be empty&quot;);</span>
 		}
-<span class="pc bpc" id="L69" title="1 of 2 branches missed.">		variableBinding = variableBinding == null ? Optional.empty() : variableBinding;</span>
-<span class="pc bpc" id="L70" title="1 of 2 branches missed.">		methodBinding = methodBinding == null ? Optional.empty() : methodBinding;</span>
-<span class="pc bpc" id="L71" title="1 of 2 branches missed.">		typeBinding = typeBinding == null ? Optional.empty() : typeBinding;</span>
-<span class="pc bpc" id="L72" title="1 of 2 branches missed.">		type = type == null ? Optional.empty() : type;</span>
-<span class="fc" id="L73">	}</span>
+<span class="fc" id="L70">		variableBinding = Objects.requireNonNullElse(variableBinding, Optional.empty());</span>
+<span class="fc" id="L71">		methodBinding = Objects.requireNonNullElse(methodBinding, Optional.empty());</span>
+<span class="fc" id="L72">		typeBinding = Objects.requireNonNullElse(typeBinding, Optional.empty());</span>
+<span class="fc" id="L73">		type = Objects.requireNonNullElse(type, Optional.empty());</span>
+<span class="fc" id="L74">	}</span>
 	
 	/**
 	 * Resolves this name as a variable.
@@ -78,7 +79,7 @@ public record SimpleNameExpr(
 	 * @return the variable binding, or empty if not a variable
 	 */
 	public Optional&lt;VariableInfo&gt; resolveVariable() {
-<span class="fc" id="L81">		return variableBinding;</span>
+<span class="fc" id="L82">		return variableBinding;</span>
 	}
 	
 	/**
@@ -87,7 +88,7 @@ public record SimpleNameExpr(
 	 * @return the method binding, or empty if not a method
 	 */
 	public Optional&lt;MethodInfo&gt; resolveMethod() {
-<span class="fc" id="L90">		return methodBinding;</span>
+<span class="fc" id="L91">		return methodBinding;</span>
 	}
 	
 	/**
@@ -96,7 +97,7 @@ public record SimpleNameExpr(
 	 * @return the type binding, or empty if not a type
 	 */
 	public Optional&lt;TypeInfo&gt; resolveType() {
-<span class="fc" id="L99">		return typeBinding;</span>
+<span class="fc" id="L100">		return typeBinding;</span>
 	}
 	
 	/**
@@ -105,7 +106,7 @@ public record SimpleNameExpr(
 	 * @return true if variable binding is present
 	 */
 	public boolean isVariable() {
-<span class="fc" id="L108">		return variableBinding.isPresent();</span>
+<span class="fc" id="L109">		return variableBinding.isPresent();</span>
 	}
 	
 	/**
@@ -114,7 +115,7 @@ public record SimpleNameExpr(
 	 * @return true if method binding is present
 	 */
 	public boolean isMethod() {
-<span class="fc" id="L117">		return methodBinding.isPresent();</span>
+<span class="fc" id="L118">		return methodBinding.isPresent();</span>
 	}
 	
 	/**
@@ -123,7 +124,7 @@ public record SimpleNameExpr(
 	 * @return true if type binding is present
 	 */
 	public boolean isType() {
-<span class="fc" id="L126">		return typeBinding.isPresent();</span>
+<span class="fc" id="L127">		return typeBinding.isPresent();</span>
 	}
 	
 	/**
@@ -132,7 +133,7 @@ public record SimpleNameExpr(
 	 * @return true if variable is final
 	 */
 	public boolean isFinalVariable() {
-<span class="fc" id="L135">		return variableBinding.map(VariableInfo::isFinal).orElse(false);</span>
+<span class="fc" id="L136">		return variableBinding.filter(VariableInfo::isFinal).isPresent();</span>
 	}
 	
 	/**
@@ -141,7 +142,7 @@ public record SimpleNameExpr(
 	 * @return true if variable is static
 	 */
 	public boolean isStaticVariable() {
-<span class="fc" id="L144">		return variableBinding.map(VariableInfo::isStatic).orElse(false);</span>
+<span class="fc" id="L145">		return variableBinding.filter(VariableInfo::isStatic).isPresent();</span>
 	}
 	
 	/**
@@ -150,7 +151,7 @@ public record SimpleNameExpr(
 	 * @return true if variable is a field
 	 */
 	public boolean isField() {
-<span class="fc" id="L153">		return variableBinding.map(VariableInfo::isField).orElse(false);</span>
+<span class="fc" id="L154">		return variableBinding.filter(VariableInfo::isField).isPresent();</span>
 	}
 	
 	/**
@@ -159,7 +160,7 @@ public record SimpleNameExpr(
 	 * @return true if variable is a parameter
 	 */
 	public boolean isParameter() {
-<span class="fc" id="L162">		return variableBinding.map(VariableInfo::isParameter).orElse(false);</span>
+<span class="fc" id="L163">		return variableBinding.filter(VariableInfo::isParameter).isPresent();</span>
 	}
 	
 	/**
@@ -168,7 +169,7 @@ public record SimpleNameExpr(
 	 * @return true if variable is a record component
 	 */
 	public boolean isRecordComponent() {
-<span class="nc" id="L171">		return variableBinding.map(VariableInfo::isRecordComponent).orElse(false);</span>
+<span class="nc" id="L172">		return variableBinding.filter(VariableInfo::isRecordComponent).isPresent();</span>
 	}
 	
 	/**
@@ -177,7 +178,7 @@ public record SimpleNameExpr(
 	 * @return true if variable is a local variable
 	 */
 	public boolean isLocalVariable() {
-<span class="nc" id="L180">		return variableBinding.map(VariableInfo::isLocalVariable).orElse(false);</span>
+<span class="nc" id="L181">		return variableBinding.filter(VariableInfo::isLocalVariable).isPresent();</span>
 	}
 	
 	/**
@@ -187,18 +188,18 @@ public record SimpleNameExpr(
 	 * @return true if variable has this type
 	 */
 	public boolean variableHasType(String qualifiedTypeName) {
-<span class="fc" id="L190">		return variableBinding.map(v -&gt; v.hasType(qualifiedTypeName)).orElse(false);</span>
+<span class="fc" id="L191">		return variableBinding.filter(v -&gt; v.hasType(qualifiedTypeName)).isPresent();</span>
 	}
 	
 	/**
 	 * Builder for creating SimpleNameExpr instances.
 	 */
-<span class="fc" id="L196">	public static class Builder {</span>
+<span class="fc" id="L197">	public static class Builder {</span>
 		private String identifier;
-<span class="fc" id="L198">		private Optional&lt;VariableInfo&gt; variableBinding = Optional.empty();</span>
-<span class="fc" id="L199">		private Optional&lt;MethodInfo&gt; methodBinding = Optional.empty();</span>
-<span class="fc" id="L200">		private Optional&lt;TypeInfo&gt; typeBinding = Optional.empty();</span>
-<span class="fc" id="L201">		private Optional&lt;TypeInfo&gt; type = Optional.empty();</span>
+<span class="fc" id="L199">		private Optional&lt;VariableInfo&gt; variableBinding = Optional.empty();</span>
+<span class="fc" id="L200">		private Optional&lt;MethodInfo&gt; methodBinding = Optional.empty();</span>
+<span class="fc" id="L201">		private Optional&lt;TypeInfo&gt; typeBinding = Optional.empty();</span>
+<span class="fc" id="L202">		private Optional&lt;TypeInfo&gt; type = Optional.empty();</span>
 		
 		/**
 		 * Sets the identifier.
@@ -207,8 +208,8 @@ public record SimpleNameExpr(
 		 * @return this builder
 		 */
 		public Builder identifier(String identifier) {
-<span class="fc" id="L210">			this.identifier = identifier;</span>
-<span class="fc" id="L211">			return this;</span>
+<span class="fc" id="L211">			this.identifier = identifier;</span>
+<span class="fc" id="L212">			return this;</span>
 		}
 		
 		/**
@@ -218,8 +219,8 @@ public record SimpleNameExpr(
 		 * @return this builder
 		 */
 		public Builder variableBinding(VariableInfo variableBinding) {
-<span class="fc" id="L221">			this.variableBinding = Optional.ofNullable(variableBinding);</span>
-<span class="fc" id="L222">			return this;</span>
+<span class="fc" id="L222">			this.variableBinding = Optional.ofNullable(variableBinding);</span>
+<span class="fc" id="L223">			return this;</span>
 		}
 		
 		/**
@@ -229,8 +230,8 @@ public record SimpleNameExpr(
 		 * @return this builder
 		 */
 		public Builder methodBinding(MethodInfo methodBinding) {
-<span class="fc" id="L232">			this.methodBinding = Optional.ofNullable(methodBinding);</span>
-<span class="fc" id="L233">			return this;</span>
+<span class="fc" id="L233">			this.methodBinding = Optional.ofNullable(methodBinding);</span>
+<span class="fc" id="L234">			return this;</span>
 		}
 		
 		/**
@@ -240,8 +241,8 @@ public record SimpleNameExpr(
 		 * @return this builder
 		 */
 		public Builder typeBinding(TypeInfo typeBinding) {
-<span class="fc" id="L243">			this.typeBinding = Optional.ofNullable(typeBinding);</span>
-<span class="fc" id="L244">			return this;</span>
+<span class="fc" id="L244">			this.typeBinding = Optional.ofNullable(typeBinding);</span>
+<span class="fc" id="L245">			return this;</span>
 		}
 		
 		/**
@@ -251,8 +252,8 @@ public record SimpleNameExpr(
 		 * @return this builder
 		 */
 		public Builder type(TypeInfo type) {
-<span class="fc" id="L254">			this.type = Optional.ofNullable(type);</span>
-<span class="fc" id="L255">			return this;</span>
+<span class="fc" id="L255">			this.type = Optional.ofNullable(type);</span>
+<span class="fc" id="L256">			return this;</span>
 		}
 		
 		/**
@@ -261,7 +262,7 @@ public record SimpleNameExpr(
 		 * @return the simple name expression
 		 */
 		public SimpleNameExpr build() {
-<span class="fc" id="L264">			return new SimpleNameExpr(identifier, variableBinding, methodBinding, typeBinding, type);</span>
+<span class="fc" id="L265">			return new SimpleNameExpr(identifier, variableBinding, methodBinding, typeBinding, type);</span>
 		}
 	}
 	
@@ -271,7 +272,7 @@ public record SimpleNameExpr(
 	 * @return a new builder
 	 */
 	public static Builder builder() {
-<span class="fc" id="L274">		return new Builder();</span>
+<span class="fc" id="L275">		return new Builder();</span>
 	}
 	
 	/**
@@ -281,8 +282,8 @@ public record SimpleNameExpr(
 	 * @return a new simple name expression
 	 */
 	public static SimpleNameExpr of(String identifier) {
-<span class="fc" id="L284">		return new SimpleNameExpr(identifier, Optional.empty(), Optional.empty(), </span>
-<span class="fc" id="L285">		                          Optional.empty(), Optional.empty());</span>
+<span class="fc" id="L285">		return new SimpleNameExpr(identifier, Optional.empty(), Optional.empty(), </span>
+<span class="fc" id="L286">		                          Optional.empty(), Optional.empty());</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -81,7 +81,7 @@ import java.util.Objects;
 <span class="fc" id="L81">						.append(&quot; | &quot;).append(group.size()).append(&quot; |\n&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
 			}
 		}
-<span class="fc" id="L84">		sb.append(&quot;\n&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L84">		sb.append('\n');</span>
 
 		// Reverse order: WARNING first (highest severity), IGNORE last
 <span class="fc" id="L87">		MatchSeverity[] displayOrder = {</span>
@@ -103,83 +103,82 @@ import java.util.Objects;
 <span class="fc" id="L103">				appendIgnoredSummary(sb, group);</span>
 			} else {
 				// Sort by trivialChange descending
-<span class="fc" id="L106">				List&lt;ScoredMatchEntry&gt; sorted = new ArrayList&lt;&gt;(group);</span>
-<span class="fc" id="L107">				sorted.sort(Comparator.comparingInt(</span>
-<span class="pc" id="L108">						(ScoredMatchEntry e) -&gt; e.score().trivialChange()).reversed());</span>
+<span class="fc" id="L106">				group.sort(Comparator.comparingInt(</span>
+<span class="fc" id="L107">						(ScoredMatchEntry e) -&gt; e.score().trivialChange()).reversed());</span>
 
-<span class="fc bfc" id="L110" title="All 2 branches covered.">				for (ScoredMatchEntry entry : sorted) {</span>
-<span class="fc" id="L111">					sb.append(&quot;- `&quot;).append(entry.file()).append(&quot;:&quot;).append(entry.line()) //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L112">							.append(&quot;` \u2014 `&quot;).append(truncate(entry.matchedCode(), 80)) //$NON-NLS-1$</span>
-<span class="fc" id="L113">							.append(&quot;` \u2014 &quot;).append(entry.score().reason()); //$NON-NLS-1$</span>
-<span class="pc bpc" id="L114" title="1 of 2 branches missed.">					if (entry.suggestedReplacement() != null) {</span>
-<span class="fc" id="L115">						sb.append(&quot; \u2192 `&quot;).append(truncate(entry.suggestedReplacement(), 60)).append(&quot;`&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">				for (ScoredMatchEntry entry : group) {</span>
+<span class="fc" id="L110">					sb.append(&quot;- `&quot;).append(entry.file()).append(':').append(entry.line()) //$NON-NLS-1$</span>
+<span class="fc" id="L111">							.append(&quot;` \u2014 `&quot;).append(truncate(entry.matchedCode(), 80)) //$NON-NLS-1$</span>
+<span class="fc" id="L112">							.append(&quot;` \u2014 &quot;).append(entry.score().reason()); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">					if (entry.suggestedReplacement() != null) {</span>
+<span class="fc" id="L114">						sb.append(&quot; \u2192 `&quot;).append(truncate(entry.suggestedReplacement(), 60)).append('`'); //$NON-NLS-1$</span>
 					}
-<span class="fc" id="L117">					sb.append(&quot;\n&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L118">				}</span>
+<span class="fc" id="L116">					sb.append('\n');</span>
+<span class="fc" id="L117">				}</span>
 			}
-<span class="fc" id="L120">			sb.append(&quot;\n&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L119">			sb.append('\n');</span>
 		}
 
-<span class="fc" id="L123">		return sb.toString();</span>
+<span class="fc" id="L122">		return sb.toString();</span>
 	}
 
-	private void appendIgnoredSummary(StringBuilder sb, List&lt;ScoredMatchEntry&gt; group) {
+	private void appendIgnoredSummary(StringBuilder sb, Iterable&lt;ScoredMatchEntry&gt; group) {
 		// Group by reason category for compact display
-<span class="fc" id="L128">		Map&lt;String, Integer&gt; reasonCounts = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L129" title="All 2 branches covered.">		for (ScoredMatchEntry entry : group) {</span>
-<span class="fc" id="L130">			String key = summarizeReason(entry.score().reason());</span>
-<span class="fc" id="L131">			reasonCounts.merge(key, 1, Integer::sum);</span>
-<span class="fc" id="L132">		}</span>
-<span class="fc bfc" id="L133" title="All 2 branches covered.">		for (Map.Entry&lt;String, Integer&gt; entry : reasonCounts.entrySet()) {</span>
-<span class="fc" id="L134">			sb.append(&quot;- &quot;).append(entry.getKey()).append(&quot;: &quot;).append(entry.getValue()).append(&quot;x\n&quot;); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
-<span class="fc" id="L135">		}</span>
-<span class="fc" id="L136">	}</span>
+<span class="fc" id="L127">		Map&lt;String, Integer&gt; reasonCounts = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">		for (ScoredMatchEntry entry : group) {</span>
+<span class="fc" id="L129">			String key = summarizeReason(entry.score().reason());</span>
+<span class="fc" id="L130">			reasonCounts.merge(key, 1, Integer::sum);</span>
+<span class="fc" id="L131">		}</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">		for (Map.Entry&lt;String, Integer&gt; entry : reasonCounts.entrySet()) {</span>
+<span class="fc" id="L133">			sb.append(&quot;- &quot;).append(entry.getKey()).append(&quot;: &quot;).append(entry.getValue()).append(&quot;x\n&quot;); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
+<span class="fc" id="L134">		}</span>
+<span class="fc" id="L135">	}</span>
 
 	private String summarizeReason(String reason) {
-<span class="pc bpc" id="L139" title="1 of 2 branches missed.">		if (reason.contains(&quot;toString_never_null&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L140">			return &quot;StringBuilder/StringBuffer.toString()&quot;; //$NON-NLS-1$</span>
+<span class="pc bpc" id="L138" title="1 of 2 branches missed.">		if (reason.contains(&quot;toString_never_null&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L139">			return &quot;StringBuilder/StringBuffer.toString()&quot;; //$NON-NLS-1$</span>
 		}
-<span class="nc bnc" id="L142" title="All 2 branches missed.">		if (reason.contains(&quot;enum&quot;)) { //$NON-NLS-1$</span>
-<span class="nc" id="L143">			return &quot;Enum.toString()&quot;; //$NON-NLS-1$</span>
+<span class="nc bnc" id="L141" title="All 2 branches missed.">		if (reason.contains(&quot;enum&quot;)) { //$NON-NLS-1$</span>
+<span class="nc" id="L142">			return &quot;Enum.toString()&quot;; //$NON-NLS-1$</span>
 		}
-<span class="nc bnc" id="L145" title="All 2 branches missed.">		if (reason.contains(&quot;this&quot;)) { //$NON-NLS-1$</span>
-<span class="nc" id="L146">			return &quot;this.toString()&quot;; //$NON-NLS-1$</span>
+<span class="nc bnc" id="L144" title="All 2 branches missed.">		if (reason.contains(&quot;this&quot;)) { //$NON-NLS-1$</span>
+<span class="nc" id="L145">			return &quot;this.toString()&quot;; //$NON-NLS-1$</span>
 		}
-<span class="nc bnc" id="L148" title="All 2 branches missed.">		if (reason.contains(&quot;primitive&quot;)) { //$NON-NLS-1$</span>
-<span class="nc" id="L149">			return &quot;Primitive type&quot;; //$NON-NLS-1$</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">		if (reason.contains(&quot;primitive&quot;)) { //$NON-NLS-1$</span>
+<span class="nc" id="L148">			return &quot;Primitive type&quot;; //$NON-NLS-1$</span>
 		}
-<span class="nc bnc" id="L151" title="All 4 branches missed.">		if (reason.contains(&quot;parsed_node_valid&quot;) || reason.contains(&quot;structural_child&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L152">			return &quot;AST-Node.toString()&quot;; //$NON-NLS-1$</span>
+<span class="nc bnc" id="L150" title="All 4 branches missed.">		if (reason.contains(&quot;parsed_node_valid&quot;) || reason.contains(&quot;structural_child&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L151">			return &quot;AST-Node.toString()&quot;; //$NON-NLS-1$</span>
 		}
-<span class="nc bnc" id="L154" title="All 2 branches missed.">		if (reason.contains(&quot;factory_never_null&quot;)) { //$NON-NLS-1$</span>
-<span class="nc" id="L155">			return &quot;Factory method (java.time, etc.)&quot;; //$NON-NLS-1$</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">		if (reason.contains(&quot;factory_never_null&quot;)) { //$NON-NLS-1$</span>
+<span class="nc" id="L154">			return &quot;Factory method (java.time, etc.)&quot;; //$NON-NLS-1$</span>
 		}
-<span class="nc bnc" id="L157" title="All 2 branches missed.">		if (reason.contains(&quot;new&quot;)) { //$NON-NLS-1$</span>
-<span class="nc" id="L158">			return &quot;'new' expression&quot;; //$NON-NLS-1$</span>
+<span class="nc bnc" id="L156" title="All 2 branches missed.">		if (reason.contains(&quot;new&quot;)) { //$NON-NLS-1$</span>
+<span class="nc" id="L157">			return &quot;'new' expression&quot;; //$NON-NLS-1$</span>
 		}
-<span class="nc bnc" id="L160" title="All 2 branches missed.">		if (reason.contains(&quot;null guard&quot;)) { //$NON-NLS-1$</span>
-<span class="nc" id="L161">			return &quot;Inside null guard&quot;; //$NON-NLS-1$</span>
+<span class="nc bnc" id="L159" title="All 2 branches missed.">		if (reason.contains(&quot;null guard&quot;)) { //$NON-NLS-1$</span>
+<span class="nc" id="L160">			return &quot;Inside null guard&quot;; //$NON-NLS-1$</span>
 		}
-<span class="nc" id="L163">		return reason;</span>
+<span class="nc" id="L162">		return reason;</span>
 	}
 
-	private Map&lt;MatchSeverity, List&lt;ScoredMatchEntry&gt;&gt; groupBySeverity(List&lt;ScoredMatchEntry&gt; entries) {
-<span class="fc" id="L167">		Map&lt;MatchSeverity, List&lt;ScoredMatchEntry&gt;&gt; result = new EnumMap&lt;&gt;(MatchSeverity.class);</span>
-<span class="fc bfc" id="L168" title="All 2 branches covered.">		for (ScoredMatchEntry entry : entries) {</span>
-<span class="fc" id="L169">			result.computeIfAbsent(entry.score().severity(), k -&gt; new ArrayList&lt;&gt;()).add(entry);</span>
-<span class="fc" id="L170">		}</span>
-<span class="fc" id="L171">		return result;</span>
+	private Map&lt;MatchSeverity, List&lt;ScoredMatchEntry&gt;&gt; groupBySeverity(Iterable&lt;ScoredMatchEntry&gt; entries) {
+<span class="fc" id="L166">		Map&lt;MatchSeverity, List&lt;ScoredMatchEntry&gt;&gt; result = new EnumMap&lt;&gt;(MatchSeverity.class);</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">		for (ScoredMatchEntry entry : entries) {</span>
+<span class="fc" id="L168">			result.computeIfAbsent(entry.score().severity(), k -&gt; new ArrayList&lt;&gt;()).add(entry);</span>
+<span class="fc" id="L169">		}</span>
+<span class="fc" id="L170">		return result;</span>
 	}
 
 	private static String truncate(String s, int maxLen) {
-<span class="pc bpc" id="L175" title="1 of 2 branches missed.">		if (s == null) {</span>
-<span class="nc" id="L176">			return &quot;&quot;; //$NON-NLS-1$</span>
+<span class="pc bpc" id="L174" title="1 of 2 branches missed.">		if (s == null) {</span>
+<span class="nc" id="L175">			return &quot;&quot;; //$NON-NLS-1$</span>
 		}
-<span class="fc" id="L178">		String cleaned = s.replace(&quot;\n&quot;, &quot; &quot;).replace(&quot;\r&quot;, &quot;&quot;); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$</span>
-<span class="pc bpc" id="L179" title="1 of 2 branches missed.">		if (cleaned.length() &lt;= maxLen) {</span>
-<span class="fc" id="L180">			return cleaned;</span>
+<span class="fc" id="L177">		String cleaned = s.replace(&quot;\n&quot;, &quot; &quot;).replace(&quot;\r&quot;, &quot;&quot;); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$</span>
+<span class="pc bpc" id="L178" title="1 of 2 branches missed.">		if (cleaned.length() &lt;= maxLen) {</span>
+<span class="fc" id="L179">			return cleaned;</span>
 		}
-<span class="nc" id="L182">		return cleaned.substring(0, maxLen - 3) + &quot;...&quot;; //$NON-NLS-1$</span>
+<span class="nc" id="L181">		return cleaned.substring(0, maxLen - 3) + &quot;...&quot;; //$NON-NLS-1$</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

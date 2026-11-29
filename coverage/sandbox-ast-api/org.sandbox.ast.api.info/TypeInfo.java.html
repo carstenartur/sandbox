@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.ast.api.info;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -31,7 +32,7 @@ public record TypeInfo(
 	int arrayDimensions
 ) {
 	
-<span class="fc" id="L34">	private static final Set&lt;String&gt; COLLECTION_TYPES = Set.of(</span>
+<span class="fc" id="L35">	private static final Set&lt;String&gt; COLLECTION_TYPES = Set.of(</span>
 		&quot;java.util.Collection&quot;,
 		&quot;java.util.List&quot;,
 		&quot;java.util.Set&quot;,
@@ -43,20 +44,25 @@ public record TypeInfo(
 		&quot;java.util.TreeSet&quot;
 	);
 	
-<span class="fc" id="L46">	private static final Set&lt;String&gt; LIST_TYPES = Set.of(</span>
+<span class="fc" id="L47">	private static final Set&lt;String&gt; LIST_TYPES = Set.of(</span>
 		&quot;java.util.List&quot;,
 		&quot;java.util.ArrayList&quot;,
 		&quot;java.util.LinkedList&quot;
 	);
 	
-<span class="fc" id="L52">	private static final Set&lt;String&gt; STREAM_TYPES = Set.of(</span>
+<span class="fc" id="L53">	private static final Set&lt;String&gt; STREAM_TYPES = Set.of(</span>
 		&quot;java.util.stream.Stream&quot;,
 		&quot;java.util.stream.IntStream&quot;,
 		&quot;java.util.stream.LongStream&quot;,
 		&quot;java.util.stream.DoubleStream&quot;
 	);
 	
-<span class="fc" id="L59">	private static final Set&lt;String&gt; OPTIONAL_TYPES = Set.of(</span>
+<span class="fc" id="L60">	private static final Set&lt;String&gt; NUMERIC_REFERENCE_TYPES = Set.of(</span>
+		&quot;java.lang.Integer&quot;, &quot;java.lang.Long&quot;, &quot;java.lang.Double&quot;, &quot;java.lang.Float&quot;,
+		&quot;java.lang.Short&quot;, &quot;java.lang.Byte&quot;, &quot;java.math.BigInteger&quot;, &quot;java.math.BigDecimal&quot;
+	);
+
+<span class="fc" id="L65">	private static final Set&lt;String&gt; OPTIONAL_TYPES = Set.of(</span>
 		&quot;java.util.Optional&quot;,
 		&quot;java.util.OptionalInt&quot;,
 		&quot;java.util.OptionalLong&quot;,
@@ -73,24 +79,24 @@ public record TypeInfo(
 	 * @param isArray true if array type
 	 * @param arrayDimensions number of array dimensions
 	 */
-<span class="fc" id="L76">	public TypeInfo {</span>
-<span class="fc bfc" id="L77" title="All 2 branches covered.">		if (qualifiedName == null) {</span>
-<span class="fc" id="L78">			throw new IllegalArgumentException(&quot;Qualified name cannot be null&quot;);</span>
+<span class="fc" id="L82">	public TypeInfo {</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">		if (qualifiedName == null) {</span>
+<span class="fc" id="L84">			throw new IllegalArgumentException(&quot;Qualified name cannot be null&quot;);</span>
 		}
-<span class="fc bfc" id="L80" title="All 2 branches covered.">		if (qualifiedName.isEmpty()) {</span>
-<span class="fc" id="L81">			throw new IllegalArgumentException(&quot;Qualified name cannot be empty&quot;);</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">		if (qualifiedName.isEmpty()) {</span>
+<span class="fc" id="L87">			throw new IllegalArgumentException(&quot;Qualified name cannot be empty&quot;);</span>
 		}
-<span class="pc bpc" id="L83" title="1 of 2 branches missed.">		if (simpleName == null) {</span>
-<span class="nc" id="L84">			throw new IllegalArgumentException(&quot;Simple name cannot be null&quot;);</span>
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">		if (simpleName == null) {</span>
+<span class="nc" id="L90">			throw new IllegalArgumentException(&quot;Simple name cannot be null&quot;);</span>
 		}
-<span class="pc bpc" id="L86" title="1 of 2 branches missed.">		if (simpleName.isEmpty()) {</span>
-<span class="nc" id="L87">			throw new IllegalArgumentException(&quot;Simple name cannot be empty&quot;);</span>
+<span class="pc bpc" id="L92" title="1 of 2 branches missed.">		if (simpleName.isEmpty()) {</span>
+<span class="nc" id="L93">			throw new IllegalArgumentException(&quot;Simple name cannot be empty&quot;);</span>
 		}
-<span class="pc bpc" id="L89" title="1 of 2 branches missed.">		typeArguments = typeArguments == null ? List.of() : List.copyOf(typeArguments);</span>
-<span class="fc bfc" id="L90" title="All 2 branches covered.">		if (arrayDimensions &lt; 0) {</span>
-<span class="fc" id="L91">			throw new IllegalArgumentException(&quot;Array dimensions cannot be negative&quot;);</span>
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">		typeArguments = typeArguments == null ? List.of() : List.copyOf(typeArguments);</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">		if (arrayDimensions &lt; 0) {</span>
+<span class="fc" id="L97">			throw new IllegalArgumentException(&quot;Array dimensions cannot be negative&quot;);</span>
 		}
-<span class="fc" id="L93">	}</span>
+<span class="fc" id="L99">	}</span>
 	
 	/**
 	 * Checks if this type matches the given class.
@@ -99,7 +105,7 @@ public record TypeInfo(
 	 * @return true if qualified names match
 	 */
 	public boolean is(Class&lt;?&gt; clazz) {
-<span class="fc" id="L102">		return qualifiedName.equals(clazz.getName());</span>
+<span class="fc" id="L108">		return qualifiedName.equals(clazz.getName());</span>
 	}
 	
 	/**
@@ -109,7 +115,7 @@ public record TypeInfo(
 	 * @return true if names match
 	 */
 	public boolean is(String qualifiedName) {
-<span class="fc" id="L112">		return this.qualifiedName.equals(qualifiedName);</span>
+<span class="fc" id="L118">		return this.qualifiedName.equals(qualifiedName);</span>
 	}
 	
 	/**
@@ -118,7 +124,7 @@ public record TypeInfo(
 	 * @return true if collection type
 	 */
 	public boolean isCollection() {
-<span class="fc" id="L121">		return COLLECTION_TYPES.contains(qualifiedName);</span>
+<span class="fc" id="L127">		return COLLECTION_TYPES.contains(qualifiedName);</span>
 	}
 	
 	/**
@@ -127,7 +133,7 @@ public record TypeInfo(
 	 * @return true if List type
 	 */
 	public boolean isList() {
-<span class="fc" id="L130">		return LIST_TYPES.contains(qualifiedName);</span>
+<span class="fc" id="L136">		return LIST_TYPES.contains(qualifiedName);</span>
 	}
 	
 	/**
@@ -136,7 +142,7 @@ public record TypeInfo(
 	 * @return true if Stream type
 	 */
 	public boolean isStream() {
-<span class="fc" id="L139">		return STREAM_TYPES.contains(qualifiedName);</span>
+<span class="fc" id="L145">		return STREAM_TYPES.contains(qualifiedName);</span>
 	}
 	
 	/**
@@ -145,7 +151,7 @@ public record TypeInfo(
 	 * @return true if Optional type
 	 */
 	public boolean isOptional() {
-<span class="fc" id="L148">		return OPTIONAL_TYPES.contains(qualifiedName);</span>
+<span class="fc" id="L154">		return OPTIONAL_TYPES.contains(qualifiedName);</span>
 	}
 	
 	/**
@@ -154,23 +160,10 @@ public record TypeInfo(
 	 * @return true if numeric type
 	 */
 	public boolean isNumeric() {
-<span class="fc bfc" id="L157" title="All 2 branches covered.">		return isPrimitive &amp;&amp; (</span>
-<span class="fc bfc" id="L158" title="All 2 branches covered.">			qualifiedName.equals(&quot;int&quot;) ||</span>
-<span class="fc bfc" id="L159" title="All 2 branches covered.">			qualifiedName.equals(&quot;long&quot;) ||</span>
-<span class="fc bfc" id="L160" title="All 2 branches covered.">			qualifiedName.equals(&quot;double&quot;) ||</span>
-<span class="pc bpc" id="L161" title="1 of 2 branches missed.">			qualifiedName.equals(&quot;float&quot;) ||</span>
-<span class="pc bpc" id="L162" title="1 of 2 branches missed.">			qualifiedName.equals(&quot;short&quot;) ||</span>
-<span class="pc bpc" id="L163" title="1 of 2 branches missed.">			qualifiedName.equals(&quot;byte&quot;)</span>
-		) || (
-<span class="fc bfc" id="L165" title="All 2 branches covered.">			qualifiedName.equals(&quot;java.lang.Integer&quot;) ||</span>
-<span class="pc bpc" id="L166" title="1 of 2 branches missed.">			qualifiedName.equals(&quot;java.lang.Long&quot;) ||</span>
-<span class="fc bfc" id="L167" title="All 2 branches covered.">			qualifiedName.equals(&quot;java.lang.Double&quot;) ||</span>
-<span class="pc bpc" id="L168" title="1 of 2 branches missed.">			qualifiedName.equals(&quot;java.lang.Float&quot;) ||</span>
-<span class="pc bpc" id="L169" title="1 of 2 branches missed.">			qualifiedName.equals(&quot;java.lang.Short&quot;) ||</span>
-<span class="pc bpc" id="L170" title="1 of 2 branches missed.">			qualifiedName.equals(&quot;java.lang.Byte&quot;) ||</span>
-<span class="pc bpc" id="L171" title="1 of 2 branches missed.">			qualifiedName.equals(&quot;java.math.BigInteger&quot;) ||</span>
-<span class="fc bfc" id="L172" title="All 2 branches covered.">			qualifiedName.equals(&quot;java.math.BigDecimal&quot;)</span>
-		);
+<span class="fc bfc" id="L163" title="All 6 branches covered.">		return isPrimitive &amp;&amp; (&quot;int&quot;.equals(qualifiedName) || &quot;long&quot;.equals(qualifiedName)</span>
+<span class="pc bpc" id="L164" title="1 of 4 branches missed.">				|| &quot;double&quot;.equals(qualifiedName) || &quot;float&quot;.equals(qualifiedName)</span>
+<span class="pc bpc" id="L165" title="2 of 4 branches missed.">				|| &quot;short&quot;.equals(qualifiedName) || &quot;byte&quot;.equals(qualifiedName))</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">				|| NUMERIC_REFERENCE_TYPES.contains(qualifiedName);</span>
 	}
 	
 	/**
@@ -179,19 +172,19 @@ public record TypeInfo(
 	 * @return Optional containing boxed type, or empty if not primitive
 	 */
 	public Optional&lt;TypeInfo&gt; boxed() {
-<span class="fc bfc" id="L182" title="All 2 branches covered.">		if (!isPrimitive) {</span>
-<span class="fc" id="L183">			return Optional.empty();</span>
+<span class="fc bfc" id="L175" title="All 2 branches covered.">		if (!isPrimitive) {</span>
+<span class="fc" id="L176">			return Optional.empty();</span>
 		}
-<span class="pc bpc" id="L185" title="7 of 9 branches missed.">		return switch (qualifiedName) {</span>
-<span class="fc" id="L186">			case &quot;int&quot; -&gt; Optional.of(Builder.of(&quot;java.lang.Integer&quot;).build());</span>
-<span class="nc" id="L187">			case &quot;long&quot; -&gt; Optional.of(Builder.of(&quot;java.lang.Long&quot;).build());</span>
-<span class="fc" id="L188">			case &quot;double&quot; -&gt; Optional.of(Builder.of(&quot;java.lang.Double&quot;).build());</span>
-<span class="nc" id="L189">			case &quot;float&quot; -&gt; Optional.of(Builder.of(&quot;java.lang.Float&quot;).build());</span>
-<span class="nc" id="L190">			case &quot;boolean&quot; -&gt; Optional.of(Builder.of(&quot;java.lang.Boolean&quot;).build());</span>
-<span class="nc" id="L191">			case &quot;byte&quot; -&gt; Optional.of(Builder.of(&quot;java.lang.Byte&quot;).build());</span>
-<span class="nc" id="L192">			case &quot;short&quot; -&gt; Optional.of(Builder.of(&quot;java.lang.Short&quot;).build());</span>
-<span class="nc" id="L193">			case &quot;char&quot; -&gt; Optional.of(Builder.of(&quot;java.lang.Character&quot;).build());</span>
-<span class="nc" id="L194">			default -&gt; Optional.empty();</span>
+<span class="pc bpc" id="L178" title="7 of 9 branches missed.">		return switch (qualifiedName) {</span>
+<span class="fc" id="L179">			case &quot;int&quot; -&gt; Optional.of(Builder.of(&quot;java.lang.Integer&quot;).build());</span>
+<span class="nc" id="L180">			case &quot;long&quot; -&gt; Optional.of(Builder.of(&quot;java.lang.Long&quot;).build());</span>
+<span class="fc" id="L181">			case &quot;double&quot; -&gt; Optional.of(Builder.of(&quot;java.lang.Double&quot;).build());</span>
+<span class="nc" id="L182">			case &quot;float&quot; -&gt; Optional.of(Builder.of(&quot;java.lang.Float&quot;).build());</span>
+<span class="nc" id="L183">			case &quot;boolean&quot; -&gt; Optional.of(Builder.of(&quot;java.lang.Boolean&quot;).build());</span>
+<span class="nc" id="L184">			case &quot;byte&quot; -&gt; Optional.of(Builder.of(&quot;java.lang.Byte&quot;).build());</span>
+<span class="nc" id="L185">			case &quot;short&quot; -&gt; Optional.of(Builder.of(&quot;java.lang.Short&quot;).build());</span>
+<span class="nc" id="L186">			case &quot;char&quot; -&gt; Optional.of(Builder.of(&quot;java.lang.Character&quot;).build());</span>
+<span class="nc" id="L187">			default -&gt; Optional.empty();</span>
 		};
 	}
 	
@@ -201,7 +194,7 @@ public record TypeInfo(
 	 * @return true if has type arguments
 	 */
 	public boolean hasTypeArguments() {
-<span class="pc bpc" id="L204" title="1 of 2 branches missed.">		return !typeArguments.isEmpty();</span>
+<span class="pc bpc" id="L197" title="1 of 2 branches missed.">		return !typeArguments.isEmpty();</span>
 	}
 	
 	/**
@@ -210,40 +203,40 @@ public record TypeInfo(
 	 * @return Optional containing first type argument
 	 */
 	public Optional&lt;TypeInfo&gt; firstTypeArgument() {
-<span class="pc bpc" id="L213" title="1 of 2 branches missed.">		return typeArguments.isEmpty() ? Optional.empty() : Optional.of(typeArguments.get(0));</span>
+<span class="pc bpc" id="L206" title="1 of 2 branches missed.">		return typeArguments.isEmpty() ? Optional.empty() : Optional.of(typeArguments.get(0));</span>
 	}
 	
 	@Override
 	public boolean equals(Object obj) {
-<span class="fc bfc" id="L218" title="All 2 branches covered.">		if (this == obj) return true;</span>
-<span class="pc bpc" id="L219" title="1 of 2 branches missed.">		if (!(obj instanceof TypeInfo other)) return false;</span>
-<span class="pc bpc" id="L220" title="4 of 8 branches missed.">		return Objects.equals(qualifiedName, other.qualifiedName) &amp;&amp;</span>
+<span class="fc bfc" id="L211" title="All 2 branches covered.">		if (this == obj) return true;</span>
+<span class="pc bpc" id="L212" title="1 of 2 branches missed.">		if (!(obj instanceof TypeInfo other)) return false;</span>
+<span class="pc bpc" id="L213" title="4 of 8 branches missed.">		return Objects.equals(qualifiedName, other.qualifiedName) &amp;&amp;</span>
 			   isPrimitive == other.isPrimitive &amp;&amp;
 			   isArray == other.isArray &amp;&amp;
 			   arrayDimensions == other.arrayDimensions &amp;&amp;
-<span class="pc bpc" id="L224" title="1 of 2 branches missed.">			   Objects.equals(typeArguments, other.typeArguments);</span>
+<span class="pc bpc" id="L217" title="1 of 2 branches missed.">			   Objects.equals(typeArguments, other.typeArguments);</span>
 	}
 	
 	@Override
 	public int hashCode() {
-<span class="nc" id="L229">		return Objects.hash(qualifiedName, isPrimitive, isArray, arrayDimensions, typeArguments);</span>
+<span class="nc" id="L222">		return Objects.hash(qualifiedName, isPrimitive, isArray, arrayDimensions, typeArguments);</span>
 	}
 	
 	@Override
 	public String toString() {
-<span class="fc" id="L234">		StringBuilder sb = new StringBuilder(qualifiedName);</span>
-<span class="fc bfc" id="L235" title="All 2 branches covered.">		if (!typeArguments.isEmpty()) {</span>
-<span class="fc" id="L236">			sb.append(&quot;&lt;&quot;);</span>
-<span class="fc bfc" id="L237" title="All 2 branches covered.">			for (int i = 0; i &lt; typeArguments.size(); i++) {</span>
-<span class="pc bpc" id="L238" title="1 of 2 branches missed.">				if (i &gt; 0) sb.append(&quot;, &quot;);</span>
-<span class="fc" id="L239">				sb.append(typeArguments.get(i).simpleName);</span>
+<span class="fc" id="L227">		StringBuilder sb = new StringBuilder(qualifiedName);</span>
+<span class="fc bfc" id="L228" title="All 2 branches covered.">		if (!typeArguments.isEmpty()) {</span>
+<span class="fc" id="L229">			sb.append('&lt;');</span>
+<span class="fc bfc" id="L230" title="All 2 branches covered.">			for (int i = 0; i &lt; typeArguments.size(); i++) {</span>
+<span class="pc bpc" id="L231" title="1 of 2 branches missed.">				if (i &gt; 0) sb.append(&quot;, &quot;);</span>
+<span class="fc" id="L232">				sb.append(typeArguments.get(i).simpleName);</span>
 			}
-<span class="fc" id="L241">			sb.append(&quot;&gt;&quot;);</span>
+<span class="fc" id="L234">			sb.append('&gt;');</span>
 		}
-<span class="fc bfc" id="L243" title="All 2 branches covered.">		if (isArray) {</span>
-<span class="fc" id="L244">			sb.append(&quot;[]&quot;.repeat(arrayDimensions));</span>
+<span class="fc bfc" id="L236" title="All 2 branches covered.">		if (isArray) {</span>
+<span class="fc" id="L237">			sb.append(&quot;[]&quot;.repeat(arrayDimensions));</span>
 		}
-<span class="fc" id="L246">		return sb.toString();</span>
+<span class="fc" id="L239">		return sb.toString();</span>
 	}
 	
 	/**
@@ -252,17 +245,17 @@ public record TypeInfo(
 	public static class Builder {
 		private String qualifiedName;
 		private String simpleName;
-<span class="fc" id="L255">		private List&lt;TypeInfo&gt; typeArguments = new java.util.ArrayList&lt;&gt;();</span>
+<span class="fc" id="L248">		private List&lt;TypeInfo&gt; typeArguments = new ArrayList&lt;&gt;();</span>
 		private boolean isPrimitive;
 		private boolean isArray;
 		private int arrayDimensions;
 		
-<span class="fc" id="L260">		private Builder(String qualifiedName) {</span>
-<span class="fc" id="L261">			this.qualifiedName = qualifiedName;</span>
+<span class="fc" id="L253">		private Builder(String qualifiedName) {</span>
+<span class="fc" id="L254">			this.qualifiedName = qualifiedName;</span>
 			// Extract simple name from qualified name
-<span class="fc" id="L263">			int lastDot = qualifiedName.lastIndexOf('.');</span>
-<span class="fc bfc" id="L264" title="All 2 branches covered.">			this.simpleName = lastDot &gt;= 0 ? qualifiedName.substring(lastDot + 1) : qualifiedName;</span>
-<span class="fc" id="L265">		}</span>
+<span class="fc" id="L256">			int lastDot = qualifiedName.lastIndexOf('.');</span>
+<span class="fc bfc" id="L257" title="All 2 branches covered.">			this.simpleName = lastDot &gt;= 0 ? qualifiedName.substring(lastDot + 1) : qualifiedName;</span>
+<span class="fc" id="L258">		}</span>
 		
 		/**
 		 * Creates a builder for the given qualified name.
@@ -271,7 +264,7 @@ public record TypeInfo(
 		 * @return new Builder
 		 */
 		public static Builder of(String qualifiedName) {
-<span class="fc" id="L274">			return new Builder(qualifiedName);</span>
+<span class="fc" id="L267">			return new Builder(qualifiedName);</span>
 		}
 		
 		/**
@@ -281,7 +274,7 @@ public record TypeInfo(
 		 * @return new Builder
 		 */
 		public static Builder of(Class&lt;?&gt; clazz) {
-<span class="fc" id="L284">			return new Builder(clazz.getName());</span>
+<span class="fc" id="L277">			return new Builder(clazz.getName());</span>
 		}
 		
 		/**
@@ -291,8 +284,8 @@ public record TypeInfo(
 		 * @return this builder
 		 */
 		public Builder simpleName(String simpleName) {
-<span class="fc" id="L294">			this.simpleName = simpleName;</span>
-<span class="fc" id="L295">			return this;</span>
+<span class="fc" id="L287">			this.simpleName = simpleName;</span>
+<span class="fc" id="L288">			return this;</span>
 		}
 		
 		/**
@@ -302,8 +295,8 @@ public record TypeInfo(
 		 * @return this builder
 		 */
 		public Builder typeArguments(List&lt;TypeInfo&gt; typeArguments) {
-<span class="fc" id="L305">			this.typeArguments = typeArguments;</span>
-<span class="fc" id="L306">			return this;</span>
+<span class="pc bpc" id="L298" title="1 of 2 branches missed.">			this.typeArguments = typeArguments == null ? new ArrayList&lt;&gt;() : new ArrayList&lt;&gt;(typeArguments);</span>
+<span class="fc" id="L299">			return this;</span>
 		}
 		
 		/**
@@ -313,8 +306,8 @@ public record TypeInfo(
 		 * @return this builder
 		 */
 		public Builder addTypeArgument(TypeInfo typeArgument) {
-<span class="fc" id="L316">			typeArguments.add(typeArgument);</span>
-<span class="fc" id="L317">			return this;</span>
+<span class="fc" id="L309">			typeArguments.add(typeArgument);</span>
+<span class="fc" id="L310">			return this;</span>
 		}
 		
 		/**
@@ -323,8 +316,8 @@ public record TypeInfo(
 		 * @return this builder
 		 */
 		public Builder primitive() {
-<span class="fc" id="L326">			this.isPrimitive = true;</span>
-<span class="fc" id="L327">			return this;</span>
+<span class="fc" id="L319">			this.isPrimitive = true;</span>
+<span class="fc" id="L320">			return this;</span>
 		}
 		
 		/**
@@ -334,9 +327,9 @@ public record TypeInfo(
 		 * @return this builder
 		 */
 		public Builder array(int dimensions) {
-<span class="fc" id="L337">			this.isArray = true;</span>
-<span class="fc" id="L338">			this.arrayDimensions = dimensions;</span>
-<span class="fc" id="L339">			return this;</span>
+<span class="fc" id="L330">			this.isArray = true;</span>
+<span class="fc" id="L331">			this.arrayDimensions = dimensions;</span>
+<span class="fc" id="L332">			return this;</span>
 		}
 		
 		/**
@@ -345,7 +338,7 @@ public record TypeInfo(
 		 * @return this builder
 		 */
 		public Builder array() {
-<span class="nc" id="L348">			return array(1);</span>
+<span class="nc" id="L341">			return array(1);</span>
 		}
 		
 		/**
@@ -354,7 +347,7 @@ public record TypeInfo(
 		 * @return new TypeInfo
 		 */
 		public TypeInfo build() {
-<span class="fc" id="L357">			return new TypeInfo(qualifiedName, simpleName, typeArguments, </span>
+<span class="fc" id="L350">			return new TypeInfo(qualifiedName, simpleName, typeArguments, </span>
 							   isPrimitive, isArray, arrayDimensions);
 		}
 	}

@@ -46,7 +46,7 @@ import org.sandbox.ast.api.info.MethodInfo;
 		
 <span class="nc bnc" id="L47" title="All 2 branches missed.">		for (ASTExpr expr : expressions) {</span>
 <span class="nc" id="L48">			expr.asMethodInvocation()</span>
-<span class="nc" id="L49">					.filter(mi -&gt; mi.method().map(MethodInfo::isListAdd).orElse(false))</span>
+<span class="nc" id="L49">					.filter(mi -&gt; mi.method().filter(MethodInfo::isListAdd).isPresent())</span>
 <span class="nc" id="L50">					.ifPresent(results::add);</span>
 <span class="nc" id="L51">		}</span>
 		

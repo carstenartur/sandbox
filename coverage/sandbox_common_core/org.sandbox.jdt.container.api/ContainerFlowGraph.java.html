@@ -55,7 +55,7 @@ public record ContainerFlowGraph(
 			String rootNodeId,
 			List&lt;FlowNode&gt; nodes,
 			List&lt;FlowEdge&gt; edges) {
-<span class="fc" id="L58">		Set&lt;String&gt; identifiers= new HashSet&lt;&gt;();</span>
+<span class="fc" id="L58">		Set&lt;String&gt; identifiers= HashSet.newHashSet(nodes.size());</span>
 <span class="fc bfc" id="L59" title="All 2 branches covered.">		for (FlowNode node : nodes) {</span>
 <span class="pc bpc" id="L60" title="1 of 2 branches missed.">			if (!identifiers.add(node.stableId())) {</span>
 <span class="nc" id="L61">				throw new IllegalArgumentException(&quot;Duplicate flow node id: &quot; + node.stableId()); //$NON-NLS-1$</span>

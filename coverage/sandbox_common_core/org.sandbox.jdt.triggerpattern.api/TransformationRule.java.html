@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.jdt.triggerpattern.api;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -64,7 +65,7 @@ public final class TransformationRule {
 	 * @return a new transformation rule
 	 */
 	public static TransformationRule of(Pattern sourcePattern, List&lt;RewriteAlternative&gt; alternatives) {
-<span class="fc" id="L67">		return new TransformationRule(null, null, sourcePattern, null, alternatives, null, null);</span>
+<span class="fc" id="L68">		return new TransformationRule(null, null, sourcePattern, null, alternatives, null, null);</span>
 	}
 	
 	/**
@@ -80,17 +81,17 @@ public final class TransformationRule {
 	 */
 	public TransformationRule(String ruleId, String description, Pattern sourcePattern,
 			GuardExpression sourceGuard, List&lt;RewriteAlternative&gt; alternatives,
-<span class="fc" id="L83">			ImportDirective importDirective, Severity severity) {</span>
-<span class="fc" id="L84">		this.ruleId = ruleId;</span>
-<span class="fc" id="L85">		this.description = description;</span>
-<span class="fc" id="L86">		this.sourcePattern = Objects.requireNonNull(sourcePattern, &quot;Source pattern cannot be null&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L87">		this.sourceGuard = sourceGuard;</span>
-<span class="pc bpc" id="L88" title="1 of 2 branches missed.">		this.alternatives = alternatives != null</span>
-<span class="fc" id="L89">				? Collections.unmodifiableList(alternatives)</span>
-<span class="pc" id="L90">				: Collections.emptyList();</span>
-<span class="fc" id="L91">		this.importDirective = importDirective;</span>
-<span class="fc" id="L92">		this.severity = severity;</span>
-<span class="fc" id="L93">	}</span>
+<span class="fc" id="L84">			ImportDirective importDirective, Severity severity) {</span>
+<span class="fc" id="L85">		this.ruleId = ruleId;</span>
+<span class="fc" id="L86">		this.description = description;</span>
+<span class="fc" id="L87">		this.sourcePattern = Objects.requireNonNull(sourcePattern, &quot;Source pattern cannot be null&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L88">		this.sourceGuard = sourceGuard;</span>
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">		this.alternatives = alternatives != null</span>
+<span class="fc" id="L90">				? Collections.unmodifiableList(new ArrayList&lt;&gt;(alternatives))</span>
+<span class="pc" id="L91">				: List.of();</span>
+<span class="fc" id="L92">		this.importDirective = ImportDirective.snapshot(importDirective);</span>
+<span class="fc" id="L93">		this.severity = severity;</span>
+<span class="fc" id="L94">	}</span>
 	
 	/**
 	 * Returns the unique rule ID for usage tracking.
@@ -102,7 +103,7 @@ public final class TransformationRule {
 	 * @since 1.4.1
 	 */
 	public String getRuleId() {
-<span class="fc" id="L105">		return ruleId;</span>
+<span class="fc" id="L106">		return ruleId;</span>
 	}
 	
 	/**
@@ -111,7 +112,7 @@ public final class TransformationRule {
 	 * @return the description, or {@code null} if not set
 	 */
 	public String getDescription() {
-<span class="fc" id="L114">		return description;</span>
+<span class="fc" id="L115">		return description;</span>
 	}
 	
 	/**
@@ -120,7 +121,7 @@ public final class TransformationRule {
 	 * @return the source pattern
 	 */
 	public Pattern sourcePattern() {
-<span class="fc" id="L123">		return sourcePattern;</span>
+<span class="fc" id="L124">		return sourcePattern;</span>
 	}
 	
 	/**
@@ -129,7 +130,7 @@ public final class TransformationRule {
 	 * @return the source guard, or {@code null} if unconditional
 	 */
 	public GuardExpression sourceGuard() {
-<span class="fc" id="L132">		return sourceGuard;</span>
+<span class="fc" id="L133">		return sourceGuard;</span>
 	}
 	
 	/**
@@ -138,7 +139,7 @@ public final class TransformationRule {
 	 * @return unmodifiable list of alternatives (empty for hint-only rules)
 	 */
 	public List&lt;RewriteAlternative&gt; alternatives() {
-<span class="fc" id="L141">		return alternatives;</span>
+<span class="fc" id="L142">		return alternatives;</span>
 	}
 	
 	/**
@@ -147,17 +148,17 @@ public final class TransformationRule {
 	 * @return {@code true} if no alternatives are defined
 	 */
 	public boolean isHintOnly() {
-<span class="fc" id="L150">		return alternatives.isEmpty();</span>
+<span class="fc" id="L151">		return alternatives.isEmpty();</span>
 	}
 	
 	/**
-	 * Returns the import directive for this rule.
+	 * Returns the read-only import directive captured when this rule was created.
 	 * 
 	 * @return the import directive, or {@code null} if no imports are specified
 	 * @since 1.3.2
 	 */
 	public ImportDirective getImportDirective() {
-<span class="fc" id="L160">		return importDirective;</span>
+<span class="fc" id="L161">		return importDirective;</span>
 	}
 	
 	/**
@@ -167,7 +168,7 @@ public final class TransformationRule {
 	 * @since 1.3.2
 	 */
 	public boolean hasImportDirective() {
-<span class="pc bpc" id="L170" title="1 of 4 branches missed.">		return importDirective != null &amp;&amp; !importDirective.isEmpty();</span>
+<span class="pc bpc" id="L171" title="1 of 4 branches missed.">		return importDirective != null &amp;&amp; !importDirective.isEmpty();</span>
 	}
 	
 	/**
@@ -180,7 +181,7 @@ public final class TransformationRule {
 	 * @since 1.4.0
 	 */
 	public Severity getSeverity() {
-<span class="fc" id="L183">		return severity;</span>
+<span class="fc" id="L184">		return severity;</span>
 	}
 	
 	/**
@@ -199,21 +200,21 @@ public final class TransformationRule {
 	 * @return an {@link Optional} containing the matching alternative, or empty if none matches
 	 */
 	public Optional&lt;RewriteAlternative&gt; findMatchingAlternative(GuardContext ctx) {
-<span class="fc bfc" id="L202" title="All 2 branches covered.">		for (RewriteAlternative alt : alternatives) {</span>
-<span class="fc bfc" id="L203" title="All 2 branches covered.">			if (alt.isOtherwise()) {</span>
-<span class="fc" id="L204">				return Optional.of(alt);</span>
+<span class="fc bfc" id="L203" title="All 2 branches covered.">		for (RewriteAlternative alt : alternatives) {</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">			if (alt.isOtherwise()) {</span>
+<span class="fc" id="L205">				return Optional.of(alt);</span>
 			}
-<span class="pc bpc" id="L206" title="1 of 2 branches missed.">			if (alt.condition() != null) {</span>
-<span class="fc" id="L207">				GuardExpression.Evaluation evaluation= alt.condition().evaluateDetailed(ctx);</span>
-<span class="fc bfc" id="L208" title="All 2 branches covered.">				if (evaluation.truthValue() == GuardExpression.TruthValue.UNKNOWN) {</span>
-<span class="fc" id="L209">					return Optional.empty();</span>
+<span class="pc bpc" id="L207" title="1 of 2 branches missed.">			if (alt.condition() != null) {</span>
+<span class="fc" id="L208">				GuardExpression.Evaluation evaluation= alt.condition().evaluateDetailed(ctx);</span>
+<span class="fc bfc" id="L209" title="All 2 branches covered.">				if (evaluation.truthValue() == GuardExpression.TruthValue.UNKNOWN) {</span>
+<span class="fc" id="L210">					return Optional.empty();</span>
 				}
-<span class="fc bfc" id="L211" title="All 2 branches covered.">				if (evaluation.truthValue() == GuardExpression.TruthValue.MATCH) {</span>
-<span class="fc" id="L212">					return Optional.of(alt);</span>
+<span class="fc bfc" id="L212" title="All 2 branches covered.">				if (evaluation.truthValue() == GuardExpression.TruthValue.MATCH) {</span>
+<span class="fc" id="L213">					return Optional.of(alt);</span>
 				}
 			}
-<span class="fc" id="L215">		}</span>
-<span class="fc" id="L216">		return Optional.empty();</span>
+<span class="fc" id="L216">		}</span>
+<span class="fc" id="L217">		return Optional.empty();</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

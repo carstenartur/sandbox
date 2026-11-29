@@ -14,6 +14,7 @@
 package org.sandbox.ast.api.expr;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.info.MethodInfo;
@@ -57,12 +58,12 @@ public record MethodInvocationExpr(
 	 * @param method the resolved method information
 	 * @param type the result type of the invocation
 	 */
-<span class="fc" id="L60">	public MethodInvocationExpr {</span>
-<span class="pc bpc" id="L61" title="1 of 2 branches missed.">		receiver = receiver == null ? Optional.empty() : receiver;</span>
-<span class="pc bpc" id="L62" title="1 of 2 branches missed.">		arguments = arguments == null ? List.of() : List.copyOf(arguments);</span>
-<span class="pc bpc" id="L63" title="1 of 2 branches missed.">		method = method == null ? Optional.empty() : method;</span>
-<span class="pc bpc" id="L64" title="1 of 2 branches missed.">		type = type == null ? Optional.empty() : type;</span>
-<span class="fc" id="L65">	}</span>
+<span class="fc" id="L61">	public MethodInvocationExpr {</span>
+<span class="fc" id="L62">		receiver = Objects.requireNonNullElse(receiver, Optional.empty());</span>
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">		arguments = arguments == null ? List.of() : List.copyOf(arguments);</span>
+<span class="fc" id="L64">		method = Objects.requireNonNullElse(method, Optional.empty());</span>
+<span class="fc" id="L65">		type = Objects.requireNonNullElse(type, Optional.empty());</span>
+<span class="fc" id="L66">	}</span>
 	
 	/**
 	 * Checks if this invocation has a receiver expression.
@@ -70,7 +71,7 @@ public record MethodInvocationExpr(
 	 * @return true if receiver is present
 	 */
 	public boolean hasReceiver() {
-<span class="fc" id="L73">		return receiver.isPresent();</span>
+<span class="fc" id="L74">		return receiver.isPresent();</span>
 	}
 	
 	/**
@@ -79,7 +80,7 @@ public record MethodInvocationExpr(
 	 * @return argument count
 	 */
 	public int argumentCount() {
-<span class="fc" id="L82">		return arguments.size();</span>
+<span class="fc" id="L83">		return arguments.size();</span>
 	}
 	
 	/**
@@ -90,9 +91,9 @@ public record MethodInvocationExpr(
 	 * @return true if method matches
 	 */
 	public boolean isMethodCall(String methodName, int paramCount) {
-<span class="fc bfc" id="L93" title="All 2 branches covered.">		return method.map(m -&gt; m.name().equals(methodName) &amp;&amp; </span>
-<span class="fc bfc" id="L94" title="All 2 branches covered.">		                       m.parameters().size() == paramCount)</span>
-<span class="fc" id="L95">		             .orElse(false);</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">		return method.filter(m -&gt; m.name().equals(methodName) &amp;&amp;</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">		                       m.parameters().size() == paramCount)</span>
+<span class="fc" id="L96">		             .isPresent();</span>
 	}
 	
 	/**
@@ -103,10 +104,10 @@ public record MethodInvocationExpr(
 	 * @return true if method matches
 	 */
 	public boolean isMethodCall(String typeName, String methodName) {
-<span class="pc bpc" id="L106" title="1 of 2 branches missed.">		return method.map(m -&gt; m.name().equals(methodName) &amp;&amp; </span>
-<span class="pc bpc" id="L107" title="1 of 2 branches missed.">		                       m.declaringType() != null &amp;&amp;</span>
-<span class="fc bfc" id="L108" title="All 2 branches covered.">		                       m.declaringType().is(typeName))</span>
-<span class="fc" id="L109">		             .orElse(false);</span>
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">		return method.filter(m -&gt; m.name().equals(methodName) &amp;&amp;</span>
+<span class="pc bpc" id="L108" title="1 of 2 branches missed.">		                       m.declaringType() != null &amp;&amp;</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">		                       m.declaringType().is(typeName))</span>
+<span class="fc" id="L110">		             .isPresent();</span>
 	}
 	
 	/**
@@ -115,7 +116,7 @@ public record MethodInvocationExpr(
 	 * @return true if static
 	 */
 	public boolean isStatic() {
-<span class="fc" id="L118">		return method.map(MethodInfo::isStatic).orElse(false);</span>
+<span class="fc" id="L119">		return method.filter(MethodInfo::isStatic).isPresent();</span>
 	}
 	
 	/**
@@ -125,9 +126,7 @@ public record MethodInvocationExpr(
 	 * @return true if receiver has this type
 	 */
 	public boolean receiverHasType(String qualifiedTypeName) {
-<span class="fc" id="L128">		return receiver.flatMap(ASTExpr::type)</span>
-<span class="fc" id="L129">		               .map(t -&gt; t.is(qualifiedTypeName))</span>
-<span class="fc" id="L130">		               .orElse(false);</span>
+<span class="fc" id="L129">		return receiver.flatMap(ASTExpr::type).filter(type -&gt; type.is(qualifiedTypeName)).isPresent();</span>
 	}
 	
 	/**
@@ -137,10 +136,10 @@ public record MethodInvocationExpr(
 	 * @return the argument, or empty if index out of bounds
 	 */
 	public Optional&lt;ASTExpr&gt; argument(int index) {
-<span class="fc bfc" id="L140" title="All 4 branches covered.">		if (index &lt; 0 || index &gt;= arguments.size()) {</span>
-<span class="fc" id="L141">			return Optional.empty();</span>
+<span class="fc bfc" id="L139" title="All 4 branches covered.">		if (index &lt; 0 || index &gt;= arguments.size()) {</span>
+<span class="fc" id="L140">			return Optional.empty();</span>
 		}
-<span class="fc" id="L143">		return Optional.of(arguments.get(index));</span>
+<span class="fc" id="L142">		return Optional.of(arguments.get(index));</span>
 	}
 	
 	/**
@@ -149,7 +148,7 @@ public record MethodInvocationExpr(
 	 * @return true if chained
 	 */
 	public boolean isChained() {
-<span class="fc" id="L152">		return receiver.map(ASTExpr::isMethodInvocation).orElse(false);</span>
+<span class="fc" id="L151">		return receiver.filter(ASTExpr::isMethodInvocation).isPresent();</span>
 	}
 	
 	/**
@@ -158,7 +157,7 @@ public record MethodInvocationExpr(
 	 * @return the method name, or empty if not resolved
 	 */
 	public Optional&lt;String&gt; methodName() {
-<span class="fc" id="L161">		return method.map(MethodInfo::name);</span>
+<span class="fc" id="L160">		return method.map(MethodInfo::name);</span>
 	}
 	
 	/**
@@ -168,7 +167,7 @@ public record MethodInvocationExpr(
 	 * @return true if method has this name
 	 */
 	public boolean isMethodNamed(String name) {
-<span class="nc" id="L171">		return method.map(m -&gt; m.name().equals(name)).orElse(false);</span>
+<span class="nc" id="L170">		return method.filter(m -&gt; m.name().equals(name)).isPresent();</span>
 	}
 	
 	/**
@@ -177,8 +176,8 @@ public record MethodInvocationExpr(
 	 * @return the receiver identifier, or empty if not a simple name
 	 */
 	public Optional&lt;String&gt; receiverIdentifier() {
-<span class="nc" id="L180">		return receiver.flatMap(ASTExpr::asSimpleName)</span>
-<span class="nc" id="L181">		               .map(SimpleNameExpr::identifier);</span>
+<span class="nc" id="L179">		return receiver.flatMap(ASTExpr::asSimpleName)</span>
+<span class="nc" id="L180">		               .map(SimpleNameExpr::identifier);</span>
 	}
 	
 	/**
@@ -188,17 +187,17 @@ public record MethodInvocationExpr(
 	 * @return true if return type matches
 	 */
 	public boolean returnsType(String qualifiedName) {
-<span class="nc" id="L191">		return method.map(m -&gt; m.returnType().is(qualifiedName)).orElse(false);</span>
+<span class="nc" id="L190">		return method.filter(m -&gt; m.returnType().is(qualifiedName)).isPresent();</span>
 	}
 	
 	/**
 	 * Builder for creating MethodInvocationExpr instances.
 	 */
-<span class="fc" id="L197">	public static class Builder {</span>
-<span class="fc" id="L198">		private Optional&lt;ASTExpr&gt; receiver = Optional.empty();</span>
-<span class="fc" id="L199">		private java.util.ArrayList&lt;ASTExpr&gt; arguments = new java.util.ArrayList&lt;&gt;();</span>
-<span class="fc" id="L200">		private Optional&lt;MethodInfo&gt; method = Optional.empty();</span>
-<span class="fc" id="L201">		private Optional&lt;TypeInfo&gt; type = Optional.empty();</span>
+<span class="fc" id="L196">	public static class Builder {</span>
+<span class="fc" id="L197">		private Optional&lt;ASTExpr&gt; receiver = Optional.empty();</span>
+<span class="fc" id="L198">		private java.util.ArrayList&lt;ASTExpr&gt; arguments = new java.util.ArrayList&lt;&gt;();</span>
+<span class="fc" id="L199">		private Optional&lt;MethodInfo&gt; method = Optional.empty();</span>
+<span class="fc" id="L200">		private Optional&lt;TypeInfo&gt; type = Optional.empty();</span>
 		
 		/**
 		 * Sets the receiver expression.
@@ -207,8 +206,8 @@ public record MethodInvocationExpr(
 		 * @return this builder
 		 */
 		public Builder receiver(ASTExpr receiver) {
-<span class="fc" id="L210">			this.receiver = Optional.ofNullable(receiver);</span>
-<span class="fc" id="L211">			return this;</span>
+<span class="fc" id="L209">			this.receiver = Optional.ofNullable(receiver);</span>
+<span class="fc" id="L210">			return this;</span>
 		}
 		
 		/**
@@ -218,8 +217,8 @@ public record MethodInvocationExpr(
 		 * @return this builder
 		 */
 		public Builder arguments(List&lt;ASTExpr&gt; arguments) {
-<span class="pc bpc" id="L221" title="1 of 2 branches missed.">			this.arguments = new java.util.ArrayList&lt;&gt;(arguments == null ? List.of() : arguments);</span>
-<span class="fc" id="L222">			return this;</span>
+<span class="pc bpc" id="L220" title="1 of 2 branches missed.">			this.arguments = new java.util.ArrayList&lt;&gt;(arguments == null ? List.of() : arguments);</span>
+<span class="fc" id="L221">			return this;</span>
 		}
 		
 		/**
@@ -229,8 +228,8 @@ public record MethodInvocationExpr(
 		 * @return this builder
 		 */
 		public Builder addArgument(ASTExpr argument) {
-<span class="fc" id="L232">			this.arguments.add(argument);</span>
-<span class="fc" id="L233">			return this;</span>
+<span class="fc" id="L231">			this.arguments.add(argument);</span>
+<span class="fc" id="L232">			return this;</span>
 		}
 		
 		/**
@@ -240,8 +239,8 @@ public record MethodInvocationExpr(
 		 * @return this builder
 		 */
 		public Builder method(MethodInfo method) {
-<span class="fc" id="L243">			this.method = Optional.ofNullable(method);</span>
-<span class="fc" id="L244">			return this;</span>
+<span class="fc" id="L242">			this.method = Optional.ofNullable(method);</span>
+<span class="fc" id="L243">			return this;</span>
 		}
 		
 		/**
@@ -251,8 +250,8 @@ public record MethodInvocationExpr(
 		 * @return this builder
 		 */
 		public Builder type(TypeInfo type) {
-<span class="fc" id="L254">			this.type = Optional.ofNullable(type);</span>
-<span class="fc" id="L255">			return this;</span>
+<span class="fc" id="L253">			this.type = Optional.ofNullable(type);</span>
+<span class="fc" id="L254">			return this;</span>
 		}
 		
 		/**
@@ -261,7 +260,7 @@ public record MethodInvocationExpr(
 		 * @return the method invocation
 		 */
 		public MethodInvocationExpr build() {
-<span class="fc" id="L264">			return new MethodInvocationExpr(receiver, arguments, method, type);</span>
+<span class="fc" id="L263">			return new MethodInvocationExpr(receiver, arguments, method, type);</span>
 		}
 	}
 	
@@ -271,7 +270,7 @@ public record MethodInvocationExpr(
 	 * @return a new builder
 	 */
 	public static Builder builder() {
-<span class="fc" id="L274">		return new Builder();</span>
+<span class="fc" id="L273">		return new Builder();</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

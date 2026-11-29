@@ -14,6 +14,7 @@
 package org.sandbox.ast.api.expr;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.info.TypeInfo;
@@ -57,19 +58,19 @@ public record InfixExpr(
 	 * @param operator the infix operator
 	 * @param type the result type
 	 */
-<span class="fc" id="L60">	public InfixExpr {</span>
-<span class="fc bfc" id="L61" title="All 2 branches covered.">		if (leftOperand == null) {</span>
-<span class="fc" id="L62">			throw new IllegalArgumentException(&quot;Left operand cannot be null&quot;);</span>
+<span class="fc" id="L61">	public InfixExpr {</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">		if (leftOperand == null) {</span>
+<span class="fc" id="L63">			throw new IllegalArgumentException(&quot;Left operand cannot be null&quot;);</span>
 		}
-<span class="fc bfc" id="L64" title="All 2 branches covered.">		if (rightOperand == null) {</span>
-<span class="fc" id="L65">			throw new IllegalArgumentException(&quot;Right operand cannot be null&quot;);</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">		if (rightOperand == null) {</span>
+<span class="fc" id="L66">			throw new IllegalArgumentException(&quot;Right operand cannot be null&quot;);</span>
 		}
-<span class="fc bfc" id="L67" title="All 2 branches covered.">		if (operator == null) {</span>
-<span class="fc" id="L68">			throw new IllegalArgumentException(&quot;Operator cannot be null&quot;);</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">		if (operator == null) {</span>
+<span class="fc" id="L69">			throw new IllegalArgumentException(&quot;Operator cannot be null&quot;);</span>
 		}
-<span class="pc bpc" id="L70" title="1 of 2 branches missed.">		extendedOperands = extendedOperands == null ? List.of() : List.copyOf(extendedOperands);</span>
-<span class="pc bpc" id="L71" title="1 of 2 branches missed.">		type = type == null ? Optional.empty() : type;</span>
-<span class="fc" id="L72">	}</span>
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">		extendedOperands = extendedOperands == null ? List.of() : List.copyOf(extendedOperands);</span>
+<span class="fc" id="L72">		type = Objects.requireNonNullElse(type, Optional.empty());</span>
+<span class="fc" id="L73">	}</span>
 	
 	/**
 	 * Checks if this is an arithmetic operation.
@@ -77,7 +78,7 @@ public record InfixExpr(
 	 * @return true if arithmetic
 	 */
 	public boolean isArithmetic() {
-<span class="fc" id="L80">		return operator.isArithmetic();</span>
+<span class="fc" id="L81">		return operator.isArithmetic();</span>
 	}
 	
 	/**
@@ -86,7 +87,7 @@ public record InfixExpr(
 	 * @return true if comparison
 	 */
 	public boolean isComparison() {
-<span class="fc" id="L89">		return operator.isComparison();</span>
+<span class="fc" id="L90">		return operator.isComparison();</span>
 	}
 	
 	/**
@@ -95,7 +96,7 @@ public record InfixExpr(
 	 * @return true if logical
 	 */
 	public boolean isLogical() {
-<span class="fc" id="L98">		return operator.isLogical();</span>
+<span class="fc" id="L99">		return operator.isLogical();</span>
 	}
 	
 	/**
@@ -104,8 +105,8 @@ public record InfixExpr(
 	 * @return true if string concatenation
 	 */
 	public boolean isStringConcatenation() {
-<span class="pc bpc" id="L107" title="1 of 2 branches missed.">		return operator == InfixOperator.PLUS &amp;&amp; </span>
-<span class="pc bpc" id="L108" title="1 of 4 branches missed.">		       (leftOperand.hasType(String.class) || rightOperand.hasType(String.class));</span>
+<span class="pc bpc" id="L108" title="1 of 2 branches missed.">		return operator == InfixOperator.PLUS &amp;&amp; </span>
+<span class="pc bpc" id="L109" title="1 of 4 branches missed.">		       (leftOperand.hasType(String.class) || rightOperand.hasType(String.class));</span>
 	}
 	
 	/**
@@ -114,8 +115,8 @@ public record InfixExpr(
 	 * @return true if numeric
 	 */
 	public boolean isNumeric() {
-<span class="fc bfc" id="L117" title="All 2 branches covered.">		return leftOperand.type().map(TypeInfo::isNumeric).orElse(false) &amp;&amp;</span>
-<span class="pc bpc" id="L118" title="1 of 2 branches missed.">		       rightOperand.type().map(TypeInfo::isNumeric).orElse(false);</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">		return leftOperand.type().filter(TypeInfo::isNumeric).isPresent() &amp;&amp;</span>
+<span class="pc bpc" id="L119" title="1 of 2 branches missed.">		       rightOperand.type().filter(TypeInfo::isNumeric).isPresent();</span>
 	}
 	
 	/**
@@ -124,11 +125,11 @@ public record InfixExpr(
 	 * @return list of all operands
 	 */
 	public List&lt;ASTExpr&gt; allOperands() {
-<span class="fc" id="L127">		var all = new java.util.ArrayList&lt;ASTExpr&gt;();</span>
-<span class="fc" id="L128">		all.add(leftOperand);</span>
-<span class="fc" id="L129">		all.add(rightOperand);</span>
-<span class="fc" id="L130">		all.addAll(extendedOperands);</span>
-<span class="fc" id="L131">		return List.copyOf(all);</span>
+<span class="fc" id="L128">		var all = new java.util.ArrayList&lt;ASTExpr&gt;();</span>
+<span class="fc" id="L129">		all.add(leftOperand);</span>
+<span class="fc" id="L130">		all.add(rightOperand);</span>
+<span class="fc" id="L131">		all.addAll(extendedOperands);</span>
+<span class="fc" id="L132">		return List.copyOf(all);</span>
 	}
 	
 	/**
@@ -137,18 +138,18 @@ public record InfixExpr(
 	 * @return true if has extended operands
 	 */
 	public boolean hasExtendedOperands() {
-<span class="pc bpc" id="L140" title="1 of 2 branches missed.">		return !extendedOperands.isEmpty();</span>
+<span class="pc bpc" id="L141" title="1 of 2 branches missed.">		return !extendedOperands.isEmpty();</span>
 	}
 	
 	/**
 	 * Builder for creating InfixExpr instances.
 	 */
-<span class="fc" id="L146">	public static class Builder {</span>
+<span class="fc" id="L147">	public static class Builder {</span>
 		private ASTExpr leftOperand;
 		private ASTExpr rightOperand;
-<span class="fc" id="L149">		private java.util.ArrayList&lt;ASTExpr&gt; extendedOperands = new java.util.ArrayList&lt;&gt;();</span>
+<span class="fc" id="L150">		private java.util.ArrayList&lt;ASTExpr&gt; extendedOperands = new java.util.ArrayList&lt;&gt;();</span>
 		private InfixOperator operator;
-<span class="fc" id="L151">		private Optional&lt;TypeInfo&gt; type = Optional.empty();</span>
+<span class="fc" id="L152">		private Optional&lt;TypeInfo&gt; type = Optional.empty();</span>
 		
 		/**
 		 * Sets the left operand.
@@ -157,8 +158,8 @@ public record InfixExpr(
 		 * @return this builder
 		 */
 		public Builder leftOperand(ASTExpr leftOperand) {
-<span class="fc" id="L160">			this.leftOperand = leftOperand;</span>
-<span class="fc" id="L161">			return this;</span>
+<span class="fc" id="L161">			this.leftOperand = leftOperand;</span>
+<span class="fc" id="L162">			return this;</span>
 		}
 		
 		/**
@@ -168,8 +169,8 @@ public record InfixExpr(
 		 * @return this builder
 		 */
 		public Builder rightOperand(ASTExpr rightOperand) {
-<span class="fc" id="L171">			this.rightOperand = rightOperand;</span>
-<span class="fc" id="L172">			return this;</span>
+<span class="fc" id="L172">			this.rightOperand = rightOperand;</span>
+<span class="fc" id="L173">			return this;</span>
 		}
 		
 		/**
@@ -179,8 +180,8 @@ public record InfixExpr(
 		 * @return this builder
 		 */
 		public Builder extendedOperands(List&lt;ASTExpr&gt; extendedOperands) {
-<span class="nc bnc" id="L182" title="All 2 branches missed.">			this.extendedOperands = new java.util.ArrayList&lt;&gt;(extendedOperands == null ? List.of() : extendedOperands);</span>
-<span class="nc" id="L183">			return this;</span>
+<span class="nc bnc" id="L183" title="All 2 branches missed.">			this.extendedOperands = new java.util.ArrayList&lt;&gt;(extendedOperands == null ? List.of() : extendedOperands);</span>
+<span class="nc" id="L184">			return this;</span>
 		}
 		
 		/**
@@ -190,8 +191,8 @@ public record InfixExpr(
 		 * @return this builder
 		 */
 		public Builder addExtendedOperand(ASTExpr operand) {
-<span class="fc" id="L193">			this.extendedOperands.add(operand);</span>
-<span class="fc" id="L194">			return this;</span>
+<span class="fc" id="L194">			this.extendedOperands.add(operand);</span>
+<span class="fc" id="L195">			return this;</span>
 		}
 		
 		/**
@@ -201,8 +202,8 @@ public record InfixExpr(
 		 * @return this builder
 		 */
 		public Builder operator(InfixOperator operator) {
-<span class="fc" id="L204">			this.operator = operator;</span>
-<span class="fc" id="L205">			return this;</span>
+<span class="fc" id="L205">			this.operator = operator;</span>
+<span class="fc" id="L206">			return this;</span>
 		}
 		
 		/**
@@ -212,8 +213,8 @@ public record InfixExpr(
 		 * @return this builder
 		 */
 		public Builder type(TypeInfo type) {
-<span class="fc" id="L215">			this.type = Optional.ofNullable(type);</span>
-<span class="fc" id="L216">			return this;</span>
+<span class="fc" id="L216">			this.type = Optional.ofNullable(type);</span>
+<span class="fc" id="L217">			return this;</span>
 		}
 		
 		/**
@@ -222,7 +223,7 @@ public record InfixExpr(
 		 * @return the infix expression
 		 */
 		public InfixExpr build() {
-<span class="fc" id="L225">			return new InfixExpr(leftOperand, rightOperand, extendedOperands, operator, type);</span>
+<span class="fc" id="L226">			return new InfixExpr(leftOperand, rightOperand, extendedOperands, operator, type);</span>
 		}
 	}
 	
@@ -232,7 +233,7 @@ public record InfixExpr(
 	 * @return a new builder
 	 */
 	public static Builder builder() {
-<span class="fc" id="L235">		return new Builder();</span>
+<span class="fc" id="L236">		return new Builder();</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

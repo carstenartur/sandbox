@@ -11,67 +11,107 @@
 package org.sandbox.jdt.container.analysis;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.eclipse.jdt.core.dom.ASTVisitor;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.Expression;
 import org.eclipse.jdt.core.dom.IMethodBinding;
+import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.MethodInvocation;
 
 import org.sandbox.jdt.container.api.UsageEvidence;
 
 /** Identifies direct byte-array boundaries of resolved JDK binary I/O contracts. */
 public final class BinaryArrayBoundaryAnalyzer {
+<span class="fc" id="L31">	private static final Map&lt;String, Set&lt;String&gt;&gt; CONTRACTS= Map.of(</span>
+<span class="fc" id="L32">			&quot;write&quot;, Set.of(&quot;java.io.DataOutput&quot;, &quot;java.io.OutputStream&quot;), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
+<span class="fc" id="L33">			&quot;read&quot;, Set.of(&quot;java.io.InputStream&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L34">			&quot;readFully&quot;, Set.of(&quot;java.io.DataInput&quot;)); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L35">	private static final List&lt;String&gt; BUFFER= List.of(&quot;byte[]&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L36">	private static final List&lt;String&gt; SLICE= List.of(&quot;byte[]&quot;, &quot;int&quot;, &quot;int&quot;); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
+
 	private BinaryArrayBoundaryAnalyzer() {
 	}
 
-<span class="fc" id="L29">	public record Boundary(String candidate, UsageEvidence evidence) {}</span>
+<span class="fc" id="L41">	public record Boundary(String candidate, UsageEvidence evidence) {}</span>
 
 	public static List&lt;Boundary&gt; analyze(CompilationUnit root, Runnable checkCanceled) {
-<span class="fc" id="L32">		List&lt;Boundary&gt; result= new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L33">		root.accept(new ASTVisitor() {</span>
+<span class="fc" id="L44">		List&lt;Boundary&gt; result= new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L45">		root.accept(new ASTVisitor() {</span>
 			@Override
 			public boolean visit(MethodInvocation call) {
-<span class="fc" id="L36">				checkCanceled.run();</span>
-<span class="fc bfc" id="L37" title="All 2 branches covered.">				if (call.arguments().isEmpty()) {</span>
-<span class="fc" id="L38">					return true;</span>
+<span class="fc" id="L48">				checkCanceled.run();</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">				if (call.arguments().isEmpty()) {</span>
+<span class="fc" id="L50">					return true;</span>
 				}
-<span class="fc" id="L40">				var argument= (Expression) call.arguments().getFirst();</span>
-<span class="fc" id="L41">				var variable= ContainerAstFacts.variableBinding(argument);</span>
-<span class="fc bfc" id="L42" title="All 4 branches covered.">				if (variable.isEmpty() || !variable.get().getType().isArray()</span>
-<span class="fc bfc" id="L43" title="All 2 branches covered.">						|| !&quot;byte&quot;.equals(variable.get().getType().getComponentType().getName())) { //$NON-NLS-1$</span>
-<span class="fc" id="L44">					return true;</span>
+<span class="fc" id="L52">				var argument= (Expression) call.arguments().getFirst();</span>
+<span class="fc" id="L53">				var variable= ContainerAstFacts.variableBinding(argument);</span>
+<span class="fc bfc" id="L54" title="All 4 branches covered.">				if (variable.isEmpty() || !variable.get().getType().isArray()</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">						|| !&quot;byte&quot;.equals(variable.get().getType().getComponentType().getName())) { //$NON-NLS-1$</span>
+<span class="fc" id="L56">					return true;</span>
 				}
-<span class="fc" id="L46">				var method= call.resolveMethodBinding();</span>
-<span class="pc bpc" id="L47" title="2 of 6 branches missed.">				if (method == null || method.isRecovered() || !isBinaryApi(method.getMethodDeclaration())) {</span>
-<span class="fc" id="L48">					return true;</span>
+<span class="fc" id="L58">				var method= call.resolveMethodBinding();</span>
+<span class="pc bpc" id="L59" title="2 of 6 branches missed.">				if (method == null || method.isRecovered() || !isBinaryApi(call, method.getMethodDeclaration())) {</span>
+<span class="fc" id="L60">					return true;</span>
 				}
-<span class="fc" id="L50">				result.add(new Boundary(variable.get().getName(), new UsageEvidence(UsageEvidence.Kind.REJECTION_BOUNDARY,</span>
+<span class="fc" id="L62">				result.add(new Boundary(variable.get().getName(), new UsageEvidence(UsageEvidence.Kind.REJECTION_BOUNDARY,</span>
 						&quot;Retain the byte array at this binary I/O boundary. The API reads or writes its bytes and may observe the specified offsets and lengths.&quot;, //$NON-NLS-1$
-<span class="fc" id="L52">						argument.getStartPosition(), argument.getLength())));</span>
-<span class="fc" id="L53">				return true;</span>
+<span class="fc" id="L64">						argument.getStartPosition(), argument.getLength())));</span>
+<span class="fc" id="L65">				return true;</span>
 			}
 		});
-<span class="fc" id="L56">		return List.copyOf(result);</span>
+<span class="fc" id="L68">		return List.copyOf(result);</span>
 	}
 
-	private static boolean isBinaryApi(IMethodBinding method) {
-<span class="fc" id="L60">		var parameters= method.getParameterTypes();</span>
-<span class="pc bpc" id="L61" title="2 of 6 branches missed.">		if ((parameters.length != 1 &amp;&amp; parameters.length != 3) || !parameters[0].isArray()</span>
-<span class="pc bpc" id="L62" title="1 of 2 branches missed.">				|| !&quot;byte&quot;.equals(parameters[0].getComponentType().getName())) { //$NON-NLS-1$</span>
-<span class="nc" id="L63">			return false;</span>
+	private static boolean isBinaryApi(MethodInvocation call, IMethodBinding method) {
+<span class="fc" id="L72">		Set&lt;String&gt; contracts= CONTRACTS.get(method.getName());</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">		if (contracts == null) {</span>
+<span class="nc" id="L74">			return false;</span>
 		}
-<span class="pc bpc" id="L65" title="2 of 6 branches missed.">		if (parameters.length == 3 &amp;&amp; (!&quot;int&quot;.equals(parameters[1].getName()) || !&quot;int&quot;.equals(parameters[2].getName()))) { //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L66">			return false;</span>
+<span class="fc" id="L76">		List&lt;String&gt; parameters= Arrays.stream(method.getParameterTypes()).map(ITypeBinding::getQualifiedName).toList();</span>
+<span class="fc bfc" id="L77" title="All 4 branches covered.">		if (!BUFFER.equals(parameters) &amp;&amp; !SLICE.equals(parameters)) {</span>
+<span class="fc" id="L78">			return false;</span>
 		}
-<span class="fc" id="L68">		String owner= method.getDeclaringClass().getErasure().getQualifiedName();</span>
-<span class="pc bpc" id="L69" title="3 of 4 branches missed.">		return switch (method.getName()) {</span>
-<span class="pc bpc" id="L70" title="1 of 4 branches missed.">			case &quot;write&quot; -&gt; &quot;java.io.DataOutput&quot;.equals(owner) || &quot;java.io.OutputStream&quot;.equals(owner); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
-<span class="nc" id="L71">			case &quot;read&quot; -&gt; &quot;java.io.InputStream&quot;.equals(owner); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L72">			case &quot;readFully&quot; -&gt; &quot;java.io.DataInput&quot;.equals(owner); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L73">			default -&gt; false;</span>
-		};
+<span class="fc" id="L80">		ITypeBinding declaringType= method.getDeclaringClass();</span>
+<span class="fc" id="L81">		Set&lt;String&gt; visited= new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">		if (hasContract(declaringType, contracts, visited)) {</span>
+<span class="fc" id="L83">			return true;</span>
+		}
+		// A class can implement a DataInput/DataOutput method inherited from an unrelated base.
+<span class="fc" id="L86">		return hasContract(receiverType(call, declaringType), contracts, visited);</span>
+	}
+
+	private static ITypeBinding receiverType(MethodInvocation call, ITypeBinding declaringType) {
+<span class="fc bfc" id="L90" title="All 2 branches covered.">		if (call.getExpression() != null) {</span>
+<span class="fc" id="L91">			return call.getExpression().resolveTypeBinding();</span>
+		}
+		// An unqualified call uses the nearest enclosing instance that provides the resolved method.
+<span class="fc" id="L94">		ITypeBinding receiver= ContainerAstFacts.enclosingType(call);</span>
+<span class="pc bpc" id="L95" title="2 of 4 branches missed.">		while (receiver != null &amp;&amp; !receiver.isRecovered()</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">				&amp;&amp; !receiver.getErasure().isSubTypeCompatible(declaringType.getErasure())) {</span>
+<span class="fc" id="L97">			receiver= receiver.getDeclaringClass();</span>
+		}
+<span class="fc" id="L99">		return receiver;</span>
+	}
+
+	private static boolean hasContract(ITypeBinding type, Set&lt;String&gt; contracts, Set&lt;String&gt; visited) {
+<span class="pc bpc" id="L103" title="1 of 6 branches missed.">		if (type == null || type.isRecovered() || !visited.add(type.getKey())) {</span>
+<span class="fc" id="L104">			return false;</span>
+		}
+<span class="fc bfc" id="L106" title="All 4 branches covered.">		if (!type.isFromSource() &amp;&amp; contracts.contains(type.getQualifiedName())) {</span>
+<span class="fc" id="L107">			return true;</span>
+		}
+<span class="fc bfc" id="L109" title="All 2 branches covered.">		for (ITypeBinding iface : type.getInterfaces()) {</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">			if (hasContract(iface, contracts, visited)) {</span>
+<span class="fc" id="L111">				return true;</span>
+			}
+		}
+<span class="fc" id="L114">		return hasContract(type.getSuperclass(), contracts, visited);</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

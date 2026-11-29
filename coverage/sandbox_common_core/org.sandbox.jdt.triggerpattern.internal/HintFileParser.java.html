@@ -13,10 +13,9 @@
  *******************************************************************************/
 package org.sandbox.jdt.triggerpattern.internal;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.Reader;
-import java.io.StringReader;
+import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -115,9 +114,10 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
  * 
  * @since 1.3.2
  */
-<span class="fc" id="L118">public final class HintFileParser {</span>
+<span class="fc" id="L117">public final class HintFileParser {</span>
 	
-<span class="fc" id="L120">	private static final Logger LOGGER = Logger.getLogger(HintFileParser.class.getName());</span>
+<span class="fc" id="L119">	private static final Logger LOGGER = Logger.getLogger(HintFileParser.class.getName());</span>
+<span class="fc" id="L120">	private static final java.util.regex.Pattern LINE_DELIMITER = java.util.regex.Pattern.compile(&quot;\r\n?|\n&quot;); //$NON-NLS-1$</span>
 
 	/**
 	 * Set of recognized value-less directive names (directives without ':' or '=').
@@ -157,11 +157,7 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 <span class="fc bfc" id="L157" title="All 4 branches covered.">		if (content == null || content.isBlank()) {</span>
 <span class="fc" id="L158">			throw new HintParseException(&quot;Hint file content is empty&quot;, 0); //$NON-NLS-1$</span>
 		}
-		try {
-<span class="fc" id="L161">			return parse(new StringReader(content));</span>
-<span class="nc" id="L162">		} catch (IOException e) {</span>
-<span class="nc" id="L163">			throw new HintParseException(&quot;I/O error reading hint file: &quot; + e.getMessage(), 0, e); //$NON-NLS-1$</span>
-		}
+<span class="fc" id="L160">		return parseContent(content);</span>
 	}
 	
 	/**
@@ -173,222 +169,198 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 * @throws IOException if an I/O error occurs
 	 */
 	public HintFile parse(Reader reader) throws HintParseException, IOException {
-<span class="fc" id="L176">		HintFile hintFile = new HintFile();</span>
-<span class="fc" id="L177">		foreachVariables.clear();</span>
-<span class="fc" id="L178">		mapVariables.clear();</span>
-<span class="fc" id="L179">		List&lt;String&gt; lines = readAndStripComments(reader, hintFile);</span>
+<span class="fc" id="L172">		StringWriter content = new StringWriter();</span>
+<span class="fc" id="L173">		try (reader) {</span>
+<span class="fc" id="L174">			reader.transferTo(content);</span>
+		}
+<span class="fc" id="L176">		return parseContent(content.toString());</span>
+	}
+
+	private HintFile parseContent(String content) throws HintParseException {
+<span class="fc" id="L180">		HintFile hintFile = new HintFile();</span>
+<span class="fc" id="L181">		foreachVariables.clear();</span>
+<span class="fc" id="L182">		mapVariables.clear();</span>
+<span class="fc" id="L183">		List&lt;String&gt; lines = readAndStripComments(content, hintFile);</span>
 		
-<span class="fc" id="L181">		int i = 0;</span>
-<span class="fc bfc" id="L182" title="All 2 branches covered.">		while (i &lt; lines.size()) {</span>
-<span class="fc" id="L183">			String line = lines.get(i).trim();</span>
+<span class="fc" id="L185">		int i = 0;</span>
+<span class="fc bfc" id="L186" title="All 2 branches covered.">		while (i &lt; lines.size()) {</span>
+<span class="fc" id="L187">			String line = lines.get(i).trim();</span>
 			
-<span class="fc bfc" id="L185" title="All 2 branches covered.">			if (line.isEmpty()) {</span>
-<span class="fc" id="L186">				i++;</span>
-<span class="fc" id="L187">				continue;</span>
+<span class="fc bfc" id="L189" title="All 2 branches covered.">			if (line.isEmpty()) {</span>
+<span class="fc" id="L190">				i++;</span>
+<span class="fc" id="L191">				continue;</span>
 			}
 			
 			// Metadata directive: &lt;!key: value&gt; (may span multiple lines)
-<span class="fc bfc" id="L191" title="All 2 branches covered.">			if (line.startsWith(&quot;&lt;!&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L192">				StringBuilder metaBuilder = new StringBuilder(line);</span>
-<span class="fc" id="L193">				int metaStart = i;</span>
-<span class="fc" id="L194">				boolean foundClosingBracket = line.endsWith(&quot;&gt;&quot;); //$NON-NLS-1$</span>
-<span class="pc bpc" id="L195" title="1 of 4 branches missed.">				while (!foundClosingBracket &amp;&amp; i + 1 &lt; lines.size()) {</span>
-<span class="fc" id="L196">					i++;</span>
-<span class="fc" id="L197">					String nextLine = lines.get(i).trim();</span>
-<span class="fc" id="L198">					metaBuilder.append(' ').append(nextLine);</span>
-<span class="fc bfc" id="L199" title="All 2 branches covered.">					if (nextLine.endsWith(&quot;&gt;&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L200">						foundClosingBracket = true;</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">			if (line.startsWith(&quot;&lt;!&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L196">				StringBuilder metaBuilder = new StringBuilder(line);</span>
+<span class="fc" id="L197">				int metaStart = i;</span>
+<span class="fc" id="L198">				boolean foundClosingBracket = line.endsWith(&quot;&gt;&quot;); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L199" title="1 of 4 branches missed.">				while (!foundClosingBracket &amp;&amp; i + 1 &lt; lines.size()) {</span>
+<span class="fc" id="L200">					i++;</span>
+<span class="fc" id="L201">					String nextLine = lines.get(i).trim();</span>
+<span class="fc" id="L202">					metaBuilder.append(' ').append(nextLine);</span>
+<span class="fc bfc" id="L203" title="All 2 branches covered.">					if (nextLine.endsWith(&quot;&gt;&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L204">						foundClosingBracket = true;</span>
 					}
-<span class="fc" id="L202">				}</span>
-<span class="fc" id="L203">				parseMetadata(hintFile, metaBuilder.toString().trim(), metaStart + 1);</span>
-<span class="fc" id="L204">				i++;</span>
-<span class="fc" id="L205">				continue;</span>
+<span class="fc" id="L206">				}</span>
+<span class="fc" id="L207">				parseMetadata(hintFile, metaBuilder.toString().trim(), metaStart + 1);</span>
+<span class="fc" id="L208">				i++;</span>
+<span class="fc" id="L209">				continue;</span>
 			}
 			
 			// Rule: collect lines until ;;
-<span class="fc" id="L209">			i = parseRule(hintFile, lines, i);</span>
-<span class="fc" id="L210">		}</span>
+<span class="fc" id="L213">			i = parseRule(hintFile, lines, i);</span>
+<span class="fc" id="L214">		}</span>
 		
-<span class="fc" id="L212">		return hintFile;</span>
+<span class="fc" id="L216">		return hintFile;</span>
 	}
 	
 	/**
-	 * Reads all lines from a reader, stripping comments and extracting {@code &lt;? ?&gt;} blocks.
+	 * Reads the source lines, stripping comments and extracting {@code &lt;? ?&gt;} blocks.
 	 * 
 	 * &lt;p&gt;{@code &lt;? ?&gt;} blocks contain embedded Java code. Previously these were skipped;
 	 * now they are extracted and stored as {@link EmbeddedJavaBlock} entries in the
 	 * {@link HintFile} for compilation and execution.&lt;/p&gt;
 	 */
-	private List&lt;String&gt; readAndStripComments(Reader reader, HintFile hintFile) throws IOException {
-<span class="fc" id="L223">		List&lt;String&gt; result = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L224">		boolean inBlockComment = false;</span>
-<span class="fc" id="L225">		boolean inCustomCodeBlock = false;</span>
-<span class="fc" id="L226">		int customCodeStartLine = 0;</span>
-<span class="fc" id="L227">		int customCodeStartOffset = 0;</span>
-<span class="fc" id="L228">		StringBuilder customCodeBuilder = null;</span>
+	private List&lt;String&gt; readAndStripComments(String content, HintFile hintFile) {
+<span class="fc" id="L227">		List&lt;String&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L228">		boolean inBlockComment = false;</span>
+<span class="fc" id="L229">		boolean inCustomCodeBlock = false;</span>
+<span class="fc" id="L230">		int customCodeStartLine = 0;</span>
+<span class="fc" id="L231">		int customCodeStartOffset = 0;</span>
+<span class="fc" id="L232">		StringBuilder customCodeBuilder = null;</span>
 
-		// Read entire content to compute actual line offsets (handles CRLF vs LF)
-		String fullContent;
-<span class="fc" id="L232">		try (BufferedReader br = new BufferedReader(reader)) {</span>
-<span class="fc" id="L233">			StringBuilder contentBuilder = new StringBuilder();</span>
-<span class="fc" id="L234">			char[] buffer = new char[4096];</span>
-			int read;
-<span class="fc bfc" id="L236" title="All 2 branches covered.">			while ((read = br.read(buffer)) != -1) {</span>
-<span class="fc" id="L237">				contentBuilder.append(buffer, 0, read);</span>
-			}
-<span class="fc" id="L239">			fullContent = contentBuilder.toString();</span>
-		}
+<span class="fc" id="L234">		var delimiters = LINE_DELIMITER.matcher(content);</span>
+<span class="fc" id="L235">		int nextLineStart = 0;</span>
+		do {
+			// Columns after a removed Java block still refer to the original source.
+<span class="fc" id="L238">			int sourceOffset = nextLineStart;</span>
+<span class="fc" id="L239">			boolean terminated = delimiters.find();</span>
+<span class="fc bfc" id="L240" title="All 2 branches covered.">			String rawLine = content.substring(sourceOffset, terminated ? delimiters.start() : content.length());</span>
+<span class="fc bfc" id="L241" title="All 2 branches covered.">			nextLineStart = terminated ? delimiters.end() : -1;</span>
+<span class="fc" id="L242">			int lineNumber = result.size() + 1;</span>
 
-		// Split into lines preserving delimiter info for offset computation
-<span class="fc" id="L243">		List&lt;String&gt; rawLines = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L244">		List&lt;Integer&gt; lineStartOffsets = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L245">		int pos = 0;</span>
-<span class="pc bpc" id="L246" title="1 of 2 branches missed.">		while (pos &lt;= fullContent.length()) {</span>
-<span class="fc" id="L247">			lineStartOffsets.add(pos);</span>
-<span class="fc" id="L248">			int nextLF = fullContent.indexOf('\n', pos);</span>
-<span class="fc" id="L249">			int nextCR = fullContent.indexOf('\r', pos);</span>
-			int lineEnd;
-			int nextLineStart;
-<span class="pc bpc" id="L252" title="1 of 4 branches missed.">			if (nextLF == -1 &amp;&amp; nextCR == -1) {</span>
-				// Last line without trailing newline
-<span class="fc" id="L254">				rawLines.add(fullContent.substring(pos));</span>
-<span class="fc" id="L255">				break;</span>
-<span class="pc bpc" id="L256" title="5 of 6 branches missed.">			} else if (nextCR &gt;= 0 &amp;&amp; (nextLF == -1 || nextCR &lt; nextLF)) {</span>
-<span class="nc" id="L257">				lineEnd = nextCR;</span>
-				// CRLF or just CR
-<span class="nc bnc" id="L259" title="All 4 branches missed.">				nextLineStart = (nextCR + 1 &lt; fullContent.length() &amp;&amp; fullContent.charAt(nextCR + 1) == '\n')</span>
-<span class="nc" id="L260">						? nextCR + 2 : nextCR + 1;</span>
-			} else {
-<span class="fc" id="L262">				lineEnd = nextLF;</span>
-<span class="fc" id="L263">				nextLineStart = nextLF + 1;</span>
-			}
-<span class="fc" id="L265">			rawLines.add(fullContent.substring(pos, lineEnd));</span>
-<span class="fc" id="L266">			pos = nextLineStart;</span>
-<span class="fc" id="L267">		}</span>
-
-<span class="fc bfc" id="L269" title="All 2 branches covered.">		for (int lineIdx = 0; lineIdx &lt; rawLines.size(); lineIdx++) {</span>
-<span class="fc" id="L270">			String rawLine = rawLines.get(lineIdx);</span>
-<span class="fc" id="L271">			int lineNumber = lineIdx + 1;</span>
-<span class="fc" id="L272">			int lineStartOffset = lineStartOffsets.get(lineIdx);</span>
-				
 				// Handle &lt;? ?&gt; custom code blocks (continuation)
-<span class="fc bfc" id="L275" title="All 2 branches covered.">				if (inCustomCodeBlock) {</span>
-<span class="fc bfc" id="L276" title="All 2 branches covered.">					if (rawLine.contains(&quot;?&gt;&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L277">						int endIdx = rawLine.indexOf(&quot;?&gt;&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L278">						customCodeBuilder.append(rawLine, 0, endIdx);</span>
-<span class="fc" id="L279">						int blockEndOffset = lineStartOffset + endIdx + 2;</span>
-<span class="fc" id="L280">						hintFile.addEmbeddedJavaBlock(new EmbeddedJavaBlock(</span>
-<span class="fc" id="L281">								customCodeBuilder.toString(),</span>
+<span class="fc bfc" id="L245" title="All 2 branches covered.">				if (inCustomCodeBlock) {</span>
+<span class="fc bfc" id="L246" title="All 2 branches covered.">					if (rawLine.contains(&quot;?&gt;&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L247">						int endIdx = rawLine.indexOf(&quot;?&gt;&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L248">						customCodeBuilder.append(rawLine, 0, endIdx);</span>
+<span class="fc" id="L249">						int blockEndOffset = sourceOffset + endIdx + 2;</span>
+<span class="fc" id="L250">						hintFile.addEmbeddedJavaBlock(new EmbeddedJavaBlock(</span>
+<span class="fc" id="L251">								customCodeBuilder.toString(),</span>
 								customCodeStartLine, lineNumber,
 								customCodeStartOffset, blockEndOffset));
-<span class="fc" id="L284">						LOGGER.log(Level.FINE, &quot;Extracted embedded Java block (multi-line, lines {0}-{1})&quot;, //$NON-NLS-1$</span>
-<span class="fc" id="L285">								new Object[] { customCodeStartLine, lineNumber });</span>
-<span class="fc" id="L286">						inCustomCodeBlock = false;</span>
-<span class="fc" id="L287">						customCodeBuilder = null;</span>
-<span class="fc" id="L288">						rawLine = rawLine.substring(endIdx + 2);</span>
-<span class="fc" id="L289">					} else {</span>
-<span class="fc" id="L290">						customCodeBuilder.append(rawLine).append('\n');</span>
-<span class="fc" id="L291">						result.add(&quot;&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L292">						continue;</span>
+<span class="fc" id="L254">						LOGGER.log(Level.FINE, &quot;Extracted embedded Java block (multi-line, lines {0}-{1})&quot;, //$NON-NLS-1$</span>
+<span class="fc" id="L255">								new Object[] { customCodeStartLine, lineNumber });</span>
+<span class="fc" id="L256">						inCustomCodeBlock = false;</span>
+<span class="fc" id="L257">						customCodeBuilder = null;</span>
+<span class="fc" id="L258">						rawLine = rawLine.substring(endIdx + 2);</span>
+<span class="fc" id="L259">						sourceOffset += endIdx + 2;</span>
+<span class="fc" id="L260">					} else {</span>
+<span class="fc" id="L261">						customCodeBuilder.append(rawLine).append('\n');</span>
+<span class="fc" id="L262">						result.add(&quot;&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L263">						continue;</span>
 					}
 				}
 				
 				// Check for start of &lt;? ?&gt; block(s) on this line
-<span class="fc" id="L297">				int searchFrom = 0;</span>
-<span class="fc bfc" id="L298" title="All 2 branches covered.">				while (!inBlockComment) {</span>
-<span class="fc" id="L299">					int startIdx = rawLine.indexOf(&quot;&lt;?&quot;, searchFrom); //$NON-NLS-1$</span>
-<span class="fc bfc" id="L300" title="All 2 branches covered.">					if (startIdx &lt; 0) {</span>
-<span class="fc" id="L301">						break;</span>
+<span class="fc" id="L268">				int searchFrom = 0;</span>
+<span class="fc bfc" id="L269" title="All 2 branches covered.">				while (!inBlockComment) {</span>
+<span class="fc" id="L270">					int startIdx = rawLine.indexOf(&quot;&lt;?&quot;, searchFrom); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L271" title="All 2 branches covered.">					if (startIdx &lt; 0) {</span>
+<span class="fc" id="L272">						break;</span>
 					}
-<span class="fc" id="L303">					int endIdx = rawLine.indexOf(&quot;?&gt;&quot;, startIdx + 2); //$NON-NLS-1$</span>
-<span class="fc bfc" id="L304" title="All 2 branches covered.">					if (endIdx &gt;= 0) {</span>
+<span class="fc" id="L274">					int endIdx = rawLine.indexOf(&quot;?&gt;&quot;, startIdx + 2); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L275" title="All 2 branches covered.">					if (endIdx &gt;= 0) {</span>
 						// Single-line &lt;? ?&gt; block
-<span class="fc" id="L306">						String javaSource = rawLine.substring(startIdx + 2, endIdx);</span>
+<span class="fc" id="L277">						String javaSource = rawLine.substring(startIdx + 2, endIdx);</span>
 						// Skip fix function references: &lt;?identifier?&gt; is kept as-is
 						// (a simple Java identifier without whitespace, semicolons, or braces).
 						// These are replacement references like =&gt; &lt;?customFix?&gt; and should
 						// NOT be extracted as embedded Java blocks.
-<span class="fc bfc" id="L311" title="All 2 branches covered.">						if (isFixFunctionReference(javaSource)) {</span>
+<span class="fc bfc" id="L282" title="All 2 branches covered.">						if (isFixFunctionReference(javaSource)) {</span>
 							// Advance past this ?&gt; and continue scanning for further blocks
-<span class="fc" id="L313">							searchFrom = endIdx + 2;</span>
-<span class="fc" id="L314">							continue;</span>
+<span class="fc" id="L284">							searchFrom = endIdx + 2;</span>
+<span class="fc" id="L285">							continue;</span>
 						}
-<span class="fc" id="L316">						int blockStartOffset = lineStartOffset + startIdx;</span>
-<span class="fc" id="L317">						int blockEndOffset = lineStartOffset + endIdx + 2;</span>
-<span class="fc" id="L318">						hintFile.addEmbeddedJavaBlock(new EmbeddedJavaBlock(</span>
+<span class="fc" id="L287">						int blockStartOffset = sourceOffset + startIdx;</span>
+<span class="fc" id="L288">						int blockEndOffset = sourceOffset + endIdx + 2;</span>
+<span class="fc" id="L289">						hintFile.addEmbeddedJavaBlock(new EmbeddedJavaBlock(</span>
 								javaSource, lineNumber, lineNumber,
 								blockStartOffset, blockEndOffset));
-<span class="fc" id="L321">						LOGGER.log(Level.FINE, &quot;Extracted embedded Java block (single line {0})&quot;, lineNumber); //$NON-NLS-1$</span>
-<span class="fc" id="L322">						rawLine = rawLine.substring(0, startIdx) + rawLine.substring(endIdx + 2);</span>
-<span class="fc" id="L323">						searchFrom = startIdx; // Reset: content at startIdx changed</span>
+<span class="fc" id="L292">						LOGGER.log(Level.FINE, &quot;Extracted embedded Java block (single line {0})&quot;, lineNumber); //$NON-NLS-1$</span>
+<span class="fc" id="L293">						rawLine = rawLine.substring(0, startIdx) + rawLine.substring(endIdx + 2);</span>
+<span class="fc" id="L294">						sourceOffset += endIdx + 2 - startIdx;</span>
+<span class="fc" id="L295">						searchFrom = startIdx; // Continue after the removed block in the original source</span>
 						// Continue loop to check for further blocks on the same line
-<span class="fc" id="L325">					} else {</span>
+<span class="fc" id="L297">					} else {</span>
 						// Multi-line &lt;? ?&gt; block
-<span class="fc" id="L327">						customCodeStartLine = lineNumber;</span>
-<span class="fc" id="L328">						customCodeStartOffset = lineStartOffset + startIdx;</span>
-<span class="fc" id="L329">						customCodeBuilder = new StringBuilder();</span>
-<span class="fc" id="L330">						customCodeBuilder.append(rawLine.substring(startIdx + 2)).append('\n');</span>
-<span class="fc" id="L331">						LOGGER.log(Level.FINE, &quot;Start of embedded Java block (multi-line, line {0})&quot;, lineNumber); //$NON-NLS-1$</span>
-<span class="fc" id="L332">						inCustomCodeBlock = true;</span>
-<span class="fc" id="L333">						rawLine = rawLine.substring(0, startIdx);</span>
-<span class="fc" id="L334">						break;</span>
+<span class="fc" id="L299">						customCodeStartLine = lineNumber;</span>
+<span class="fc" id="L300">						customCodeStartOffset = sourceOffset + startIdx;</span>
+<span class="fc" id="L301">						customCodeBuilder = new StringBuilder();</span>
+<span class="fc" id="L302">						customCodeBuilder.append(rawLine.substring(startIdx + 2)).append('\n');</span>
+<span class="fc" id="L303">						LOGGER.log(Level.FINE, &quot;Start of embedded Java block (multi-line, line {0})&quot;, lineNumber); //$NON-NLS-1$</span>
+<span class="fc" id="L304">						inCustomCodeBlock = true;</span>
+<span class="fc" id="L305">						rawLine = rawLine.substring(0, startIdx);</span>
+<span class="fc" id="L306">						break;</span>
 					}
-<span class="fc" id="L336">				}</span>
+<span class="fc" id="L308">				}</span>
 				
-<span class="fc bfc" id="L338" title="All 2 branches covered.">				if (inBlockComment) {</span>
-<span class="fc" id="L339">					int endIdx = rawLine.indexOf(&quot;*/&quot;); //$NON-NLS-1$</span>
-<span class="fc bfc" id="L340" title="All 2 branches covered.">					if (endIdx &gt;= 0) {</span>
-<span class="fc" id="L341">						inBlockComment = false;</span>
-<span class="fc" id="L342">						rawLine = rawLine.substring(endIdx + 2);</span>
+<span class="fc bfc" id="L310" title="All 2 branches covered.">				if (inBlockComment) {</span>
+<span class="fc" id="L311">					int endIdx = rawLine.indexOf(&quot;*/&quot;); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L312" title="All 2 branches covered.">					if (endIdx &gt;= 0) {</span>
+<span class="fc" id="L313">						inBlockComment = false;</span>
+<span class="fc" id="L314">						rawLine = rawLine.substring(endIdx + 2);</span>
 					} else {
-<span class="fc" id="L344">						result.add(&quot;&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L345">						continue;</span>
+<span class="fc" id="L316">						result.add(&quot;&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L317">						continue;</span>
 					}
 				}
 				
 				// Process the line: strip line comments and start of block comments
-<span class="fc" id="L350">				StringBuilder sb = new StringBuilder();</span>
-<span class="fc" id="L351">				int len = rawLine.length();</span>
-<span class="fc bfc" id="L352" title="All 2 branches covered.">				for (int c = 0; c &lt; len; c++) {</span>
-<span class="fc" id="L353">					char ch = rawLine.charAt(c);</span>
-<span class="fc bfc" id="L354" title="All 4 branches covered.">					if (ch == '\&quot;' || ch == '\'') {</span>
+<span class="fc" id="L322">				StringBuilder sb = new StringBuilder();</span>
+<span class="fc" id="L323">				int len = rawLine.length();</span>
+<span class="fc bfc" id="L324" title="All 2 branches covered.">				for (int c = 0; c &lt; len; c++) {</span>
+<span class="fc" id="L325">					char ch = rawLine.charAt(c);</span>
+<span class="fc bfc" id="L326" title="All 4 branches covered.">					if (ch == '\&quot;' || ch == '\'') {</span>
 						// Comment markers inside Java literals are ordinary source text.
 						// Copy escapes together so an escaped quote does not end the literal.
-<span class="fc" id="L357">						int literalStart = c;</span>
-<span class="fc" id="L358">						char quote = ch;</span>
-<span class="fc bfc" id="L359" title="All 2 branches covered.">						while (++c &lt; len) {</span>
-<span class="fc" id="L360">							char literalCharacter = rawLine.charAt(c);</span>
-<span class="pc bpc" id="L361" title="1 of 4 branches missed.">							if (literalCharacter == '\\' &amp;&amp; c + 1 &lt; len) {</span>
-<span class="fc" id="L362">								c++;</span>
-<span class="fc bfc" id="L363" title="All 2 branches covered.">							} else if (literalCharacter == quote) {</span>
-<span class="fc" id="L364">								break;</span>
+<span class="fc" id="L329">						int literalStart = c;</span>
+<span class="fc" id="L330">						char quote = ch;</span>
+<span class="fc bfc" id="L331" title="All 2 branches covered.">						while (++c &lt; len) {</span>
+<span class="fc" id="L332">							char literalCharacter = rawLine.charAt(c);</span>
+<span class="pc bpc" id="L333" title="1 of 4 branches missed.">							if (literalCharacter == '\\' &amp;&amp; c + 1 &lt; len) {</span>
+<span class="fc" id="L334">								c++;</span>
+<span class="fc bfc" id="L335" title="All 2 branches covered.">							} else if (literalCharacter == quote) {</span>
+<span class="fc" id="L336">								break;</span>
 							}
-<span class="fc" id="L366">						}</span>
-<span class="fc" id="L367">						sb.append(rawLine, literalStart, Math.min(c + 1, len));</span>
-<span class="fc" id="L368">						continue;</span>
+<span class="fc" id="L338">						}</span>
+<span class="fc" id="L339">						sb.append(rawLine, literalStart, Math.min(c + 1, len));</span>
+<span class="fc" id="L340">						continue;</span>
 					}
-<span class="fc bfc" id="L370" title="All 2 branches covered.">					if (c + 1 &lt; len) {</span>
-<span class="fc bfc" id="L371" title="All 4 branches covered.">						if (ch == '/' &amp;&amp; rawLine.charAt(c + 1) == '/') {</span>
-<span class="fc" id="L372">							break; // Line comment</span>
+<span class="fc bfc" id="L342" title="All 2 branches covered.">					if (c + 1 &lt; len) {</span>
+<span class="fc bfc" id="L343" title="All 4 branches covered.">						if (ch == '/' &amp;&amp; rawLine.charAt(c + 1) == '/') {</span>
+<span class="fc" id="L344">							break; // Line comment</span>
 						}
-<span class="fc bfc" id="L374" title="All 4 branches covered.">						if (ch == '/' &amp;&amp; rawLine.charAt(c + 1) == '*') {</span>
-<span class="fc" id="L375">							int endIdx = rawLine.indexOf(&quot;*/&quot;, c + 2); //$NON-NLS-1$</span>
-<span class="fc bfc" id="L376" title="All 2 branches covered.">							if (endIdx &gt;= 0) {</span>
-<span class="fc" id="L377">								sb.append(' ');</span>
-<span class="fc" id="L378">								c = endIdx + 1;</span>
-<span class="fc" id="L379">								continue;</span>
+<span class="fc bfc" id="L346" title="All 4 branches covered.">						if (ch == '/' &amp;&amp; rawLine.charAt(c + 1) == '*') {</span>
+<span class="fc" id="L347">							int endIdx = rawLine.indexOf(&quot;*/&quot;, c + 2); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L348" title="All 2 branches covered.">							if (endIdx &gt;= 0) {</span>
+<span class="fc" id="L349">								sb.append(' ');</span>
+<span class="fc" id="L350">								c = endIdx + 1;</span>
+<span class="fc" id="L351">								continue;</span>
 							}
-<span class="fc" id="L381">							inBlockComment = true;</span>
-<span class="fc" id="L382">							break;</span>
+<span class="fc" id="L353">							inBlockComment = true;</span>
+<span class="fc" id="L354">							break;</span>
 						}
 					}
-<span class="fc" id="L385">					sb.append(ch);</span>
+<span class="fc" id="L357">					sb.append(ch);</span>
 				}
 				
-<span class="fc" id="L388">				result.add(sb.toString());</span>
-			}
+<span class="fc" id="L360">				result.add(sb.toString());</span>
+<span class="fc bfc" id="L361" title="All 2 branches covered.">		} while (nextLineStart &gt;= 0);</span>
 		
-<span class="fc" id="L391">		return result;</span>
+<span class="fc" id="L363">		return result;</span>
 	}
 	
 	/**
@@ -399,102 +371,102 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 */
 	private void parseMetadata(HintFile hintFile, String line, int lineNumber) throws HintParseException {
 		// &lt;!key: value&gt; or &lt;!key=&quot;value&quot;&gt;
-<span class="pc bpc" id="L402" title="1 of 2 branches missed.">		if (!line.endsWith(&quot;&gt;&quot;)) { //$NON-NLS-1$</span>
-<span class="nc" id="L403">			throw new HintParseException(&quot;Invalid metadata directive (missing '&gt;'): &quot; + line, lineNumber); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L374" title="1 of 2 branches missed.">		if (!line.endsWith(&quot;&gt;&quot;)) { //$NON-NLS-1$</span>
+<span class="nc" id="L375">			throw new HintParseException(&quot;Invalid metadata directive (missing '&gt;'): &quot; + line, lineNumber); //$NON-NLS-1$</span>
 		}
 		
-<span class="fc" id="L406">		String inner = line.substring(2, line.length() - 1).trim();</span>
+<span class="fc" id="L378">		String inner = line.substring(2, line.length() - 1).trim();</span>
 		
 		// Prefer colon format for backward compatibility; fall back to equals format
-<span class="fc" id="L409">		int colonIdx = inner.indexOf(':');</span>
-<span class="fc" id="L410">		int equalsIdx = inner.indexOf('=');</span>
+<span class="fc" id="L381">		int colonIdx = inner.indexOf(':');</span>
+<span class="fc" id="L382">		int equalsIdx = inner.indexOf('=');</span>
 		
 		String key;
 		String value;
 		
-<span class="pc bpc" id="L415" title="1 of 4 branches missed.">		if (colonIdx &gt;= 0 &amp;&amp; !inner.substring(0, colonIdx).contains(&quot;=&quot;)) { //$NON-NLS-1$</span>
+<span class="pc bpc" id="L387" title="1 of 4 branches missed.">		if (colonIdx &gt;= 0 &amp;&amp; !inner.substring(0, colonIdx).contains(&quot;=&quot;)) { //$NON-NLS-1$</span>
 			// Sandbox format: key: value (preferred for backward compatibility)
-<span class="fc" id="L417">			key = inner.substring(0, colonIdx).trim();</span>
-<span class="fc" id="L418">			value = inner.substring(colonIdx + 1).trim();</span>
-<span class="fc bfc" id="L419" title="All 2 branches covered.">		} else if (equalsIdx &gt; 0) {</span>
+<span class="fc" id="L389">			key = inner.substring(0, colonIdx).trim();</span>
+<span class="fc" id="L390">			value = inner.substring(colonIdx + 1).trim();</span>
+<span class="fc bfc" id="L391" title="All 2 branches covered.">		} else if (equalsIdx &gt; 0) {</span>
 			// NetBeans format: key=&quot;value&quot; or key=value
-<span class="fc" id="L421">			key = inner.substring(0, equalsIdx).trim();</span>
-<span class="fc" id="L422">			value = inner.substring(equalsIdx + 1).trim();</span>
+<span class="fc" id="L393">			key = inner.substring(0, equalsIdx).trim();</span>
+<span class="fc" id="L394">			value = inner.substring(equalsIdx + 1).trim();</span>
 			// Strip surrounding quotes if present
-<span class="pc bpc" id="L424" title="2 of 6 branches missed.">			if (value.length() &gt;= 2 &amp;&amp; value.startsWith(&quot;\&quot;&quot;) &amp;&amp; value.endsWith(&quot;\&quot;&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L425">				value = value.substring(1, value.length() - 1);</span>
+<span class="pc bpc" id="L396" title="2 of 6 branches missed.">			if (value.length() &gt;= 2 &amp;&amp; value.startsWith(&quot;\&quot;&quot;) &amp;&amp; value.endsWith(&quot;\&quot;&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L397">				value = value.substring(1, value.length() - 1);</span>
 			}
 		} else {
 			// Check for known value-less directives (e.g., &lt;!caseInsensitive&gt;)
-<span class="fc bfc" id="L429" title="All 2 branches covered.">			if (VALUELESS_DIRECTIVES.contains(inner.trim())) {</span>
-<span class="fc" id="L430">				key = inner.trim();</span>
-<span class="fc" id="L431">				value = &quot;&quot;; //$NON-NLS-1$</span>
+<span class="fc bfc" id="L401" title="All 2 branches covered.">			if (VALUELESS_DIRECTIVES.contains(inner.trim())) {</span>
+<span class="fc" id="L402">				key = inner.trim();</span>
+<span class="fc" id="L403">				value = &quot;&quot;; //$NON-NLS-1$</span>
 			} else {
-<span class="fc" id="L433">				throw new HintParseException(&quot;Invalid metadata directive (missing ':' or '='): &quot; + line, lineNumber); //$NON-NLS-1$</span>
+<span class="fc" id="L405">				throw new HintParseException(&quot;Invalid metadata directive (missing ':' or '='): &quot; + line, lineNumber); //$NON-NLS-1$</span>
 			}
 		}
 		
-<span class="fc bfc" id="L437" title="All 11 branches covered.">		switch (key) {</span>
+<span class="fc bfc" id="L409" title="All 11 branches covered.">		switch (key) {</span>
 			case &quot;id&quot;: //$NON-NLS-1$
-<span class="fc" id="L439">				hintFile.setId(value);</span>
-<span class="fc" id="L440">				break;</span>
+<span class="fc" id="L411">				hintFile.setId(value);</span>
+<span class="fc" id="L412">				break;</span>
 			case &quot;description&quot;: //$NON-NLS-1$
-<span class="fc" id="L442">				hintFile.setDescription(value);</span>
-<span class="fc" id="L443">				break;</span>
+<span class="fc" id="L414">				hintFile.setDescription(value);</span>
+<span class="fc" id="L415">				break;</span>
 			case &quot;severity&quot;: //$NON-NLS-1$
-<span class="fc" id="L445">				hintFile.setSeverity(value);</span>
-<span class="fc" id="L446">				break;</span>
+<span class="fc" id="L417">				hintFile.setSeverity(value);</span>
+<span class="fc" id="L418">				break;</span>
 			case &quot;minJavaVersion&quot;: //$NON-NLS-1$
 				try {
-<span class="fc" id="L449">					hintFile.setMinJavaVersion(Integer.parseInt(value));</span>
-<span class="nc" id="L450">				} catch (NumberFormatException e) {</span>
-<span class="nc" id="L451">					throw new HintParseException(&quot;Invalid minJavaVersion: &quot; + value, lineNumber, e); //$NON-NLS-1$</span>
-<span class="fc" id="L452">				}</span>
+<span class="fc" id="L421">					hintFile.setMinJavaVersion(Integer.parseInt(value));</span>
+<span class="nc" id="L422">				} catch (NumberFormatException e) {</span>
+<span class="nc" id="L423">					throw new HintParseException(&quot;Invalid minJavaVersion: &quot; + value, lineNumber, e); //$NON-NLS-1$</span>
+<span class="fc" id="L424">				}</span>
 				break;
 			case &quot;binding-policy&quot;: //$NON-NLS-1$
 				HintBindingPolicy bindingPolicy;
 				try {
-<span class="fc" id="L457">					bindingPolicy= HintBindingPolicy.valueOf(value.trim().toUpperCase(java.util.Locale.ROOT));</span>
-<span class="fc" id="L458">				} catch (IllegalArgumentException exception) {</span>
-<span class="fc" id="L459">					throw new HintParseException(</span>
+<span class="fc" id="L429">					bindingPolicy= HintBindingPolicy.valueOf(value.trim().toUpperCase(java.util.Locale.ROOT));</span>
+<span class="fc" id="L430">				} catch (IllegalArgumentException exception) {</span>
+<span class="fc" id="L431">					throw new HintParseException(</span>
 							&quot;Invalid binding-policy: &quot; + value + &quot;; expected optional or required&quot;, //$NON-NLS-1$ //$NON-NLS-2$
 							lineNumber, exception);
-<span class="fc" id="L462">				}</span>
-<span class="fc bfc" id="L463" title="All 4 branches covered.">				if (hintFile.getBindingPolicy() != null &amp;&amp; hintFile.getBindingPolicy() != bindingPolicy) {</span>
-<span class="fc" id="L464">					throw new HintParseException(&quot;Conflicting binding-policy declarations&quot;, lineNumber); //$NON-NLS-1$</span>
+<span class="fc" id="L434">				}</span>
+<span class="fc bfc" id="L435" title="All 4 branches covered.">				if (hintFile.getBindingPolicy() != null &amp;&amp; hintFile.getBindingPolicy() != bindingPolicy) {</span>
+<span class="fc" id="L436">					throw new HintParseException(&quot;Conflicting binding-policy declarations&quot;, lineNumber); //$NON-NLS-1$</span>
 				}
-<span class="fc" id="L466">				hintFile.setBindingPolicy(bindingPolicy);</span>
-<span class="fc" id="L467">				break;</span>
+<span class="fc" id="L438">				hintFile.setBindingPolicy(bindingPolicy);</span>
+<span class="fc" id="L439">				break;</span>
 			case &quot;tags&quot;: //$NON-NLS-1$
-<span class="fc" id="L469">				hintFile.setTags(Arrays.asList(value.split(&quot;\\s*,\\s*&quot;))); //$NON-NLS-1$</span>
-<span class="fc" id="L470">				break;</span>
+<span class="fc" id="L441">				hintFile.setTags(Arrays.asList(value.split(&quot;\\s*,\\s*&quot;))); //$NON-NLS-1$</span>
+<span class="fc" id="L442">				break;</span>
 			case &quot;include&quot;: //$NON-NLS-1$
-<span class="fc" id="L472">				hintFile.addInclude(value);</span>
-<span class="fc" id="L473">				break;</span>
+<span class="fc" id="L444">				hintFile.addInclude(value);</span>
+<span class="fc" id="L445">				break;</span>
 			case &quot;caseInsensitive&quot;: //$NON-NLS-1$
-<span class="fc" id="L475">				hintFile.setCaseInsensitive(true);</span>
-<span class="fc" id="L476">				break;</span>
+<span class="fc" id="L447">				hintFile.setCaseInsensitive(true);</span>
+<span class="fc" id="L448">				break;</span>
 			case &quot;suppressWarnings&quot;: //$NON-NLS-1$
-<span class="fc bfc" id="L478" title="All 2 branches covered.">				for (String sw : value.split(&quot;\\s*,\\s*&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L479">					hintFile.addSuppressWarnings(sw);</span>
+<span class="fc bfc" id="L450" title="All 2 branches covered.">				for (String sw : value.split(&quot;\\s*,\\s*&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L451">					hintFile.addSuppressWarnings(sw);</span>
 				}
-<span class="fc" id="L481">				break;</span>
+<span class="fc" id="L453">				break;</span>
 			case &quot;treeKind&quot;: //$NON-NLS-1$
-<span class="fc" id="L483">				parseTreeKindDirective(hintFile, value, lineNumber);</span>
-<span class="fc" id="L484">				break;</span>
+<span class="fc" id="L455">				parseTreeKindDirective(hintFile, value, lineNumber);</span>
+<span class="fc" id="L456">				break;</span>
 			default:
 				// Check for foreach directive: &lt;!foreach VARNAME: key1 -&gt; val1, key2 -&gt; val2&gt;
-<span class="fc bfc" id="L487" title="All 2 branches covered.">				if (key.startsWith(&quot;foreach &quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L488">					parseForeachDirective(key, value, lineNumber);</span>
+<span class="fc bfc" id="L459" title="All 2 branches covered.">				if (key.startsWith(&quot;foreach &quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L460">					parseForeachDirective(key, value, lineNumber);</span>
 				}
 				// Check for map directive: &lt;!map MAPNAME: &quot;key1&quot; =&gt; &quot;val1&quot;, &quot;key2&quot; =&gt; &quot;val2&quot;&gt;
-<span class="fc bfc" id="L491" title="All 2 branches covered.">				else if (key.startsWith(&quot;map &quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L492">					parseMapDirective(key, value, lineNumber);</span>
+<span class="fc bfc" id="L463" title="All 2 branches covered.">				else if (key.startsWith(&quot;map &quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L464">					parseMapDirective(key, value, lineNumber);</span>
 				}
 				// Unknown metadata key is ignored for forward compatibility
 				break;
 		}
-<span class="fc" id="L497">	}</span>
+<span class="fc" id="L469">	}</span>
 	
 	/**
 	 * AST node type name to {@link ASTNode} node type constant mapping.
@@ -506,14 +478,14 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 * Returns the AST node type constant map, initializing it lazily.
 	 */
 	private static Map&lt;String, Integer&gt; getAstNodeTypeMap() {
-<span class="fc bfc" id="L509" title="All 2 branches covered.">		if (astNodeTypeMap == null) {</span>
-<span class="fc" id="L510">			synchronized (HintFileParser.class) {</span>
-<span class="pc bpc" id="L511" title="1 of 2 branches missed.">				if (astNodeTypeMap == null) {</span>
-<span class="fc" id="L512">					astNodeTypeMap = buildAstNodeTypeMap();</span>
+<span class="fc bfc" id="L481" title="All 2 branches covered.">		if (astNodeTypeMap == null) {</span>
+<span class="fc" id="L482">			synchronized (HintFileParser.class) {</span>
+<span class="pc bpc" id="L483" title="1 of 2 branches missed.">				if (astNodeTypeMap == null) {</span>
+<span class="fc" id="L484">					astNodeTypeMap = buildAstNodeTypeMap();</span>
 				}
-<span class="fc" id="L514">			}</span>
+<span class="fc" id="L486">			}</span>
 		}
-<span class="fc" id="L516">		return astNodeTypeMap;</span>
+<span class="fc" id="L488">		return astNodeTypeMap;</span>
 	}
 
 	/**
@@ -521,20 +493,20 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 * their integer constants using reflection on {@link ASTNode}.
 	 */
 	private static Map&lt;String, Integer&gt; buildAstNodeTypeMap() {
-<span class="fc" id="L524">		Map&lt;String, Integer&gt; map = new HashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L525" title="All 2 branches covered.">		for (java.lang.reflect.Field field : ASTNode.class.getDeclaredFields()) {</span>
-<span class="fc bfc" id="L526" title="All 2 branches covered.">			if (field.getType() == int.class</span>
-<span class="fc bfc" id="L527" title="All 2 branches covered.">					&amp;&amp; java.lang.reflect.Modifier.isPublic(field.getModifiers())</span>
-<span class="pc bpc" id="L528" title="1 of 2 branches missed.">					&amp;&amp; java.lang.reflect.Modifier.isStatic(field.getModifiers())</span>
-<span class="pc bpc" id="L529" title="1 of 2 branches missed.">					&amp;&amp; java.lang.reflect.Modifier.isFinal(field.getModifiers())) {</span>
+<span class="fc" id="L496">		Map&lt;String, Integer&gt; map = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L497" title="All 2 branches covered.">		for (java.lang.reflect.Field field : ASTNode.class.getDeclaredFields()) {</span>
+<span class="fc bfc" id="L498" title="All 2 branches covered.">			if (field.getType() == int.class</span>
+<span class="fc bfc" id="L499" title="All 2 branches covered.">					&amp;&amp; java.lang.reflect.Modifier.isPublic(field.getModifiers())</span>
+<span class="pc bpc" id="L500" title="1 of 2 branches missed.">					&amp;&amp; java.lang.reflect.Modifier.isStatic(field.getModifiers())</span>
+<span class="pc bpc" id="L501" title="1 of 2 branches missed.">					&amp;&amp; java.lang.reflect.Modifier.isFinal(field.getModifiers())) {</span>
 				try {
-<span class="fc" id="L531">					map.put(field.getName(), field.getInt(null));</span>
-<span class="nc" id="L532">				} catch (IllegalAccessException e) {</span>
-<span class="nc" id="L533">					LOGGER.log(Level.FINE, &quot;Cannot access ASTNode field: &quot; + field.getName(), e); //$NON-NLS-1$</span>
-<span class="fc" id="L534">				}</span>
+<span class="fc" id="L503">					map.put(field.getName(), field.getInt(null));</span>
+<span class="nc" id="L504">				} catch (IllegalAccessException e) {</span>
+<span class="nc" id="L505">					LOGGER.log(Level.FINE, &quot;Cannot access ASTNode field: &quot; + field.getName(), e); //$NON-NLS-1$</span>
+<span class="fc" id="L506">				}</span>
 			}
 		}
-<span class="fc" id="L537">		return map;</span>
+<span class="fc" id="L509">		return map;</span>
 	}
 
 	/**
@@ -547,27 +519,27 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 * @param lineNumber the line number for error reporting
 	 */
 	private void parseTreeKindDirective(HintFile hintFile, String value, int lineNumber) throws HintParseException {
-<span class="pc bpc" id="L550" title="1 of 4 branches missed.">		if (value == null || value.isBlank()) {</span>
-<span class="fc" id="L551">			throw new HintParseException(&quot;treeKind directive requires at least one node type&quot;, lineNumber); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L522" title="1 of 4 branches missed.">		if (value == null || value.isBlank()) {</span>
+<span class="fc" id="L523">			throw new HintParseException(&quot;treeKind directive requires at least one node type&quot;, lineNumber); //$NON-NLS-1$</span>
 		}
-<span class="fc" id="L553">		Map&lt;String, Integer&gt; typeMap = getAstNodeTypeMap();</span>
-<span class="fc" id="L554">		List&lt;Integer&gt; nodeTypes = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L555" title="All 2 branches covered.">		for (String name : value.split(&quot;\\s*,\\s*&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L556">			String trimmed = name.trim();</span>
-<span class="pc bpc" id="L557" title="1 of 2 branches missed.">			if (trimmed.isEmpty()) {</span>
-<span class="nc" id="L558">				continue;</span>
+<span class="fc" id="L525">		Map&lt;String, Integer&gt; typeMap = getAstNodeTypeMap();</span>
+<span class="fc" id="L526">		List&lt;Integer&gt; nodeTypes = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L527" title="All 2 branches covered.">		for (String name : value.split(&quot;\\s*,\\s*&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L528">			String trimmed = name.trim();</span>
+<span class="pc bpc" id="L529" title="1 of 2 branches missed.">			if (trimmed.isEmpty()) {</span>
+<span class="nc" id="L530">				continue;</span>
 			}
-<span class="fc" id="L560">			Integer nodeType = typeMap.get(trimmed);</span>
-<span class="fc bfc" id="L561" title="All 2 branches covered.">			if (nodeType == null) {</span>
-<span class="fc" id="L562">				throw new HintParseException(&quot;Unknown AST node type: &quot; + trimmed, lineNumber); //$NON-NLS-1$</span>
+<span class="fc" id="L532">			Integer nodeType = typeMap.get(trimmed);</span>
+<span class="fc bfc" id="L533" title="All 2 branches covered.">			if (nodeType == null) {</span>
+<span class="fc" id="L534">				throw new HintParseException(&quot;Unknown AST node type: &quot; + trimmed, lineNumber); //$NON-NLS-1$</span>
 			}
-<span class="fc" id="L564">			nodeTypes.add(nodeType);</span>
+<span class="fc" id="L536">			nodeTypes.add(nodeType);</span>
 		}
-<span class="pc bpc" id="L566" title="1 of 2 branches missed.">		if (nodeTypes.isEmpty()) {</span>
-<span class="nc" id="L567">			throw new HintParseException(&quot;treeKind directive requires at least one node type&quot;, lineNumber); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L538" title="1 of 2 branches missed.">		if (nodeTypes.isEmpty()) {</span>
+<span class="nc" id="L539">			throw new HintParseException(&quot;treeKind directive requires at least one node type&quot;, lineNumber); //$NON-NLS-1$</span>
 		}
-<span class="fc" id="L569">		hintFile.setTreeKindNodeTypes(nodeTypes);</span>
-<span class="fc" id="L570">	}</span>
+<span class="fc" id="L541">		hintFile.setTreeKindNodeTypes(nodeTypes);</span>
+<span class="fc" id="L542">	}</span>
 
 	/**
 	 * Parses a {@code &lt;!foreach&gt;} directive and stores the variable mapping.
@@ -581,38 +553,38 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 * @param lineNumber the line number for error reporting
 	 */
 	private void parseForeachDirective(String key, String value, int lineNumber) throws HintParseException {
-<span class="fc" id="L584">		String varName = key.substring(&quot;foreach &quot;.length()).trim(); //$NON-NLS-1$</span>
-<span class="pc bpc" id="L585" title="1 of 2 branches missed.">		if (varName.isEmpty()) {</span>
-<span class="nc" id="L586">			throw new HintParseException(&quot;foreach directive requires a variable name&quot;, lineNumber); //$NON-NLS-1$</span>
+<span class="fc" id="L556">		String varName = key.substring(&quot;foreach &quot;.length()).trim(); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L557" title="1 of 2 branches missed.">		if (varName.isEmpty()) {</span>
+<span class="nc" id="L558">			throw new HintParseException(&quot;foreach directive requires a variable name&quot;, lineNumber); //$NON-NLS-1$</span>
 		}
 		
-<span class="fc" id="L589">		Map&lt;String, String&gt; mappings = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L590">		List&lt;String&gt; entries = splitForeachEntries(value);</span>
-<span class="fc bfc" id="L591" title="All 2 branches covered.">		for (String entry : entries) {</span>
-<span class="fc" id="L592">			entry = entry.trim();</span>
-<span class="pc bpc" id="L593" title="1 of 2 branches missed.">			if (entry.isEmpty()) {</span>
-<span class="nc" id="L594">				continue;</span>
+<span class="fc" id="L561">		List&lt;String&gt; entries = splitForeachEntries(value);</span>
+<span class="fc" id="L562">		Map&lt;String, String&gt; mappings = LinkedHashMap.newLinkedHashMap(entries.size());</span>
+<span class="fc bfc" id="L563" title="All 2 branches covered.">		for (String entry : entries) {</span>
+<span class="fc" id="L564">			entry = entry.trim();</span>
+<span class="pc bpc" id="L565" title="1 of 2 branches missed.">			if (entry.isEmpty()) {</span>
+<span class="nc" id="L566">				continue;</span>
 			}
-<span class="fc" id="L596">			int arrowIdx = entry.indexOf(&quot;-&gt;&quot;); //$NON-NLS-1$</span>
-<span class="fc bfc" id="L597" title="All 2 branches covered.">			if (arrowIdx &lt; 0) {</span>
-<span class="fc" id="L598">				throw new HintParseException(</span>
+<span class="fc" id="L568">			int arrowIdx = entry.indexOf(&quot;-&gt;&quot;); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L569" title="All 2 branches covered.">			if (arrowIdx &lt; 0) {</span>
+<span class="fc" id="L570">				throw new HintParseException(</span>
 						&quot;foreach entry must use 'key -&gt; value' syntax: &quot; + entry, lineNumber); //$NON-NLS-1$
 			}
-<span class="fc" id="L601">			String entryKey = entry.substring(0, arrowIdx).trim();</span>
-<span class="fc" id="L602">			String entryValue = entry.substring(arrowIdx + 2).trim();</span>
+<span class="fc" id="L573">			String entryKey = entry.substring(0, arrowIdx).trim();</span>
+<span class="fc" id="L574">			String entryValue = entry.substring(arrowIdx + 2).trim();</span>
 			// Strip quotes from key if present
-<span class="pc bpc" id="L604" title="1 of 4 branches missed.">			if (entryKey.startsWith(&quot;\&quot;&quot;) &amp;&amp; entryKey.endsWith(&quot;\&quot;&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L605">				entryKey = entryKey.substring(1, entryKey.length() - 1);</span>
+<span class="pc bpc" id="L576" title="1 of 4 branches missed.">			if (entryKey.startsWith(&quot;\&quot;&quot;) &amp;&amp; entryKey.endsWith(&quot;\&quot;&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L577">				entryKey = entryKey.substring(1, entryKey.length() - 1);</span>
 			}
-<span class="fc" id="L607">			mappings.put(entryKey, entryValue);</span>
-<span class="fc" id="L608">		}</span>
+<span class="fc" id="L579">			mappings.put(entryKey, entryValue);</span>
+<span class="fc" id="L580">		}</span>
 		
-<span class="fc bfc" id="L610" title="All 2 branches covered.">		if (mappings.isEmpty()) {</span>
-<span class="fc" id="L611">			throw new HintParseException(&quot;foreach directive has no entries&quot;, lineNumber); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L582" title="All 2 branches covered.">		if (mappings.isEmpty()) {</span>
+<span class="fc" id="L583">			throw new HintParseException(&quot;foreach directive has no entries&quot;, lineNumber); //$NON-NLS-1$</span>
 		}
 		
-<span class="fc" id="L614">		foreachVariables.put(varName, mappings);</span>
-<span class="fc" id="L615">	}</span>
+<span class="fc" id="L586">		foreachVariables.put(varName, mappings);</span>
+<span class="fc" id="L587">	}</span>
 
 	/**
 	 * Parses a {@code &lt;!map&gt;} directive and stores the variable mapping.
@@ -630,41 +602,41 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 * @since 1.4.2
 	 */
 	private void parseMapDirective(String key, String value, int lineNumber) throws HintParseException {
-<span class="fc" id="L633">		String mapName = key.substring(&quot;map &quot;.length()).trim(); //$NON-NLS-1$</span>
-<span class="pc bpc" id="L634" title="1 of 2 branches missed.">		if (mapName.isEmpty()) {</span>
-<span class="nc" id="L635">			throw new HintParseException(&quot;map directive requires a name&quot;, lineNumber); //$NON-NLS-1$</span>
+<span class="fc" id="L605">		String mapName = key.substring(&quot;map &quot;.length()).trim(); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L606" title="1 of 2 branches missed.">		if (mapName.isEmpty()) {</span>
+<span class="nc" id="L607">			throw new HintParseException(&quot;map directive requires a name&quot;, lineNumber); //$NON-NLS-1$</span>
 		}
 
-<span class="fc" id="L638">		Map&lt;String, String&gt; mappings = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L639">		List&lt;String&gt; entries = splitForeachEntries(value); // reuse comma-respecting split</span>
-<span class="fc bfc" id="L640" title="All 2 branches covered.">		for (String entry : entries) {</span>
-<span class="fc" id="L641">			entry = entry.trim();</span>
-<span class="pc bpc" id="L642" title="1 of 2 branches missed.">			if (entry.isEmpty()) {</span>
-<span class="nc" id="L643">				continue;</span>
+<span class="fc" id="L610">		List&lt;String&gt; entries = splitForeachEntries(value); // reuse comma-respecting split</span>
+<span class="fc" id="L611">		Map&lt;String, String&gt; mappings = LinkedHashMap.newLinkedHashMap(entries.size());</span>
+<span class="fc bfc" id="L612" title="All 2 branches covered.">		for (String entry : entries) {</span>
+<span class="fc" id="L613">			entry = entry.trim();</span>
+<span class="pc bpc" id="L614" title="1 of 2 branches missed.">			if (entry.isEmpty()) {</span>
+<span class="nc" id="L615">				continue;</span>
 			}
-<span class="fc" id="L645">			int arrowIdx = entry.indexOf(&quot;=&gt;&quot;); //$NON-NLS-1$</span>
-<span class="fc bfc" id="L646" title="All 2 branches covered.">			if (arrowIdx &lt; 0) {</span>
-<span class="fc" id="L647">				throw new HintParseException(</span>
+<span class="fc" id="L617">			int arrowIdx = entry.indexOf(&quot;=&gt;&quot;); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L618" title="All 2 branches covered.">			if (arrowIdx &lt; 0) {</span>
+<span class="fc" id="L619">				throw new HintParseException(</span>
 						&quot;map entry must use 'key =&gt; value' syntax: &quot; + entry, lineNumber); //$NON-NLS-1$
 			}
-<span class="fc" id="L650">			String entryKey = entry.substring(0, arrowIdx).trim();</span>
-<span class="fc" id="L651">			String entryValue = entry.substring(arrowIdx + 2).trim();</span>
+<span class="fc" id="L622">			String entryKey = entry.substring(0, arrowIdx).trim();</span>
+<span class="fc" id="L623">			String entryValue = entry.substring(arrowIdx + 2).trim();</span>
 			// Strip quotes from key and value if present
-<span class="pc bpc" id="L653" title="1 of 4 branches missed.">			if (entryKey.startsWith(&quot;\&quot;&quot;) &amp;&amp; entryKey.endsWith(&quot;\&quot;&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L654">				entryKey = entryKey.substring(1, entryKey.length() - 1);</span>
+<span class="pc bpc" id="L625" title="1 of 4 branches missed.">			if (entryKey.startsWith(&quot;\&quot;&quot;) &amp;&amp; entryKey.endsWith(&quot;\&quot;&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L626">				entryKey = entryKey.substring(1, entryKey.length() - 1);</span>
 			}
-<span class="fc bfc" id="L656" title="All 4 branches covered.">			if (entryValue.startsWith(&quot;\&quot;&quot;) &amp;&amp; entryValue.endsWith(&quot;\&quot;&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L657">				entryValue = entryValue.substring(1, entryValue.length() - 1);</span>
+<span class="fc bfc" id="L628" title="All 4 branches covered.">			if (entryValue.startsWith(&quot;\&quot;&quot;) &amp;&amp; entryValue.endsWith(&quot;\&quot;&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L629">				entryValue = entryValue.substring(1, entryValue.length() - 1);</span>
 			}
-<span class="fc" id="L659">			mappings.put(entryKey, entryValue);</span>
-<span class="fc" id="L660">		}</span>
+<span class="fc" id="L631">			mappings.put(entryKey, entryValue);</span>
+<span class="fc" id="L632">		}</span>
 
-<span class="fc bfc" id="L662" title="All 2 branches covered.">		if (mappings.isEmpty()) {</span>
-<span class="fc" id="L663">			throw new HintParseException(&quot;map directive has no entries&quot;, lineNumber); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L634" title="All 2 branches covered.">		if (mappings.isEmpty()) {</span>
+<span class="fc" id="L635">			throw new HintParseException(&quot;map directive has no entries&quot;, lineNumber); //$NON-NLS-1$</span>
 		}
 
-<span class="fc" id="L666">		mapVariables.put(mapName, mappings);</span>
-<span class="fc" id="L667">	}</span>
+<span class="fc" id="L638">		mapVariables.put(mapName, mappings);</span>
+<span class="fc" id="L639">	}</span>
 	
 	/**
 	 * Splits foreach entries at commas, respecting quoted strings.
@@ -674,24 +646,24 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 * @return list of entry strings
 	 */
 	private List&lt;String&gt; splitForeachEntries(String value) {
-<span class="fc" id="L677">		List&lt;String&gt; entries = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L678">		boolean inQuotes = false;</span>
-<span class="fc" id="L679">		int start = 0;</span>
-<span class="fc bfc" id="L680" title="All 2 branches covered.">		for (int c = 0; c &lt; value.length(); c++) {</span>
-<span class="fc" id="L681">			char ch = value.charAt(c);</span>
-<span class="fc bfc" id="L682" title="All 2 branches covered.">			if (ch == '&quot;') {</span>
-<span class="fc bfc" id="L683" title="All 2 branches covered.">				inQuotes = !inQuotes;</span>
-<span class="pc bpc" id="L684" title="1 of 4 branches missed.">			} else if (ch == ',' &amp;&amp; !inQuotes) {</span>
-<span class="fc" id="L685">				entries.add(value.substring(start, c).trim());</span>
-<span class="fc" id="L686">				start = c + 1;</span>
+<span class="fc" id="L649">		List&lt;String&gt; entries = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L650">		boolean inQuotes = false;</span>
+<span class="fc" id="L651">		int start = 0;</span>
+<span class="fc bfc" id="L652" title="All 2 branches covered.">		for (int c = 0; c &lt; value.length(); c++) {</span>
+<span class="fc" id="L653">			char ch = value.charAt(c);</span>
+<span class="fc bfc" id="L654" title="All 2 branches covered.">			if (ch == '&quot;') {</span>
+<span class="fc bfc" id="L655" title="All 2 branches covered.">				inQuotes = !inQuotes;</span>
+<span class="pc bpc" id="L656" title="1 of 4 branches missed.">			} else if (ch == ',' &amp;&amp; !inQuotes) {</span>
+<span class="fc" id="L657">				entries.add(value.substring(start, c).trim());</span>
+<span class="fc" id="L658">				start = c + 1;</span>
 			}
 		}
 		// Add last entry
-<span class="fc" id="L690">		String last = value.substring(start).trim();</span>
-<span class="fc bfc" id="L691" title="All 2 branches covered.">		if (!last.isEmpty()) {</span>
-<span class="fc" id="L692">			entries.add(last);</span>
+<span class="fc" id="L662">		String last = value.substring(start).trim();</span>
+<span class="fc bfc" id="L663" title="All 2 branches covered.">		if (!last.isEmpty()) {</span>
+<span class="fc" id="L664">			entries.add(last);</span>
 		}
-<span class="fc" id="L694">		return entries;</span>
+<span class="fc" id="L666">		return entries;</span>
 	}
 	
 	/**
@@ -701,51 +673,51 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 */
 	private int parseRule(HintFile hintFile, List&lt;String&gt; lines, int startIndex) throws HintParseException {
 		// Collect all lines until ;;
-<span class="fc" id="L704">		List&lt;String&gt; ruleLines = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L705">		int i = startIndex;</span>
-<span class="fc" id="L706">		boolean foundTerminator = false;</span>
+<span class="fc" id="L676">		List&lt;String&gt; ruleLines = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L677">		int i = startIndex;</span>
+<span class="fc" id="L678">		boolean foundTerminator = false;</span>
 		
-<span class="fc bfc" id="L708" title="All 2 branches covered.">		while (i &lt; lines.size()) {</span>
-<span class="fc" id="L709">			String line = lines.get(i).trim();</span>
-<span class="fc" id="L710">			i++;</span>
+<span class="fc bfc" id="L680" title="All 2 branches covered.">		while (i &lt; lines.size()) {</span>
+<span class="fc" id="L681">			String line = lines.get(i).trim();</span>
+<span class="fc" id="L682">			i++;</span>
 			
-<span class="fc bfc" id="L712" title="All 2 branches covered.">			if (line.isEmpty()) {</span>
-<span class="fc" id="L713">				continue;</span>
+<span class="fc bfc" id="L684" title="All 2 branches covered.">			if (line.isEmpty()) {</span>
+<span class="fc" id="L685">				continue;</span>
 			}
 			
-<span class="fc bfc" id="L716" title="All 2 branches covered.">			if (&quot;;;&quot;.equals(line)) { //$NON-NLS-1$</span>
-<span class="fc" id="L717">				foundTerminator = true;</span>
-<span class="fc" id="L718">				break;</span>
+<span class="fc bfc" id="L688" title="All 2 branches covered.">			if (&quot;;;&quot;.equals(line)) { //$NON-NLS-1$</span>
+<span class="fc" id="L689">				foundTerminator = true;</span>
+<span class="fc" id="L690">				break;</span>
 			}
 			
-<span class="fc" id="L721">			ruleLines.add(line);</span>
-<span class="fc" id="L722">		}</span>
+<span class="fc" id="L693">			ruleLines.add(line);</span>
+<span class="fc" id="L694">		}</span>
 		
-<span class="pc bpc" id="L724" title="1 of 2 branches missed.">		if (ruleLines.isEmpty()) {</span>
-<span class="nc" id="L725">			return i;</span>
+<span class="pc bpc" id="L696" title="1 of 2 branches missed.">		if (ruleLines.isEmpty()) {</span>
+<span class="nc" id="L697">			return i;</span>
 		}
 		
-<span class="fc bfc" id="L728" title="All 2 branches covered.">		if (!foundTerminator) {</span>
-<span class="fc" id="L729">			throw new HintParseException(</span>
+<span class="fc bfc" id="L700" title="All 2 branches covered.">		if (!foundTerminator) {</span>
+<span class="fc" id="L701">			throw new HintParseException(</span>
 					&quot;Rule starting at line &quot; + (startIndex + 1) + &quot; is missing ';;' terminator&quot;, //$NON-NLS-1$ //$NON-NLS-2$
 					startIndex + 1);
 		}
 		
 		// Check if the rule uses foreach variables — expand if so
-<span class="fc" id="L735">		String foreachVar = findForeachVariable(ruleLines);</span>
-<span class="fc bfc" id="L736" title="All 2 branches covered.">		if (foreachVar != null) {</span>
-<span class="fc" id="L737">			expandForeachRule(hintFile, ruleLines, foreachVar, startIndex);</span>
+<span class="fc" id="L707">		String foreachVar = findForeachVariable(ruleLines);</span>
+<span class="fc bfc" id="L708" title="All 2 branches covered.">		if (foreachVar != null) {</span>
+<span class="fc" id="L709">			expandForeachRule(hintFile, ruleLines, foreachVar, startIndex);</span>
 		} else {
 			// Check if the rule uses map variables — expand if so
-<span class="fc" id="L740">			String mapVar = findMapVariable(ruleLines);</span>
-<span class="fc bfc" id="L741" title="All 2 branches covered.">			if (mapVar != null) {</span>
-<span class="fc" id="L742">				expandMapRule(hintFile, ruleLines, mapVar, startIndex);</span>
+<span class="fc" id="L712">			String mapVar = findMapVariable(ruleLines);</span>
+<span class="fc bfc" id="L713" title="All 2 branches covered.">			if (mapVar != null) {</span>
+<span class="fc" id="L714">				expandMapRule(hintFile, ruleLines, mapVar, startIndex);</span>
 			} else {
-<span class="fc" id="L744">				buildRule(hintFile, ruleLines, startIndex);</span>
+<span class="fc" id="L716">				buildRule(hintFile, ruleLines, startIndex);</span>
 			}
 		}
 		
-<span class="fc" id="L748">		return i;</span>
+<span class="fc" id="L720">		return i;</span>
 	}
 	
 	/**
@@ -754,14 +726,14 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 * @return the variable name if found, or {@code null}
 	 */
 	private String findForeachVariable(List&lt;String&gt; ruleLines) {
-<span class="fc bfc" id="L757" title="All 2 branches covered.">		for (String line : ruleLines) {</span>
-<span class="fc bfc" id="L758" title="All 2 branches covered.">			for (String varName : foreachVariables.keySet()) {</span>
-<span class="pc bpc" id="L759" title="1 of 4 branches missed.">				if (line.contains(&quot;${&quot; + varName + &quot;}&quot;) || line.contains(&quot;${&quot; + varName + &quot;_CONSTANT}&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$</span>
-<span class="fc" id="L760">					return varName;</span>
+<span class="fc bfc" id="L729" title="All 2 branches covered.">		for (String line : ruleLines) {</span>
+<span class="fc bfc" id="L730" title="All 2 branches covered.">			for (String varName : foreachVariables.keySet()) {</span>
+<span class="pc bpc" id="L731" title="1 of 4 branches missed.">				if (line.contains(&quot;${&quot; + varName + &quot;}&quot;) || line.contains(&quot;${&quot; + varName + &quot;_CONSTANT}&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$</span>
+<span class="fc" id="L732">					return varName;</span>
 				}
-<span class="fc" id="L762">			}</span>
-<span class="fc" id="L763">		}</span>
-<span class="fc" id="L764">		return null;</span>
+<span class="fc" id="L734">			}</span>
+<span class="fc" id="L735">		}</span>
+<span class="fc" id="L736">		return null;</span>
 	}
 	
 	/**
@@ -772,20 +744,20 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 */
 	private void expandForeachRule(HintFile hintFile, List&lt;String&gt; ruleLines, 
 			String varName, int startIndex) throws HintParseException {
-<span class="fc" id="L775">		Map&lt;String, String&gt; mappings = foreachVariables.get(varName);</span>
-<span class="fc" id="L776">		String keyPlaceholder = &quot;${&quot; + varName + &quot;}&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L777">		String valuePlaceholder = &quot;${&quot; + varName + &quot;_CONSTANT}&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L747">		Map&lt;String, String&gt; mappings = foreachVariables.get(varName);</span>
+<span class="fc" id="L748">		String keyPlaceholder = &quot;${&quot; + varName + &quot;}&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L749">		String valuePlaceholder = &quot;${&quot; + varName + &quot;_CONSTANT}&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
 		
-<span class="fc bfc" id="L779" title="All 2 branches covered.">		for (Map.Entry&lt;String, String&gt; entry : mappings.entrySet()) {</span>
-<span class="fc" id="L780">			List&lt;String&gt; expandedLines = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L781" title="All 2 branches covered.">			for (String line : ruleLines) {</span>
-<span class="fc" id="L782">				String expanded = line.replace(keyPlaceholder, entry.getKey())</span>
-<span class="fc" id="L783">						.replace(valuePlaceholder, entry.getValue());</span>
-<span class="fc" id="L784">				expandedLines.add(expanded);</span>
-<span class="fc" id="L785">			}</span>
-<span class="fc" id="L786">			buildRule(hintFile, expandedLines, startIndex);</span>
-<span class="fc" id="L787">		}</span>
-<span class="fc" id="L788">	}</span>
+<span class="fc bfc" id="L751" title="All 2 branches covered.">		for (Map.Entry&lt;String, String&gt; entry : mappings.entrySet()) {</span>
+<span class="fc" id="L752">			List&lt;String&gt; expandedLines = new ArrayList&lt;&gt;(ruleLines.size());</span>
+<span class="fc bfc" id="L753" title="All 2 branches covered.">			for (String line : ruleLines) {</span>
+<span class="fc" id="L754">				String expanded = line.replace(keyPlaceholder, entry.getKey())</span>
+<span class="fc" id="L755">						.replace(valuePlaceholder, entry.getValue());</span>
+<span class="fc" id="L756">				expandedLines.add(expanded);</span>
+<span class="fc" id="L757">			}</span>
+<span class="fc" id="L758">			buildRule(hintFile, expandedLines, startIndex);</span>
+<span class="fc" id="L759">		}</span>
+<span class="fc" id="L760">	}</span>
 	
 	/**
 	 * Checks if any rule line contains a {@code #{MAP}} reference to a defined map variable.
@@ -794,14 +766,14 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 * @since 1.4.2
 	 */
 	private String findMapVariable(List&lt;String&gt; ruleLines) {
-<span class="fc bfc" id="L797" title="All 2 branches covered.">		for (String line : ruleLines) {</span>
-<span class="fc bfc" id="L798" title="All 2 branches covered.">			for (String mapName : mapVariables.keySet()) {</span>
-<span class="pc bpc" id="L799" title="1 of 4 branches missed.">				if (line.contains(&quot;#{&quot; + mapName + &quot;}&quot;) || line.contains(&quot;#{&quot; + mapName + &quot;_VALUE}&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$</span>
-<span class="fc" id="L800">					return mapName;</span>
+<span class="fc bfc" id="L769" title="All 2 branches covered.">		for (String line : ruleLines) {</span>
+<span class="fc bfc" id="L770" title="All 2 branches covered.">			for (String mapName : mapVariables.keySet()) {</span>
+<span class="pc bpc" id="L771" title="1 of 4 branches missed.">				if (line.contains(&quot;#{&quot; + mapName + &quot;}&quot;) || line.contains(&quot;#{&quot; + mapName + &quot;_VALUE}&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$</span>
+<span class="fc" id="L772">					return mapName;</span>
 				}
-<span class="fc" id="L802">			}</span>
-<span class="fc" id="L803">		}</span>
-<span class="fc" id="L804">		return null;</span>
+<span class="fc" id="L774">			}</span>
+<span class="fc" id="L775">		}</span>
+<span class="fc" id="L776">		return null;</span>
 	}
 
 	/**
@@ -814,191 +786,190 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 */
 	private void expandMapRule(HintFile hintFile, List&lt;String&gt; ruleLines,
 			String mapName, int startIndex) throws HintParseException {
-<span class="fc" id="L817">		Map&lt;String, String&gt; mappings = mapVariables.get(mapName);</span>
-<span class="fc" id="L818">		String keyPlaceholder = &quot;#{&quot; + mapName + &quot;}&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L819">		String valuePlaceholder = &quot;#{&quot; + mapName + &quot;_VALUE}&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L789">		Map&lt;String, String&gt; mappings = mapVariables.get(mapName);</span>
+<span class="fc" id="L790">		String keyPlaceholder = &quot;#{&quot; + mapName + &quot;}&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L791">		String valuePlaceholder = &quot;#{&quot; + mapName + &quot;_VALUE}&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
 
-<span class="fc bfc" id="L821" title="All 2 branches covered.">		for (Map.Entry&lt;String, String&gt; entry : mappings.entrySet()) {</span>
-<span class="fc" id="L822">			List&lt;String&gt; expandedLines = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L823" title="All 2 branches covered.">			for (String line : ruleLines) {</span>
-<span class="fc" id="L824">				String expanded = line.replace(keyPlaceholder, entry.getKey())</span>
-<span class="fc" id="L825">						.replace(valuePlaceholder, entry.getValue());</span>
-<span class="fc" id="L826">				expandedLines.add(expanded);</span>
-<span class="fc" id="L827">			}</span>
-<span class="fc" id="L828">			buildRule(hintFile, expandedLines, startIndex);</span>
-<span class="fc" id="L829">		}</span>
-<span class="fc" id="L830">	}</span>
+<span class="fc bfc" id="L793" title="All 2 branches covered.">		for (Map.Entry&lt;String, String&gt; entry : mappings.entrySet()) {</span>
+<span class="fc" id="L794">			List&lt;String&gt; expandedLines = new ArrayList&lt;&gt;(ruleLines.size());</span>
+<span class="fc bfc" id="L795" title="All 2 branches covered.">			for (String line : ruleLines) {</span>
+<span class="fc" id="L796">				String expanded = line.replace(keyPlaceholder, entry.getKey())</span>
+<span class="fc" id="L797">						.replace(valuePlaceholder, entry.getValue());</span>
+<span class="fc" id="L798">				expandedLines.add(expanded);</span>
+<span class="fc" id="L799">			}</span>
+<span class="fc" id="L800">			buildRule(hintFile, expandedLines, startIndex);</span>
+<span class="fc" id="L801">		}</span>
+<span class="fc" id="L802">	}</span>
 
 	/**
 	 * Builds a single transformation rule from the given rule lines and adds it to the hint file.
 	 */
 	private void buildRule(HintFile hintFile, List&lt;String&gt; ruleLines, int startIndex) throws HintParseException {
 		// Parse the rule lines
-<span class="fc" id="L837">		String description = null;</span>
-<span class="fc" id="L838">		String ruleId = null;</span>
-<span class="fc" id="L839">		Severity ruleSeverity = null;</span>
+<span class="fc" id="L809">		String description = null;</span>
+<span class="fc" id="L810">		String ruleId = null;</span>
+<span class="fc" id="L811">		Severity ruleSeverity = null;</span>
 		String sourcePatternText;
-<span class="fc" id="L841">		GuardExpression sourceGuard = null;</span>
-<span class="fc" id="L842">		List&lt;RewriteAlternative&gt; alternatives = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L813">		GuardExpression sourceGuard = null;</span>
+<span class="fc" id="L814">		List&lt;RewriteAlternative&gt; alternatives = new ArrayList&lt;&gt;();</span>
 		
-<span class="fc" id="L844">		int ruleLineIdx = 0;</span>
+<span class="fc" id="L816">		int ruleLineIdx = 0;</span>
 		
 		// Check for per-rule metadata annotations: @id:, @severity:
-<span class="pc bpc" id="L847" title="1 of 2 branches missed.">		while (ruleLineIdx &lt; ruleLines.size()) {</span>
-<span class="fc" id="L848">			String metaLine = ruleLines.get(ruleLineIdx).trim();</span>
-<span class="fc bfc" id="L849" title="All 2 branches covered.">			if (metaLine.startsWith(&quot;@id:&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L850">				ruleId = metaLine.substring(4).trim();</span>
-<span class="fc bfc" id="L851" title="All 2 branches covered.">				if (ruleId.isBlank()) {</span>
-<span class="fc" id="L852">					throw new HintParseException(&quot;Per-rule id must not be blank&quot;, startIndex + ruleLineIdx + 1); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L819" title="1 of 2 branches missed.">		while (ruleLineIdx &lt; ruleLines.size()) {</span>
+<span class="fc" id="L820">			String metaLine = ruleLines.get(ruleLineIdx).trim();</span>
+<span class="fc bfc" id="L821" title="All 2 branches covered.">			if (metaLine.startsWith(&quot;@id:&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L822">				ruleId = metaLine.substring(4).trim();</span>
+<span class="fc bfc" id="L823" title="All 2 branches covered.">				if (ruleId.isBlank()) {</span>
+<span class="fc" id="L824">					throw new HintParseException(&quot;Per-rule id must not be blank&quot;, startIndex + ruleLineIdx + 1); //$NON-NLS-1$</span>
 				}
-<span class="fc" id="L854">				ruleLineIdx++;</span>
-<span class="fc bfc" id="L855" title="All 2 branches covered.">			} else if (metaLine.startsWith(&quot;@severity:&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L856">				String severityStr = metaLine.substring(10).trim();</span>
+<span class="fc" id="L826">				ruleLineIdx++;</span>
+<span class="fc bfc" id="L827" title="All 2 branches covered.">			} else if (metaLine.startsWith(&quot;@severity:&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L828">				String severityStr = metaLine.substring(10).trim();</span>
 				try {
-<span class="fc" id="L858">					ruleSeverity = Severity.valueOf(severityStr.toUpperCase(java.util.Locale.ROOT));</span>
-<span class="fc" id="L859">				} catch (IllegalArgumentException e) {</span>
-<span class="fc" id="L860">					throw new HintParseException(</span>
+<span class="fc" id="L830">					ruleSeverity = Severity.valueOf(severityStr.toUpperCase(java.util.Locale.ROOT));</span>
+<span class="fc" id="L831">				} catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L832">					throw new HintParseException(</span>
 							&quot;Invalid per-rule severity: &quot; + severityStr, startIndex + ruleLineIdx + 1, e); //$NON-NLS-1$
-<span class="fc" id="L862">				}</span>
-<span class="fc" id="L863">				ruleLineIdx++;</span>
+<span class="fc" id="L834">				}</span>
+<span class="fc" id="L835">				ruleLineIdx++;</span>
 			} else {
 				break;
 			}
-<span class="fc" id="L867">		}</span>
+<span class="fc" id="L839">		}</span>
 		
-<span class="pc bpc" id="L869" title="1 of 2 branches missed.">		if (ruleLineIdx &gt;= ruleLines.size()) {</span>
-<span class="nc" id="L870">			throw new HintParseException(&quot;Rule has metadata annotations but no pattern&quot;, startIndex + 1); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L841" title="1 of 2 branches missed.">		if (ruleLineIdx &gt;= ruleLines.size()) {</span>
+<span class="nc" id="L842">			throw new HintParseException(&quot;Rule has metadata annotations but no pattern&quot;, startIndex + 1); //$NON-NLS-1$</span>
 		}
 		
 		// Check for description prefix: &quot;text&quot;:
-<span class="fc" id="L874">		String firstLine = ruleLines.get(ruleLineIdx);</span>
-<span class="fc bfc" id="L875" title="All 4 branches covered.">		if (firstLine.startsWith(&quot;\&quot;&quot;) &amp;&amp; firstLine.endsWith(&quot;\&quot;:&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L876">			description = firstLine.substring(1, firstLine.length() - 2);</span>
-<span class="fc" id="L877">			ruleLineIdx++;</span>
-<span class="pc bpc" id="L878" title="1 of 2 branches missed.">			if (ruleLineIdx &gt;= ruleLines.size()) {</span>
-<span class="nc" id="L879">				throw new HintParseException(&quot;Rule has description but no pattern&quot;, startIndex + 1); //$NON-NLS-1$</span>
+<span class="fc" id="L846">		String firstLine = ruleLines.get(ruleLineIdx);</span>
+<span class="fc bfc" id="L847" title="All 4 branches covered.">		if (firstLine.startsWith(&quot;\&quot;&quot;) &amp;&amp; firstLine.endsWith(&quot;\&quot;:&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L848">			description = firstLine.substring(1, firstLine.length() - 2);</span>
+<span class="fc" id="L849">			ruleLineIdx++;</span>
+<span class="pc bpc" id="L850" title="1 of 2 branches missed.">			if (ruleLineIdx &gt;= ruleLines.size()) {</span>
+<span class="nc" id="L851">				throw new HintParseException(&quot;Rule has description but no pattern&quot;, startIndex + 1); //$NON-NLS-1$</span>
 			}
-<span class="fc" id="L881">			firstLine = ruleLines.get(ruleLineIdx);</span>
 		}
 		
 		// Keep the complete source, just as replacements already retain their
 		// continuation lines. A source guard can follow the final Java line or
 		// appear on its own :: line; multiple guards remain conjunctive.
-<span class="fc" id="L887">		StringBuilder sourceText = new StringBuilder();</span>
-<span class="fc bfc" id="L888" title="All 4 branches covered.">		while (ruleLineIdx &lt; ruleLines.size() &amp;&amp; !ruleLines.get(ruleLineIdx).startsWith(&quot;=&gt;&quot;)) { //$NON-NLS-1$</span>
-<span class="fc bfc" id="L889" title="All 2 branches covered.">			if (sourceText.length() &gt; 0) {</span>
-<span class="fc" id="L890">				sourceText.append('\n');</span>
+<span class="fc" id="L858">		StringBuilder sourceText = new StringBuilder();</span>
+<span class="fc bfc" id="L859" title="All 4 branches covered.">		while (ruleLineIdx &lt; ruleLines.size() &amp;&amp; !ruleLines.get(ruleLineIdx).startsWith(&quot;=&gt;&quot;)) { //$NON-NLS-1$</span>
+<span class="fc bfc" id="L860" title="All 2 branches covered.">			if (sourceText.length() &gt; 0) {</span>
+<span class="fc" id="L861">				sourceText.append('\n');</span>
 			}
-<span class="fc" id="L892">			sourceText.append(ruleLines.get(ruleLineIdx));</span>
-<span class="fc" id="L893">			ruleLineIdx++;</span>
+<span class="fc" id="L863">			sourceText.append(ruleLines.get(ruleLineIdx));</span>
+<span class="fc" id="L864">			ruleLineIdx++;</span>
 		}
-<span class="fc bfc" id="L895" title="All 2 branches covered.">		if (RuleAuthoringDocument.containsJavaTextBlock(sourceText.toString())) {</span>
-<span class="fc" id="L896">			throw new HintParseException(RuleAuthoringDocument.textBlockDiagnostic(), startIndex + 1);</span>
+<span class="fc bfc" id="L866" title="All 2 branches covered.">		if (RuleAuthoringDocument.containsJavaTextBlock(sourceText.toString())) {</span>
+<span class="fc" id="L867">			throw new HintParseException(RuleAuthoringDocument.textBlockDiagnostic(), startIndex + 1);</span>
 		}
-<span class="fc" id="L898">		GuardSplit sourceAndGuard = splitGuard(sourceText.toString());</span>
-<span class="fc" id="L899">		sourcePatternText = sourceAndGuard.patternText().trim();</span>
-<span class="fc bfc" id="L900" title="All 2 branches covered.">		if (sourceAndGuard.hasGuard()) {</span>
-<span class="fc bfc" id="L901" title="All 2 branches covered.">			for (String guardPart : sourceAndGuard.guardText().split(&quot;\\R\\s*::&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L902">				GuardExpression lineGuard = guardParser.parse(guardPart.trim());</span>
-<span class="fc bfc" id="L903" title="All 2 branches covered.">				sourceGuard = sourceGuard == null ? lineGuard : new GuardExpression.And(sourceGuard, lineGuard);</span>
+<span class="fc" id="L869">		GuardSplit sourceAndGuard = splitGuard(sourceText.toString());</span>
+<span class="fc" id="L870">		sourcePatternText = sourceAndGuard.patternText().trim();</span>
+<span class="fc bfc" id="L871" title="All 2 branches covered.">		if (sourceAndGuard.hasGuard()) {</span>
+<span class="fc bfc" id="L872" title="All 2 branches covered.">			for (String guardPart : sourceAndGuard.guardText().split(&quot;\\R\\s*::&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L873">				GuardExpression lineGuard = guardParser.parse(guardPart.trim());</span>
+<span class="fc bfc" id="L874" title="All 2 branches covered.">				sourceGuard = sourceGuard == null ? lineGuard : new GuardExpression.And(sourceGuard, lineGuard);</span>
 			}
 		}
-<span class="pc bpc" id="L906" title="1 of 2 branches missed.">		if (sourcePatternText.isBlank()) {</span>
-<span class="nc" id="L907">			throw new HintParseException(&quot;Rule has no source pattern&quot;, startIndex + 1); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L877" title="1 of 2 branches missed.">		if (sourcePatternText.isBlank()) {</span>
+<span class="nc" id="L878">			throw new HintParseException(&quot;Rule has no source pattern&quot;, startIndex + 1); //$NON-NLS-1$</span>
 		}
 		
 		// Parse rewrite alternatives (lines starting with =&gt;)
-<span class="fc bfc" id="L911" title="All 2 branches covered.">		while (ruleLineIdx &lt; ruleLines.size()) {</span>
-<span class="fc" id="L912">			String altLine = ruleLines.get(ruleLineIdx);</span>
+<span class="fc bfc" id="L882" title="All 2 branches covered.">		while (ruleLineIdx &lt; ruleLines.size()) {</span>
+<span class="fc" id="L883">			String altLine = ruleLines.get(ruleLineIdx);</span>
 			
-<span class="pc bpc" id="L914" title="1 of 2 branches missed.">			if (!altLine.startsWith(&quot;=&gt;&quot;)) { //$NON-NLS-1$</span>
+<span class="pc bpc" id="L885" title="1 of 2 branches missed.">			if (!altLine.startsWith(&quot;=&gt;&quot;)) { //$NON-NLS-1$</span>
 				// Might be continuation of source pattern - for now, error
-<span class="nc" id="L916">				throw new HintParseException(</span>
+<span class="nc" id="L887">				throw new HintParseException(</span>
 						&quot;Expected '=&gt;' or ';;' but found: &quot; + altLine, //$NON-NLS-1$
 						startIndex + ruleLineIdx + 1);
 			}
 			
-<span class="fc" id="L921">			String altContent = altLine.substring(2).trim();</span>
+<span class="fc" id="L892">			String altContent = altLine.substring(2).trim();</span>
 			
 			// Handle =&gt; on its own line: read replacement from the next line(s)
-<span class="fc bfc" id="L924" title="All 4 branches covered.">			if (altContent.isEmpty() &amp;&amp; ruleLineIdx + 1 &lt; ruleLines.size()) {</span>
-<span class="fc" id="L925">				ruleLineIdx++;</span>
-<span class="fc" id="L926">				altContent = ruleLines.get(ruleLineIdx).trim();</span>
+<span class="fc bfc" id="L895" title="All 4 branches covered.">			if (altContent.isEmpty() &amp;&amp; ruleLineIdx + 1 &lt; ruleLines.size()) {</span>
+<span class="fc" id="L896">				ruleLineIdx++;</span>
+<span class="fc" id="L897">				altContent = ruleLines.get(ruleLineIdx).trim();</span>
 			}
 			
 			// Accumulate multiline replacement: continuation lines that don't
 			// start with '=&gt;' are part of the current replacement text.
 			// This enables NetBeans-compatible multiline expressions.
-<span class="fc" id="L932">			StringBuilder altContentBuilder = new StringBuilder(altContent);</span>
-<span class="fc bfc" id="L933" title="All 2 branches covered.">			while (ruleLineIdx + 1 &lt; ruleLines.size()) {</span>
-<span class="fc" id="L934">				String nextLine = ruleLines.get(ruleLineIdx + 1);</span>
-<span class="fc bfc" id="L935" title="All 2 branches covered.">				if (nextLine.startsWith(&quot;=&gt;&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L936">					break; // Next alternative — stop accumulating</span>
+<span class="fc" id="L903">			StringBuilder altContentBuilder = new StringBuilder(altContent);</span>
+<span class="fc bfc" id="L904" title="All 2 branches covered.">			while (ruleLineIdx + 1 &lt; ruleLines.size()) {</span>
+<span class="fc" id="L905">				String nextLine = ruleLines.get(ruleLineIdx + 1);</span>
+<span class="fc bfc" id="L906" title="All 2 branches covered.">				if (nextLine.startsWith(&quot;=&gt;&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L907">					break; // Next alternative — stop accumulating</span>
 				}
-<span class="fc" id="L938">				ruleLineIdx++;</span>
-<span class="fc" id="L939">				altContentBuilder.append('\n').append(nextLine.trim());</span>
-<span class="fc" id="L940">			}</span>
-<span class="fc" id="L941">			altContent = altContentBuilder.toString();</span>
+<span class="fc" id="L909">				ruleLineIdx++;</span>
+<span class="fc" id="L910">				altContentBuilder.append('\n').append(nextLine.trim());</span>
+<span class="fc" id="L911">			}</span>
+<span class="fc" id="L912">			altContent = altContentBuilder.toString();</span>
 			
-<span class="fc bfc" id="L943" title="All 2 branches covered.">			if (altContent.isEmpty()) {</span>
-<span class="fc" id="L944">				throw new HintParseException(</span>
+<span class="fc bfc" id="L914" title="All 2 branches covered.">			if (altContent.isEmpty()) {</span>
+<span class="fc" id="L915">				throw new HintParseException(</span>
 						&quot;Missing replacement after '=&gt;'&quot;, //$NON-NLS-1$
 						startIndex + ruleLineIdx + 1);
 			}
 			
-<span class="fc bfc" id="L949" title="All 2 branches covered.">			if (RuleAuthoringDocument.containsJavaTextBlock(altContent)) {</span>
-<span class="fc" id="L950">				throw new HintParseException(RuleAuthoringDocument.textBlockDiagnostic(), startIndex + ruleLineIdx + 1);</span>
+<span class="fc bfc" id="L920" title="All 2 branches covered.">			if (RuleAuthoringDocument.containsJavaTextBlock(altContent)) {</span>
+<span class="fc" id="L921">				throw new HintParseException(RuleAuthoringDocument.textBlockDiagnostic(), startIndex + ruleLineIdx + 1);</span>
 			}
-<span class="fc" id="L952">			GuardSplit altAndGuard = splitGuard(altContent);</span>
-<span class="fc" id="L953">			String replacementPattern = altAndGuard.patternText().trim();</span>
-<span class="fc" id="L954">			GuardExpression altGuard = null;</span>
-<span class="fc" id="L955">			String embeddedFixName = null;</span>
+<span class="fc" id="L923">			GuardSplit altAndGuard = splitGuard(altContent);</span>
+<span class="fc" id="L924">			String replacementPattern = altAndGuard.patternText().trim();</span>
+<span class="fc" id="L925">			GuardExpression altGuard = null;</span>
+<span class="fc" id="L926">			String embeddedFixName = null;</span>
 
 			// Check for embedded fix function reference: =&gt; &lt;?fixName?&gt;
 			// Use the same validation as isFixFunctionReference() to distinguish
 			// fix refs (&lt;?identifier?&gt;) from embedded Java blocks (&lt;? code ?&gt;)
-<span class="pc bpc" id="L960" title="1 of 4 branches missed.">			if (replacementPattern.startsWith(&quot;&lt;?&quot;) &amp;&amp; replacementPattern.endsWith(&quot;?&gt;&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L961">				String inner = replacementPattern.substring(2, replacementPattern.length() - 2);</span>
-<span class="fc" id="L962">				String trimmedInner = inner.trim();</span>
-<span class="pc bpc" id="L963" title="2 of 4 branches missed.">				if (!trimmedInner.isEmpty() &amp;&amp; inner.equals(trimmedInner)</span>
-<span class="pc bpc" id="L964" title="1 of 2 branches missed.">						&amp;&amp; isValidJavaIdentifier(trimmedInner)) {</span>
-<span class="fc" id="L965">					embeddedFixName = trimmedInner;</span>
+<span class="pc bpc" id="L931" title="1 of 4 branches missed.">			if (replacementPattern.startsWith(&quot;&lt;?&quot;) &amp;&amp; replacementPattern.endsWith(&quot;?&gt;&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L932">				String inner = replacementPattern.substring(2, replacementPattern.length() - 2);</span>
+<span class="fc" id="L933">				String trimmedInner = inner.trim();</span>
+<span class="pc bpc" id="L934" title="2 of 4 branches missed.">				if (!trimmedInner.isEmpty() &amp;&amp; inner.equals(trimmedInner)</span>
+<span class="pc bpc" id="L935" title="1 of 2 branches missed.">						&amp;&amp; isValidJavaIdentifier(trimmedInner)) {</span>
+<span class="fc" id="L936">					embeddedFixName = trimmedInner;</span>
 				}
 			}
 			
-<span class="fc bfc" id="L969" title="All 2 branches covered.">			if (altAndGuard.hasGuard()) {</span>
-<span class="fc" id="L970">				String guardText = altAndGuard.guardText().trim();</span>
-<span class="fc bfc" id="L971" title="All 2 branches covered.">				if (&quot;otherwise&quot;.equals(guardText)) { //$NON-NLS-1$</span>
-<span class="fc" id="L972">					altGuard = null; // otherwise = unconditional</span>
+<span class="fc bfc" id="L940" title="All 2 branches covered.">			if (altAndGuard.hasGuard()) {</span>
+<span class="fc" id="L941">				String guardText = altAndGuard.guardText().trim();</span>
+<span class="fc bfc" id="L942" title="All 2 branches covered.">				if (&quot;otherwise&quot;.equals(guardText)) { //$NON-NLS-1$</span>
+<span class="fc" id="L943">					altGuard = null; // otherwise = unconditional</span>
 				} else {
-<span class="fc" id="L974">					altGuard = guardParser.parse(guardText);</span>
+<span class="fc" id="L945">					altGuard = guardParser.parse(guardText);</span>
 				}
 			}
 			
-<span class="fc" id="L978">			alternatives.add(new RewriteAlternative(replacementPattern, altGuard, embeddedFixName));</span>
-<span class="fc" id="L979">			ruleLineIdx++;</span>
-<span class="fc" id="L980">		}</span>
+<span class="fc" id="L949">			alternatives.add(new RewriteAlternative(replacementPattern, altGuard, embeddedFixName));</span>
+<span class="fc" id="L950">			ruleLineIdx++;</span>
+<span class="fc" id="L951">		}</span>
 		
 		// Determine PatternKind from the source pattern text
-<span class="fc" id="L983">		PatternKind kind = inferPatternKind(sourcePatternText);</span>
-<span class="fc" id="L984">		Pattern sourcePattern = Pattern.of(sourcePatternText, kind);</span>
+<span class="fc" id="L954">		PatternKind kind = inferPatternKind(sourcePatternText);</span>
+<span class="fc" id="L955">		Pattern sourcePattern = Pattern.of(sourcePatternText, kind);</span>
 		
 		// FQN-based import inference: automatically derive imports from
 		// fully qualified names in source and replacement patterns
-<span class="fc" id="L988">		ImportDirective currentImports = new ImportDirective();</span>
-<span class="fc bfc" id="L989" title="All 2 branches covered.">		if (!alternatives.isEmpty()) {</span>
-<span class="fc" id="L990">			List&lt;String&gt; replacementTexts = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L991" title="All 2 branches covered.">			for (RewriteAlternative alt : alternatives) {</span>
-<span class="fc" id="L992">				replacementTexts.add(alt.replacementPattern());</span>
-<span class="fc" id="L993">			}</span>
-<span class="fc" id="L994">			currentImports = ImportDirective.inferFromFqnPatterns(sourcePatternText, replacementTexts);</span>
+<span class="fc" id="L959">		ImportDirective currentImports = new ImportDirective();</span>
+<span class="fc bfc" id="L960" title="All 2 branches covered.">		if (!alternatives.isEmpty()) {</span>
+<span class="fc" id="L961">			List&lt;String&gt; replacementTexts = new ArrayList&lt;&gt;(alternatives.size());</span>
+<span class="fc bfc" id="L962" title="All 2 branches covered.">			for (RewriteAlternative alt : alternatives) {</span>
+<span class="fc" id="L963">				replacementTexts.add(alt.replacementPattern());</span>
+<span class="fc" id="L964">			}</span>
+<span class="fc" id="L965">			currentImports = ImportDirective.inferFromFqnPatterns(sourcePatternText, replacementTexts);</span>
 		}
 		
-<span class="fc" id="L997">		TransformationRule rule = new TransformationRule(</span>
+<span class="fc" id="L968">		TransformationRule rule = new TransformationRule(</span>
 				ruleId, description, sourcePattern, sourceGuard, alternatives, 
-<span class="fc bfc" id="L999" title="All 2 branches covered.">				currentImports.isEmpty() ? null : currentImports, ruleSeverity);</span>
-<span class="fc" id="L1000">		hintFile.addRule(rule);</span>
-<span class="fc" id="L1001">	}</span>
+<span class="fc bfc" id="L970" title="All 2 branches covered.">				currentImports.isEmpty() ? null : currentImports, ruleSeverity);</span>
+<span class="fc" id="L971">		hintFile.addRule(rule);</span>
+<span class="fc" id="L972">	}</span>
 	
 	/**
 	 * Splits a line into pattern text and guard expression at the {@code ::} separator.
@@ -1007,35 +978,35 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 * @return a {@link GuardSplit} with the pattern text and optional guard text
 	 */
 	private GuardSplit splitGuard(String line) throws HintParseException {
-<span class="fc" id="L1010">		IScanner scanner = ToolFactory.createScanner(false, false, false, JavaCore.VERSION_25);</span>
-<span class="fc" id="L1011">		scanner.setSource(line.toCharArray());</span>
-<span class="fc" id="L1012">		int parentheses = 0;</span>
-<span class="fc" id="L1013">		int brackets = 0;</span>
-<span class="fc" id="L1014">		int braces = 0;</span>
+<span class="fc" id="L981">		IScanner scanner = ToolFactory.createScanner(false, false, false, JavaCore.VERSION_25);</span>
+<span class="fc" id="L982">		scanner.setSource(line.toCharArray());</span>
+<span class="fc" id="L983">		int parentheses = 0;</span>
+<span class="fc" id="L984">		int brackets = 0;</span>
+<span class="fc" id="L985">		int braces = 0;</span>
 		try {
-<span class="fc bfc" id="L1016" title="All 2 branches covered.">			for (int token = scanner.getNextToken(); token != ITerminalSymbols.TokenNameEOF;</span>
-<span class="fc" id="L1017">					token = scanner.getNextToken()) {</span>
-<span class="fc bfc" id="L1018" title="All 8 branches covered.">				switch (token) {</span>
-<span class="fc" id="L1019">				case ITerminalSymbols.TokenNameLPAREN -&gt; parentheses++;</span>
-<span class="fc" id="L1020">				case ITerminalSymbols.TokenNameRPAREN -&gt; parentheses--;</span>
-<span class="fc" id="L1021">				case ITerminalSymbols.TokenNameLBRACKET -&gt; brackets++;</span>
-<span class="fc" id="L1022">				case ITerminalSymbols.TokenNameRBRACKET -&gt; brackets--;</span>
-<span class="fc" id="L1023">				case ITerminalSymbols.TokenNameLBRACE -&gt; braces++;</span>
-<span class="fc" id="L1024">				case ITerminalSymbols.TokenNameRBRACE -&gt; braces--;</span>
+<span class="fc bfc" id="L987" title="All 2 branches covered.">			for (int token = scanner.getNextToken(); token != ITerminalSymbols.TokenNameEOF;</span>
+<span class="fc" id="L988">					token = scanner.getNextToken()) {</span>
+<span class="fc bfc" id="L989" title="All 8 branches covered.">				switch (token) {</span>
+<span class="fc" id="L990">				case ITerminalSymbols.TokenNameLPAREN -&gt; parentheses++;</span>
+<span class="fc" id="L991">				case ITerminalSymbols.TokenNameRPAREN -&gt; parentheses--;</span>
+<span class="fc" id="L992">				case ITerminalSymbols.TokenNameLBRACKET -&gt; brackets++;</span>
+<span class="fc" id="L993">				case ITerminalSymbols.TokenNameRBRACKET -&gt; brackets--;</span>
+<span class="fc" id="L994">				case ITerminalSymbols.TokenNameLBRACE -&gt; braces++;</span>
+<span class="fc" id="L995">				case ITerminalSymbols.TokenNameRBRACE -&gt; braces--;</span>
 				case ITerminalSymbols.TokenNameCOLON_COLON -&gt; {
-<span class="fc" id="L1026">					int start = scanner.getCurrentTokenStartPosition();</span>
-<span class="pc bpc" id="L1027" title="2 of 6 branches missed.">					if (parentheses == 0 &amp;&amp; brackets == 0 &amp;&amp; braces == 0</span>
-<span class="fc bfc" id="L1028" title="All 2 branches covered.">							&amp;&amp; !isMethodReference(line, start)) {</span>
-<span class="fc" id="L1029">						return new GuardSplit(line.substring(0, start), line.substring(start + 2));</span>
+<span class="fc" id="L997">					int start = scanner.getCurrentTokenStartPosition();</span>
+<span class="pc bpc" id="L998" title="2 of 6 branches missed.">					if (parentheses == 0 &amp;&amp; brackets == 0 &amp;&amp; braces == 0</span>
+<span class="fc bfc" id="L999" title="All 2 branches covered.">							&amp;&amp; !isMethodReference(line, start)) {</span>
+<span class="fc" id="L1000">						return new GuardSplit(line.substring(0, start), line.substring(start + 2));</span>
 					}
-<span class="fc" id="L1031">				}</span>
+<span class="fc" id="L1002">				}</span>
 				default -&gt; { }
 				}
 			}
-<span class="nc" id="L1035">		} catch (InvalidInputException invalidJava) {</span>
-<span class="nc" id="L1036">			throw new HintParseException(&quot;Invalid Java token in rule pattern: &quot; + invalidJava.getMessage(), 0, invalidJava); //$NON-NLS-1$</span>
-<span class="fc" id="L1037">		}</span>
-<span class="fc" id="L1038">		return new GuardSplit(line, null);</span>
+<span class="nc" id="L1006">		} catch (InvalidInputException invalidJava) {</span>
+<span class="nc" id="L1007">			throw new HintParseException(&quot;Invalid Java token in rule pattern: &quot; + invalidJava.getMessage(), 0, invalidJava); //$NON-NLS-1$</span>
+<span class="fc" id="L1008">		}</span>
+<span class="fc" id="L1009">		return new GuardSplit(line, null);</span>
 	}
 
 	/**
@@ -1045,44 +1016,44 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 * zero-argument guard syntax; compact {@code Type::name} is a Java reference.
 	 */
 	private static boolean isMethodReference(String text, int separator) throws InvalidInputException {
-<span class="fc" id="L1048">		int lineStart = Math.max(text.lastIndexOf('\n', separator), text.lastIndexOf('\r', separator)) + 1;</span>
-<span class="fc bfc" id="L1049" title="All 2 branches covered.">		if (text.substring(lineStart, separator).isBlank()) {</span>
-<span class="fc" id="L1050">			return false;</span>
+<span class="fc" id="L1019">		int lineStart = Math.max(text.lastIndexOf('\n', separator), text.lastIndexOf('\r', separator)) + 1;</span>
+<span class="fc bfc" id="L1020" title="All 2 branches covered.">		if (text.substring(lineStart, separator).isBlank()) {</span>
+<span class="fc" id="L1021">			return false;</span>
 		}
-<span class="fc" id="L1052">		IScanner lookahead = ToolFactory.createScanner(false, false, false, JavaCore.VERSION_25);</span>
-<span class="fc" id="L1053">		lookahead.setSource(text.toCharArray());</span>
-<span class="fc" id="L1054">		lookahead.resetTo(separator + 2, text.length() - 1);</span>
-<span class="fc" id="L1055">		int token = lookahead.getNextToken();</span>
-<span class="pc bpc" id="L1056" title="1 of 2 branches missed.">		if (token == ITerminalSymbols.TokenNameLESS) {</span>
-<span class="nc" id="L1057">			int typeArguments = 1;</span>
-<span class="nc bnc" id="L1058" title="All 2 branches missed.">			while (typeArguments &gt; 0) {</span>
-<span class="nc" id="L1059">				token = lookahead.getNextToken();</span>
-<span class="nc bnc" id="L1060" title="All 6 branches missed.">				switch (token) {</span>
-<span class="nc" id="L1061">				case ITerminalSymbols.TokenNameLESS -&gt; typeArguments++;</span>
-<span class="nc" id="L1062">				case ITerminalSymbols.TokenNameGREATER -&gt; typeArguments--;</span>
-<span class="nc" id="L1063">				case ITerminalSymbols.TokenNameRIGHT_SHIFT -&gt; typeArguments -= 2;</span>
-<span class="nc" id="L1064">				case ITerminalSymbols.TokenNameUNSIGNED_RIGHT_SHIFT -&gt; typeArguments -= 3;</span>
-<span class="nc" id="L1065">				case ITerminalSymbols.TokenNameEOF -&gt; { return false; }</span>
-<span class="nc" id="L1066">				default -&gt; { }</span>
+<span class="fc" id="L1023">		IScanner lookahead = ToolFactory.createScanner(false, false, false, JavaCore.VERSION_25);</span>
+<span class="fc" id="L1024">		lookahead.setSource(text.toCharArray());</span>
+<span class="fc" id="L1025">		lookahead.resetTo(separator + 2, text.length() - 1);</span>
+<span class="fc" id="L1026">		int token = lookahead.getNextToken();</span>
+<span class="pc bpc" id="L1027" title="1 of 2 branches missed.">		if (token == ITerminalSymbols.TokenNameLESS) {</span>
+<span class="nc" id="L1028">			int typeArguments = 1;</span>
+<span class="nc bnc" id="L1029" title="All 2 branches missed.">			while (typeArguments &gt; 0) {</span>
+<span class="nc" id="L1030">				token = lookahead.getNextToken();</span>
+<span class="nc bnc" id="L1031" title="All 6 branches missed.">				switch (token) {</span>
+<span class="nc" id="L1032">				case ITerminalSymbols.TokenNameLESS -&gt; typeArguments++;</span>
+<span class="nc" id="L1033">				case ITerminalSymbols.TokenNameGREATER -&gt; typeArguments--;</span>
+<span class="nc" id="L1034">				case ITerminalSymbols.TokenNameRIGHT_SHIFT -&gt; typeArguments -= 2;</span>
+<span class="nc" id="L1035">				case ITerminalSymbols.TokenNameUNSIGNED_RIGHT_SHIFT -&gt; typeArguments -= 3;</span>
+<span class="nc" id="L1036">				case ITerminalSymbols.TokenNameEOF -&gt; { return false; }</span>
+<span class="nc" id="L1037">				default -&gt; { }</span>
 				}
 			}
-<span class="nc" id="L1069">			token = lookahead.getNextToken();</span>
+<span class="nc" id="L1040">			token = lookahead.getNextToken();</span>
 		}
-<span class="pc bpc" id="L1071" title="1 of 4 branches missed.">		if (token != ITerminalSymbols.TokenNameIdentifier &amp;&amp; token != ITerminalSymbols.TokenNamenew) {</span>
-<span class="fc" id="L1072">			return false;</span>
+<span class="pc bpc" id="L1042" title="1 of 4 branches missed.">		if (token != ITerminalSymbols.TokenNameIdentifier &amp;&amp; token != ITerminalSymbols.TokenNamenew) {</span>
+<span class="fc" id="L1043">			return false;</span>
 		}
-<span class="fc bfc" id="L1074" title="All 2 branches covered.">		if (&quot;otherwise&quot;.equals(new String(lookahead.getCurrentTokenSource()))) { //$NON-NLS-1$</span>
-<span class="fc" id="L1075">			return false;</span>
+<span class="fc bfc" id="L1045" title="All 2 branches covered.">		if (&quot;otherwise&quot;.equals(new String(lookahead.getCurrentTokenSource()))) { //$NON-NLS-1$</span>
+<span class="fc" id="L1046">			return false;</span>
 		}
-<span class="fc" id="L1077">		int following = lookahead.getNextToken();</span>
-<span class="pc bpc" id="L1078" title="2 of 10 branches missed.">		if (following == ITerminalSymbols.TokenNameLPAREN || following == ITerminalSymbols.TokenNameinstanceof</span>
+<span class="fc" id="L1048">		int following = lookahead.getNextToken();</span>
+<span class="pc bpc" id="L1049" title="2 of 10 branches missed.">		if (following == ITerminalSymbols.TokenNameLPAREN || following == ITerminalSymbols.TokenNameinstanceof</span>
 				|| following == ITerminalSymbols.TokenNameAND_AND || following == ITerminalSymbols.TokenNameOR_OR
 				|| following == ITerminalSymbols.TokenNameCOMMA) {
-<span class="fc" id="L1081">			return false;</span>
+<span class="fc" id="L1052">			return false;</span>
 		}
-<span class="pc bpc" id="L1083" title="2 of 4 branches missed.">		return separator &gt; 0 &amp;&amp; separator + 2 &lt; text.length()</span>
-<span class="fc bfc" id="L1084" title="All 2 branches covered.">				&amp;&amp; !Character.isWhitespace(text.charAt(separator - 1))</span>
-<span class="pc bpc" id="L1085" title="1 of 2 branches missed.">				&amp;&amp; !Character.isWhitespace(text.charAt(separator + 2));</span>
+<span class="pc bpc" id="L1054" title="2 of 4 branches missed.">		return separator &gt; 0 &amp;&amp; separator + 2 &lt; text.length()</span>
+<span class="fc bfc" id="L1055" title="All 2 branches covered.">				&amp;&amp; !Character.isWhitespace(text.charAt(separator - 1))</span>
+<span class="pc bpc" id="L1056" title="1 of 2 branches missed.">				&amp;&amp; !Character.isWhitespace(text.charAt(separator + 2));</span>
 	}
 	
 	/**
@@ -1102,79 +1073,79 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 * &lt;/ul&gt;
 	 */
 	private PatternKind inferPatternKind(String patternText) throws HintParseException {
-<span class="fc" id="L1105">		String trimmed = patternText.trim();</span>
-<span class="fc bfc" id="L1106" title="All 2 branches covered.">		if (trimmed.startsWith(&quot;@&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L1107">			return PatternKind.ANNOTATION;</span>
+<span class="fc" id="L1076">		String trimmed = patternText.trim();</span>
+<span class="fc bfc" id="L1077" title="All 2 branches covered.">		if (trimmed.startsWith(&quot;@&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1078">			return PatternKind.ANNOTATION;</span>
 		}
-<span class="fc bfc" id="L1109" title="All 2 branches covered.">		if (trimmed.startsWith(&quot;import &quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L1110">			return PatternKind.IMPORT;</span>
+<span class="fc bfc" id="L1080" title="All 2 branches covered.">		if (trimmed.startsWith(&quot;import &quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1081">			return PatternKind.IMPORT;</span>
 		}
-<span class="fc" id="L1112">		PatternParser syntax = new PatternParser();</span>
-<span class="fc bfc" id="L1113" title="All 2 branches covered.">		if (trimmed.startsWith(&quot;{&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1083">		PatternParser syntax = new PatternParser();</span>
+<span class="fc bfc" id="L1084" title="All 2 branches covered.">		if (trimmed.startsWith(&quot;{&quot;)) { //$NON-NLS-1$</span>
 			// PatternParser preserves existing leading braces and can otherwise
 			// recover only that first block while ignoring following statements.
 			// Require one complete block rather than authorizing a partial match.
-<span class="pc bpc" id="L1117" title="1 of 2 branches missed.">			if (syntax.parse(Pattern.of(trimmed, PatternKind.BLOCK)) instanceof Block block</span>
-<span class="fc bfc" id="L1118" title="All 2 branches covered.">					&amp;&amp; block.getLength() == trimmed.length()) {</span>
-<span class="fc" id="L1119">				return PatternKind.BLOCK;</span>
+<span class="pc bpc" id="L1088" title="1 of 2 branches missed.">			if (syntax.parse(Pattern.of(trimmed, PatternKind.BLOCK)) instanceof Block block</span>
+<span class="fc bfc" id="L1089" title="All 2 branches covered.">					&amp;&amp; block.getLength() == trimmed.length()) {</span>
+<span class="fc" id="L1090">				return PatternKind.BLOCK;</span>
 			}
-<span class="fc" id="L1121">			throw new HintParseException(&quot;Source pattern must be one complete block; trailing statements are not supported after a leading block&quot;, 0); //$NON-NLS-1$</span>
+<span class="fc" id="L1092">			throw new HintParseException(&quot;Source pattern must be one complete block; trailing statements are not supported after a leading block&quot;, 0); //$NON-NLS-1$</span>
 		}
 		// A method signature can recover as several statements in a method
 		// body. Recognize the actual declaration before inspecting that recovery.
-<span class="fc bfc" id="L1125" title="All 2 branches covered.">		if (looksLikeMethodDeclaration(trimmed)</span>
-<span class="fc bfc" id="L1126" title="All 2 branches covered.">				&amp;&amp; syntax.parse(Pattern.of(trimmed, PatternKind.METHOD_DECLARATION))</span>
-<span class="fc" id="L1127">						instanceof org.eclipse.jdt.core.dom.MethodDeclaration declaration</span>
-<span class="pc bpc" id="L1128" title="1 of 2 branches missed.">				&amp;&amp; (declaration.getFlags() &amp; (ASTNode.MALFORMED | ASTNode.RECOVERED)) == 0) {</span>
-<span class="fc" id="L1129">			return PatternKind.METHOD_DECLARATION;</span>
+<span class="fc bfc" id="L1096" title="All 2 branches covered.">		if (looksLikeMethodDeclaration(trimmed)</span>
+<span class="fc bfc" id="L1097" title="All 2 branches covered.">				&amp;&amp; syntax.parse(Pattern.of(trimmed, PatternKind.METHOD_DECLARATION))</span>
+<span class="fc" id="L1098">						instanceof org.eclipse.jdt.core.dom.MethodDeclaration declaration</span>
+<span class="pc bpc" id="L1099" title="1 of 2 branches missed.">				&amp;&amp; (declaration.getFlags() &amp; (ASTNode.MALFORMED | ASTNode.RECOVERED)) == 0) {</span>
+<span class="fc" id="L1100">			return PatternKind.METHOD_DECLARATION;</span>
 		}
 		// Inspect actual statement roots. Parentheses may occur in initializers,
 		// strings or nested calls and do not identify a method declaration.
-<span class="fc" id="L1133">		ASTNode statements = syntax.parse(Pattern.of(trimmed, PatternKind.BLOCK));</span>
-<span class="pc bpc" id="L1134" title="1 of 4 branches missed.">		if (statements instanceof Block block &amp;&amp; hasCompleteStatementRange(block, trimmed.length())) {</span>
-<span class="fc bfc" id="L1135" title="All 2 branches covered.">			if (block.statements().size() &gt; 1) {</span>
-<span class="fc" id="L1136">				return PatternKind.STATEMENT_SEQUENCE;</span>
+<span class="fc" id="L1104">		ASTNode statements = syntax.parse(Pattern.of(trimmed, PatternKind.BLOCK));</span>
+<span class="pc bpc" id="L1105" title="1 of 4 branches missed.">		if (statements instanceof Block block &amp;&amp; hasCompleteStatementRange(block, trimmed.length())) {</span>
+<span class="fc bfc" id="L1106" title="All 2 branches covered.">			if (block.statements().size() &gt; 1) {</span>
+<span class="fc" id="L1107">				return PatternKind.STATEMENT_SEQUENCE;</span>
 			}
-<span class="pc bpc" id="L1138" title="1 of 2 branches missed.">			if (block.statements().size() == 1</span>
-<span class="fc bfc" id="L1139" title="All 2 branches covered.">					&amp;&amp; block.statements().getFirst() instanceof VariableDeclarationStatement) {</span>
-<span class="fc" id="L1140">				return PatternKind.DECLARATION;</span>
+<span class="pc bpc" id="L1109" title="1 of 2 branches missed.">			if (block.statements().size() == 1</span>
+<span class="fc bfc" id="L1110" title="All 2 branches covered.">					&amp;&amp; block.statements().getFirst() instanceof VariableDeclarationStatement) {</span>
+<span class="fc" id="L1111">				return PatternKind.DECLARATION;</span>
 			}
 		}
-<span class="fc" id="L1143">		ASTNode expression = syntax.parse(Pattern.of(trimmed, PatternKind.EXPRESSION));</span>
+<span class="fc" id="L1114">		ASTNode expression = syntax.parse(Pattern.of(trimmed, PatternKind.EXPRESSION));</span>
 		// PatternParser embeds expressions in a method and may return just the
 		// leading expression of a statement list. Never classify that prefix as
 		// if it represented the complete source pattern.
-<span class="fc bfc" id="L1147" title="All 4 branches covered.">		if (expression != null &amp;&amp; expression.getLength() != trimmed.length()) {</span>
-<span class="pc bpc" id="L1148" title="2 of 4 branches missed.">			if (statements instanceof Block block &amp;&amp; hasCompleteStatementRange(block, trimmed.length())</span>
-<span class="pc bpc" id="L1149" title="1 of 2 branches missed.">					&amp;&amp; block.statements().size() == 1) {</span>
-<span class="fc" id="L1150">				return PatternKind.STATEMENT;</span>
+<span class="fc bfc" id="L1118" title="All 4 branches covered.">		if (expression != null &amp;&amp; expression.getLength() != trimmed.length()) {</span>
+<span class="pc bpc" id="L1119" title="2 of 4 branches missed.">			if (statements instanceof Block block &amp;&amp; hasCompleteStatementRange(block, trimmed.length())</span>
+<span class="pc bpc" id="L1120" title="1 of 2 branches missed.">					&amp;&amp; block.statements().size() == 1) {</span>
+<span class="fc" id="L1121">				return PatternKind.STATEMENT;</span>
 			}
-<span class="nc" id="L1152">			throw new HintParseException(&quot;Source pattern is not a complete Java expression or statement sequence&quot;, 0); //$NON-NLS-1$</span>
+<span class="nc" id="L1123">			throw new HintParseException(&quot;Source pattern is not a complete Java expression or statement sequence&quot;, 0); //$NON-NLS-1$</span>
 		}
-<span class="fc bfc" id="L1154" title="All 2 branches covered.">		if (expression instanceof org.eclipse.jdt.core.dom.ClassInstanceCreation) {</span>
-<span class="fc" id="L1155">			return PatternKind.CONSTRUCTOR;</span>
+<span class="fc bfc" id="L1125" title="All 2 branches covered.">		if (expression instanceof org.eclipse.jdt.core.dom.ClassInstanceCreation) {</span>
+<span class="fc" id="L1126">			return PatternKind.CONSTRUCTOR;</span>
 		}
-<span class="pc bpc" id="L1157" title="1 of 4 branches missed.">		if (expression == null &amp;&amp; statements instanceof Block block</span>
-<span class="pc bpc" id="L1158" title="1 of 4 branches missed.">				&amp;&amp; hasCompleteStatementRange(block, trimmed.length()) &amp;&amp; block.statements().size() == 1) {</span>
-<span class="fc" id="L1159">			return PatternKind.STATEMENT;</span>
+<span class="pc bpc" id="L1128" title="1 of 4 branches missed.">		if (expression == null &amp;&amp; statements instanceof Block block</span>
+<span class="pc bpc" id="L1129" title="1 of 4 branches missed.">				&amp;&amp; hasCompleteStatementRange(block, trimmed.length()) &amp;&amp; block.statements().size() == 1) {</span>
+<span class="fc" id="L1130">			return PatternKind.STATEMENT;</span>
 		}
-<span class="pc bpc" id="L1161" title="1 of 2 branches missed.">		if (trimmed.endsWith(&quot;;&quot;)) { //$NON-NLS-1$</span>
-<span class="nc bnc" id="L1162" title="All 2 branches missed.">			return looksLikeDeclaration(trimmed) ? PatternKind.DECLARATION : PatternKind.STATEMENT;</span>
+<span class="pc bpc" id="L1132" title="1 of 2 branches missed.">		if (trimmed.endsWith(&quot;;&quot;)) { //$NON-NLS-1$</span>
+<span class="nc bnc" id="L1133" title="All 2 branches missed.">			return looksLikeDeclaration(trimmed) ? PatternKind.DECLARATION : PatternKind.STATEMENT;</span>
 		}
-<span class="fc bfc" id="L1164" title="All 2 branches covered.">		return expression instanceof org.eclipse.jdt.core.dom.MethodInvocation</span>
-<span class="fc" id="L1165">				? PatternKind.METHOD_CALL : PatternKind.EXPRESSION;</span>
+<span class="fc bfc" id="L1135" title="All 2 branches covered.">		return expression instanceof org.eclipse.jdt.core.dom.MethodInvocation</span>
+<span class="fc" id="L1136">				? PatternKind.METHOD_CALL : PatternKind.EXPRESSION;</span>
 	}
 
 	/** Checks the complete Java source range, excluding PatternParser's synthetic braces. */
 	private static boolean hasCompleteStatementRange(Block block, int sourceLength) {
-<span class="pc bpc" id="L1170" title="1 of 4 branches missed.">		if (block.getLength() != sourceLength + 4 || block.statements().isEmpty()) {</span>
-<span class="fc" id="L1171">			return false;</span>
+<span class="pc bpc" id="L1141" title="1 of 4 branches missed.">		if (block.getLength() != sourceLength + 4 || block.statements().isEmpty()) {</span>
+<span class="fc" id="L1142">			return false;</span>
 		}
-<span class="fc" id="L1173">		ASTNode first = (ASTNode) block.statements().getFirst();</span>
-<span class="fc" id="L1174">		ASTNode last = (ASTNode) block.statements().getLast();</span>
-<span class="fc" id="L1175">		int sourceStart = block.getStartPosition() + 2;</span>
-<span class="pc bpc" id="L1176" title="1 of 2 branches missed.">		return first.getStartPosition() == sourceStart</span>
-<span class="fc bfc" id="L1177" title="All 2 branches covered.">				&amp;&amp; last.getStartPosition() + last.getLength() == sourceStart + sourceLength;</span>
+<span class="fc" id="L1144">		ASTNode first = (ASTNode) block.statements().getFirst();</span>
+<span class="fc" id="L1145">		ASTNode last = (ASTNode) block.statements().getLast();</span>
+<span class="fc" id="L1146">		int sourceStart = block.getStartPosition() + 2;</span>
+<span class="pc bpc" id="L1147" title="1 of 2 branches missed.">		return first.getStartPosition() == sourceStart</span>
+<span class="fc bfc" id="L1148" title="All 2 branches covered.">				&amp;&amp; last.getStartPosition() + last.getLength() == sourceStart + sourceLength;</span>
 	}
 
 	/**
@@ -1196,36 +1167,36 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 */
 	private static boolean looksLikeMethodDeclaration(String trimmed) {
 		// Must contain parens
-<span class="fc bfc" id="L1199" title="All 4 branches covered.">		if (!trimmed.contains(&quot;(&quot;) || !trimmed.contains(&quot;)&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L1200">			return false;</span>
+<span class="fc bfc" id="L1170" title="All 4 branches covered.">		if (!trimmed.contains(&quot;(&quot;) || !trimmed.contains(&quot;)&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L1171">			return false;</span>
 		}
 		// Must not contain '.' (method calls have receiver.method())
 		// Method declarations don't have dots in the signature part before '('
-<span class="fc" id="L1204">		String beforeParens = trimmed.substring(0, trimmed.indexOf('(')).trim();</span>
-<span class="fc bfc" id="L1205" title="All 6 branches covered.">		if (beforeParens.contains(&quot;.&quot;) || beforeParens.contains(&quot;=&quot;) || beforeParens.contains(&quot;;&quot;) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
-<span class="pc bpc" id="L1206" title="1 of 4 branches missed.">				|| beforeParens.contains(&quot;{&quot;) || beforeParens.contains(&quot;}&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L1207">			return false;</span>
+<span class="fc" id="L1175">		String beforeParens = trimmed.substring(0, trimmed.indexOf('(')).trim();</span>
+<span class="fc bfc" id="L1176" title="All 6 branches covered.">		if (beforeParens.contains(&quot;.&quot;) || beforeParens.contains(&quot;=&quot;) || beforeParens.contains(&quot;;&quot;) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
+<span class="pc bpc" id="L1177" title="1 of 4 branches missed.">				|| beforeParens.contains(&quot;{&quot;) || beforeParens.contains(&quot;}&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L1178">			return false;</span>
 		}
 		// Split into space-separated tokens before '('
-<span class="fc" id="L1210">		String[] tokens = beforeParens.split(&quot;\\s+&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L1181">		String[] tokens = beforeParens.split(&quot;\\s+&quot;); //$NON-NLS-1$</span>
 		// Need at least 2 tokens: return type and method name
 		// e.g., &quot;void $name&quot; or &quot;public void setUp&quot;
-<span class="fc bfc" id="L1213" title="All 2 branches covered.">		if (tokens.length &lt; 2) {</span>
-<span class="fc" id="L1214">			return false;</span>
+<span class="fc bfc" id="L1184" title="All 2 branches covered.">		if (tokens.length &lt; 2) {</span>
+<span class="fc" id="L1185">			return false;</span>
 		}
 		// Check if any token is a primitive type or 'void' — strong indicator
-<span class="fc bfc" id="L1217" title="All 2 branches covered.">		for (String token : tokens) {</span>
-<span class="fc bfc" id="L1218" title="All 2 branches covered.">			if (RETURN_TYPE_KEYWORDS.contains(token)) {</span>
-<span class="fc" id="L1219">				return true;</span>
+<span class="fc bfc" id="L1188" title="All 2 branches covered.">		for (String token : tokens) {</span>
+<span class="fc bfc" id="L1189" title="All 2 branches covered.">			if (RETURN_TYPE_KEYWORDS.contains(token)) {</span>
+<span class="fc" id="L1190">				return true;</span>
 			}
 		}
 		// Heuristic: if the second-to-last token looks like a type (starts with uppercase
 		// or is a placeholder) and the last token looks like a name, treat as declaration
-<span class="fc" id="L1224">		String possibleType = tokens[tokens.length - 2];</span>
-<span class="fc bfc" id="L1225" title="All 4 branches covered.">		if (Character.isUpperCase(possibleType.charAt(0)) || possibleType.startsWith(&quot;$&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L1226">			return true;</span>
+<span class="fc" id="L1195">		String possibleType = tokens[tokens.length - 2];</span>
+<span class="fc bfc" id="L1196" title="All 4 branches covered.">		if (Character.isUpperCase(possibleType.charAt(0)) || possibleType.startsWith(&quot;$&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1197">			return true;</span>
 		}
-<span class="fc" id="L1228">		return false;</span>
+<span class="fc" id="L1199">		return false;</span>
 	}
 
 	/**
@@ -1247,43 +1218,43 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 */
 	private static boolean looksLikeDeclaration(String trimmed) {
 		// Must end with semicolon
-<span class="nc bnc" id="L1250" title="All 2 branches missed.">		if (!trimmed.endsWith(&quot;;&quot;)) { //$NON-NLS-1$</span>
-<span class="nc" id="L1251">			return false;</span>
+<span class="nc bnc" id="L1221" title="All 2 branches missed.">		if (!trimmed.endsWith(&quot;;&quot;)) { //$NON-NLS-1$</span>
+<span class="nc" id="L1222">			return false;</span>
 		}
 		// Must NOT contain parens (those are method calls/declarations)
-<span class="nc bnc" id="L1254" title="All 4 branches missed.">		if (trimmed.contains(&quot;(&quot;) || trimmed.contains(&quot;)&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L1255">			return false;</span>
+<span class="nc bnc" id="L1225" title="All 4 branches missed.">		if (trimmed.contains(&quot;(&quot;) || trimmed.contains(&quot;)&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L1226">			return false;</span>
 		}
 		// Check for &quot;= &quot; indicating an initializer
 		// Pattern: &quot;$Type $var = $init;&quot; or &quot;$Type $var;&quot;
-<span class="nc" id="L1259">		String withoutSemicolon = trimmed.substring(0, trimmed.length() - 1).trim();</span>
+<span class="nc" id="L1230">		String withoutSemicolon = trimmed.substring(0, trimmed.length() - 1).trim();</span>
 		String declarationPart;
-<span class="nc bnc" id="L1261" title="All 2 branches missed.">		if (withoutSemicolon.contains(&quot;=&quot;)) { //$NON-NLS-1$</span>
-<span class="nc" id="L1262">			declarationPart = withoutSemicolon.substring(0, withoutSemicolon.indexOf('=')).trim();</span>
+<span class="nc bnc" id="L1232" title="All 2 branches missed.">		if (withoutSemicolon.contains(&quot;=&quot;)) { //$NON-NLS-1$</span>
+<span class="nc" id="L1233">			declarationPart = withoutSemicolon.substring(0, withoutSemicolon.indexOf('=')).trim();</span>
 		} else {
-<span class="nc" id="L1264">			declarationPart = withoutSemicolon;</span>
+<span class="nc" id="L1235">			declarationPart = withoutSemicolon;</span>
 		}
 		// Must have exactly 2 space-separated tokens: type and name
-<span class="nc" id="L1267">		String[] tokens = declarationPart.split(&quot;\\s+&quot;); //$NON-NLS-1$</span>
-<span class="nc bnc" id="L1268" title="All 2 branches missed.">		if (tokens.length != 2) {</span>
-<span class="nc" id="L1269">			return false;</span>
+<span class="nc" id="L1238">		String[] tokens = declarationPart.split(&quot;\\s+&quot;); //$NON-NLS-1$</span>
+<span class="nc bnc" id="L1239" title="All 2 branches missed.">		if (tokens.length != 2) {</span>
+<span class="nc" id="L1240">			return false;</span>
 		}
 		// First token must be a type: placeholder ($Type), FQN, or uppercase identifier
-<span class="nc" id="L1272">		String typeToken = tokens[0];</span>
+<span class="nc" id="L1243">		String typeToken = tokens[0];</span>
 		// Second token must be a variable name: placeholder ($var) or lowercase identifier
-<span class="nc" id="L1274">		String nameToken = tokens[1];</span>
-<span class="nc" id="L1275">		boolean typeIsPlaceholder = typeToken.startsWith(&quot;$&quot;); //$NON-NLS-1$</span>
-<span class="nc bnc" id="L1276" title="All 4 branches missed.">		boolean typeIsUppercase = !typeToken.isEmpty() &amp;&amp; Character.isUpperCase(typeToken.charAt(0));</span>
-<span class="nc" id="L1277">		boolean typeIsFqn = typeToken.contains(&quot;.&quot;); //$NON-NLS-1$</span>
-<span class="nc" id="L1278">		boolean nameIsPlaceholder = nameToken.startsWith(&quot;$&quot;); //$NON-NLS-1$</span>
-<span class="nc bnc" id="L1279" title="All 8 branches missed.">		return (typeIsPlaceholder || typeIsUppercase || typeIsFqn)</span>
-<span class="nc bnc" id="L1280" title="All 2 branches missed.">				&amp;&amp; (nameIsPlaceholder || !nameToken.isEmpty());</span>
+<span class="nc" id="L1245">		String nameToken = tokens[1];</span>
+<span class="nc" id="L1246">		boolean typeIsPlaceholder = typeToken.startsWith(&quot;$&quot;); //$NON-NLS-1$</span>
+<span class="nc bnc" id="L1247" title="All 4 branches missed.">		boolean typeIsUppercase = !typeToken.isEmpty() &amp;&amp; Character.isUpperCase(typeToken.charAt(0));</span>
+<span class="nc" id="L1248">		boolean typeIsFqn = typeToken.contains(&quot;.&quot;); //$NON-NLS-1$</span>
+<span class="nc" id="L1249">		boolean nameIsPlaceholder = nameToken.startsWith(&quot;$&quot;); //$NON-NLS-1$</span>
+<span class="nc bnc" id="L1250" title="All 8 branches missed.">		return (typeIsPlaceholder || typeIsUppercase || typeIsFqn)</span>
+<span class="nc bnc" id="L1251" title="All 2 branches missed.">				&amp;&amp; (nameIsPlaceholder || !nameToken.isEmpty());</span>
 	}
 	
 	/**
 	 * Java primitive types and void — used to detect method declaration patterns.
 	 */
-<span class="fc" id="L1286">	private static final Set&lt;String&gt; RETURN_TYPE_KEYWORDS = Set.of(</span>
+<span class="fc" id="L1257">	private static final Set&lt;String&gt; RETURN_TYPE_KEYWORDS = Set.of(</span>
 			&quot;void&quot;, &quot;int&quot;, &quot;long&quot;, &quot;short&quot;, &quot;byte&quot;, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
 			&quot;float&quot;, &quot;double&quot;, &quot;boolean&quot;, &quot;char&quot; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 	);
@@ -1303,16 +1274,16 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 * @return {@code true} if the content is a fix function reference
 	 */
 	private static boolean isFixFunctionReference(String content) {
-<span class="pc bpc" id="L1306" title="1 of 2 branches missed.">		if (content.isEmpty()) {</span>
-<span class="nc" id="L1307">			return false;</span>
+<span class="pc bpc" id="L1277" title="1 of 2 branches missed.">		if (content.isEmpty()) {</span>
+<span class="nc" id="L1278">			return false;</span>
 		}
 		// Fix function references must not have leading/trailing whitespace
 		// This distinguishes &lt;?fixName?&gt; from &lt;? code ?&gt; (embedded Java)
-<span class="fc bfc" id="L1311" title="All 2 branches covered.">		if (Character.isWhitespace(content.charAt(0))</span>
-<span class="pc bpc" id="L1312" title="1 of 2 branches missed.">				|| Character.isWhitespace(content.charAt(content.length() - 1))) {</span>
-<span class="fc" id="L1313">			return false;</span>
+<span class="fc bfc" id="L1282" title="All 2 branches covered.">		if (Character.isWhitespace(content.charAt(0))</span>
+<span class="pc bpc" id="L1283" title="1 of 2 branches missed.">				|| Character.isWhitespace(content.charAt(content.length() - 1))) {</span>
+<span class="fc" id="L1284">			return false;</span>
 		}
-<span class="fc" id="L1315">		return isValidJavaIdentifier(content);</span>
+<span class="fc" id="L1286">		return isValidJavaIdentifier(content);</span>
 	}
 
 	/**
@@ -1322,18 +1293,18 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 	 * @return {@code true} if the text is a valid Java identifier
 	 */
 	static boolean isValidJavaIdentifier(String text) {
-<span class="pc bpc" id="L1325" title="2 of 4 branches missed.">		if (text == null || text.isEmpty()) {</span>
-<span class="nc" id="L1326">			return false;</span>
+<span class="pc bpc" id="L1296" title="2 of 4 branches missed.">		if (text == null || text.isEmpty()) {</span>
+<span class="nc" id="L1297">			return false;</span>
 		}
-<span class="pc bpc" id="L1328" title="1 of 2 branches missed.">		if (!Character.isJavaIdentifierStart(text.charAt(0))) {</span>
-<span class="nc" id="L1329">			return false;</span>
+<span class="pc bpc" id="L1299" title="1 of 2 branches missed.">		if (!Character.isJavaIdentifierStart(text.charAt(0))) {</span>
+<span class="nc" id="L1300">			return false;</span>
 		}
-<span class="fc bfc" id="L1331" title="All 2 branches covered.">		for (int i = 1; i &lt; text.length(); i++) {</span>
-<span class="pc bpc" id="L1332" title="1 of 2 branches missed.">			if (!Character.isJavaIdentifierPart(text.charAt(i))) {</span>
-<span class="nc" id="L1333">				return false;</span>
+<span class="fc bfc" id="L1302" title="All 2 branches covered.">		for (int i = 1; i &lt; text.length(); i++) {</span>
+<span class="pc bpc" id="L1303" title="1 of 2 branches missed.">			if (!Character.isJavaIdentifierPart(text.charAt(i))) {</span>
+<span class="nc" id="L1304">				return false;</span>
 			}
 		}
-<span class="fc" id="L1336">		return true;</span>
+<span class="fc" id="L1307">		return true;</span>
 	}
 	
 	/**
@@ -1350,8 +1321,8 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 		 * @param lineNumber the line number where the error occurred
 		 */
 		public HintParseException(String message, int lineNumber) {
-<span class="fc" id="L1353">			this(message, lineNumber, null);</span>
-<span class="fc" id="L1354">		}</span>
+<span class="fc" id="L1324">			this(message, lineNumber, null);</span>
+<span class="fc" id="L1325">		}</span>
 
 		/**
 		 * Creates a new parse exception and preserves the originating failure.
@@ -1361,9 +1332,9 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 		 * @param cause the originating failure, or {@code null}
 		 */
 		public HintParseException(String message, int lineNumber, Throwable cause) {
-<span class="fc" id="L1364">			super(message + &quot; (line &quot; + lineNumber + &quot;)&quot;, cause); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L1365">			this.lineNumber = lineNumber;</span>
-<span class="fc" id="L1366">		}</span>
+<span class="fc" id="L1335">			super(message + &quot; (line &quot; + lineNumber + &quot;)&quot;, cause); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L1336">			this.lineNumber = lineNumber;</span>
+<span class="fc" id="L1337">		}</span>
 		
 		/**
 		 * Returns the line number where the error occurred.
@@ -1371,7 +1342,7 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 		 * @return the line number
 		 */
 		public int getLineNumber() {
-<span class="fc" id="L1374">			return lineNumber;</span>
+<span class="fc" id="L1345">			return lineNumber;</span>
 		}
 	}
 }

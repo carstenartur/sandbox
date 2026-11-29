@@ -72,7 +72,7 @@ public class GeminiClient implements LlmClient {
 	private Duration maxFailureDuration;
 <span class="fc" id="L73">	private final AtomicInteger rateLimitDelayMs = new AtomicInteger(RATE_LIMIT_DELAY_MS);</span>
 	private int consecutive429Batches;
-	private boolean lastResponseTruncated;
+	private volatile boolean lastResponseTruncated;
 
 	@FunctionalInterface
 	interface RetryWait {
@@ -294,7 +294,7 @@ public class GeminiClient implements LlmClient {
 	public List&lt;CommitEvaluation&gt; parseBatchResponse(String responseBody, List&lt;String&gt; commitHashes,
 			List&lt;String&gt; commitMessages, String repoUrl) {
 <span class="fc" id="L296">		List&lt;CommitEvaluation&gt; results = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L297">		lastResponseTruncated = false;</span>
+<span class="fc" id="L297">		boolean truncated = false;</span>
 		try {
 <span class="fc" id="L299">			JsonObject root = JsonParser.parseString(responseBody).getAsJsonObject();</span>
 <span class="fc" id="L300">			JsonArray candidates = root.getAsJsonArray(&quot;candidates&quot;);</span>
@@ -307,7 +307,7 @@ public class GeminiClient implements LlmClient {
 <span class="fc" id="L307">			String finishReason = getStringOrNull(firstCandidate, &quot;finishReason&quot;); //$NON-NLS-1$</span>
 <span class="pc bpc" id="L308" title="1 of 2 branches missed.">			if (&quot;MAX_TOKENS&quot;.equals(finishReason)) { //$NON-NLS-1$</span>
 <span class="nc" id="L309">				System.err.println(&quot;Warning: Gemini response truncated (finishReason=MAX_TOKENS)&quot;); //$NON-NLS-1$</span>
-<span class="nc" id="L310">				lastResponseTruncated = true;</span>
+<span class="nc" id="L310">				truncated = true;</span>
 			}
 <span class="pc bpc" id="L312" title="1 of 2 branches missed.">			if (&quot;SAFETY&quot;.equals(finishReason)) { //$NON-NLS-1$</span>
 <span class="nc" id="L313">				System.err.println(&quot;Warning: Gemini refused (finishReason=SAFETY), skipping batch&quot;); //$NON-NLS-1$</span>
@@ -360,8 +360,10 @@ public class GeminiClient implements LlmClient {
 <span class="nc" id="L360">				System.err.println(&quot;Raw response (first 500 chars): &quot;</span>
 <span class="nc" id="L361">						+ responseBody.substring(0, Math.min(500, responseBody.length())));</span>
 			}
-<span class="fc" id="L363">		}</span>
-<span class="fc" id="L364">		return results;</span>
+		} finally {
+<span class="fc" id="L364">			lastResponseTruncated = truncated;</span>
+		}
+<span class="fc" id="L366">		return results;</span>
 	}
 
 	/**
@@ -371,147 +373,147 @@ public class GeminiClient implements LlmClient {
 	 * @return the JSON request body
 	 */
 	public String buildRequestBody(String prompt) {
-<span class="fc" id="L374">		JsonObject content = new JsonObject();</span>
-<span class="fc" id="L375">		JsonArray parts = new JsonArray();</span>
-<span class="fc" id="L376">		JsonObject textPart = new JsonObject();</span>
-<span class="fc" id="L377">		textPart.addProperty(&quot;text&quot;, prompt);</span>
-<span class="fc" id="L378">		parts.add(textPart);</span>
-<span class="fc" id="L379">		content.add(&quot;parts&quot;, parts);</span>
+<span class="fc" id="L376">		JsonObject content = new JsonObject();</span>
+<span class="fc" id="L377">		JsonArray parts = new JsonArray();</span>
+<span class="fc" id="L378">		JsonObject textPart = new JsonObject();</span>
+<span class="fc" id="L379">		textPart.addProperty(&quot;text&quot;, prompt);</span>
+<span class="fc" id="L380">		parts.add(textPart);</span>
+<span class="fc" id="L381">		content.add(&quot;parts&quot;, parts);</span>
 
-<span class="fc" id="L381">		JsonArray contents = new JsonArray();</span>
-<span class="fc" id="L382">		contents.add(content);</span>
+<span class="fc" id="L383">		JsonArray contents = new JsonArray();</span>
+<span class="fc" id="L384">		contents.add(content);</span>
 
-<span class="fc" id="L384">		JsonObject request = new JsonObject();</span>
-<span class="fc" id="L385">		request.add(&quot;contents&quot;, contents);</span>
+<span class="fc" id="L386">		JsonObject request = new JsonObject();</span>
+<span class="fc" id="L387">		request.add(&quot;contents&quot;, contents);</span>
 
-<span class="fc" id="L387">		return gson.toJson(request);</span>
+<span class="fc" id="L389">		return gson.toJson(request);</span>
 	}
 
 	private void reserveRequest() throws IOException {
-<span class="fc" id="L391">		int previousCount = dailyRequestCount.getAndUpdate(count -&gt; Math.min(count + 1, MAX_DAILY_REQUESTS));</span>
-<span class="fc bfc" id="L392" title="All 2 branches covered.">		if (previousCount &gt;= MAX_DAILY_REQUESTS) {</span>
-<span class="fc" id="L393">			throw new RequestBudgetExhaustedException(previousCount);</span>
+<span class="fc" id="L393">		int previousCount = dailyRequestCount.getAndUpdate(count -&gt; Math.min(count + 1, MAX_DAILY_REQUESTS));</span>
+<span class="fc bfc" id="L394" title="All 2 branches covered.">		if (previousCount &gt;= MAX_DAILY_REQUESTS) {</span>
+<span class="fc" id="L395">			throw new RequestBudgetExhaustedException(previousCount);</span>
 		}
-<span class="fc" id="L395">	}</span>
+<span class="fc" id="L397">	}</span>
 
 	private String sendWithRetry(String requestBody) throws IOException {
-<span class="fc" id="L398">		int backoffMs = INITIAL_BACKOFF_MS;</span>
-<span class="fc" id="L399">		boolean allAttempts429 = true;</span>
+<span class="fc" id="L400">		int backoffMs = INITIAL_BACKOFF_MS;</span>
+<span class="fc" id="L401">		boolean allAttempts429 = true;</span>
 
-<span class="pc bpc" id="L401" title="1 of 2 branches missed.">		for (int attempt = 0; attempt &lt; MAX_RETRIES; attempt++) {</span>
+<span class="pc bpc" id="L403" title="1 of 2 branches missed.">		for (int attempt = 0; attempt &lt; MAX_RETRIES; attempt++) {</span>
 			try {
-<span class="fc" id="L403">				HttpRequest request = HttpRequest.newBuilder()</span>
-<span class="fc" id="L404">						.uri(URI.create(String.format(API_URL_TEMPLATE, model)))</span>
-<span class="fc" id="L405">						.header(&quot;x-goog-api-key&quot;, apiKey)</span>
-<span class="fc" id="L406">						.header(&quot;Content-Type&quot;, &quot;application/json&quot;)</span>
-<span class="fc" id="L407">						.timeout(REQUEST_TIMEOUT)</span>
-<span class="fc" id="L408">						.POST(HttpRequest.BodyPublishers.ofString(requestBody, StandardCharsets.UTF_8))</span>
-<span class="fc" id="L409">						.build();</span>
+<span class="fc" id="L405">				HttpRequest request = HttpRequest.newBuilder()</span>
+<span class="fc" id="L406">						.uri(URI.create(String.format(API_URL_TEMPLATE, model)))</span>
+<span class="fc" id="L407">						.header(&quot;x-goog-api-key&quot;, apiKey)</span>
+<span class="fc" id="L408">						.header(&quot;Content-Type&quot;, &quot;application/json&quot;)</span>
+<span class="fc" id="L409">						.timeout(REQUEST_TIMEOUT)</span>
+<span class="fc" id="L410">						.POST(HttpRequest.BodyPublishers.ofString(requestBody, StandardCharsets.UTF_8))</span>
+<span class="fc" id="L411">						.build();</span>
 
-<span class="fc" id="L411">				reserveRequest();</span>
+<span class="fc" id="L413">				reserveRequest();</span>
 				HttpResponse&lt;String&gt; response;
 				try {
-<span class="fc" id="L414">					response = httpClient.send(request,</span>
-<span class="fc" id="L415">							HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));</span>
-<span class="fc" id="L416">				} catch (IOException e) {</span>
-<span class="fc" id="L417">					allAttempts429 = false;</span>
-<span class="fc" id="L418">					consecutive429Batches = 0;</span>
-<span class="pc bpc" id="L419" title="1 of 6 branches missed.">					if (!isTransientTransportFailure(e) || Thread.currentThread().isInterrupted()</span>
-<span class="pc bpc" id="L420" title="1 of 2 branches missed.">							|| attempt + 1 == MAX_RETRIES || isApiUnavailable()) {</span>
-<span class="fc" id="L421">						throw e;</span>
+<span class="fc" id="L416">					response = httpClient.send(request,</span>
+<span class="fc" id="L417">							HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));</span>
+<span class="fc" id="L418">				} catch (IOException e) {</span>
+<span class="fc" id="L419">					allAttempts429 = false;</span>
+<span class="fc" id="L420">					consecutive429Batches = 0;</span>
+<span class="pc bpc" id="L421" title="1 of 6 branches missed.">					if (!isTransientTransportFailure(e) || Thread.currentThread().isInterrupted()</span>
+<span class="pc bpc" id="L422" title="1 of 2 branches missed.">							|| attempt + 1 == MAX_RETRIES || isApiUnavailable()) {</span>
+<span class="fc" id="L423">						throw e;</span>
 					}
-<span class="fc" id="L423">					System.err.println(&quot;Transient Gemini transport failure (&quot; + e.getClass().getSimpleName() //$NON-NLS-1$</span>
+<span class="fc" id="L425">					System.err.println(&quot;Transient Gemini transport failure (&quot; + e.getClass().getSimpleName() //$NON-NLS-1$</span>
 							+ &quot;), attempt &quot; + (attempt + 1) + &quot;/&quot; + MAX_RETRIES //$NON-NLS-1$ //$NON-NLS-2$
 							+ &quot;; retrying in &quot; + backoffMs + &quot;ms&quot;); //$NON-NLS-1$ //$NON-NLS-2$
-<span class="fc" id="L426">					retryWait.pause(backoffMs);</span>
-<span class="fc" id="L427">					backoffMs *= 2;</span>
-<span class="fc" id="L428">					continue;</span>
-<span class="fc" id="L429">				}</span>
+<span class="fc" id="L428">					retryWait.pause(backoffMs);</span>
+<span class="fc" id="L429">					backoffMs *= 2;</span>
+<span class="fc" id="L430">					continue;</span>
+<span class="fc" id="L431">				}</span>
 
-<span class="fc bfc" id="L431" title="All 2 branches covered.">				if (response.statusCode() == 200) {</span>
-<span class="fc" id="L432">					lastSuccessfulCall = Instant.now();</span>
-<span class="fc" id="L433">					consecutive429Batches = 0;</span>
+<span class="fc bfc" id="L433" title="All 2 branches covered.">				if (response.statusCode() == 200) {</span>
+<span class="fc" id="L434">					lastSuccessfulCall = Instant.now();</span>
+<span class="fc" id="L435">					consecutive429Batches = 0;</span>
 					// Gradually reduce delay after success
-<span class="fc" id="L435">					rateLimitDelayMs.updateAndGet(delay -&gt; Math.max(RATE_LIMIT_DELAY_MS, delay / 2));</span>
-<span class="fc" id="L436">					return response.body();</span>
+<span class="fc" id="L437">					rateLimitDelayMs.updateAndGet(delay -&gt; Math.max(RATE_LIMIT_DELAY_MS, delay / 2));</span>
+<span class="fc" id="L438">					return response.body();</span>
 				}
 
-<span class="fc bfc" id="L439" title="All 2 branches covered.">				if (response.statusCode() == 429) {</span>
-<span class="fc" id="L440">					String retryAfter = response.headers().firstValue(&quot;Retry-After&quot;).orElse(null); //$NON-NLS-1$</span>
-<span class="fc" id="L441">					long waitMs = backoffMs;</span>
-<span class="fc" id="L442">					boolean usedRetryAfter = false;</span>
-<span class="pc bpc" id="L443" title="1 of 2 branches missed.">					if (retryAfter != null) {</span>
+<span class="fc bfc" id="L441" title="All 2 branches covered.">				if (response.statusCode() == 429) {</span>
+<span class="fc" id="L442">					String retryAfter = response.headers().firstValue(&quot;Retry-After&quot;).orElse(null); //$NON-NLS-1$</span>
+<span class="fc" id="L443">					long waitMs = backoffMs;</span>
+<span class="fc" id="L444">					boolean usedRetryAfter = false;</span>
+<span class="pc bpc" id="L445" title="1 of 2 branches missed.">					if (retryAfter != null) {</span>
 						try {
-<span class="fc" id="L445">							long seconds = Long.parseLong(retryAfter.trim());</span>
-<span class="pc bpc" id="L446" title="1 of 2 branches missed.">							if (seconds &gt;= 0) {</span>
-<span class="fc" id="L447">								waitMs = seconds * 1000;</span>
-<span class="fc" id="L448">								usedRetryAfter = true;</span>
+<span class="fc" id="L447">							long seconds = Long.parseLong(retryAfter.trim());</span>
+<span class="pc bpc" id="L448" title="1 of 2 branches missed.">							if (seconds &gt;= 0) {</span>
+<span class="fc" id="L449">								waitMs = seconds * 1000;</span>
+<span class="fc" id="L450">								usedRetryAfter = true;</span>
 							}
-<span class="nc" id="L450">						} catch (NumberFormatException nfe) {</span>
-<span class="nc" id="L451">							System.err.println(&quot;Invalid Retry-After header value '&quot; + retryAfter + &quot;', using exponential backoff instead.&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L452">						}</span>
+<span class="nc" id="L452">						} catch (NumberFormatException nfe) {</span>
+<span class="nc" id="L453">							System.err.println(&quot;Invalid Retry-After header value '&quot; + retryAfter + &quot;', using exponential backoff instead.&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L454">						}</span>
 					}
-<span class="fc" id="L454">					System.err.println(&quot;Rate limited (429), attempt &quot; + (attempt + 1) + &quot;/&quot; + MAX_RETRIES //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L456">					System.err.println(&quot;Rate limited (429), attempt &quot; + (attempt + 1) + &quot;/&quot; + MAX_RETRIES //$NON-NLS-1$ //$NON-NLS-2$</span>
 							+ &quot;, waiting &quot; + waitMs + &quot;ms&quot; //$NON-NLS-1$ //$NON-NLS-2$
-<span class="pc bpc" id="L456" title="1 of 2 branches missed.">							+ (usedRetryAfter ? &quot; (from Retry-After header)&quot; : &quot; (exponential backoff)&quot;)); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L457">					retryWait.pause(waitMs);</span>
-<span class="fc" id="L458">					backoffMs *= 2;</span>
-<span class="fc" id="L459">					continue;</span>
+<span class="pc bpc" id="L458" title="1 of 2 branches missed.">							+ (usedRetryAfter ? &quot; (from Retry-After header)&quot; : &quot; (exponential backoff)&quot;)); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L459">					retryWait.pause(waitMs);</span>
+<span class="fc" id="L460">					backoffMs *= 2;</span>
+<span class="fc" id="L461">					continue;</span>
 				}
 
-<span class="fc" id="L462">				allAttempts429 = false;</span>
-<span class="fc" id="L463">				consecutive429Batches = 0;</span>
-<span class="pc bpc" id="L464" title="1 of 6 branches missed.">				if (response.statusCode() == 503 &amp;&amp; !Thread.currentThread().isInterrupted()</span>
-<span class="fc bfc" id="L465" title="All 2 branches covered.">						&amp;&amp; attempt + 1 &lt; MAX_RETRIES &amp;&amp; !isApiUnavailable()) {</span>
-<span class="fc" id="L466">					System.err.println(&quot;Gemini service unavailable (503), attempt &quot; + (attempt + 1) //$NON-NLS-1$</span>
+<span class="fc" id="L464">				allAttempts429 = false;</span>
+<span class="fc" id="L465">				consecutive429Batches = 0;</span>
+<span class="pc bpc" id="L466" title="1 of 6 branches missed.">				if (response.statusCode() == 503 &amp;&amp; !Thread.currentThread().isInterrupted()</span>
+<span class="fc bfc" id="L467" title="All 2 branches covered.">						&amp;&amp; attempt + 1 &lt; MAX_RETRIES &amp;&amp; !isApiUnavailable()) {</span>
+<span class="fc" id="L468">					System.err.println(&quot;Gemini service unavailable (503), attempt &quot; + (attempt + 1) //$NON-NLS-1$</span>
 							+ &quot;/&quot; + MAX_RETRIES + &quot;; retrying in &quot; + backoffMs + &quot;ms&quot;); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-<span class="fc" id="L468">					retryWait.pause(backoffMs);</span>
-<span class="fc" id="L469">					backoffMs *= 2;</span>
-<span class="fc" id="L470">					continue;</span>
+<span class="fc" id="L470">					retryWait.pause(backoffMs);</span>
+<span class="fc" id="L471">					backoffMs *= 2;</span>
+<span class="fc" id="L472">					continue;</span>
 				}
-<span class="fc" id="L472">				throw new IOException(&quot;Gemini API error: &quot; + response.statusCode() //$NON-NLS-1$</span>
-<span class="fc" id="L473">						+ &quot; - &quot; + response.body()); //$NON-NLS-1$</span>
+<span class="fc" id="L474">				throw new IOException(&quot;Gemini API error: &quot; + response.statusCode() //$NON-NLS-1$</span>
+<span class="fc" id="L475">						+ &quot; - &quot; + response.body()); //$NON-NLS-1$</span>
 
-<span class="fc" id="L475">			} catch (InterruptedException e) {</span>
-<span class="fc" id="L476">				Thread.currentThread().interrupt();</span>
-<span class="fc" id="L477">				throw new IOException(&quot;Interrupted during Gemini API call&quot;, e);</span>
+<span class="fc" id="L477">			} catch (InterruptedException e) {</span>
+<span class="fc" id="L478">				Thread.currentThread().interrupt();</span>
+<span class="fc" id="L479">				throw new IOException(&quot;Interrupted during Gemini API call&quot;, e);</span>
 			}
 		}
 
 		// Track consecutive 429 batches for faster abort
-<span class="nc bnc" id="L482" title="All 2 branches missed.">		if (allAttempts429) {</span>
-<span class="nc" id="L483">			consecutive429Batches++;</span>
-<span class="nc bnc" id="L484" title="All 2 branches missed.">			if (consecutive429Batches &gt;= 2) {</span>
-<span class="nc" id="L485">				System.err.println(&quot;Two consecutive batches entirely rate-limited (429). &quot; //$NON-NLS-1$</span>
+<span class="nc bnc" id="L484" title="All 2 branches missed.">		if (allAttempts429) {</span>
+<span class="nc" id="L485">			consecutive429Batches++;</span>
+<span class="nc bnc" id="L486" title="All 2 branches missed.">			if (consecutive429Batches &gt;= 2) {</span>
+<span class="nc" id="L487">				System.err.println(&quot;Two consecutive batches entirely rate-limited (429). &quot; //$NON-NLS-1$</span>
 						+ &quot;Marking API as unavailable.&quot;); //$NON-NLS-1$
 				// Force unavailable by backdating lastSuccessfulCall
-<span class="nc" id="L488">				lastSuccessfulCall = Instant.now().minus(maxFailureDuration.plusSeconds(1));</span>
+<span class="nc" id="L490">				lastSuccessfulCall = Instant.now().minus(maxFailureDuration.plusSeconds(1));</span>
 			}
 			// Increase rate limit delay after 429 cascade
-<span class="nc" id="L491">			rateLimitDelayMs.updateAndGet(delay -&gt; Math.min(delay * 2, 120000));</span>
+<span class="nc" id="L493">			rateLimitDelayMs.updateAndGet(delay -&gt; Math.min(delay * 2, 120000));</span>
 		}
 
-<span class="nc" id="L494">		System.err.println(&quot;Max retries exceeded for Gemini API call, entering post-failure cooldown of &quot;</span>
+<span class="nc" id="L496">		System.err.println(&quot;Max retries exceeded for Gemini API call, entering post-failure cooldown of &quot;</span>
 				+ POST_FAILURE_COOLDOWN_MS + &quot;ms&quot;);
 		try {
-<span class="nc" id="L497">			retryWait.pause(POST_FAILURE_COOLDOWN_MS);</span>
-<span class="nc" id="L498">		} catch (InterruptedException e) {</span>
-<span class="nc" id="L499">			Thread.currentThread().interrupt();</span>
-<span class="nc" id="L500">		}</span>
-<span class="nc" id="L501">		return null;</span>
+<span class="nc" id="L499">			retryWait.pause(POST_FAILURE_COOLDOWN_MS);</span>
+<span class="nc" id="L500">		} catch (InterruptedException e) {</span>
+<span class="nc" id="L501">			Thread.currentThread().interrupt();</span>
+<span class="nc" id="L502">		}</span>
+<span class="nc" id="L503">		return null;</span>
 	}
 
 	private static boolean isTransientTransportFailure(IOException failure) {
-<span class="pc bpc" id="L505" title="1 of 2 branches missed.">		for (Throwable cause = failure; cause != null; cause = cause.getCause()) {</span>
-<span class="fc bfc" id="L506" title="All 2 branches covered.">			if (cause instanceof SSLException) {</span>
-<span class="fc" id="L507">				return false;</span>
+<span class="pc bpc" id="L507" title="1 of 2 branches missed.">		for (Throwable cause = failure; cause != null; cause = cause.getCause()) {</span>
+<span class="fc bfc" id="L508" title="All 2 branches covered.">			if (cause instanceof SSLException) {</span>
+<span class="fc" id="L509">				return false;</span>
 			}
-<span class="pc bpc" id="L509" title="4 of 8 branches missed.">			if (cause instanceof HttpTimeoutException || cause instanceof ConnectException</span>
+<span class="pc bpc" id="L511" title="4 of 8 branches missed.">			if (cause instanceof HttpTimeoutException || cause instanceof ConnectException</span>
 					|| cause instanceof SocketException || cause instanceof EOFException) {
-<span class="fc" id="L511">				return true;</span>
+<span class="fc" id="L513">				return true;</span>
 			}
 		}
-<span class="nc" id="L514">		return false;</span>
+<span class="nc" id="L516">		return false;</span>
 	}
 
 	/**
@@ -519,81 +521,83 @@ public class GeminiClient implements LlmClient {
 	 */
 	public CommitEvaluation parseResponse(String responseBody, String commitHash,
 			String commitMessage, String repoUrl) {
-<span class="fc" id="L522">		lastResponseTruncated = false;</span>
+<span class="fc" id="L524">		boolean truncated = false;</span>
 		try {
-<span class="fc" id="L524">			JsonObject root = JsonParser.parseString(responseBody).getAsJsonObject();</span>
-<span class="fc" id="L525">			JsonArray candidates = root.getAsJsonArray(&quot;candidates&quot;);</span>
-<span class="pc bpc" id="L526" title="1 of 4 branches missed.">			if (candidates == null || candidates.isEmpty()) {</span>
-<span class="fc" id="L527">				return null;</span>
+<span class="fc" id="L526">			JsonObject root = JsonParser.parseString(responseBody).getAsJsonObject();</span>
+<span class="fc" id="L527">			JsonArray candidates = root.getAsJsonArray(&quot;candidates&quot;);</span>
+<span class="pc bpc" id="L528" title="1 of 4 branches missed.">			if (candidates == null || candidates.isEmpty()) {</span>
+<span class="fc" id="L529">				return null;</span>
 			}
 
-<span class="fc" id="L530">			JsonObject firstCandidate = candidates.get(0).getAsJsonObject();</span>
+<span class="fc" id="L532">			JsonObject firstCandidate = candidates.get(0).getAsJsonObject();</span>
 
 			// Check finishReason before parsing content
-<span class="fc" id="L533">			String finishReason = getStringOrNull(firstCandidate, &quot;finishReason&quot;); //$NON-NLS-1$</span>
-<span class="fc bfc" id="L534" title="All 2 branches covered.">			if (&quot;MAX_TOKENS&quot;.equals(finishReason)) { //$NON-NLS-1$</span>
-<span class="fc" id="L535">				System.err.println(&quot;Warning: Gemini response truncated (finishReason=MAX_TOKENS)&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L536">				lastResponseTruncated = true;</span>
+<span class="fc" id="L535">			String finishReason = getStringOrNull(firstCandidate, &quot;finishReason&quot;); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L536" title="All 2 branches covered.">			if (&quot;MAX_TOKENS&quot;.equals(finishReason)) { //$NON-NLS-1$</span>
+<span class="fc" id="L537">				System.err.println(&quot;Warning: Gemini response truncated (finishReason=MAX_TOKENS)&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L538">				truncated = true;</span>
 			}
-<span class="fc bfc" id="L538" title="All 2 branches covered.">			if (&quot;SAFETY&quot;.equals(finishReason)) { //$NON-NLS-1$</span>
-<span class="fc" id="L539">				System.err.println(&quot;Warning: Gemini refused (finishReason=SAFETY), skipping commit&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L540">				return null;</span>
-			}
-
-<span class="fc" id="L543">			JsonObject content = firstCandidate.getAsJsonObject(&quot;content&quot;);</span>
-<span class="pc bpc" id="L544" title="1 of 2 branches missed.">			if (content == null) {</span>
-<span class="nc" id="L545">				return null;</span>
+<span class="fc bfc" id="L540" title="All 2 branches covered.">			if (&quot;SAFETY&quot;.equals(finishReason)) { //$NON-NLS-1$</span>
+<span class="fc" id="L541">				System.err.println(&quot;Warning: Gemini refused (finishReason=SAFETY), skipping commit&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L542">				return null;</span>
 			}
 
-<span class="fc" id="L548">			JsonArray parts = content.getAsJsonArray(&quot;parts&quot;);</span>
-<span class="pc bpc" id="L549" title="2 of 4 branches missed.">			if (parts == null || parts.isEmpty()) {</span>
-<span class="nc" id="L550">				return null;</span>
+<span class="fc" id="L545">			JsonObject content = firstCandidate.getAsJsonObject(&quot;content&quot;);</span>
+<span class="pc bpc" id="L546" title="1 of 2 branches missed.">			if (content == null) {</span>
+<span class="nc" id="L547">				return null;</span>
 			}
 
-<span class="fc" id="L553">			String text = parts.get(0).getAsJsonObject().get(&quot;text&quot;).getAsString();</span>
+<span class="fc" id="L550">			JsonArray parts = content.getAsJsonArray(&quot;parts&quot;);</span>
+<span class="pc bpc" id="L551" title="2 of 4 branches missed.">			if (parts == null || parts.isEmpty()) {</span>
+<span class="nc" id="L552">				return null;</span>
+			}
+
+<span class="fc" id="L555">			String text = parts.get(0).getAsJsonObject().get(&quot;text&quot;).getAsString();</span>
 
 			// Extract JSON from text (may be wrapped in markdown code blocks)
-<span class="fc" id="L556">			String json = extractJson(text);</span>
-<span class="fc" id="L557">			JsonObject eval = JsonParser.parseString(json).getAsJsonObject();</span>
+<span class="fc" id="L558">			String json = extractJson(text);</span>
+<span class="fc" id="L559">			JsonObject eval = JsonParser.parseString(json).getAsJsonObject();</span>
 
-<span class="fc" id="L559">			return createEvaluation(eval, commitHash, commitMessage, repoUrl);</span>
-<span class="fc" id="L560">		} catch (Exception e) {</span>
-<span class="fc" id="L561">			System.err.println(&quot;Failed to parse Gemini response: &quot; + e.getMessage());</span>
-<span class="pc bpc" id="L562" title="2 of 4 branches missed.">			if (responseBody != null &amp;&amp; Boolean.parseBoolean(System.getenv(&quot;GEMINI_DEBUG&quot;))) {</span>
-<span class="nc" id="L563">				System.err.println(&quot;Raw response (first 500 chars): &quot;</span>
-<span class="nc" id="L564">						+ responseBody.substring(0, Math.min(500, responseBody.length())));</span>
+<span class="fc" id="L561">			return createEvaluation(eval, commitHash, commitMessage, repoUrl);</span>
+<span class="fc" id="L562">		} catch (Exception e) {</span>
+<span class="fc" id="L563">			System.err.println(&quot;Failed to parse Gemini response: &quot; + e.getMessage());</span>
+<span class="pc bpc" id="L564" title="2 of 4 branches missed.">			if (responseBody != null &amp;&amp; Boolean.parseBoolean(System.getenv(&quot;GEMINI_DEBUG&quot;))) {</span>
+<span class="nc" id="L565">				System.err.println(&quot;Raw response (first 500 chars): &quot;</span>
+<span class="nc" id="L566">						+ responseBody.substring(0, Math.min(500, responseBody.length())));</span>
 			}
-<span class="fc" id="L566">			return null;</span>
+<span class="fc" id="L568">			return null;</span>
+		} finally {
+<span class="fc" id="L570">			lastResponseTruncated = truncated;</span>
 		}
 	}
 
 	public static String extractJson(String text) {
 		// Try to extract JSON from markdown code blocks
-<span class="fc" id="L572">		int jsonStart = text.indexOf(&quot;```json&quot;);</span>
-<span class="fc bfc" id="L573" title="All 2 branches covered.">		if (jsonStart &gt;= 0) {</span>
-<span class="fc" id="L574">			int contentStart = text.indexOf('\n', jsonStart) + 1;</span>
-<span class="fc" id="L575">			int contentEnd = text.indexOf(&quot;```&quot;, contentStart);</span>
-<span class="fc bfc" id="L576" title="All 2 branches covered.">			if (contentEnd &gt; contentStart) {</span>
-<span class="fc" id="L577">				return text.substring(contentStart, contentEnd).trim();</span>
+<span class="fc" id="L576">		int jsonStart = text.indexOf(&quot;```json&quot;);</span>
+<span class="fc bfc" id="L577" title="All 2 branches covered.">		if (jsonStart &gt;= 0) {</span>
+<span class="fc" id="L578">			int contentStart = text.indexOf('\n', jsonStart) + 1;</span>
+<span class="fc" id="L579">			int contentEnd = text.indexOf(&quot;```&quot;, contentStart);</span>
+<span class="fc bfc" id="L580" title="All 2 branches covered.">			if (contentEnd &gt; contentStart) {</span>
+<span class="fc" id="L581">				return text.substring(contentStart, contentEnd).trim();</span>
 			}
 			// Truncated code block (no closing ```): take rest of text
-<span class="fc" id="L580">			return repairTruncatedJson(text.substring(contentStart).trim());</span>
+<span class="fc" id="L584">			return repairTruncatedJson(text.substring(contentStart).trim());</span>
 		}
 
 		// Try plain code blocks
-<span class="fc" id="L584">		jsonStart = text.indexOf(&quot;```&quot;);</span>
-<span class="fc bfc" id="L585" title="All 2 branches covered.">		if (jsonStart &gt;= 0) {</span>
-<span class="fc" id="L586">			int contentStart = text.indexOf('\n', jsonStart) + 1;</span>
-<span class="fc" id="L587">			int contentEnd = text.indexOf(&quot;```&quot;, contentStart);</span>
-<span class="pc bpc" id="L588" title="1 of 2 branches missed.">			if (contentEnd &gt; contentStart) {</span>
-<span class="fc" id="L589">				return text.substring(contentStart, contentEnd).trim();</span>
+<span class="fc" id="L588">		jsonStart = text.indexOf(&quot;```&quot;);</span>
+<span class="fc bfc" id="L589" title="All 2 branches covered.">		if (jsonStart &gt;= 0) {</span>
+<span class="fc" id="L590">			int contentStart = text.indexOf('\n', jsonStart) + 1;</span>
+<span class="fc" id="L591">			int contentEnd = text.indexOf(&quot;```&quot;, contentStart);</span>
+<span class="pc bpc" id="L592" title="1 of 2 branches missed.">			if (contentEnd &gt; contentStart) {</span>
+<span class="fc" id="L593">				return text.substring(contentStart, contentEnd).trim();</span>
 			}
 			// Truncated code block (no closing ```): take rest of text
-<span class="nc" id="L592">			return repairTruncatedJson(text.substring(contentStart).trim());</span>
+<span class="nc" id="L596">			return repairTruncatedJson(text.substring(contentStart).trim());</span>
 		}
 
 		// Assume the text itself is JSON; attempt repair if truncated
-<span class="fc" id="L596">		return repairTruncatedJson(text.trim());</span>
+<span class="fc" id="L600">		return repairTruncatedJson(text.trim());</span>
 	}
 
 	/**
@@ -605,73 +609,73 @@ public class GeminiClient implements LlmClient {
 	 * @return the repaired JSON string
 	 */
 	public static String repairTruncatedJson(String json) {
-<span class="fc bfc" id="L608" title="All 4 branches covered.">		if (json == null || json.isEmpty()) {</span>
-<span class="fc" id="L609">			return json;</span>
+<span class="fc bfc" id="L612" title="All 4 branches covered.">		if (json == null || json.isEmpty()) {</span>
+<span class="fc" id="L613">			return json;</span>
 		}
 		// Try parsing first; if it works, no repair needed
 		try {
-<span class="fc" id="L613">			JsonParser.parseString(json);</span>
-<span class="fc" id="L614">			return json;</span>
-<span class="fc" id="L615">		} catch (Exception e) {</span>
+<span class="fc" id="L617">			JsonParser.parseString(json);</span>
+<span class="fc" id="L618">			return json;</span>
+<span class="fc" id="L619">		} catch (Exception e) {</span>
 			// Fall through to repair
 		}
 
-<span class="fc" id="L619">		StringBuilder sb = new StringBuilder(json);</span>
+<span class="fc" id="L623">		StringBuilder sb = new StringBuilder(json);</span>
 		// Remove trailing comma if present (common in truncated arrays/objects)
-<span class="fc" id="L621">		String trimmed = sb.toString().trim();</span>
-<span class="fc bfc" id="L622" title="All 2 branches covered.">		if (trimmed.endsWith(&quot;,&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L623">			sb = new StringBuilder(trimmed.substring(0, trimmed.length() - 1));</span>
+<span class="fc" id="L625">		String trimmed = sb.toString().trim();</span>
+<span class="fc bfc" id="L626" title="All 2 branches covered.">		if (trimmed.endsWith(&quot;,&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L627">			sb = new StringBuilder(trimmed.substring(0, trimmed.length() - 1));</span>
 		}
 
 		// Close unclosed strings, objects, and arrays
-<span class="fc" id="L627">		boolean inString = false;</span>
-<span class="fc" id="L628">		int openBraces = 0;</span>
-<span class="fc" id="L629">		int openBrackets = 0;</span>
-<span class="fc bfc" id="L630" title="All 2 branches covered.">		for (int i = 0; i &lt; sb.length(); i++) {</span>
-<span class="fc" id="L631">			char ch = sb.charAt(i);</span>
-<span class="pc bpc" id="L632" title="5 of 6 branches missed.">			if (ch == '\\' &amp;&amp; inString &amp;&amp; i + 1 &lt; sb.length()) {</span>
-<span class="nc" id="L633">				i++; // skip escaped character</span>
-<span class="nc" id="L634">				continue;</span>
+<span class="fc" id="L631">		boolean inString = false;</span>
+<span class="fc" id="L632">		int openBraces = 0;</span>
+<span class="fc" id="L633">		int openBrackets = 0;</span>
+<span class="fc bfc" id="L634" title="All 2 branches covered.">		for (int i = 0; i &lt; sb.length(); i++) {</span>
+<span class="fc" id="L635">			char ch = sb.charAt(i);</span>
+<span class="pc bpc" id="L636" title="5 of 6 branches missed.">			if (ch == '\\' &amp;&amp; inString &amp;&amp; i + 1 &lt; sb.length()) {</span>
+<span class="nc" id="L637">				i++; // skip escaped character</span>
+<span class="nc" id="L638">				continue;</span>
 			}
-<span class="fc bfc" id="L636" title="All 2 branches covered.">			if (ch == '&quot;') {</span>
-<span class="fc bfc" id="L637" title="All 2 branches covered.">				inString = !inString;</span>
-<span class="fc bfc" id="L638" title="All 2 branches covered.">			} else if (!inString) {</span>
-<span class="fc bfc" id="L639" title="All 2 branches covered.">				if (ch == '{') {</span>
-<span class="fc" id="L640">					openBraces++;</span>
-<span class="fc bfc" id="L641" title="All 2 branches covered.">				} else if (ch == '}') {</span>
-<span class="fc" id="L642">					openBraces--;</span>
-<span class="fc bfc" id="L643" title="All 2 branches covered.">				} else if (ch == '[') {</span>
-<span class="fc" id="L644">					openBrackets++;</span>
-<span class="pc bpc" id="L645" title="1 of 2 branches missed.">				} else if (ch == ']') {</span>
-<span class="nc" id="L646">					openBrackets--;</span>
+<span class="fc bfc" id="L640" title="All 2 branches covered.">			if (ch == '&quot;') {</span>
+<span class="fc bfc" id="L641" title="All 2 branches covered.">				inString = !inString;</span>
+<span class="fc bfc" id="L642" title="All 2 branches covered.">			} else if (!inString) {</span>
+<span class="fc bfc" id="L643" title="All 2 branches covered.">				if (ch == '{') {</span>
+<span class="fc" id="L644">					openBraces++;</span>
+<span class="fc bfc" id="L645" title="All 2 branches covered.">				} else if (ch == '}') {</span>
+<span class="fc" id="L646">					openBraces--;</span>
+<span class="fc bfc" id="L647" title="All 2 branches covered.">				} else if (ch == '[') {</span>
+<span class="fc" id="L648">					openBrackets++;</span>
+<span class="pc bpc" id="L649" title="1 of 2 branches missed.">				} else if (ch == ']') {</span>
+<span class="nc" id="L650">					openBrackets--;</span>
 				}
 			}
 		}
-<span class="fc bfc" id="L650" title="All 2 branches covered.">		if (inString) {</span>
-<span class="fc" id="L651">			sb.append('&quot;');</span>
+<span class="fc bfc" id="L654" title="All 2 branches covered.">		if (inString) {</span>
+<span class="fc" id="L655">			sb.append('&quot;');</span>
 		}
 		// Remove trailing comma after closing string
-<span class="fc" id="L654">		trimmed = sb.toString().trim();</span>
-<span class="pc bpc" id="L655" title="1 of 2 branches missed.">		if (trimmed.endsWith(&quot;,&quot;)) { //$NON-NLS-1$</span>
-<span class="nc" id="L656">			sb = new StringBuilder(trimmed.substring(0, trimmed.length() - 1));</span>
+<span class="fc" id="L658">		trimmed = sb.toString().trim();</span>
+<span class="pc bpc" id="L659" title="1 of 2 branches missed.">		if (trimmed.endsWith(&quot;,&quot;)) { //$NON-NLS-1$</span>
+<span class="nc" id="L660">			sb = new StringBuilder(trimmed.substring(0, trimmed.length() - 1));</span>
 		}
-<span class="fc bfc" id="L658" title="All 2 branches covered.">		for (int i = 0; i &lt; openBraces; i++) {</span>
-<span class="fc" id="L659">			sb.append('}');</span>
+<span class="fc bfc" id="L662" title="All 2 branches covered.">		for (int i = 0; i &lt; openBraces; i++) {</span>
+<span class="fc" id="L663">			sb.append('}');</span>
 		}
-<span class="fc bfc" id="L661" title="All 2 branches covered.">		for (int i = 0; i &lt; openBrackets; i++) {</span>
-<span class="fc" id="L662">			sb.append(']');</span>
+<span class="fc bfc" id="L665" title="All 2 branches covered.">		for (int i = 0; i &lt; openBrackets; i++) {</span>
+<span class="fc" id="L666">			sb.append(']');</span>
 		}
-<span class="fc" id="L664">		return sb.toString();</span>
+<span class="fc" id="L668">		return sb.toString();</span>
 	}
 
 	private static CommitEvaluation.TrafficLight parseTrafficLight(String value) {
-<span class="fc bfc" id="L668" title="All 2 branches covered.">		if (value == null) {</span>
-<span class="fc" id="L669">			return CommitEvaluation.TrafficLight.NOT_APPLICABLE;</span>
+<span class="fc bfc" id="L672" title="All 2 branches covered.">		if (value == null) {</span>
+<span class="fc" id="L673">			return CommitEvaluation.TrafficLight.NOT_APPLICABLE;</span>
 		}
 		try {
-<span class="fc" id="L672">			return CommitEvaluation.TrafficLight.valueOf(value.toUpperCase());</span>
-<span class="nc" id="L673">		} catch (IllegalArgumentException e) {</span>
-<span class="nc" id="L674">			return CommitEvaluation.TrafficLight.NOT_APPLICABLE;</span>
+<span class="fc" id="L676">			return CommitEvaluation.TrafficLight.valueOf(value.toUpperCase());</span>
+<span class="nc" id="L677">		} catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L678">			return CommitEvaluation.TrafficLight.NOT_APPLICABLE;</span>
 		}
 	}
 
@@ -680,57 +684,57 @@ public class GeminiClient implements LlmClient {
 	 */
 	private static CommitEvaluation createEvaluation(JsonObject eval, String commitHash,
 			String commitMessage, String repoUrl) {
-<span class="fc" id="L683">		CommitEvaluation declined = DiscoveryAdmission.explicitDecline(eval, commitHash, commitMessage, repoUrl);</span>
-<span class="fc bfc" id="L684" title="All 2 branches covered.">		if (declined != null) {</span>
-<span class="fc" id="L685">			return declined;</span>
+<span class="fc" id="L687">		CommitEvaluation declined = DiscoveryAdmission.explicitDecline(eval, commitHash, commitMessage, repoUrl);</span>
+<span class="fc bfc" id="L688" title="All 2 branches covered.">		if (declined != null) {</span>
+<span class="fc" id="L689">			return declined;</span>
 		}
 		try {
-<span class="fc" id="L688">			return parseCandidateFields(eval, commitHash, commitMessage, repoUrl);</span>
-<span class="fc" id="L689">		} catch (RuntimeException e) {</span>
-<span class="fc" id="L690">			return DiscoveryAdmission.malformedFields(eval, commitHash, commitMessage, repoUrl, e);</span>
+<span class="fc" id="L692">			return parseCandidateFields(eval, commitHash, commitMessage, repoUrl);</span>
+<span class="fc" id="L693">		} catch (RuntimeException e) {</span>
+<span class="fc" id="L694">			return DiscoveryAdmission.malformedFields(eval, commitHash, commitMessage, repoUrl, e);</span>
 		}
 	}
 
 	private static CommitEvaluation parseCandidateFields(JsonObject eval, String commitHash,
 			String commitMessage, String repoUrl) {
-<span class="fc" id="L696">		boolean relevant = getBooleanOrDefault(eval, &quot;relevant&quot;, false); //$NON-NLS-1$</span>
-<span class="fc" id="L697">		String category = getStringOrNull(eval, &quot;category&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L700">		boolean relevant = getBooleanOrDefault(eval, &quot;relevant&quot;, false); //$NON-NLS-1$</span>
+<span class="fc" id="L701">		String category = getStringOrNull(eval, &quot;category&quot;); //$NON-NLS-1$</span>
 		// Default category for relevant commits without one
-<span class="pc bpc" id="L699" title="1 of 6 branches missed.">		if (relevant &amp;&amp; (category == null || category.isBlank())) {</span>
-<span class="fc" id="L700">			System.err.println(&quot;Warning: relevant commit &quot; + commitHash //$NON-NLS-1$</span>
+<span class="pc bpc" id="L703" title="1 of 6 branches missed.">		if (relevant &amp;&amp; (category == null || category.isBlank())) {</span>
+<span class="fc" id="L704">			System.err.println(&quot;Warning: relevant commit &quot; + commitHash //$NON-NLS-1$</span>
 					+ &quot; has no category, defaulting to 'Uncategorized'&quot;); //$NON-NLS-1$
-<span class="fc" id="L702">			category = &quot;Uncategorized&quot;; //$NON-NLS-1$</span>
+<span class="fc" id="L706">			category = &quot;Uncategorized&quot;; //$NON-NLS-1$</span>
 		}
-<span class="fc" id="L704">		String dslRule = sanitizeDslRule(getStringOrNull(eval, &quot;dslRule&quot;)); //$NON-NLS-1$</span>
-<span class="fc" id="L705">		String dslRuleAfterChange = sanitizeDslRule(getStringOrNull(eval, &quot;dslRuleAfterChange&quot;)); //$NON-NLS-1$</span>
-<span class="fc" id="L706">		return DiscoveryAdmission.apply(eval, new CommitEvaluation(</span>
+<span class="fc" id="L708">		String dslRule = sanitizeDslRule(getStringOrNull(eval, &quot;dslRule&quot;)); //$NON-NLS-1$</span>
+<span class="fc" id="L709">		String dslRuleAfterChange = sanitizeDslRule(getStringOrNull(eval, &quot;dslRuleAfterChange&quot;)); //$NON-NLS-1$</span>
+<span class="fc" id="L710">		return DiscoveryAdmission.apply(eval, new CommitEvaluation(</span>
 				commitHash,
 				commitMessage,
 				repoUrl,
-<span class="fc" id="L710">				Instant.now(),</span>
+<span class="fc" id="L714">				Instant.now(),</span>
 				null,
 				relevant,
-<span class="fc" id="L713">				getStringOrNull(eval, &quot;irrelevantReason&quot;), //$NON-NLS-1$</span>
-<span class="fc" id="L714">				getBooleanOrDefault(eval, &quot;isDuplicate&quot;, false), //$NON-NLS-1$</span>
-<span class="fc" id="L715">				getStringOrNull(eval, &quot;duplicateOf&quot;), //$NON-NLS-1$</span>
-<span class="fc" id="L716">				getIntOrDefault(eval, &quot;reusability&quot;, 0), //$NON-NLS-1$</span>
-<span class="fc" id="L717">				getIntOrDefault(eval, &quot;codeImprovement&quot;, 0), //$NON-NLS-1$</span>
-<span class="fc" id="L718">				getIntOrDefault(eval, &quot;implementationEffort&quot;, 0), //$NON-NLS-1$</span>
-<span class="fc" id="L719">				parseTrafficLight(getStringOrNull(eval, &quot;trafficLight&quot;)), //$NON-NLS-1$</span>
+<span class="fc" id="L717">				getStringOrNull(eval, &quot;irrelevantReason&quot;), //$NON-NLS-1$</span>
+<span class="fc" id="L718">				getBooleanOrDefault(eval, &quot;isDuplicate&quot;, false), //$NON-NLS-1$</span>
+<span class="fc" id="L719">				getStringOrNull(eval, &quot;duplicateOf&quot;), //$NON-NLS-1$</span>
+<span class="fc" id="L720">				getIntOrDefault(eval, &quot;reusability&quot;, 0), //$NON-NLS-1$</span>
+<span class="fc" id="L721">				getIntOrDefault(eval, &quot;codeImprovement&quot;, 0), //$NON-NLS-1$</span>
+<span class="fc" id="L722">				getIntOrDefault(eval, &quot;implementationEffort&quot;, 0), //$NON-NLS-1$</span>
+<span class="fc" id="L723">				parseTrafficLight(getStringOrNull(eval, &quot;trafficLight&quot;)), //$NON-NLS-1$</span>
 				category,
-<span class="fc" id="L721">				getBooleanOrDefault(eval, &quot;isNewCategory&quot;, false), //$NON-NLS-1$</span>
-<span class="fc" id="L722">				getStringOrNull(eval, &quot;categoryReason&quot;), //$NON-NLS-1$</span>
-<span class="fc" id="L723">				getBooleanOrDefault(eval, &quot;canImplementInCurrentDsl&quot;, false), //$NON-NLS-1$</span>
+<span class="fc" id="L725">				getBooleanOrDefault(eval, &quot;isNewCategory&quot;, false), //$NON-NLS-1$</span>
+<span class="fc" id="L726">				getStringOrNull(eval, &quot;categoryReason&quot;), //$NON-NLS-1$</span>
+<span class="fc" id="L727">				getBooleanOrDefault(eval, &quot;canImplementInCurrentDsl&quot;, false), //$NON-NLS-1$</span>
 				dslRule,
-<span class="fc" id="L725">				getStringOrNull(eval, &quot;targetHintFile&quot;), //$NON-NLS-1$</span>
-<span class="fc" id="L726">				getStringOrNull(eval, &quot;languageChangeNeeded&quot;), //$NON-NLS-1$</span>
+<span class="fc" id="L729">				getStringOrNull(eval, &quot;targetHintFile&quot;), //$NON-NLS-1$</span>
+<span class="fc" id="L730">				getStringOrNull(eval, &quot;languageChangeNeeded&quot;), //$NON-NLS-1$</span>
 				dslRuleAfterChange,
-<span class="fc" id="L728">				getStringOrNull(eval, &quot;summary&quot;), //$NON-NLS-1$</span>
+<span class="fc" id="L732">				getStringOrNull(eval, &quot;summary&quot;), //$NON-NLS-1$</span>
 				null,
-<span class="fc" id="L730">				getStringOrNull(eval, &quot;beforeExample&quot;), //$NON-NLS-1$</span>
-<span class="fc" id="L731">				getStringOrNull(eval, &quot;afterExample&quot;), //$NON-NLS-1$</span>
-<span class="fc" id="L732">				getStringOrNull(eval, &quot;negativeExample&quot;), //$NON-NLS-1$</span>
-<span class="fc" id="L733">				DiscoveryAdmission.sourceVersion(eval), DiscoveryAdmission.sourceEvidence(eval)));</span>
+<span class="fc" id="L734">				getStringOrNull(eval, &quot;beforeExample&quot;), //$NON-NLS-1$</span>
+<span class="fc" id="L735">				getStringOrNull(eval, &quot;afterExample&quot;), //$NON-NLS-1$</span>
+<span class="fc" id="L736">				getStringOrNull(eval, &quot;negativeExample&quot;), //$NON-NLS-1$</span>
+<span class="fc" id="L737">				DiscoveryAdmission.sourceVersion(eval), DiscoveryAdmission.sourceEvidence(eval)));</span>
 	}
 
 	/**
@@ -743,49 +747,49 @@ public class GeminiClient implements LlmClient {
 	 *         or if the sanitized result is empty after stripping tags and trimming
 	 */
 	static String sanitizeDslRule(String dslRule) {
-<span class="fc bfc" id="L746" title="All 2 branches covered.">		if (dslRule == null) {</span>
-<span class="fc" id="L747">			return null;</span>
+<span class="fc bfc" id="L750" title="All 2 branches covered.">		if (dslRule == null) {</span>
+<span class="fc" id="L751">			return null;</span>
 		}
-<span class="fc" id="L749">		String result = dslRule;</span>
-<span class="fc" id="L750">		result = result.replaceAll(&quot;&lt;/?trigger&gt;&quot;, &quot;&quot;).trim(); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L751">		result = result.replaceAll(&quot;&lt;/?pattern&gt;&quot;, &quot;&quot;).trim(); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L752">		result = result.replaceAll(&quot;&lt;import&gt;[^&lt;]*&lt;/import&gt;&quot;, &quot;&quot;).trim(); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="pc bpc" id="L753" title="1 of 2 branches missed.">		return result.isEmpty() ? null : result;</span>
+<span class="fc" id="L753">		String result = dslRule;</span>
+<span class="fc" id="L754">		result = result.replaceAll(&quot;&lt;/?trigger&gt;&quot;, &quot;&quot;).trim(); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L755">		result = result.replaceAll(&quot;&lt;/?pattern&gt;&quot;, &quot;&quot;).trim(); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L756">		result = result.replaceAll(&quot;&lt;import&gt;[^&lt;]*&lt;/import&gt;&quot;, &quot;&quot;).trim(); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="pc bpc" id="L757" title="1 of 2 branches missed.">		return result.isEmpty() ? null : result;</span>
 	}
 
 	private static String getStringOrNull(JsonObject obj, String key) {
-<span class="fc" id="L757">		JsonElement element = obj.get(key);</span>
-<span class="pc bpc" id="L758" title="1 of 4 branches missed.">		return (element != null &amp;&amp; !element.isJsonNull()) ? element.getAsString() : null;</span>
+<span class="fc" id="L761">		JsonElement element = obj.get(key);</span>
+<span class="pc bpc" id="L762" title="1 of 4 branches missed.">		return (element != null &amp;&amp; !element.isJsonNull()) ? element.getAsString() : null;</span>
 	}
 
 	private static boolean getBooleanOrDefault(JsonObject obj, String key, boolean defaultValue) {
-<span class="fc" id="L762">		JsonElement element = obj.get(key);</span>
-<span class="pc bpc" id="L763" title="1 of 4 branches missed.">		return (element != null &amp;&amp; !element.isJsonNull()) ? element.getAsBoolean() : defaultValue;</span>
+<span class="fc" id="L766">		JsonElement element = obj.get(key);</span>
+<span class="pc bpc" id="L767" title="1 of 4 branches missed.">		return (element != null &amp;&amp; !element.isJsonNull()) ? element.getAsBoolean() : defaultValue;</span>
 	}
 
 	private static int getIntOrDefault(JsonObject obj, String key, int defaultValue) {
-<span class="fc" id="L767">		JsonElement element = obj.get(key);</span>
-<span class="pc bpc" id="L768" title="1 of 4 branches missed.">		return (element != null &amp;&amp; !element.isJsonNull()) ? element.getAsInt() : defaultValue;</span>
+<span class="fc" id="L771">		JsonElement element = obj.get(key);</span>
+<span class="pc bpc" id="L772" title="1 of 4 branches missed.">		return (element != null &amp;&amp; !element.isJsonNull()) ? element.getAsInt() : defaultValue;</span>
 	}
 
 	private void rateLimit() {
-<span class="fc" id="L772">		long now = System.currentTimeMillis();</span>
-<span class="fc" id="L773">		long elapsed = now - lastRequestTime;</span>
-<span class="fc" id="L774">		int delayMs = rateLimitDelayMs.get();</span>
-<span class="pc bpc" id="L775" title="1 of 4 branches missed.">		if (elapsed &lt; delayMs &amp;&amp; lastRequestTime &gt; 0) {</span>
+<span class="fc" id="L776">		long now = System.currentTimeMillis();</span>
+<span class="fc" id="L777">		long elapsed = now - lastRequestTime;</span>
+<span class="fc" id="L778">		int delayMs = rateLimitDelayMs.get();</span>
+<span class="pc bpc" id="L779" title="1 of 4 branches missed.">		if (elapsed &lt; delayMs &amp;&amp; lastRequestTime &gt; 0) {</span>
 			try {
-<span class="fc" id="L777">				retryWait.pause(delayMs - elapsed);</span>
-<span class="nc" id="L778">			} catch (InterruptedException e) {</span>
-<span class="nc" id="L779">				Thread.currentThread().interrupt();</span>
-<span class="fc" id="L780">			}</span>
+<span class="fc" id="L781">				retryWait.pause(delayMs - elapsed);</span>
+<span class="nc" id="L782">			} catch (InterruptedException e) {</span>
+<span class="nc" id="L783">				Thread.currentThread().interrupt();</span>
+<span class="fc" id="L784">			}</span>
 		}
-<span class="fc" id="L782">		lastRequestTime = System.currentTimeMillis();</span>
-<span class="fc" id="L783">	}</span>
+<span class="fc" id="L786">		lastRequestTime = System.currentTimeMillis();</span>
+<span class="fc" id="L787">	}</span>
 
 	@Override
 
 	public void close() {
-<span class="fc" id="L788">		httpClient.close();</span>
-<span class="fc" id="L789">	}</span>
+<span class="fc" id="L792">		httpClient.close();</span>
+<span class="fc" id="L793">	}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

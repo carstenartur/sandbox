@@ -57,7 +57,7 @@ import org.sandbox.jdt.container.api.ContainerFlowGraph.NodeKind;
 <span class="fc" id="L57">			ContainerFlowGraph fragment= Objects.requireNonNull(</span>
 <span class="fc" id="L58">					fragments.get(fragmentIndex), &quot;fragment&quot;); //$NON-NLS-1$</span>
 <span class="fc" id="L59">			String fragmentUnit= compilationUnitHandle(fragment);</span>
-<span class="fc" id="L60">			Map&lt;String, String&gt; remappedIds= new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L60">			Map&lt;String, String&gt; remappedIds= LinkedHashMap.newLinkedHashMap(fragment.nodes().size());</span>
 
 <span class="fc bfc" id="L62" title="All 2 branches covered.">			for (FlowNode node : fragment.nodes()) {</span>
 <span class="fc" id="L63">				String canonicalId= canonicalId(node);</span>

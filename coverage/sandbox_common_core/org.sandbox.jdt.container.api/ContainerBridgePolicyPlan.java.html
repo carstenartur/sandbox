@@ -10,6 +10,7 @@
  *******************************************************************************/
 package org.sandbox.jdt.container.api;
 
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -32,16 +33,16 @@ public record ContainerBridgePolicyPlan(
 		PlanningStatus status,
 		List&lt;BridgePolicyDiagnostic&gt; diagnostics) {
 
-<span class="fc" id="L35">	public ContainerBridgePolicyPlan {</span>
-<span class="fc" id="L36">		Objects.requireNonNull(targetContract, &quot;targetContract&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L37">		groups= List.copyOf(Objects.requireNonNull(groups, &quot;groups&quot;)); //$NON-NLS-1$</span>
-<span class="fc" id="L38">		Objects.requireNonNull(status, &quot;status&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L39">		diagnostics= List.copyOf(Objects.requireNonNull(diagnostics, &quot;diagnostics&quot;)); //$NON-NLS-1$</span>
-<span class="fc" id="L40">		validateUniqueGroups(groups);</span>
-<span class="pc bpc" id="L41" title="1 of 4 branches missed.">		if (status == PlanningStatus.REJECTED &amp;&amp; diagnostics.isEmpty()) {</span>
-<span class="nc" id="L42">			throw new IllegalArgumentException(&quot;A rejected bridge policy requires diagnostics&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L36">	public ContainerBridgePolicyPlan {</span>
+<span class="fc" id="L37">		Objects.requireNonNull(targetContract, &quot;targetContract&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L38">		groups= List.copyOf(Objects.requireNonNull(groups, &quot;groups&quot;)); //$NON-NLS-1$</span>
+<span class="fc" id="L39">		Objects.requireNonNull(status, &quot;status&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L40">		diagnostics= List.copyOf(Objects.requireNonNull(diagnostics, &quot;diagnostics&quot;)); //$NON-NLS-1$</span>
+<span class="fc" id="L41">		validateUniqueGroups(groups);</span>
+<span class="pc bpc" id="L42" title="1 of 4 branches missed.">		if (status == PlanningStatus.REJECTED &amp;&amp; diagnostics.isEmpty()) {</span>
+<span class="nc" id="L43">			throw new IllegalArgumentException(&quot;A rejected bridge policy requires diagnostics&quot;); //$NON-NLS-1$</span>
 		}
-<span class="fc" id="L44">	}</span>
+<span class="fc" id="L45">	}</span>
 
 	/** One atomic signature group's bridge decision and semantic requirements. */
 	public record BridgePolicyGroup(
@@ -51,27 +52,27 @@ public record ContainerBridgePolicyPlan(
 			List&lt;SemanticRequirement&gt; requirements,
 			String explanation) {
 
-<span class="fc" id="L54">		public BridgePolicyGroup {</span>
-<span class="fc" id="L55">			signatureGroupId= requiredText(signatureGroupId, &quot;signatureGroupId&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L56">			Objects.requireNonNull(positionKind, &quot;positionKind&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L57">			Objects.requireNonNull(decision, &quot;decision&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L58">			requirements= List.copyOf(Objects.requireNonNull(requirements, &quot;requirements&quot;)); //$NON-NLS-1$</span>
-<span class="fc" id="L59">			validateUniqueProperties(requirements);</span>
-<span class="fc" id="L60">			explanation= requiredText(explanation, &quot;explanation&quot;); //$NON-NLS-1$</span>
-<span class="fc bfc" id="L61" title="All 4 branches covered.">			if (decision == BridgeDecision.POLICY_REQUIRED &amp;&amp; requirements.isEmpty()) {</span>
-<span class="fc" id="L62">				throw new IllegalArgumentException(</span>
+<span class="fc" id="L55">		public BridgePolicyGroup {</span>
+<span class="fc" id="L56">			signatureGroupId= requiredText(signatureGroupId, &quot;signatureGroupId&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L57">			Objects.requireNonNull(positionKind, &quot;positionKind&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L58">			Objects.requireNonNull(decision, &quot;decision&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L59">			requirements= List.copyOf(Objects.requireNonNull(requirements, &quot;requirements&quot;)); //$NON-NLS-1$</span>
+<span class="fc" id="L60">			validateUniqueProperties(requirements);</span>
+<span class="fc" id="L61">			explanation= requiredText(explanation, &quot;explanation&quot;); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L62" title="All 4 branches covered.">			if (decision == BridgeDecision.POLICY_REQUIRED &amp;&amp; requirements.isEmpty()) {</span>
+<span class="fc" id="L63">				throw new IllegalArgumentException(</span>
 						&quot;A policy-dependent bridge requires semantic requirements&quot;); //$NON-NLS-1$
 			}
-<span class="pc bpc" id="L65" title="1 of 4 branches missed.">			if (decision == BridgeDecision.IMPOSSIBLE &amp;&amp; !requirements.isEmpty()) {</span>
-<span class="nc" id="L66">				throw new IllegalArgumentException(</span>
+<span class="pc bpc" id="L66" title="1 of 4 branches missed.">			if (decision == BridgeDecision.IMPOSSIBLE &amp;&amp; !requirements.isEmpty()) {</span>
+<span class="nc" id="L67">				throw new IllegalArgumentException(</span>
 						&quot;An impossible bridge cannot have adapter requirements&quot;); //$NON-NLS-1$
 			}
-<span class="fc" id="L69">		}</span>
+<span class="fc" id="L70">		}</span>
 
 		/** Returns whether every listed property is already confirmed. */
 		public boolean allRequirementsConfirmed() {
-<span class="fc" id="L73">			return requirements.stream()</span>
-<span class="fc bfc" id="L74" title="All 2 branches covered.">					.allMatch(requirement -&gt; requirement.status() == RequirementStatus.CONFIRMED);</span>
+<span class="fc" id="L74">			return requirements.stream()</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">					.allMatch(requirement -&gt; requirement.status() == RequirementStatus.CONFIRMED);</span>
 		}
 	}
 
@@ -82,12 +83,12 @@ public record ContainerBridgePolicyPlan(
 			Preservation sourceAssessment,
 			String explanation) {
 
-<span class="fc" id="L85">		public SemanticRequirement {</span>
-<span class="fc" id="L86">			Objects.requireNonNull(property, &quot;property&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L87">			Objects.requireNonNull(status, &quot;status&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L88">			Objects.requireNonNull(sourceAssessment, &quot;sourceAssessment&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L89">			explanation= requiredText(explanation, &quot;explanation&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L90">		}</span>
+<span class="fc" id="L86">		public SemanticRequirement {</span>
+<span class="fc" id="L87">			Objects.requireNonNull(property, &quot;property&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L88">			Objects.requireNonNull(status, &quot;status&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L89">			Objects.requireNonNull(sourceAssessment, &quot;sourceAssessment&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L90">			explanation= requiredText(explanation, &quot;explanation&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L91">		}</span>
 	}
 
 	/** One reason why semantic bridge assessment could not be produced. */
@@ -96,76 +97,76 @@ public record ContainerBridgePolicyPlan(
 			String signatureGroupId,
 			String message) {
 
-<span class="fc" id="L99">		public BridgePolicyDiagnostic {</span>
-<span class="fc" id="L100">			Objects.requireNonNull(kind, &quot;kind&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L101">			signatureGroupId= requiredText(signatureGroupId, &quot;signatureGroupId&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L102">			message= requiredText(message, &quot;message&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L103">		}</span>
+<span class="fc" id="L100">		public BridgePolicyDiagnostic {</span>
+<span class="fc" id="L101">			Objects.requireNonNull(kind, &quot;kind&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L102">			signatureGroupId= requiredText(signatureGroupId, &quot;signatureGroupId&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L103">			message= requiredText(message, &quot;message&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L104">		}</span>
 	}
 
-<span class="fc" id="L106">	public enum BridgeDecision {</span>
+<span class="fc" id="L107">	public enum BridgeDecision {</span>
 		/** A Java overload is possible, but the adapter semantics need explicit policy. */
-<span class="fc" id="L108">		POLICY_REQUIRED,</span>
+<span class="fc" id="L109">		POLICY_REQUIRED,</span>
 		/** The old and new signatures cannot coexist under the same method name. */
-<span class="fc" id="L110">		IMPOSSIBLE</span>
+<span class="fc" id="L111">		IMPOSSIBLE</span>
 	}
 
-<span class="fc" id="L113">	public enum BridgeProperty {</span>
-<span class="fc" id="L114">		ORDER,</span>
-<span class="fc" id="L115">		UNIQUENESS,</span>
-<span class="fc" id="L116">		MUTABILITY,</span>
-<span class="fc" id="L117">		NULLS,</span>
-<span class="fc" id="L118">		ALIASING,</span>
-<span class="fc" id="L119">		CONCURRENCY,</span>
+<span class="fc" id="L114">	public enum BridgeProperty {</span>
+<span class="fc" id="L115">		ORDER,</span>
+<span class="fc" id="L116">		UNIQUENESS,</span>
+<span class="fc" id="L117">		MUTABILITY,</span>
+<span class="fc" id="L118">		NULLS,</span>
+<span class="fc" id="L119">		ALIASING,</span>
+<span class="fc" id="L120">		CONCURRENCY,</span>
 		/** Whether the bridge passes a view, wrapper or independent copy. */
-<span class="fc" id="L121">		ADAPTER_FORM</span>
+<span class="fc" id="L122">		ADAPTER_FORM</span>
 	}
 
-<span class="fc" id="L124">	public enum RequirementStatus {</span>
-<span class="fc" id="L125">		CONFIRMED,</span>
-<span class="fc" id="L126">		PROOF_REQUIRED,</span>
-<span class="fc" id="L127">		EXPLICIT_POLICY_REQUIRED</span>
+<span class="fc" id="L125">	public enum RequirementStatus {</span>
+<span class="fc" id="L126">		CONFIRMED,</span>
+<span class="fc" id="L127">		PROOF_REQUIRED,</span>
+<span class="fc" id="L128">		EXPLICIT_POLICY_REQUIRED</span>
 	}
 
-<span class="fc" id="L130">	public enum PlanningStatus {</span>
-<span class="fc" id="L131">		NO_BRIDGE_NEEDED,</span>
-<span class="fc" id="L132">		REPORT_ONLY,</span>
-<span class="fc" id="L133">		REJECTED</span>
+<span class="fc" id="L131">	public enum PlanningStatus {</span>
+<span class="fc" id="L132">		NO_BRIDGE_NEEDED,</span>
+<span class="fc" id="L133">		REPORT_ONLY,</span>
+<span class="fc" id="L134">		REJECTED</span>
 	}
 
-<span class="fc" id="L136">	public enum DiagnosticKind {</span>
-<span class="fc" id="L137">		SIGNATURE_PLAN_REJECTED,</span>
-<span class="fc" id="L138">		TARGET_CONTRACT_MISMATCH,</span>
-<span class="fc" id="L139">		AMBIGUOUS_CONTRACT_ASSESSMENT,</span>
-<span class="fc" id="L140">		UNSUPPORTED_BRIDGE_CLASSIFICATION</span>
+<span class="fc" id="L137">	public enum DiagnosticKind {</span>
+<span class="fc" id="L138">		SIGNATURE_PLAN_REJECTED,</span>
+<span class="fc" id="L139">		TARGET_CONTRACT_MISMATCH,</span>
+<span class="fc" id="L140">		AMBIGUOUS_CONTRACT_ASSESSMENT,</span>
+<span class="fc" id="L141">		UNSUPPORTED_BRIDGE_CLASSIFICATION</span>
 	}
 
 	private static void validateUniqueGroups(List&lt;BridgePolicyGroup&gt; groups) {
-<span class="fc" id="L144">		Set&lt;String&gt; ids= new HashSet&lt;&gt;();</span>
-<span class="fc bfc" id="L145" title="All 2 branches covered.">		for (BridgePolicyGroup group : groups) {</span>
-<span class="pc bpc" id="L146" title="1 of 2 branches missed.">			if (!ids.add(group.signatureGroupId())) {</span>
-<span class="nc" id="L147">				throw new IllegalArgumentException(</span>
-<span class="nc" id="L148">						&quot;Duplicate bridge policy group: &quot; + group.signatureGroupId()); //$NON-NLS-1$</span>
+<span class="fc" id="L145">		Set&lt;String&gt; ids= HashSet.newHashSet(groups.size());</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">		for (BridgePolicyGroup group : groups) {</span>
+<span class="pc bpc" id="L147" title="1 of 2 branches missed.">			if (!ids.add(group.signatureGroupId())) {</span>
+<span class="nc" id="L148">				throw new IllegalArgumentException(</span>
+<span class="nc" id="L149">						&quot;Duplicate bridge policy group: &quot; + group.signatureGroupId()); //$NON-NLS-1$</span>
 			}
-<span class="fc" id="L150">		}</span>
-<span class="fc" id="L151">	}</span>
+<span class="fc" id="L151">		}</span>
+<span class="fc" id="L152">	}</span>
 
 	private static void validateUniqueProperties(List&lt;SemanticRequirement&gt; requirements) {
-<span class="fc" id="L154">		Set&lt;BridgeProperty&gt; properties= new HashSet&lt;&gt;();</span>
-<span class="fc bfc" id="L155" title="All 2 branches covered.">		for (SemanticRequirement requirement : requirements) {</span>
-<span class="pc bpc" id="L156" title="1 of 2 branches missed.">			if (!properties.add(requirement.property())) {</span>
-<span class="nc" id="L157">				throw new IllegalArgumentException(</span>
-<span class="nc" id="L158">						&quot;Duplicate bridge property: &quot; + requirement.property()); //$NON-NLS-1$</span>
+<span class="fc" id="L155">		Set&lt;BridgeProperty&gt; properties= EnumSet.noneOf(BridgeProperty.class);</span>
+<span class="fc bfc" id="L156" title="All 2 branches covered.">		for (SemanticRequirement requirement : requirements) {</span>
+<span class="pc bpc" id="L157" title="1 of 2 branches missed.">			if (!properties.add(requirement.property())) {</span>
+<span class="nc" id="L158">				throw new IllegalArgumentException(</span>
+<span class="nc" id="L159">						&quot;Duplicate bridge property: &quot; + requirement.property()); //$NON-NLS-1$</span>
 			}
-<span class="fc" id="L160">		}</span>
-<span class="fc" id="L161">	}</span>
+<span class="fc" id="L161">		}</span>
+<span class="fc" id="L162">	}</span>
 
 	private static String requiredText(String value, String fieldName) {
-<span class="fc" id="L164">		String text= Objects.requireNonNull(value, fieldName).strip();</span>
-<span class="pc bpc" id="L165" title="1 of 2 branches missed.">		if (text.isEmpty()) {</span>
-<span class="nc" id="L166">			throw new IllegalArgumentException(fieldName + &quot; must not be empty&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L165">		String text= Objects.requireNonNull(value, fieldName).strip();</span>
+<span class="pc bpc" id="L166" title="1 of 2 branches missed.">		if (text.isEmpty()) {</span>
+<span class="nc" id="L167">			throw new IllegalArgumentException(fieldName + &quot; must not be empty&quot;); //$NON-NLS-1$</span>
 		}
-<span class="fc" id="L168">		return text;</span>
+<span class="fc" id="L169">		return text;</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

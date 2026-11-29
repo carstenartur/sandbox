@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.ast.api.expr;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.info.TypeInfo;
@@ -54,19 +55,19 @@ public record FieldAccessExpr(
 	 * @param field the resolved field information
 	 * @param type the field type
 	 */
-<span class="fc" id="L57">	public FieldAccessExpr {</span>
-<span class="pc bpc" id="L58" title="1 of 2 branches missed.">		if (receiver == null) {</span>
-<span class="nc" id="L59">			throw new IllegalArgumentException(&quot;Receiver cannot be null&quot;);</span>
+<span class="fc" id="L58">	public FieldAccessExpr {</span>
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">		if (receiver == null) {</span>
+<span class="nc" id="L60">			throw new IllegalArgumentException(&quot;Receiver cannot be null&quot;);</span>
 		}
-<span class="pc bpc" id="L61" title="1 of 2 branches missed.">		if (fieldName == null) {</span>
-<span class="nc" id="L62">			throw new IllegalArgumentException(&quot;Field name cannot be null&quot;);</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">		if (fieldName == null) {</span>
+<span class="nc" id="L63">			throw new IllegalArgumentException(&quot;Field name cannot be null&quot;);</span>
 		}
-<span class="pc bpc" id="L64" title="1 of 2 branches missed.">		if (fieldName.isEmpty()) {</span>
-<span class="nc" id="L65">			throw new IllegalArgumentException(&quot;Field name cannot be empty&quot;);</span>
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">		if (fieldName.isEmpty()) {</span>
+<span class="nc" id="L66">			throw new IllegalArgumentException(&quot;Field name cannot be empty&quot;);</span>
 		}
-<span class="pc bpc" id="L67" title="1 of 2 branches missed.">		field = field == null ? Optional.empty() : field;</span>
-<span class="pc bpc" id="L68" title="1 of 2 branches missed.">		type = type == null ? Optional.empty() : type;</span>
-<span class="fc" id="L69">	}</span>
+<span class="fc" id="L68">		field = Objects.requireNonNullElse(field, Optional.empty());</span>
+<span class="fc" id="L69">		type = Objects.requireNonNullElse(type, Optional.empty());</span>
+<span class="fc" id="L70">	}</span>
 	
 	/**
 	 * Checks if this accesses a static field.
@@ -74,7 +75,7 @@ public record FieldAccessExpr(
 	 * @return true if field is static
 	 */
 	public boolean isStatic() {
-<span class="nc" id="L77">		return field.map(VariableInfo::isStatic).orElse(false);</span>
+<span class="nc" id="L78">		return field.filter(VariableInfo::isStatic).isPresent();</span>
 	}
 	
 	/**
@@ -83,7 +84,7 @@ public record FieldAccessExpr(
 	 * @return true if field is final
 	 */
 	public boolean isFinal() {
-<span class="nc" id="L86">		return field.map(VariableInfo::isFinal).orElse(false);</span>
+<span class="nc" id="L87">		return field.filter(VariableInfo::isFinal).isPresent();</span>
 	}
 	
 	/**
@@ -93,9 +94,7 @@ public record FieldAccessExpr(
 	 * @return true if receiver has this type
 	 */
 	public boolean receiverHasType(String qualifiedTypeName) {
-<span class="nc" id="L96">		return receiver.type()</span>
-<span class="nc" id="L97">		               .map(t -&gt; t.is(qualifiedTypeName))</span>
-<span class="nc" id="L98">		               .orElse(false);</span>
+<span class="nc" id="L97">		return receiver.type().filter(type -&gt; type.is(qualifiedTypeName)).isPresent();</span>
 	}
 	
 	/**
@@ -105,17 +104,17 @@ public record FieldAccessExpr(
 	 * @return true if field has this type
 	 */
 	public boolean fieldHasType(String qualifiedTypeName) {
-<span class="nc" id="L108">		return field.map(f -&gt; f.hasType(qualifiedTypeName)).orElse(false);</span>
+<span class="nc" id="L107">		return field.filter(f -&gt; f.hasType(qualifiedTypeName)).isPresent();</span>
 	}
 	
 	/**
 	 * Builder for creating FieldAccessExpr instances.
 	 */
-<span class="fc" id="L114">	public static class Builder {</span>
+<span class="fc" id="L113">	public static class Builder {</span>
 		private ASTExpr receiver;
 		private String fieldName;
-<span class="fc" id="L117">		private Optional&lt;VariableInfo&gt; field = Optional.empty();</span>
-<span class="fc" id="L118">		private Optional&lt;TypeInfo&gt; type = Optional.empty();</span>
+<span class="fc" id="L116">		private Optional&lt;VariableInfo&gt; field = Optional.empty();</span>
+<span class="fc" id="L117">		private Optional&lt;TypeInfo&gt; type = Optional.empty();</span>
 		
 		/**
 		 * Sets the receiver expression.
@@ -124,8 +123,8 @@ public record FieldAccessExpr(
 		 * @return this builder
 		 */
 		public Builder receiver(ASTExpr receiver) {
-<span class="fc" id="L127">			this.receiver = receiver;</span>
-<span class="fc" id="L128">			return this;</span>
+<span class="fc" id="L126">			this.receiver = receiver;</span>
+<span class="fc" id="L127">			return this;</span>
 		}
 		
 		/**
@@ -135,8 +134,8 @@ public record FieldAccessExpr(
 		 * @return this builder
 		 */
 		public Builder fieldName(String fieldName) {
-<span class="fc" id="L138">			this.fieldName = fieldName;</span>
-<span class="fc" id="L139">			return this;</span>
+<span class="fc" id="L137">			this.fieldName = fieldName;</span>
+<span class="fc" id="L138">			return this;</span>
 		}
 		
 		/**
@@ -146,8 +145,8 @@ public record FieldAccessExpr(
 		 * @return this builder
 		 */
 		public Builder field(VariableInfo field) {
-<span class="nc" id="L149">			this.field = Optional.ofNullable(field);</span>
-<span class="nc" id="L150">			return this;</span>
+<span class="nc" id="L148">			this.field = Optional.ofNullable(field);</span>
+<span class="nc" id="L149">			return this;</span>
 		}
 		
 		/**
@@ -157,8 +156,8 @@ public record FieldAccessExpr(
 		 * @return this builder
 		 */
 		public Builder type(TypeInfo type) {
-<span class="nc" id="L160">			this.type = Optional.ofNullable(type);</span>
-<span class="nc" id="L161">			return this;</span>
+<span class="nc" id="L159">			this.type = Optional.ofNullable(type);</span>
+<span class="nc" id="L160">			return this;</span>
 		}
 		
 		/**
@@ -167,7 +166,7 @@ public record FieldAccessExpr(
 		 * @return the field access expression
 		 */
 		public FieldAccessExpr build() {
-<span class="fc" id="L170">			return new FieldAccessExpr(receiver, fieldName, field, type);</span>
+<span class="fc" id="L169">			return new FieldAccessExpr(receiver, fieldName, field, type);</span>
 		}
 	}
 	
@@ -177,7 +176,7 @@ public record FieldAccessExpr(
 	 * @return a new builder
 	 */
 	public static Builder builder() {
-<span class="fc" id="L180">		return new Builder();</span>
+<span class="fc" id="L179">		return new Builder();</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

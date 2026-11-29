@@ -10,10 +10,12 @@
  *******************************************************************************/
 package org.sandbox.jdt.triggerpattern.internal;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -29,43 +31,43 @@ import java.util.regex.Pattern;
  */
 public record RuleAuthoringDocument(String content) {
 
-<span class="fc" id="L32">	private static final Pattern METADATA = Pattern.compile(</span>
+<span class="fc" id="L34">	private static final Pattern METADATA = Pattern.compile(</span>
 			&quot;(?m)^[\\t ]*&lt;!([A-Za-z][A-Za-z0-9-]*)[\\t ]*[:=][^&gt;]*&gt;[\\t ]*(?:\\r\\n|\\r|\\n|$)&quot;); //$NON-NLS-1$
 
-<span class="fc" id="L35">	private enum LexicalMode {</span>
-<span class="fc" id="L36">		JAVA, HINT_DOCUMENT</span>
+<span class="fc" id="L37">	private enum LexicalMode {</span>
+<span class="fc" id="L38">		JAVA, HINT_DOCUMENT</span>
 	}
 
-<span class="fc" id="L39">	public RuleAuthoringDocument {</span>
-<span class="fc" id="L40">		Objects.requireNonNull(content, &quot;content&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L41">	}</span>
+<span class="fc" id="L41">	public RuleAuthoringDocument {</span>
+<span class="fc" id="L42">		Objects.requireNonNull(content, &quot;content&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L43">	}</span>
 
 	/** Builds an exact before/after draft; names and literals are never inferred. */
 	public static RuleAuthoringDocument fromChange(String before, String after, String guard) {
-<span class="fc" id="L45">		Objects.requireNonNull(before, &quot;before&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L46">		Objects.requireNonNull(after, &quot;after&quot;); //$NON-NLS-1$</span>
-<span class="fc bfc" id="L47" title="All 4 branches covered.">		if (containsJavaTextBlock(before) || containsJavaTextBlock(after)) {</span>
-<span class="fc" id="L48">			throw new IllegalArgumentException(textBlockDiagnostic());</span>
+<span class="fc" id="L47">		Objects.requireNonNull(before, &quot;before&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L48">		Objects.requireNonNull(after, &quot;after&quot;); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L49" title="All 4 branches covered.">		if (containsJavaTextBlock(before) || containsJavaTextBlock(after)) {</span>
+<span class="fc" id="L50">			throw new IllegalArgumentException(textBlockDiagnostic());</span>
 		}
-<span class="fc" id="L50">		StringBuilder dsl = new StringBuilder(&quot;&lt;!binding-policy: required&gt;\n\n&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L51">		dsl.append(before);</span>
-<span class="pc bpc" id="L52" title="1 of 4 branches missed.">		if (guard != null &amp;&amp; !guard.isBlank()) {</span>
-<span class="pc bpc" id="L53" title="1 of 2 branches missed.">			if (!endsWithLineBreak(dsl)) {</span>
-<span class="fc" id="L54">				dsl.append('\n');</span>
+<span class="fc" id="L52">		StringBuilder dsl = new StringBuilder(&quot;&lt;!binding-policy: required&gt;\n\n&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L53">		dsl.append(before);</span>
+<span class="pc bpc" id="L54" title="1 of 4 branches missed.">		if (guard != null &amp;&amp; !guard.isBlank()) {</span>
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">			if (!endsWithLineBreak(dsl)) {</span>
+<span class="fc" id="L56">				dsl.append('\n');</span>
 			}
-<span class="fc" id="L56">			dsl.append(&quot;:: &quot;).append(guard.strip()); //$NON-NLS-1$</span>
+<span class="fc" id="L58">			dsl.append(&quot;:: &quot;).append(guard.strip()); //$NON-NLS-1$</span>
 		}
-<span class="pc bpc" id="L58" title="1 of 2 branches missed.">		if (!endsWithLineBreak(dsl)) {</span>
-<span class="fc" id="L59">			dsl.append('\n');</span>
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">		if (!endsWithLineBreak(dsl)) {</span>
+<span class="fc" id="L61">			dsl.append('\n');</span>
 		}
-<span class="fc bfc" id="L61" title="All 2 branches covered.">		if (!after.isEmpty()) {</span>
-<span class="fc" id="L62">			dsl.append(&quot;=&gt; &quot;).append(after); //$NON-NLS-1$</span>
-<span class="pc bpc" id="L63" title="1 of 2 branches missed.">			if (!endsWithLineBreak(dsl)) {</span>
-<span class="fc" id="L64">				dsl.append('\n');</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">		if (!after.isEmpty()) {</span>
+<span class="fc" id="L64">			dsl.append(&quot;=&gt; &quot;).append(after); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">			if (!endsWithLineBreak(dsl)) {</span>
+<span class="fc" id="L66">				dsl.append('\n');</span>
 			}
 		}
-<span class="fc" id="L67">		dsl.append(&quot;;;\n&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L68">		return new RuleAuthoringDocument(dsl.toString());</span>
+<span class="fc" id="L69">		dsl.append(&quot;;;\n&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L70">		return new RuleAuthoringDocument(dsl.toString());</span>
 	}
 
 	/**
@@ -73,39 +75,40 @@ public record RuleAuthoringDocument(String content) {
 	 * directives, comments, multiline patterns and alternative guards, survive.
 	 */
 	public RuleAuthoringDocument withMetadata(Map&lt;String, String&gt; overrides) {
-<span class="fc bfc" id="L76" title="All 2 branches covered.">		if (overrides.isEmpty()) {</span>
-<span class="fc" id="L77">			return this;</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">		if (overrides.isEmpty()) {</span>
+<span class="fc" id="L79">			return this;</span>
 		}
-<span class="fc" id="L79">		Map&lt;String, String&gt; remaining = new LinkedHashMap&lt;&gt;(overrides);</span>
-<span class="fc" id="L80">		remaining.forEach((key, value) -&gt; {</span>
-<span class="pc bpc" id="L81" title="2 of 4 branches missed.">			if (!key.matches(&quot;[A-Za-z][A-Za-z0-9-]*&quot;) || value == null //$NON-NLS-1$</span>
-<span class="pc bpc" id="L82" title="2 of 6 branches missed.">					|| value.indexOf('&gt;') &gt;= 0 || value.indexOf('\n') &gt;= 0 || value.indexOf('\r') &gt;= 0) {</span>
-<span class="fc" id="L83">				throw new IllegalArgumentException(&quot;Metadata must fit in a single directive&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L81">		Map&lt;String, String&gt; metadata = new LinkedHashMap&lt;&gt;(overrides);</span>
+<span class="fc" id="L82">		metadata.forEach((key, value) -&gt; {</span>
+<span class="pc bpc" id="L83" title="2 of 4 branches missed.">			if (!key.matches(&quot;[A-Za-z][A-Za-z0-9-]*&quot;) || value == null //$NON-NLS-1$</span>
+<span class="pc bpc" id="L84" title="2 of 6 branches missed.">					|| value.indexOf('&gt;') &gt;= 0 || value.indexOf('\n') &gt;= 0 || value.indexOf('\r') &gt;= 0) {</span>
+<span class="fc" id="L85">				throw new IllegalArgumentException(&quot;Metadata must fit in a single directive&quot;); //$NON-NLS-1$</span>
 			}
-<span class="fc" id="L85">		});</span>
-<span class="fc" id="L86">		Matcher matcher = METADATA.matcher(content);</span>
-<span class="fc" id="L87">		StringBuilder result = new StringBuilder();</span>
-<span class="fc bfc" id="L88" title="All 2 branches covered.">		while (matcher.find()) {</span>
-<span class="fc" id="L89">			String key = matcher.group(1);</span>
-<span class="fc bfc" id="L90" title="All 4 branches covered.">			if (overrides.containsKey(key) &amp;&amp; isActiveDirective(content, matcher.start())) {</span>
-<span class="fc" id="L91">				String original = matcher.group();</span>
-<span class="fc bfc" id="L92" title="All 2 branches covered.">				String lineEnd = original.endsWith(&quot;\r\n&quot;) ? &quot;\r\n&quot; //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="pc bpc" id="L93" title="2 of 4 branches missed.">						: original.endsWith(&quot;\r&quot;) ? &quot;\r&quot; : original.endsWith(&quot;\n&quot;) ? &quot;\n&quot; : &quot;&quot;; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$</span>
-<span class="fc" id="L94">				String value = overrides.get(key);</span>
-<span class="fc" id="L95">				remaining.remove(key);</span>
-<span class="fc bfc" id="L96" title="All 2 branches covered.">				matcher.appendReplacement(result, Matcher.quoteReplacement(value.isEmpty() ? &quot;&quot; //$NON-NLS-1$</span>
-<span class="fc" id="L97">						: &quot;&lt;!&quot; + key + &quot;: &quot; + value + &quot;&gt;&quot; + lineEnd)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
+<span class="fc" id="L87">		});</span>
+<span class="fc" id="L88">		Set&lt;String&gt; applied = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L89">		Matcher matcher = METADATA.matcher(content);</span>
+<span class="fc" id="L90">		StringBuilder result = new StringBuilder();</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">		while (matcher.find()) {</span>
+<span class="fc" id="L92">			String key = matcher.group(1);</span>
+<span class="fc" id="L93">			String value = metadata.get(key);</span>
+<span class="fc bfc" id="L94" title="All 4 branches covered.">			if (value != null &amp;&amp; isActiveDirective(content, matcher.start())) {</span>
+<span class="fc" id="L95">				String original = matcher.group();</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">				String lineEnd = original.endsWith(&quot;\r\n&quot;) ? &quot;\r\n&quot; //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="pc bpc" id="L97" title="2 of 4 branches missed.">						: original.endsWith(&quot;\r&quot;) ? &quot;\r&quot; : original.endsWith(&quot;\n&quot;) ? &quot;\n&quot; : &quot;&quot;; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$</span>
+<span class="fc" id="L98">				applied.add(key);</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">				matcher.appendReplacement(result, Matcher.quoteReplacement(value.isEmpty() ? &quot;&quot; //$NON-NLS-1$</span>
+<span class="fc" id="L100">						: &quot;&lt;!&quot; + key + &quot;: &quot; + value + &quot;&gt;&quot; + lineEnd)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
 			}
-<span class="fc" id="L99">		}</span>
-<span class="fc" id="L100">		matcher.appendTail(result);</span>
-<span class="fc bfc" id="L101" title="All 2 branches covered.">		String lineEnd = content.contains(&quot;\r\n&quot;) ? &quot;\r\n&quot; : &quot;\n&quot;; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
-<span class="fc" id="L102">		StringBuilder prefix = new StringBuilder();</span>
-<span class="fc" id="L103">		remaining.forEach((key, value) -&gt; {</span>
-<span class="pc bpc" id="L104" title="1 of 2 branches missed.">			if (!value.isEmpty()) {</span>
-<span class="fc" id="L105">				prefix.append(&quot;&lt;!&quot;).append(key).append(&quot;: &quot;).append(value).append('&gt;').append(lineEnd); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L102">		}</span>
+<span class="fc" id="L103">		matcher.appendTail(result);</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">		String lineEnd = content.contains(&quot;\r\n&quot;) ? &quot;\r\n&quot; : &quot;\n&quot;; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
+<span class="fc" id="L105">		StringBuilder prefix = new StringBuilder();</span>
+<span class="fc" id="L106">		metadata.forEach((key, value) -&gt; {</span>
+<span class="fc bfc" id="L107" title="All 4 branches covered.">			if (!value.isEmpty() &amp;&amp; !applied.contains(key)) {</span>
+<span class="fc" id="L108">				prefix.append(&quot;&lt;!&quot;).append(key).append(&quot;: &quot;).append(value).append('&gt;').append(lineEnd); //$NON-NLS-1$ //$NON-NLS-2$</span>
 			}
-<span class="fc" id="L107">		});</span>
-<span class="fc" id="L108">		return new RuleAuthoringDocument(prefix.append(result).toString());</span>
+<span class="fc" id="L110">		});</span>
+<span class="fc" id="L111">		return new RuleAuthoringDocument(prefix.append(result).toString());</span>
 	}
 
 	/**
@@ -114,130 +117,130 @@ public record RuleAuthoringDocument(String content) {
 	 * narrow in the wizard; unchanged documents never create a made-up example.
 	 */
 	public static Optional&lt;ChangeExample&gt; changedLines(String before, String after) {
-<span class="fc" id="L117">		Objects.requireNonNull(before, &quot;before&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L118">		Objects.requireNonNull(after, &quot;after&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L119">		int prefix = 0;</span>
-<span class="fc" id="L120">		int shortest = Math.min(before.length(), after.length());</span>
-<span class="fc bfc" id="L121" title="All 4 branches covered.">		while (prefix &lt; shortest &amp;&amp; before.charAt(prefix) == after.charAt(prefix)) {</span>
-<span class="fc" id="L122">			prefix++;</span>
+<span class="fc" id="L120">		Objects.requireNonNull(before, &quot;before&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L121">		Objects.requireNonNull(after, &quot;after&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L122">		int prefix = 0;</span>
+<span class="fc" id="L123">		int shortest = Math.min(before.length(), after.length());</span>
+<span class="fc bfc" id="L124" title="All 4 branches covered.">		while (prefix &lt; shortest &amp;&amp; before.charAt(prefix) == after.charAt(prefix)) {</span>
+<span class="fc" id="L125">			prefix++;</span>
 		}
-<span class="fc bfc" id="L124" title="All 4 branches covered.">		if (prefix == before.length() &amp;&amp; prefix == after.length()) {</span>
-<span class="fc" id="L125">			return Optional.empty();</span>
+<span class="fc bfc" id="L127" title="All 4 branches covered.">		if (prefix == before.length() &amp;&amp; prefix == after.length()) {</span>
+<span class="fc" id="L128">			return Optional.empty();</span>
 		}
-<span class="fc" id="L127">		int suffix = 0;</span>
-<span class="fc bfc" id="L128" title="All 2 branches covered.">		while (suffix &lt; shortest - prefix</span>
-<span class="fc bfc" id="L129" title="All 2 branches covered.">				&amp;&amp; before.charAt(before.length() - suffix - 1) == after.charAt(after.length() - suffix - 1)) {</span>
-<span class="fc" id="L130">			suffix++;</span>
+<span class="fc" id="L130">		int suffix = 0;</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">		while (suffix &lt; shortest - prefix</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">				&amp;&amp; before.charAt(before.length() - suffix - 1) == after.charAt(after.length() - suffix - 1)) {</span>
+<span class="fc" id="L133">			suffix++;</span>
 		}
-<span class="fc" id="L132">		int start = prefix;</span>
-<span class="pc bpc" id="L133" title="1 of 6 branches missed.">		while (start &gt; 0 &amp;&amp; before.charAt(start - 1) != '\n' &amp;&amp; before.charAt(start - 1) != '\r') {</span>
-<span class="fc" id="L134">			start--;</span>
+<span class="fc" id="L135">		int start = prefix;</span>
+<span class="pc bpc" id="L136" title="1 of 6 branches missed.">		while (start &gt; 0 &amp;&amp; before.charAt(start - 1) != '\n' &amp;&amp; before.charAt(start - 1) != '\r') {</span>
+<span class="fc" id="L137">			start--;</span>
 		}
-<span class="fc" id="L136">		int beforeEnd = lineEnd(before, before.length() - suffix);</span>
-<span class="fc" id="L137">		int afterEnd = lineEnd(after, after.length() - suffix);</span>
-<span class="fc" id="L138">		return Optional.of(new ChangeExample(before.substring(start, beforeEnd), after.substring(start, afterEnd)));</span>
+<span class="fc" id="L139">		int beforeEnd = lineEnd(before, before.length() - suffix);</span>
+<span class="fc" id="L140">		int afterEnd = lineEnd(after, after.length() - suffix);</span>
+<span class="fc" id="L141">		return Optional.of(new ChangeExample(before.substring(start, beforeEnd), after.substring(start, afterEnd)));</span>
 	}
 
 	private static int lineEnd(String source, int offset) {
 		// If a changed range already ends at a line boundary, keep following lines out.
-<span class="fc bfc" id="L143" title="All 4 branches covered.">		if (offset == 0 || source.charAt(offset - 1) == '\n') {</span>
-<span class="fc" id="L144">			return offset;</span>
+<span class="fc bfc" id="L146" title="All 4 branches covered.">		if (offset == 0 || source.charAt(offset - 1) == '\n') {</span>
+<span class="fc" id="L147">			return offset;</span>
 		}
-<span class="pc bpc" id="L146" title="1 of 6 branches missed.">		while (offset &lt; source.length() &amp;&amp; source.charAt(offset) != '\r' &amp;&amp; source.charAt(offset) != '\n') {</span>
-<span class="fc" id="L147">			offset++;</span>
-		}
-<span class="pc bpc" id="L149" title="1 of 4 branches missed.">		if (offset &lt; source.length() &amp;&amp; source.charAt(offset) == '\r') {</span>
+<span class="pc bpc" id="L149" title="1 of 6 branches missed.">		while (offset &lt; source.length() &amp;&amp; source.charAt(offset) != '\r' &amp;&amp; source.charAt(offset) != '\n') {</span>
 <span class="fc" id="L150">			offset++;</span>
 		}
-<span class="pc bpc" id="L152" title="1 of 4 branches missed.">		if (offset &lt; source.length() &amp;&amp; source.charAt(offset) == '\n') {</span>
+<span class="pc bpc" id="L152" title="1 of 4 branches missed.">		if (offset &lt; source.length() &amp;&amp; source.charAt(offset) == '\r') {</span>
 <span class="fc" id="L153">			offset++;</span>
 		}
-<span class="fc" id="L155">		return offset;</span>
+<span class="pc bpc" id="L155" title="1 of 4 branches missed.">		if (offset &lt; source.length() &amp;&amp; source.charAt(offset) == '\n') {</span>
+<span class="fc" id="L156">			offset++;</span>
+		}
+<span class="fc" id="L158">		return offset;</span>
 	}
 
 	private static boolean endsWithLineBreak(CharSequence value) {
-<span class="pc bpc" id="L159" title="3 of 6 branches missed.">		return !value.isEmpty() &amp;&amp; (value.charAt(value.length() - 1) == '\n' || value.charAt(value.length() - 1) == '\r');</span>
+<span class="pc bpc" id="L162" title="3 of 6 branches missed.">		return !value.isEmpty() &amp;&amp; (value.charAt(value.length() - 1) == '\n' || value.charAt(value.length() - 1) == '\r');</span>
 	}
 
 	/** Detects text-block delimiters outside comments and ordinary Java literals. */
 	public static boolean containsJavaTextBlock(String code) {
-<span class="fc" id="L164">		int offset = -3;</span>
-<span class="fc bfc" id="L165" title="All 2 branches covered.">		while ((offset = code.indexOf(&quot;\&quot;\&quot;\&quot;&quot;, offset + 3)) &gt;= 0) { //$NON-NLS-1$</span>
-<span class="fc bfc" id="L166" title="All 2 branches covered.">			if (isCodePosition(code, offset, LexicalMode.JAVA)) {</span>
-<span class="fc" id="L167">				return true;</span>
+<span class="fc" id="L167">		int offset = -3;</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">		while ((offset = code.indexOf(&quot;\&quot;\&quot;\&quot;&quot;, offset + 3)) &gt;= 0) { //$NON-NLS-1$</span>
+<span class="fc bfc" id="L169" title="All 2 branches covered.">			if (isCodePosition(code, offset, LexicalMode.JAVA)) {</span>
+<span class="fc" id="L170">				return true;</span>
 			}
 		}
-<span class="fc" id="L170">		return false;</span>
+<span class="fc" id="L173">		return false;</span>
 	}
 
 	/** A bounded fail-closed limitation of the current DSL whitespace handling. */
 	public static String textBlockDiagnostic() {
-<span class="fc" id="L175">		return &quot;Java text blocks are not supported in rule patterns or replacements because their whitespace cannot yet be preserved safely&quot;; //$NON-NLS-1$</span>
+<span class="fc" id="L178">		return &quot;Java text blocks are not supported in rule patterns or replacements because their whitespace cannot yet be preserved safely&quot;; //$NON-NLS-1$</span>
 	}
 
 	private static boolean isActiveDirective(String source, int offset) {
-<span class="fc" id="L179">		return isCodePosition(source, offset, LexicalMode.HINT_DOCUMENT);</span>
+<span class="fc" id="L182">		return isCodePosition(source, offset, LexicalMode.HINT_DOCUMENT);</span>
 	}
 
 	private static boolean isCodePosition(String source, int offset, LexicalMode mode) {
-<span class="fc" id="L183">		boolean blockComment = false;</span>
-<span class="fc" id="L184">		boolean lineComment = false;</span>
-<span class="fc" id="L185">		boolean embeddedJava = false;</span>
-<span class="fc" id="L186">		boolean textBlock = false;</span>
-<span class="fc" id="L187">		char quote = 0;</span>
-<span class="fc bfc" id="L188" title="All 2 branches covered.">		for (int i = 0; i &lt; offset; i++) {</span>
-<span class="fc" id="L189">			char ch = source.charAt(i);</span>
-<span class="fc bfc" id="L190" title="All 2 branches covered.">			if (lineComment) {</span>
-<span class="pc bpc" id="L191" title="1 of 4 branches missed.">				lineComment = ch != '\r' &amp;&amp; ch != '\n';</span>
-<span class="fc bfc" id="L192" title="All 2 branches covered.">			} else if (blockComment) {</span>
-<span class="fc bfc" id="L193" title="All 2 branches covered.">				if (source.startsWith(&quot;*/&quot;, i)) { //$NON-NLS-1$</span>
-<span class="fc" id="L194">					blockComment = false;</span>
-<span class="fc" id="L195">					i++;</span>
+<span class="fc" id="L186">		boolean blockComment = false;</span>
+<span class="fc" id="L187">		boolean lineComment = false;</span>
+<span class="fc" id="L188">		boolean embeddedJava = false;</span>
+<span class="fc" id="L189">		boolean textBlock = false;</span>
+<span class="fc" id="L190">		char quote = 0;</span>
+<span class="fc bfc" id="L191" title="All 2 branches covered.">		for (int i = 0; i &lt; offset; i++) {</span>
+<span class="fc" id="L192">			char ch = source.charAt(i);</span>
+<span class="fc bfc" id="L193" title="All 2 branches covered.">			if (lineComment) {</span>
+<span class="pc bpc" id="L194" title="1 of 4 branches missed.">				lineComment = ch != '\r' &amp;&amp; ch != '\n';</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">			} else if (blockComment) {</span>
+<span class="fc bfc" id="L196" title="All 2 branches covered.">				if (source.startsWith(&quot;*/&quot;, i)) { //$NON-NLS-1$</span>
+<span class="fc" id="L197">					blockComment = false;</span>
+<span class="fc" id="L198">					i++;</span>
 				}
-<span class="pc bpc" id="L197" title="1 of 2 branches missed.">			} else if (textBlock) {</span>
-<span class="nc bnc" id="L198" title="All 2 branches missed.">				if (source.startsWith(&quot;\&quot;\&quot;\&quot;&quot;, i)) { //$NON-NLS-1$</span>
-<span class="nc" id="L199">					textBlock = false;</span>
-<span class="nc" id="L200">					i += 2;</span>
-<span class="nc bnc" id="L201" title="All 2 branches missed.">				} else if (ch == '\\') {</span>
-<span class="nc" id="L202">					i++;</span>
+<span class="pc bpc" id="L200" title="1 of 2 branches missed.">			} else if (textBlock) {</span>
+<span class="nc bnc" id="L201" title="All 2 branches missed.">				if (source.startsWith(&quot;\&quot;\&quot;\&quot;&quot;, i)) { //$NON-NLS-1$</span>
+<span class="nc" id="L202">					textBlock = false;</span>
+<span class="nc" id="L203">					i += 2;</span>
+<span class="nc bnc" id="L204" title="All 2 branches missed.">				} else if (ch == '\\') {</span>
+<span class="nc" id="L205">					i++;</span>
 				}
-<span class="fc bfc" id="L204" title="All 2 branches covered.">			} else if (quote != 0) {</span>
-<span class="fc bfc" id="L205" title="All 2 branches covered.">				if (ch == '\\') {</span>
-<span class="fc" id="L206">					i++;</span>
-<span class="pc bpc" id="L207" title="1 of 2 branches missed.">				} else if (ch == quote) {</span>
-<span class="fc" id="L208">					quote = 0;</span>
+<span class="fc bfc" id="L207" title="All 2 branches covered.">			} else if (quote != 0) {</span>
+<span class="fc bfc" id="L208" title="All 2 branches covered.">				if (ch == '\\') {</span>
+<span class="fc" id="L209">					i++;</span>
+<span class="pc bpc" id="L210" title="1 of 2 branches missed.">				} else if (ch == quote) {</span>
+<span class="fc" id="L211">					quote = 0;</span>
 				}
-<span class="pc bpc" id="L210" title="1 of 4 branches missed.">			} else if (mode == LexicalMode.HINT_DOCUMENT &amp;&amp; source.startsWith(&quot;&lt;?&quot;, i)) { //$NON-NLS-1$</span>
-<span class="nc" id="L211">				embeddedJava = true;</span>
-<span class="nc" id="L212">				i++;</span>
-<span class="pc bpc" id="L213" title="1 of 4 branches missed.">			} else if (mode == LexicalMode.HINT_DOCUMENT &amp;&amp; source.startsWith(&quot;?&gt;&quot;, i)) { //$NON-NLS-1$</span>
-<span class="nc" id="L214">				embeddedJava = false;</span>
+<span class="pc bpc" id="L213" title="1 of 4 branches missed.">			} else if (mode == LexicalMode.HINT_DOCUMENT &amp;&amp; source.startsWith(&quot;&lt;?&quot;, i)) { //$NON-NLS-1$</span>
+<span class="nc" id="L214">				embeddedJava = true;</span>
 <span class="nc" id="L215">				i++;</span>
-<span class="fc bfc" id="L216" title="All 2 branches covered.">			} else if (source.startsWith(&quot;/*&quot;, i)) { //$NON-NLS-1$</span>
-<span class="fc" id="L217">				blockComment = true;</span>
-<span class="fc" id="L218">				i++;</span>
-<span class="fc bfc" id="L219" title="All 2 branches covered.">			} else if (source.startsWith(&quot;//&quot;, i)) { //$NON-NLS-1$</span>
-<span class="fc" id="L220">				lineComment = true;</span>
+<span class="pc bpc" id="L216" title="1 of 4 branches missed.">			} else if (mode == LexicalMode.HINT_DOCUMENT &amp;&amp; source.startsWith(&quot;?&gt;&quot;, i)) { //$NON-NLS-1$</span>
+<span class="nc" id="L217">				embeddedJava = false;</span>
+<span class="nc" id="L218">				i++;</span>
+<span class="fc bfc" id="L219" title="All 2 branches covered.">			} else if (source.startsWith(&quot;/*&quot;, i)) { //$NON-NLS-1$</span>
+<span class="fc" id="L220">				blockComment = true;</span>
 <span class="fc" id="L221">				i++;</span>
-<span class="fc bfc" id="L222" title="All 4 branches covered.">			} else if (mode == LexicalMode.HINT_DOCUMENT &amp;&amp; source.startsWith(&quot;&lt;!&quot;, i)) { //$NON-NLS-1$</span>
+<span class="fc bfc" id="L222" title="All 2 branches covered.">			} else if (source.startsWith(&quot;//&quot;, i)) { //$NON-NLS-1$</span>
+<span class="fc" id="L223">				lineComment = true;</span>
+<span class="fc" id="L224">				i++;</span>
+<span class="fc bfc" id="L225" title="All 4 branches covered.">			} else if (mode == LexicalMode.HINT_DOCUMENT &amp;&amp; source.startsWith(&quot;&lt;!&quot;, i)) { //$NON-NLS-1$</span>
 				// Metadata prose is not Java: apostrophes and paths there must not
 				// start character literals or comments that hide later directives.
-<span class="fc" id="L225">				int end = source.indexOf('&gt;', i + 2);</span>
-<span class="pc bpc" id="L226" title="2 of 4 branches missed.">				if (end &gt;= 0 &amp;&amp; end &lt; offset) {</span>
-<span class="fc" id="L227">					i = end;</span>
+<span class="fc" id="L228">				int end = source.indexOf('&gt;', i + 2);</span>
+<span class="pc bpc" id="L229" title="2 of 4 branches missed.">				if (end &gt;= 0 &amp;&amp; end &lt; offset) {</span>
+<span class="fc" id="L230">					i = end;</span>
 				}
-<span class="pc bpc" id="L229" title="1 of 2 branches missed.">			} else if (source.startsWith(&quot;\&quot;\&quot;\&quot;&quot;, i)) { //$NON-NLS-1$</span>
-<span class="nc" id="L230">				textBlock = true;</span>
-<span class="nc" id="L231">				i += 2;</span>
-<span class="pc bpc" id="L232" title="1 of 4 branches missed.">			} else if (ch == '\'' || ch == '&quot;') {</span>
-<span class="fc" id="L233">				quote = ch;</span>
+<span class="pc bpc" id="L232" title="1 of 2 branches missed.">			} else if (source.startsWith(&quot;\&quot;\&quot;\&quot;&quot;, i)) { //$NON-NLS-1$</span>
+<span class="nc" id="L233">				textBlock = true;</span>
+<span class="nc" id="L234">				i += 2;</span>
+<span class="pc bpc" id="L235" title="1 of 4 branches missed.">			} else if (ch == '\'' || ch == '&quot;') {</span>
+<span class="fc" id="L236">				quote = ch;</span>
 			}
 		}
-<span class="pc bpc" id="L236" title="3 of 10 branches missed.">		return !blockComment &amp;&amp; !lineComment &amp;&amp; !embeddedJava &amp;&amp; !textBlock &amp;&amp; quote == 0;</span>
+<span class="pc bpc" id="L239" title="3 of 10 branches missed.">		return !blockComment &amp;&amp; !lineComment &amp;&amp; !embeddedJava &amp;&amp; !textBlock &amp;&amp; quote == 0;</span>
 	}
 
 	/** Editable evidence from a real source change, with all selected lines intact. */
-<span class="fc" id="L240">	public record ChangeExample(String before, String after) {</span>
+<span class="fc" id="L243">	public record ChangeExample(String before, String after) {</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

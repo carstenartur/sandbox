@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.ast.api.expr;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.info.TypeInfo;
@@ -51,15 +52,15 @@ public record CastExpr(
 	 * @param expression the expression being cast
 	 * @param type the result type (same as castType)
 	 */
-<span class="fc" id="L54">	public CastExpr {</span>
-<span class="pc bpc" id="L55" title="1 of 2 branches missed.">		if (castType == null) {</span>
-<span class="nc" id="L56">			throw new IllegalArgumentException(&quot;Cast type cannot be null&quot;);</span>
+<span class="fc" id="L55">	public CastExpr {</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">		if (castType == null) {</span>
+<span class="nc" id="L57">			throw new IllegalArgumentException(&quot;Cast type cannot be null&quot;);</span>
 		}
-<span class="pc bpc" id="L58" title="1 of 2 branches missed.">		if (expression == null) {</span>
-<span class="nc" id="L59">			throw new IllegalArgumentException(&quot;Expression cannot be null&quot;);</span>
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">		if (expression == null) {</span>
+<span class="nc" id="L60">			throw new IllegalArgumentException(&quot;Expression cannot be null&quot;);</span>
 		}
-<span class="pc bpc" id="L61" title="1 of 2 branches missed.">		type = type == null ? Optional.of(castType) : type;</span>
-<span class="fc" id="L62">	}</span>
+<span class="pc" id="L62">		type = Objects.requireNonNullElseGet(type, () -&gt; Optional.of(castType));</span>
+<span class="fc" id="L63">	}</span>
 	
 	/**
 	 * Checks if this casts to a specific type.
@@ -68,7 +69,7 @@ public record CastExpr(
 	 * @return true if casting to this type
 	 */
 	public boolean castsTo(String qualifiedTypeName) {
-<span class="nc" id="L71">		return castType.is(qualifiedTypeName);</span>
+<span class="nc" id="L72">		return castType.is(qualifiedTypeName);</span>
 	}
 	
 	/**
@@ -78,7 +79,7 @@ public record CastExpr(
 	 * @return true if casting to this type
 	 */
 	public boolean castsTo(Class&lt;?&gt; clazz) {
-<span class="nc" id="L81">		return castType.is(clazz);</span>
+<span class="nc" id="L82">		return castType.is(clazz);</span>
 	}
 	
 	/**
@@ -88,9 +89,7 @@ public record CastExpr(
 	 * @return true if expression has this type
 	 */
 	public boolean expressionHasType(String qualifiedTypeName) {
-<span class="nc" id="L91">		return expression.type()</span>
-<span class="nc" id="L92">		                 .map(t -&gt; t.is(qualifiedTypeName))</span>
-<span class="nc" id="L93">		                 .orElse(false);</span>
+<span class="nc" id="L92">		return expression.type().filter(type -&gt; type.is(qualifiedTypeName)).isPresent();</span>
 	}
 	
 	/**
@@ -101,20 +100,20 @@ public record CastExpr(
 	 */
 	public boolean isDowncast() {
 		// Simple heuristic: if expression type is Object or interface, likely downcast
-<span class="nc" id="L104">		return expression.type()</span>
-<span class="nc bnc" id="L105" title="All 2 branches missed.">		                 .map(t -&gt; t.is(&quot;java.lang.Object&quot;) || </span>
-<span class="nc bnc" id="L106" title="All 2 branches missed.">		                          t.qualifiedName().startsWith(&quot;java.&quot;) &amp;&amp; </span>
-<span class="nc bnc" id="L107" title="All 2 branches missed.">		                          !t.qualifiedName().equals(castType.qualifiedName()))</span>
-<span class="nc" id="L108">		                 .orElse(false);</span>
+<span class="nc" id="L103">		return expression.type()</span>
+<span class="nc bnc" id="L104" title="All 2 branches missed.">		                 .filter(t -&gt; t.is(&quot;java.lang.Object&quot;) ||</span>
+<span class="nc bnc" id="L105" title="All 2 branches missed.">		                          t.qualifiedName().startsWith(&quot;java.&quot;) &amp;&amp; </span>
+<span class="nc bnc" id="L106" title="All 2 branches missed.">		                          !t.qualifiedName().equals(castType.qualifiedName()))</span>
+<span class="nc" id="L107">		                 .isPresent();</span>
 	}
 	
 	/**
 	 * Builder for creating CastExpr instances.
 	 */
-<span class="nc" id="L114">	public static class Builder {</span>
+<span class="nc" id="L113">	public static class Builder {</span>
 		private TypeInfo castType;
 		private ASTExpr expression;
-<span class="nc" id="L117">		private Optional&lt;TypeInfo&gt; type = Optional.empty();</span>
+<span class="nc" id="L116">		private Optional&lt;TypeInfo&gt; type = Optional.empty();</span>
 		
 		/**
 		 * Sets the cast type.
@@ -123,8 +122,8 @@ public record CastExpr(
 		 * @return this builder
 		 */
 		public Builder castType(TypeInfo castType) {
-<span class="nc" id="L126">			this.castType = castType;</span>
-<span class="nc" id="L127">			return this;</span>
+<span class="nc" id="L125">			this.castType = castType;</span>
+<span class="nc" id="L126">			return this;</span>
 		}
 		
 		/**
@@ -134,8 +133,8 @@ public record CastExpr(
 		 * @return this builder
 		 */
 		public Builder expression(ASTExpr expression) {
-<span class="nc" id="L137">			this.expression = expression;</span>
-<span class="nc" id="L138">			return this;</span>
+<span class="nc" id="L136">			this.expression = expression;</span>
+<span class="nc" id="L137">			return this;</span>
 		}
 		
 		/**
@@ -145,8 +144,8 @@ public record CastExpr(
 		 * @return this builder
 		 */
 		public Builder type(TypeInfo type) {
-<span class="nc" id="L148">			this.type = Optional.ofNullable(type);</span>
-<span class="nc" id="L149">			return this;</span>
+<span class="nc" id="L147">			this.type = Optional.ofNullable(type);</span>
+<span class="nc" id="L148">			return this;</span>
 		}
 		
 		/**
@@ -155,7 +154,7 @@ public record CastExpr(
 		 * @return the cast expression
 		 */
 		public CastExpr build() {
-<span class="nc" id="L158">			return new CastExpr(castType, expression, type);</span>
+<span class="nc" id="L157">			return new CastExpr(castType, expression, type);</span>
 		}
 	}
 	
@@ -165,7 +164,7 @@ public record CastExpr(
 	 * @return a new builder
 	 */
 	public static Builder builder() {
-<span class="nc" id="L168">		return new Builder();</span>
+<span class="nc" id="L167">		return new Builder();</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.ast.api.stmt;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.expr.ASTExpr;
@@ -51,11 +52,11 @@ public record IfStmt(
 	 * @param thenStatement the then-branch statement
 	 * @param elseStatement the else-branch statement (may be absent)
 	 */
-<span class="fc" id="L54">	public IfStmt {</span>
-<span class="fc bfc" id="L55" title="All 2 branches covered.">		condition = condition == null ? Optional.empty() : condition;</span>
-<span class="fc bfc" id="L56" title="All 2 branches covered.">		thenStatement = thenStatement == null ? Optional.empty() : thenStatement;</span>
-<span class="fc bfc" id="L57" title="All 2 branches covered.">		elseStatement = elseStatement == null ? Optional.empty() : elseStatement;</span>
-<span class="fc" id="L58">	}</span>
+<span class="fc" id="L55">	public IfStmt {</span>
+<span class="fc" id="L56">		condition = Objects.requireNonNullElse(condition, Optional.empty());</span>
+<span class="fc" id="L57">		thenStatement = Objects.requireNonNullElse(thenStatement, Optional.empty());</span>
+<span class="fc" id="L58">		elseStatement = Objects.requireNonNullElse(elseStatement, Optional.empty());</span>
+<span class="fc" id="L59">	}</span>
 	
 	/**
 	 * Checks if this statement has a condition.
@@ -63,7 +64,7 @@ public record IfStmt(
 	 * @return true if condition is present
 	 */
 	public boolean hasCondition() {
-<span class="fc" id="L66">		return condition.isPresent();</span>
+<span class="fc" id="L67">		return condition.isPresent();</span>
 	}
 	
 	/**
@@ -72,7 +73,7 @@ public record IfStmt(
 	 * @return true if then-branch is present
 	 */
 	public boolean hasThenStatement() {
-<span class="fc" id="L75">		return thenStatement.isPresent();</span>
+<span class="fc" id="L76">		return thenStatement.isPresent();</span>
 	}
 	
 	/**
@@ -81,7 +82,7 @@ public record IfStmt(
 	 * @return true if else-branch is present
 	 */
 	public boolean hasElseStatement() {
-<span class="fc" id="L84">		return elseStatement.isPresent();</span>
+<span class="fc" id="L85">		return elseStatement.isPresent();</span>
 	}
 	
 	/**
@@ -91,9 +92,7 @@ public record IfStmt(
 	 * @return true if condition has this type
 	 */
 	public boolean conditionHasType(String qualifiedTypeName) {
-<span class="fc" id="L94">		return condition.flatMap(ASTExpr::type)</span>
-<span class="fc" id="L95">		                .map(t -&gt; t.is(qualifiedTypeName))</span>
-<span class="fc" id="L96">		                .orElse(false);</span>
+<span class="fc" id="L95">		return condition.flatMap(ASTExpr::type).filter(type -&gt; type.is(qualifiedTypeName)).isPresent();</span>
 	}
 	
 	/**
@@ -102,7 +101,7 @@ public record IfStmt(
 	 * @return true if else statement is an if statement
 	 */
 	public boolean hasElseIf() {
-<span class="fc" id="L105">		return elseStatement.map(ASTStmt::isIfStatement).orElse(false);</span>
+<span class="fc" id="L104">		return elseStatement.filter(ASTStmt::isIfStatement).isPresent();</span>
 	}
 	
 	/**
@@ -111,16 +110,16 @@ public record IfStmt(
 	 * @return the else-if statement, or empty if not an else-if
 	 */
 	public Optional&lt;IfStmt&gt; elseIf() {
-<span class="fc" id="L114">		return elseStatement.flatMap(ASTStmt::asIfStatement);</span>
+<span class="fc" id="L113">		return elseStatement.flatMap(ASTStmt::asIfStatement);</span>
 	}
 	
 	/**
 	 * Builder for creating IfStmt instances.
 	 */
-<span class="fc" id="L120">	public static class Builder {</span>
-<span class="fc" id="L121">		private Optional&lt;ASTExpr&gt; condition = Optional.empty();</span>
-<span class="fc" id="L122">		private Optional&lt;ASTStmt&gt; thenStatement = Optional.empty();</span>
-<span class="fc" id="L123">		private Optional&lt;ASTStmt&gt; elseStatement = Optional.empty();</span>
+<span class="fc" id="L119">	public static class Builder {</span>
+<span class="fc" id="L120">		private Optional&lt;ASTExpr&gt; condition = Optional.empty();</span>
+<span class="fc" id="L121">		private Optional&lt;ASTStmt&gt; thenStatement = Optional.empty();</span>
+<span class="fc" id="L122">		private Optional&lt;ASTStmt&gt; elseStatement = Optional.empty();</span>
 		
 		/**
 		 * Sets the condition expression.
@@ -129,8 +128,8 @@ public record IfStmt(
 		 * @return this builder
 		 */
 		public Builder condition(ASTExpr condition) {
-<span class="fc" id="L132">			this.condition = Optional.ofNullable(condition);</span>
-<span class="fc" id="L133">			return this;</span>
+<span class="fc" id="L131">			this.condition = Optional.ofNullable(condition);</span>
+<span class="fc" id="L132">			return this;</span>
 		}
 		
 		/**
@@ -140,8 +139,8 @@ public record IfStmt(
 		 * @return this builder
 		 */
 		public Builder thenStatement(ASTStmt thenStatement) {
-<span class="fc" id="L143">			this.thenStatement = Optional.ofNullable(thenStatement);</span>
-<span class="fc" id="L144">			return this;</span>
+<span class="fc" id="L142">			this.thenStatement = Optional.ofNullable(thenStatement);</span>
+<span class="fc" id="L143">			return this;</span>
 		}
 		
 		/**
@@ -151,8 +150,8 @@ public record IfStmt(
 		 * @return this builder
 		 */
 		public Builder elseStatement(ASTStmt elseStatement) {
-<span class="fc" id="L154">			this.elseStatement = Optional.ofNullable(elseStatement);</span>
-<span class="fc" id="L155">			return this;</span>
+<span class="fc" id="L153">			this.elseStatement = Optional.ofNullable(elseStatement);</span>
+<span class="fc" id="L154">			return this;</span>
 		}
 		
 		/**
@@ -161,7 +160,7 @@ public record IfStmt(
 		 * @return the if statement
 		 */
 		public IfStmt build() {
-<span class="fc" id="L164">			return new IfStmt(condition, thenStatement, elseStatement);</span>
+<span class="fc" id="L163">			return new IfStmt(condition, thenStatement, elseStatement);</span>
 		}
 	}
 	
@@ -171,7 +170,7 @@ public record IfStmt(
 	 * @return a new builder
 	 */
 	public static Builder builder() {
-<span class="fc" id="L174">		return new Builder();</span>
+<span class="fc" id="L173">		return new Builder();</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

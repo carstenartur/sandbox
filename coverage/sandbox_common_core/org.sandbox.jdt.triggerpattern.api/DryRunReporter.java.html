@@ -228,7 +228,7 @@ public final class DryRunReporter {
 <span class="nc" id="L228">							: &quot;null&quot;) //$NON-NLS-1$</span>
 <span class="fc" id="L229">					.append(&quot;,\n&quot;); //$NON-NLS-1$</span>
 <span class="fc" id="L230">			sb.append(&quot;    \&quot;severity\&quot;: &quot;).append(escapeJson(entry.severity())).append(&quot;,\n&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L231">			sb.append(&quot;    \&quot;pattern\&quot;: &quot;).append(escapeJson(entry.sourcePattern())).append(&quot;\n&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L231">			sb.append(&quot;    \&quot;pattern\&quot;: &quot;).append(escapeJson(entry.sourcePattern())).append('\n'); //$NON-NLS-1$</span>
 <span class="fc" id="L232">			sb.append(&quot;  }&quot;); //$NON-NLS-1$</span>
 <span class="pc bpc" id="L233" title="1 of 2 branches missed.">			if (i &lt; entries.size() - 1) {</span>
 <span class="nc" id="L234">				sb.append(',');</span>
@@ -236,7 +236,7 @@ public final class DryRunReporter {
 <span class="fc" id="L236">			sb.append('\n');</span>
 		}
 
-<span class="fc" id="L239">		sb.append(&quot;]&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L239">		sb.append(']');</span>
 <span class="fc" id="L240">		return sb.toString();</span>
 	}
 
@@ -335,7 +335,7 @@ public final class DryRunReporter {
 	 * @param importDirective the import directives if any (may be null)
 	 * @since 1.3.3
 	 */
-<span class="fc" id="L338">	public record ReportEntry(</span>
+	public record ReportEntry(
 			int lineNumber,
 			int offset,
 			int length,
@@ -346,13 +346,18 @@ public final class DryRunReporter {
 			String sourcePattern,
 			ImportDirective importDirective) {
 
+		/** Captures the reported imports independently of subsequent edits. */
+<span class="fc" id="L350">		public ReportEntry {</span>
+<span class="fc" id="L351">			importDirective = ImportDirective.snapshot(importDirective);</span>
+<span class="fc" id="L352">		}</span>
+
 		/**
 		 * Returns {@code true} if this entry has a suggested replacement.
 		 *
 		 * @return {@code true} if not hint-only
 		 */
 		public boolean hasReplacement() {
-<span class="fc bfc" id="L355" title="All 2 branches covered.">			return suggestedReplacement != null;</span>
+<span class="fc bfc" id="L360" title="All 2 branches covered.">			return suggestedReplacement != null;</span>
 		}
 	}
 }

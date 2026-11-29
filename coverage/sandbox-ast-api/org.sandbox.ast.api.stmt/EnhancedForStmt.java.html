@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.ast.api.stmt;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.expr.ASTExpr;
@@ -53,11 +54,11 @@ public record EnhancedForStmt(
 	 * @param iterable the expression to iterate over
 	 * @param body the loop body statement
 	 */
-<span class="fc" id="L56">	public EnhancedForStmt {</span>
-<span class="fc bfc" id="L57" title="All 2 branches covered.">		parameter = parameter == null ? Optional.empty() : parameter;</span>
-<span class="fc bfc" id="L58" title="All 2 branches covered.">		iterable = iterable == null ? Optional.empty() : iterable;</span>
-<span class="fc bfc" id="L59" title="All 2 branches covered.">		body = body == null ? Optional.empty() : body;</span>
-<span class="fc" id="L60">	}</span>
+<span class="fc" id="L57">	public EnhancedForStmt {</span>
+<span class="fc" id="L58">		parameter = Objects.requireNonNullElse(parameter, Optional.empty());</span>
+<span class="fc" id="L59">		iterable = Objects.requireNonNullElse(iterable, Optional.empty());</span>
+<span class="fc" id="L60">		body = Objects.requireNonNullElse(body, Optional.empty());</span>
+<span class="fc" id="L61">	}</span>
 	
 	/**
 	 * Checks if this loop has a parameter.
@@ -65,7 +66,7 @@ public record EnhancedForStmt(
 	 * @return true if parameter is present
 	 */
 	public boolean hasParameter() {
-<span class="fc" id="L68">		return parameter.isPresent();</span>
+<span class="fc" id="L69">		return parameter.isPresent();</span>
 	}
 	
 	/**
@@ -74,7 +75,7 @@ public record EnhancedForStmt(
 	 * @return true if iterable is present
 	 */
 	public boolean hasIterable() {
-<span class="fc" id="L77">		return iterable.isPresent();</span>
+<span class="fc" id="L78">		return iterable.isPresent();</span>
 	}
 	
 	/**
@@ -83,7 +84,7 @@ public record EnhancedForStmt(
 	 * @return true if body is present
 	 */
 	public boolean hasBody() {
-<span class="fc" id="L86">		return body.isPresent();</span>
+<span class="fc" id="L87">		return body.isPresent();</span>
 	}
 	
 	/**
@@ -93,9 +94,7 @@ public record EnhancedForStmt(
 	 * @return true if iterable has this type
 	 */
 	public boolean iterableHasType(String qualifiedTypeName) {
-<span class="fc" id="L96">		return iterable.flatMap(ASTExpr::type)</span>
-<span class="fc" id="L97">		               .map(t -&gt; t.is(qualifiedTypeName))</span>
-<span class="fc" id="L98">		               .orElse(false);</span>
+<span class="fc" id="L97">		return iterable.flatMap(ASTExpr::type).filter(type -&gt; type.is(qualifiedTypeName)).isPresent();</span>
 	}
 	
 	/**
@@ -105,8 +104,8 @@ public record EnhancedForStmt(
 	 * @return true if parameter has this type
 	 */
 	public boolean parameterHasType(String qualifiedTypeName) {
-<span class="fc" id="L108">		return parameter.map(p -&gt; p.hasType(qualifiedTypeName))</span>
-<span class="fc" id="L109">		                .orElse(false);</span>
+<span class="fc" id="L107">		return parameter.filter(p -&gt; p.hasType(qualifiedTypeName))</span>
+<span class="fc" id="L108">		                .isPresent();</span>
 	}
 	
 	/**
@@ -115,16 +114,16 @@ public record EnhancedForStmt(
 	 * @return the parameter name, or empty if not available
 	 */
 	public Optional&lt;String&gt; parameterName() {
-<span class="fc" id="L118">		return parameter.map(VariableInfo::name);</span>
+<span class="fc" id="L117">		return parameter.map(VariableInfo::name);</span>
 	}
 	
 	/**
 	 * Builder for creating EnhancedForStmt instances.
 	 */
-<span class="fc" id="L124">	public static class Builder {</span>
-<span class="fc" id="L125">		private Optional&lt;VariableInfo&gt; parameter = Optional.empty();</span>
-<span class="fc" id="L126">		private Optional&lt;ASTExpr&gt; iterable = Optional.empty();</span>
-<span class="fc" id="L127">		private Optional&lt;ASTStmt&gt; body = Optional.empty();</span>
+<span class="fc" id="L123">	public static class Builder {</span>
+<span class="fc" id="L124">		private Optional&lt;VariableInfo&gt; parameter = Optional.empty();</span>
+<span class="fc" id="L125">		private Optional&lt;ASTExpr&gt; iterable = Optional.empty();</span>
+<span class="fc" id="L126">		private Optional&lt;ASTStmt&gt; body = Optional.empty();</span>
 		
 		/**
 		 * Sets the parameter.
@@ -133,8 +132,8 @@ public record EnhancedForStmt(
 		 * @return this builder
 		 */
 		public Builder parameter(VariableInfo parameter) {
-<span class="fc" id="L136">			this.parameter = Optional.ofNullable(parameter);</span>
-<span class="fc" id="L137">			return this;</span>
+<span class="fc" id="L135">			this.parameter = Optional.ofNullable(parameter);</span>
+<span class="fc" id="L136">			return this;</span>
 		}
 		
 		/**
@@ -144,8 +143,8 @@ public record EnhancedForStmt(
 		 * @return this builder
 		 */
 		public Builder iterable(ASTExpr iterable) {
-<span class="fc" id="L147">			this.iterable = Optional.ofNullable(iterable);</span>
-<span class="fc" id="L148">			return this;</span>
+<span class="fc" id="L146">			this.iterable = Optional.ofNullable(iterable);</span>
+<span class="fc" id="L147">			return this;</span>
 		}
 		
 		/**
@@ -155,8 +154,8 @@ public record EnhancedForStmt(
 		 * @return this builder
 		 */
 		public Builder body(ASTStmt body) {
-<span class="fc" id="L158">			this.body = Optional.ofNullable(body);</span>
-<span class="fc" id="L159">			return this;</span>
+<span class="fc" id="L157">			this.body = Optional.ofNullable(body);</span>
+<span class="fc" id="L158">			return this;</span>
 		}
 		
 		/**
@@ -165,7 +164,7 @@ public record EnhancedForStmt(
 		 * @return the enhanced for statement
 		 */
 		public EnhancedForStmt build() {
-<span class="fc" id="L168">			return new EnhancedForStmt(parameter, iterable, body);</span>
+<span class="fc" id="L167">			return new EnhancedForStmt(parameter, iterable, body);</span>
 		}
 	}
 	
@@ -175,7 +174,7 @@ public record EnhancedForStmt(
 	 * @return a new builder
 	 */
 	public static Builder builder() {
-<span class="fc" id="L178">		return new Builder();</span>
+<span class="fc" id="L177">		return new Builder();</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

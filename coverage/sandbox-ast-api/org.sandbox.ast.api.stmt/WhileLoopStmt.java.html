@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.ast.api.stmt;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.expr.ASTExpr;
@@ -48,10 +49,10 @@ public record WhileLoopStmt(
 	 * @param condition the loop condition
 	 * @param body the loop body statement
 	 */
-<span class="fc" id="L51">	public WhileLoopStmt {</span>
-<span class="fc bfc" id="L52" title="All 2 branches covered.">		condition = condition == null ? Optional.empty() : condition;</span>
-<span class="fc bfc" id="L53" title="All 2 branches covered.">		body = body == null ? Optional.empty() : body;</span>
-<span class="fc" id="L54">	}</span>
+<span class="fc" id="L52">	public WhileLoopStmt {</span>
+<span class="fc" id="L53">		condition = Objects.requireNonNullElse(condition, Optional.empty());</span>
+<span class="fc" id="L54">		body = Objects.requireNonNullElse(body, Optional.empty());</span>
+<span class="fc" id="L55">	}</span>
 	
 	/**
 	 * Checks if this loop has a condition.
@@ -59,7 +60,7 @@ public record WhileLoopStmt(
 	 * @return true if condition is present
 	 */
 	public boolean hasCondition() {
-<span class="fc" id="L62">		return condition.isPresent();</span>
+<span class="fc" id="L63">		return condition.isPresent();</span>
 	}
 	
 	/**
@@ -68,7 +69,7 @@ public record WhileLoopStmt(
 	 * @return true if body is present
 	 */
 	public boolean hasBody() {
-<span class="fc" id="L71">		return body.isPresent();</span>
+<span class="fc" id="L72">		return body.isPresent();</span>
 	}
 	
 	/**
@@ -78,9 +79,7 @@ public record WhileLoopStmt(
 	 * @return true if condition has this type
 	 */
 	public boolean conditionHasType(String qualifiedTypeName) {
-<span class="fc" id="L81">		return condition.flatMap(ASTExpr::type)</span>
-<span class="fc" id="L82">		                .map(t -&gt; t.is(qualifiedTypeName))</span>
-<span class="fc" id="L83">		                .orElse(false);</span>
+<span class="fc" id="L82">		return condition.flatMap(ASTExpr::type).filter(type -&gt; type.is(qualifiedTypeName)).isPresent();</span>
 	}
 	
 	/**
@@ -89,7 +88,7 @@ public record WhileLoopStmt(
 	 * @return true if the condition is present and has type {@code boolean}
 	 */
 	public boolean hasBooleanTypedCondition() {
-<span class="fc" id="L92">		return condition.map(c -&gt; c.hasType(&quot;boolean&quot;)).orElse(false);</span>
+<span class="fc" id="L91">		return condition.filter(c -&gt; c.hasType(&quot;boolean&quot;)).isPresent();</span>
 	}
 	
 	/**
@@ -105,15 +104,15 @@ public record WhileLoopStmt(
 	 */
 	@Deprecated
 	public boolean hasConstantCondition() {
-<span class="fc" id="L108">		return hasBooleanTypedCondition();</span>
+<span class="fc" id="L107">		return hasBooleanTypedCondition();</span>
 	}
 	
 	/**
 	 * Builder for creating WhileLoopStmt instances.
 	 */
-<span class="fc" id="L114">	public static class Builder {</span>
-<span class="fc" id="L115">		private Optional&lt;ASTExpr&gt; condition = Optional.empty();</span>
-<span class="fc" id="L116">		private Optional&lt;ASTStmt&gt; body = Optional.empty();</span>
+<span class="fc" id="L113">	public static class Builder {</span>
+<span class="fc" id="L114">		private Optional&lt;ASTExpr&gt; condition = Optional.empty();</span>
+<span class="fc" id="L115">		private Optional&lt;ASTStmt&gt; body = Optional.empty();</span>
 		
 		/**
 		 * Sets the condition expression.
@@ -122,8 +121,8 @@ public record WhileLoopStmt(
 		 * @return this builder
 		 */
 		public Builder condition(ASTExpr condition) {
-<span class="fc" id="L125">			this.condition = Optional.ofNullable(condition);</span>
-<span class="fc" id="L126">			return this;</span>
+<span class="fc" id="L124">			this.condition = Optional.ofNullable(condition);</span>
+<span class="fc" id="L125">			return this;</span>
 		}
 		
 		/**
@@ -133,8 +132,8 @@ public record WhileLoopStmt(
 		 * @return this builder
 		 */
 		public Builder body(ASTStmt body) {
-<span class="fc" id="L136">			this.body = Optional.ofNullable(body);</span>
-<span class="fc" id="L137">			return this;</span>
+<span class="fc" id="L135">			this.body = Optional.ofNullable(body);</span>
+<span class="fc" id="L136">			return this;</span>
 		}
 		
 		/**
@@ -143,7 +142,7 @@ public record WhileLoopStmt(
 		 * @return the while loop statement
 		 */
 		public WhileLoopStmt build() {
-<span class="fc" id="L146">			return new WhileLoopStmt(condition, body);</span>
+<span class="fc" id="L145">			return new WhileLoopStmt(condition, body);</span>
 		}
 	}
 	
@@ -153,7 +152,7 @@ public record WhileLoopStmt(
 	 * @return a new builder
 	 */
 	public static Builder builder() {
-<span class="fc" id="L156">		return new Builder();</span>
+<span class="fc" id="L155">		return new Builder();</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

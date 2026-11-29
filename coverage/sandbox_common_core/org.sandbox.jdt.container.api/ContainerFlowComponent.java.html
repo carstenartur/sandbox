@@ -93,7 +93,7 @@ public record ContainerFlowComponent(
 			String rootNodeId,
 			List&lt;FlowNode&gt; nodes,
 			List&lt;LocatedFlowEdge&gt; edges) {
-<span class="fc" id="L96">		Set&lt;String&gt; identifiers= new HashSet&lt;&gt;();</span>
+<span class="fc" id="L96">		Set&lt;String&gt; identifiers= HashSet.newHashSet(nodes.size());</span>
 <span class="fc bfc" id="L97" title="All 2 branches covered.">		for (FlowNode node : nodes) {</span>
 <span class="pc bpc" id="L98" title="1 of 2 branches missed.">			if (!identifiers.add(node.stableId())) {</span>
 <span class="nc" id="L99">				throw new IllegalArgumentException(&quot;Duplicate component node id: &quot; + node.stableId()); //$NON-NLS-1$</span>

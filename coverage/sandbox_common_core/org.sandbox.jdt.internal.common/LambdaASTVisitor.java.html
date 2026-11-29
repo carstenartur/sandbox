@@ -119,17 +119,17 @@ public class LambdaASTVisitor&lt;E extends HelperVisitorProvider&lt;V,T,E&gt;, V
 
 	@Override
 	public boolean visit(Assignment node) {
-<span class="fc bfc" id="L122" title="All 2 branches covered.">		if (this.helperVisitor.hasPredicate(VisitorEnum.Assignment)) {</span>
-<span class="fc" id="L123">			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.Assignment);</span>
-<span class="pc bpc" id="L124" title="1 of 4 branches missed.">			if(config != null &amp;&amp; config.getOperator() != null) {</span>
-<span class="fc" id="L125">				Assignment.Operator operator = Assignment.Operator.toOperator(config.getOperator());</span>
-<span class="pc bpc" id="L126" title="1 of 4 branches missed.">				if(operator != null &amp;&amp; !node.getOperator().equals(operator)) {</span>
-<span class="fc" id="L127">					return true;</span>
-				}
-			}
-<span class="fc" id="L130">			return this.helperVisitor.testPredicate(VisitorEnum.Assignment, node);</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">		if (!this.helperVisitor.hasPredicate(VisitorEnum.Assignment)) {</span>
+<span class="fc" id="L123">			return true;</span>
 		}
-<span class="fc" id="L132">		return true;</span>
+<span class="fc" id="L125">		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.Assignment);</span>
+<span class="pc bpc" id="L126" title="1 of 4 branches missed.">		if(config != null &amp;&amp; config.getOperator() != null) {</span>
+<span class="fc" id="L127">			Assignment.Operator operator = Assignment.Operator.toOperator(config.getOperator());</span>
+<span class="pc bpc" id="L128" title="1 of 4 branches missed.">			if(operator != null &amp;&amp; !node.getOperator().equals(operator)) {</span>
+<span class="fc" id="L129">				return true;</span>
+			}
+		}
+<span class="fc" id="L132">		return this.helperVisitor.testPredicate(VisitorEnum.Assignment, node);</span>
 	}
 
 	@Override
@@ -174,30 +174,30 @@ public class LambdaASTVisitor&lt;E extends HelperVisitorProvider&lt;V,T,E&gt;, V
 
 	@Override
 	public boolean visit(CatchClause node) {
-<span class="fc bfc" id="L177" title="All 2 branches covered.">		if (this.helperVisitor.hasPredicate(VisitorEnum.CatchClause)) {</span>
-<span class="fc" id="L178">			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.CatchClause);</span>
-<span class="pc bpc" id="L179" title="1 of 2 branches missed.">			if(config != null) {</span>
-<span class="fc" id="L180">				Class&lt;?&gt; exceptionType = config.getExceptionType();</span>
-<span class="pc bpc" id="L181" title="1 of 2 branches missed.">				if(exceptionType != null) {</span>
-<span class="fc" id="L182">					ITypeBinding binding= node.getException().getType().resolveBinding();</span>
-<span class="pc bpc" id="L183" title="1 of 2 branches missed.">					if(binding != null) {</span>
-<span class="pc bpc" id="L184" title="1 of 2 branches missed.">						if(!isTypeMatching(binding, exceptionType.getCanonicalName())) {</span>
-<span class="nc" id="L185">							return true;</span>
-						}
-					} else {
-						// Fallback to simple name matching when binding is null (e.g., in stub environments)
-<span class="nc" id="L189">						String typeName = node.getException().getType().toString();</span>
-<span class="nc" id="L190">						String expectedSimpleName = exceptionType.getSimpleName();</span>
-<span class="nc" id="L191">						String expectedFullName = exceptionType.getCanonicalName();</span>
-<span class="nc bnc" id="L192" title="All 4 branches missed.">						if(!typeName.equals(expectedSimpleName) &amp;&amp; !typeName.equals(expectedFullName)) {</span>
-<span class="nc" id="L193">							return true;</span>
-						}
+<span class="fc bfc" id="L177" title="All 2 branches covered.">		if (!this.helperVisitor.hasPredicate(VisitorEnum.CatchClause)) {</span>
+<span class="fc" id="L178">			return true;</span>
+		}
+<span class="fc" id="L180">		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.CatchClause);</span>
+<span class="pc bpc" id="L181" title="1 of 2 branches missed.">		if(config != null) {</span>
+<span class="fc" id="L182">			Class&lt;?&gt; exceptionType = config.getExceptionType();</span>
+<span class="pc bpc" id="L183" title="1 of 2 branches missed.">			if(exceptionType != null) {</span>
+<span class="fc" id="L184">				ITypeBinding binding= node.getException().getType().resolveBinding();</span>
+<span class="pc bpc" id="L185" title="1 of 2 branches missed.">				if(binding != null) {</span>
+<span class="pc bpc" id="L186" title="1 of 2 branches missed.">					if(!isTypeMatching(binding, exceptionType.getCanonicalName())) {</span>
+<span class="nc" id="L187">						return true;</span>
+					}
+				} else {
+					// Fallback to simple name matching when binding is null (e.g., in stub environments)
+<span class="nc" id="L191">					String typeName = node.getException().getType().toString();</span>
+<span class="nc" id="L192">					String expectedSimpleName = exceptionType.getSimpleName();</span>
+<span class="nc" id="L193">					String expectedFullName = exceptionType.getCanonicalName();</span>
+<span class="nc bnc" id="L194" title="All 4 branches missed.">					if(!typeName.equals(expectedSimpleName) &amp;&amp; !typeName.equals(expectedFullName)) {</span>
+<span class="nc" id="L195">						return true;</span>
 					}
 				}
 			}
-<span class="fc" id="L198">			return this.helperVisitor.testPredicate(VisitorEnum.CatchClause, node);</span>
 		}
-<span class="fc" id="L200">		return true;</span>
+<span class="fc" id="L200">		return this.helperVisitor.testPredicate(VisitorEnum.CatchClause, node);</span>
 	}
 
 	@Override
@@ -210,30 +210,30 @@ public class LambdaASTVisitor&lt;E extends HelperVisitorProvider&lt;V,T,E&gt;, V
 
 	@Override
 	public boolean visit(ClassInstanceCreation node) {
-<span class="fc bfc" id="L213" title="All 2 branches covered.">		if (this.helperVisitor.hasPredicate(VisitorEnum.ClassInstanceCreation)) {</span>
-<span class="fc" id="L214">			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.ClassInstanceCreation);</span>
-<span class="fc bfc" id="L215" title="All 2 branches covered.">			if(config != null) {</span>
-<span class="fc" id="L216">				Class&lt;?&gt; typeof = config.getTypeof();</span>
-<span class="fc bfc" id="L217" title="All 2 branches covered.">				if(typeof!=null) {</span>
-<span class="fc" id="L218">					ITypeBinding binding= node.resolveTypeBinding();</span>
-<span class="fc bfc" id="L219" title="All 4 branches covered.">					if (binding == null || !typeof.getSimpleName().equals(binding.getName())) {</span>
-<span class="fc" id="L220">						return true;</span>
-					}
-				}
-				// Support filtering by fully qualified type name (String) to avoid deprecation warnings
-<span class="fc" id="L224">				String typeofByName = config.getTypeofByName();</span>
-<span class="fc bfc" id="L225" title="All 2 branches covered.">				if(typeofByName!=null) {</span>
-					// Extract simple name for comparison (same approach as TYPEOF)
-<span class="fc" id="L227">					String simpleName = typeofByName.substring(typeofByName.lastIndexOf('.') + 1);</span>
-<span class="fc" id="L228">					ITypeBinding binding= node.resolveTypeBinding();</span>
-<span class="pc bpc" id="L229" title="2 of 4 branches missed.">					if (binding == null || !simpleName.equals(binding.getName())) {</span>
-<span class="nc" id="L230">						return true;</span>
-					}
+<span class="fc bfc" id="L213" title="All 2 branches covered.">		if (!this.helperVisitor.hasPredicate(VisitorEnum.ClassInstanceCreation)) {</span>
+<span class="fc" id="L214">			return true;</span>
+		}
+<span class="fc" id="L216">		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.ClassInstanceCreation);</span>
+<span class="fc bfc" id="L217" title="All 2 branches covered.">		if(config != null) {</span>
+<span class="fc" id="L218">			Class&lt;?&gt; typeof = config.getTypeof();</span>
+<span class="fc bfc" id="L219" title="All 2 branches covered.">			if(typeof!=null) {</span>
+<span class="fc" id="L220">				ITypeBinding binding= node.resolveTypeBinding();</span>
+<span class="fc bfc" id="L221" title="All 4 branches covered.">				if (binding == null || !typeof.getSimpleName().equals(binding.getName())) {</span>
+<span class="fc" id="L222">					return true;</span>
 				}
 			}
-<span class="fc" id="L234">			return this.helperVisitor.testPredicate(VisitorEnum.ClassInstanceCreation, node);</span>
+			// Support filtering by fully qualified type name (String) to avoid deprecation warnings
+<span class="fc" id="L226">			String typeofByName = config.getTypeofByName();</span>
+<span class="fc bfc" id="L227" title="All 2 branches covered.">			if(typeofByName!=null) {</span>
+				// Extract simple name for comparison (same approach as TYPEOF)
+<span class="fc" id="L229">				String simpleName = typeofByName.substring(typeofByName.lastIndexOf('.') + 1);</span>
+<span class="fc" id="L230">				ITypeBinding binding= node.resolveTypeBinding();</span>
+<span class="pc bpc" id="L231" title="2 of 4 branches missed.">				if (binding == null || !simpleName.equals(binding.getName())) {</span>
+<span class="nc" id="L232">					return true;</span>
+				}
+			}
 		}
-<span class="fc" id="L236">		return true;</span>
+<span class="fc" id="L236">		return this.helperVisitor.testPredicate(VisitorEnum.ClassInstanceCreation, node);</span>
 	}
 
 	@Override
@@ -358,50 +358,50 @@ public class LambdaASTVisitor&lt;E extends HelperVisitorProvider&lt;V,T,E&gt;, V
 
 	@Override
 	public boolean visit(FieldDeclaration node) {
-<span class="fc bfc" id="L361" title="All 2 branches covered.">		if (this.helperVisitor.hasPredicate(VisitorEnum.FieldDeclaration)) {</span>
-<span class="fc" id="L362">			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.FieldDeclaration);</span>
-<span class="fc bfc" id="L363" title="All 2 branches covered.">			if(config != null) {</span>
-<span class="fc" id="L364">				Class&lt;?&gt; typeof = config.getTypeof();</span>
-<span class="fc bfc" id="L365" title="All 2 branches covered.">				if(typeof != null) {</span>
-<span class="fc" id="L366">					ITypeBinding binding= node.getType().resolveBinding();</span>
-<span class="pc bpc" id="L367" title="1 of 4 branches missed.">					if(binding == null || !isTypeMatching(binding, typeof.getCanonicalName())) {</span>
-<span class="fc" id="L368">						return true;</span>
-					}
+<span class="fc bfc" id="L361" title="All 2 branches covered.">		if (!this.helperVisitor.hasPredicate(VisitorEnum.FieldDeclaration)) {</span>
+<span class="fc" id="L362">			return true;</span>
+		}
+<span class="fc" id="L364">		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.FieldDeclaration);</span>
+<span class="fc bfc" id="L365" title="All 2 branches covered.">		if(config != null) {</span>
+<span class="fc" id="L366">			Class&lt;?&gt; typeof = config.getTypeof();</span>
+<span class="fc bfc" id="L367" title="All 2 branches covered.">			if(typeof != null) {</span>
+<span class="fc" id="L368">				ITypeBinding binding= node.getType().resolveBinding();</span>
+<span class="pc bpc" id="L369" title="1 of 4 branches missed.">				if(binding == null || !isTypeMatching(binding, typeof.getCanonicalName())) {</span>
+<span class="fc" id="L370">					return true;</span>
 				}
-<span class="fc" id="L371">				String superclassname = config.getSuperClassName();</span>
-<span class="fc" id="L372">				String annotationclass = config.getAnnotationName();</span>
-<span class="pc bpc" id="L373" title="1 of 4 branches missed.">				if(superclassname != null &amp;&amp; annotationclass != null) {</span>
-<span class="fc" id="L374">					boolean bothmatch=false;</span>
-<span class="fc" id="L375">					String annotationSimpleName = annotationclass.substring(annotationclass.lastIndexOf('.') + 1);</span>
-<span class="fc bfc" id="L376" title="All 2 branches covered.">					for (Object modifier : node.modifiers()) {</span>
-<span class="fc bfc" id="L377" title="All 2 branches covered.">						if (modifier instanceof Annotation annotation) {</span>
-<span class="fc" id="L378">							String annotationName = resolveAnnotationName(annotation);</span>
-<span class="fc bfc" id="L379" title="All 4 branches covered.">							if (annotationName.equals(annotationclass) || annotationName.equals(annotationSimpleName)) {</span>
-								// Feld- oder Klassentyp des @Rule-Felds bestimmen
-<span class="fc" id="L381">								VariableDeclarationFragment fragment = (VariableDeclarationFragment) node.fragments().get(0);</span>
-<span class="pc bpc" id="L382" title="1 of 2 branches missed.">								ITypeBinding fieldBinding = fragment.resolveBinding() != null ? fragment.resolveBinding().getType() : null;</span>
-								// Prüfen, ob die Klasse von ExternalResource erbt
-<span class="pc bpc" id="L384" title="1 of 6 branches missed.">								if (fieldBinding != null &amp;&amp; !fieldBinding.isRecovered() &amp;&amp; isExternalResource(fieldBinding, superclassname)) {</span>
-<span class="fc" id="L385">									bothmatch=true;</span>
-								} else {
-									// Fallback: match by source type name when binding is unavailable or recovered
-<span class="fc" id="L388">									String fieldTypeName = node.getType().toString();</span>
-<span class="fc" id="L389">									String superSimpleName = superclassname.substring(superclassname.lastIndexOf('.') + 1);</span>
-<span class="pc bpc" id="L390" title="1 of 4 branches missed.">									if (fieldTypeName.equals(superclassname) || fieldTypeName.equals(superSimpleName)) {</span>
-<span class="fc" id="L391">										bothmatch=true;</span>
-									}
+			}
+<span class="fc" id="L373">			String superclassname = config.getSuperClassName();</span>
+<span class="fc" id="L374">			String annotationclass = config.getAnnotationName();</span>
+<span class="pc bpc" id="L375" title="1 of 4 branches missed.">			if(superclassname != null &amp;&amp; annotationclass != null) {</span>
+<span class="fc" id="L376">				boolean bothmatch=false;</span>
+<span class="fc" id="L377">				String annotationSimpleName = annotationclass.substring(annotationclass.lastIndexOf('.') + 1);</span>
+<span class="fc bfc" id="L378" title="All 2 branches covered.">				for (Object modifier : node.modifiers()) {</span>
+<span class="fc bfc" id="L379" title="All 2 branches covered.">					if (modifier instanceof Annotation annotation) {</span>
+<span class="fc" id="L380">						String annotationName = resolveAnnotationName(annotation);</span>
+<span class="fc bfc" id="L381" title="All 4 branches covered.">						if (annotationName.equals(annotationclass) || annotationName.equals(annotationSimpleName)) {</span>
+							// Feld- oder Klassentyp des @Rule-Felds bestimmen
+<span class="fc" id="L383">							VariableDeclarationFragment fragment = (VariableDeclarationFragment) node.fragments().get(0);</span>
+<span class="pc bpc" id="L384" title="1 of 2 branches missed.">							ITypeBinding fieldBinding = fragment.resolveBinding() != null ? fragment.resolveBinding().getType() : null;</span>
+							// Prüfen, ob die Klasse von ExternalResource erbt
+<span class="pc bpc" id="L386" title="1 of 6 branches missed.">							if (fieldBinding != null &amp;&amp; !fieldBinding.isRecovered() &amp;&amp; isExternalResource(fieldBinding, superclassname)) {</span>
+<span class="fc" id="L387">								bothmatch=true;</span>
+							} else {
+								// Fallback: match by source type name when binding is unavailable or recovered
+<span class="fc" id="L390">								String fieldTypeName = node.getType().toString();</span>
+<span class="fc" id="L391">								String superSimpleName = superclassname.substring(superclassname.lastIndexOf('.') + 1);</span>
+<span class="pc bpc" id="L392" title="1 of 4 branches missed.">								if (fieldTypeName.equals(superclassname) || fieldTypeName.equals(superSimpleName)) {</span>
+<span class="fc" id="L393">									bothmatch=true;</span>
 								}
 							}
 						}
-<span class="fc" id="L396">					}</span>
-<span class="fc bfc" id="L397" title="All 2 branches covered.">					if(!bothmatch) {</span>
-<span class="fc" id="L398">						return true;</span>
 					}
+<span class="fc" id="L398">				}</span>
+<span class="fc bfc" id="L399" title="All 2 branches covered.">				if(!bothmatch) {</span>
+<span class="fc" id="L400">					return true;</span>
 				}
 			}
-<span class="fc" id="L402">			return this.helperVisitor.testPredicate(VisitorEnum.FieldDeclaration, node);</span>
 		}
-<span class="fc" id="L404">		return true;</span>
+<span class="fc" id="L404">		return this.helperVisitor.testPredicate(VisitorEnum.FieldDeclaration, node);</span>
 	}
 
 	private static boolean isExternalResource(ITypeBinding typeBinding, String qualifiedname) {
@@ -436,30 +436,30 @@ public class LambdaASTVisitor&lt;E extends HelperVisitorProvider&lt;V,T,E&gt;, V
 	
 	@Override
 	public boolean visit(ForStatement node) {
-<span class="fc bfc" id="L439" title="All 2 branches covered.">		if (this.helperVisitor.hasPredicate(VisitorEnum.ForStatement)) {</span>
-<span class="fc" id="L440">			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.ForStatement);</span>
-<span class="pc bpc" id="L441" title="1 of 2 branches missed.">			if(config != null) {</span>
-<span class="fc" id="L442">				Class&lt;?&gt; typeof = config.getTypeof();</span>
-<span class="pc bpc" id="L443" title="1 of 2 branches missed.">				if(typeof != null) {</span>
-					// Check if any initializer declares a variable of the specified type
-<span class="fc" id="L445">					boolean typeMatches = false;</span>
-<span class="pc bpc" id="L446" title="1 of 2 branches missed.">					for(Object init : node.initializers()) {</span>
-<span class="pc bpc" id="L447" title="1 of 2 branches missed.">						if(init instanceof VariableDeclarationExpression vde) {</span>
-<span class="fc" id="L448">							ITypeBinding binding= vde.getType().resolveBinding();</span>
-<span class="pc bpc" id="L449" title="2 of 4 branches missed.">							if(binding != null &amp;&amp; isTypeMatching(binding, typeof.getCanonicalName())) {</span>
-<span class="fc" id="L450">								typeMatches = true;</span>
-<span class="fc" id="L451">								break;</span>
-							}
+<span class="fc bfc" id="L439" title="All 2 branches covered.">		if (!this.helperVisitor.hasPredicate(VisitorEnum.ForStatement)) {</span>
+<span class="fc" id="L440">			return true;</span>
+		}
+<span class="fc" id="L442">		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.ForStatement);</span>
+<span class="pc bpc" id="L443" title="1 of 2 branches missed.">		if(config != null) {</span>
+<span class="fc" id="L444">			Class&lt;?&gt; typeof = config.getTypeof();</span>
+<span class="pc bpc" id="L445" title="1 of 2 branches missed.">			if(typeof != null) {</span>
+				// Check if any initializer declares a variable of the specified type
+<span class="fc" id="L447">				boolean typeMatches = false;</span>
+<span class="pc bpc" id="L448" title="1 of 2 branches missed.">				for(Object init : node.initializers()) {</span>
+<span class="pc bpc" id="L449" title="1 of 2 branches missed.">					if(init instanceof VariableDeclarationExpression vde) {</span>
+<span class="fc" id="L450">						ITypeBinding binding= vde.getType().resolveBinding();</span>
+<span class="pc bpc" id="L451" title="2 of 4 branches missed.">						if(binding != null &amp;&amp; isTypeMatching(binding, typeof.getCanonicalName())) {</span>
+<span class="fc" id="L452">							typeMatches = true;</span>
+<span class="fc" id="L453">							break;</span>
 						}
-<span class="nc" id="L454">					}</span>
-<span class="pc bpc" id="L455" title="1 of 2 branches missed.">					if(!typeMatches) {</span>
-<span class="nc" id="L456">						return true;</span>
 					}
+<span class="nc" id="L456">				}</span>
+<span class="pc bpc" id="L457" title="1 of 2 branches missed.">				if(!typeMatches) {</span>
+<span class="nc" id="L458">					return true;</span>
 				}
 			}
-<span class="fc" id="L460">			return this.helperVisitor.testPredicate(VisitorEnum.ForStatement, node);</span>
 		}
-<span class="fc" id="L462">		return true;</span>
+<span class="fc" id="L462">		return this.helperVisitor.testPredicate(VisitorEnum.ForStatement, node);</span>
 	}
 
 	@Override
@@ -472,33 +472,33 @@ public class LambdaASTVisitor&lt;E extends HelperVisitorProvider&lt;V,T,E&gt;, V
 
 	@Override
 	public boolean visit(ImportDeclaration node) {
-<span class="fc bfc" id="L475" title="All 2 branches covered.">		if (this.helperVisitor.hasPredicate(VisitorEnum.ImportDeclaration)) {</span>
-<span class="fc" id="L476">			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.ImportDeclaration);</span>
-<span class="fc bfc" id="L477" title="All 2 branches covered.">			if(config != null) {</span>
-<span class="fc" id="L478">				String data = config.getImportName();</span>
-<span class="fc" id="L479">				String fullyQualifiedName = node.getName().getFullyQualifiedName();</span>
-<span class="pc bpc" id="L480" title="1 of 4 branches missed.">				if ((data!= null) &amp;&amp; !fullyQualifiedName.equals(data)) {</span>
-<span class="fc" id="L481">					return true;</span>
-				}
-			}
-<span class="fc" id="L484">			return this.helperVisitor.testPredicate(VisitorEnum.ImportDeclaration, node);</span>
+<span class="fc bfc" id="L475" title="All 2 branches covered.">		if (!this.helperVisitor.hasPredicate(VisitorEnum.ImportDeclaration)) {</span>
+<span class="fc" id="L476">			return true;</span>
 		}
-<span class="fc" id="L486">		return true;</span>
+<span class="fc" id="L478">		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.ImportDeclaration);</span>
+<span class="fc bfc" id="L479" title="All 2 branches covered.">		if(config != null) {</span>
+<span class="fc" id="L480">			String data = config.getImportName();</span>
+<span class="fc" id="L481">			String fullyQualifiedName = node.getName().getFullyQualifiedName();</span>
+<span class="pc bpc" id="L482" title="1 of 4 branches missed.">			if ((data!= null) &amp;&amp; !fullyQualifiedName.equals(data)) {</span>
+<span class="fc" id="L483">				return true;</span>
+			}
+		}
+<span class="fc" id="L486">		return this.helperVisitor.testPredicate(VisitorEnum.ImportDeclaration, node);</span>
 	}
 
 	@Override
 	public boolean visit(InfixExpression node) {
-<span class="fc bfc" id="L491" title="All 2 branches covered.">		if (this.helperVisitor.hasPredicate(VisitorEnum.InfixExpression)) {</span>
-<span class="fc" id="L492">			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.InfixExpression);</span>
-<span class="pc bpc" id="L493" title="2 of 4 branches missed.">			if(config != null &amp;&amp; config.getOperator() != null) {</span>
-<span class="fc" id="L494">				InfixExpression.Operator operator = InfixExpression.Operator.toOperator(config.getOperator());</span>
-<span class="pc bpc" id="L495" title="2 of 4 branches missed.">				if(operator != null &amp;&amp; !node.getOperator().equals(operator)) {</span>
-<span class="nc" id="L496">					return true;</span>
-				}
-			}
-<span class="fc" id="L499">			return this.helperVisitor.testPredicate(VisitorEnum.InfixExpression, node);</span>
+<span class="fc bfc" id="L491" title="All 2 branches covered.">		if (!this.helperVisitor.hasPredicate(VisitorEnum.InfixExpression)) {</span>
+<span class="fc" id="L492">			return true;</span>
 		}
-<span class="fc" id="L501">		return true;</span>
+<span class="fc" id="L494">		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.InfixExpression);</span>
+<span class="pc bpc" id="L495" title="2 of 4 branches missed.">		if(config != null &amp;&amp; config.getOperator() != null) {</span>
+<span class="fc" id="L496">			InfixExpression.Operator operator = InfixExpression.Operator.toOperator(config.getOperator());</span>
+<span class="pc bpc" id="L497" title="2 of 4 branches missed.">			if(operator != null &amp;&amp; !node.getOperator().equals(operator)) {</span>
+<span class="nc" id="L498">				return true;</span>
+			}
+		}
+<span class="fc" id="L501">		return this.helperVisitor.testPredicate(VisitorEnum.InfixExpression, node);</span>
 	}
 
 	@Override
@@ -575,18 +575,18 @@ public class LambdaASTVisitor&lt;E extends HelperVisitorProvider&lt;V,T,E&gt;, V
 
 	@Override
 	public boolean visit(MarkerAnnotation node) {
-<span class="fc bfc" id="L578" title="All 2 branches covered.">		if (this.helperVisitor.hasPredicate(VisitorEnum.MarkerAnnotation)) {</span>
-<span class="fc" id="L579">			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.MarkerAnnotation);</span>
-<span class="pc bpc" id="L580" title="1 of 2 branches missed.">			if(config != null) {</span>
-<span class="fc" id="L581">				String data = config.getAnnotationName();</span>
-<span class="fc" id="L582">				String fullyQualifiedName = resolveAnnotationName(node);</span>
-<span class="pc bpc" id="L583" title="1 of 4 branches missed.">				if ((data!= null) &amp;&amp; !fullyQualifiedName.equals(data)) {</span>
-<span class="fc" id="L584">					return true;</span>
-				}
-			}
-<span class="fc" id="L587">			return this.helperVisitor.testPredicate(VisitorEnum.MarkerAnnotation, node);</span>
+<span class="fc bfc" id="L578" title="All 2 branches covered.">		if (!this.helperVisitor.hasPredicate(VisitorEnum.MarkerAnnotation)) {</span>
+<span class="fc" id="L579">			return true;</span>
 		}
-<span class="fc" id="L589">		return true;</span>
+<span class="fc" id="L581">		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.MarkerAnnotation);</span>
+<span class="pc bpc" id="L582" title="1 of 2 branches missed.">		if(config != null) {</span>
+<span class="fc" id="L583">			String data = config.getAnnotationName();</span>
+<span class="fc" id="L584">			String fullyQualifiedName = resolveAnnotationName(node);</span>
+<span class="pc bpc" id="L585" title="1 of 4 branches missed.">			if ((data!= null) &amp;&amp; !fullyQualifiedName.equals(data)) {</span>
+<span class="fc" id="L586">				return true;</span>
+			}
+		}
+<span class="fc" id="L589">		return this.helperVisitor.testPredicate(VisitorEnum.MarkerAnnotation, node);</span>
 	}
 
 	@Override
@@ -638,36 +638,36 @@ public class LambdaASTVisitor&lt;E extends HelperVisitorProvider&lt;V,T,E&gt;, V
 
 	@Override
 	public boolean visit(MethodInvocation node) {
-<span class="fc bfc" id="L641" title="All 2 branches covered.">		if (this.helperVisitor.hasPredicate(VisitorEnum.MethodInvocation)) {</span>
-<span class="fc" id="L642">			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.MethodInvocation);</span>
-<span class="fc bfc" id="L643" title="All 2 branches covered.">			if(config != null) {</span>
-<span class="fc" id="L644">				String data = config.getMethodName();</span>
-<span class="pc bpc" id="L645" title="1 of 4 branches missed.">				if ((data!= null) &amp;&amp; !node.getName().getIdentifier().equals(data)) {</span>
-<span class="fc" id="L646">					return true;</span>
-				}
-<span class="fc" id="L648">				Class&lt;?&gt; typeof = config.getTypeof();</span>
-<span class="fc" id="L649">				String typeofByName = config.getTypeofByName();</span>
-<span class="fc" id="L650">				String canonicaltype = null;</span>
-<span class="fc bfc" id="L651" title="All 2 branches covered.">				if(typeof != null) {</span>
-<span class="fc" id="L652">					canonicaltype = typeof.getCanonicalName();</span>
-<span class="fc bfc" id="L653" title="All 2 branches covered.">				} else if(typeofByName != null) {</span>
-<span class="fc" id="L654">					canonicaltype = typeofByName;</span>
-				}
-<span class="fc bfc" id="L656" title="All 2 branches covered.">				if(canonicaltype != null) {</span>
-<span class="fc" id="L657">					String[] parameterTypesQualifiedNames = config.getParamTypeNames();</span>
-<span class="pc bpc" id="L658" title="1 of 2 branches missed.">					if(parameterTypesQualifiedNames==null) {</span>
-<span class="fc bfc" id="L659" title="All 2 branches covered.">						if (!usesGivenSignature(node, canonicaltype, data)) {</span>
-<span class="fc" id="L660">							return true;</span>
-						}
-					} else
-<span class="nc bnc" id="L663" title="All 2 branches missed.">						if (!usesGivenSignatureWithParams(node, canonicaltype, data, parameterTypesQualifiedNames)) {</span>
-<span class="nc" id="L664">							return true;</span>
-						}
-				}
-			}
-<span class="fc" id="L668">			return this.helperVisitor.testPredicate(VisitorEnum.MethodInvocation, node);</span>
+<span class="fc bfc" id="L641" title="All 2 branches covered.">		if (!this.helperVisitor.hasPredicate(VisitorEnum.MethodInvocation)) {</span>
+<span class="fc" id="L642">			return true;</span>
 		}
-<span class="fc" id="L670">		return true;</span>
+<span class="fc" id="L644">		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.MethodInvocation);</span>
+<span class="fc bfc" id="L645" title="All 2 branches covered.">		if(config != null) {</span>
+<span class="fc" id="L646">			String data = config.getMethodName();</span>
+<span class="pc bpc" id="L647" title="1 of 4 branches missed.">			if ((data!= null) &amp;&amp; !node.getName().getIdentifier().equals(data)) {</span>
+<span class="fc" id="L648">				return true;</span>
+			}
+<span class="fc" id="L650">			Class&lt;?&gt; typeof = config.getTypeof();</span>
+<span class="fc" id="L651">			String typeofByName = config.getTypeofByName();</span>
+<span class="fc" id="L652">			String canonicaltype = null;</span>
+<span class="fc bfc" id="L653" title="All 2 branches covered.">			if(typeof != null) {</span>
+<span class="fc" id="L654">				canonicaltype = typeof.getCanonicalName();</span>
+<span class="fc bfc" id="L655" title="All 2 branches covered.">			} else if(typeofByName != null) {</span>
+<span class="fc" id="L656">				canonicaltype = typeofByName;</span>
+			}
+<span class="fc bfc" id="L658" title="All 2 branches covered.">			if(canonicaltype != null) {</span>
+<span class="fc" id="L659">				String[] parameterTypesQualifiedNames = config.getParamTypeNames();</span>
+<span class="pc bpc" id="L660" title="1 of 2 branches missed.">				if(parameterTypesQualifiedNames==null) {</span>
+<span class="fc bfc" id="L661" title="All 2 branches covered.">					if (!usesGivenSignature(node, canonicaltype, data)) {</span>
+<span class="fc" id="L662">						return true;</span>
+					}
+				} else
+<span class="nc bnc" id="L665" title="All 2 branches missed.">					if (!usesGivenSignatureWithParams(node, canonicaltype, data, parameterTypesQualifiedNames)) {</span>
+<span class="nc" id="L666">						return true;</span>
+					}
+			}
+		}
+<span class="fc" id="L670">		return this.helperVisitor.testPredicate(VisitorEnum.MethodInvocation, node);</span>
 	}
 
 	private static boolean usesGivenSignature(MethodInvocation node, String canonicaltype, String methodName) {
@@ -801,18 +801,18 @@ public class LambdaASTVisitor&lt;E extends HelperVisitorProvider&lt;V,T,E&gt;, V
 
 	@Override
 	public boolean visit(NormalAnnotation node) {
-<span class="pc bpc" id="L804" title="1 of 2 branches missed.">		if (this.helperVisitor.hasPredicate(VisitorEnum.NormalAnnotation)) {</span>
-<span class="nc" id="L805">			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.NormalAnnotation);</span>
-<span class="nc bnc" id="L806" title="All 2 branches missed.">			if(config != null) {</span>
-<span class="nc" id="L807">				String data = config.getAnnotationName();</span>
-<span class="nc" id="L808">				String fullyQualifiedName = resolveAnnotationName(node);</span>
-<span class="nc bnc" id="L809" title="All 4 branches missed.">				if ((data!= null) &amp;&amp; !fullyQualifiedName.equals(data)) {</span>
-<span class="nc" id="L810">					return true;</span>
-				}
-			}
-<span class="nc" id="L813">			return this.helperVisitor.testPredicate(VisitorEnum.NormalAnnotation, node);</span>
+<span class="pc bpc" id="L804" title="1 of 2 branches missed.">		if (!this.helperVisitor.hasPredicate(VisitorEnum.NormalAnnotation)) {</span>
+<span class="fc" id="L805">			return true;</span>
 		}
-<span class="fc" id="L815">		return true;</span>
+<span class="nc" id="L807">		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.NormalAnnotation);</span>
+<span class="nc bnc" id="L808" title="All 2 branches missed.">		if(config != null) {</span>
+<span class="nc" id="L809">			String data = config.getAnnotationName();</span>
+<span class="nc" id="L810">			String fullyQualifiedName = resolveAnnotationName(node);</span>
+<span class="nc bnc" id="L811" title="All 4 branches missed.">			if ((data!= null) &amp;&amp; !fullyQualifiedName.equals(data)) {</span>
+<span class="nc" id="L812">				return true;</span>
+			}
+		}
+<span class="nc" id="L815">		return this.helperVisitor.testPredicate(VisitorEnum.NormalAnnotation, node);</span>
 	}
 
 	@Override
@@ -969,18 +969,18 @@ public class LambdaASTVisitor&lt;E extends HelperVisitorProvider&lt;V,T,E&gt;, V
 
 	@Override
 	public boolean visit(SingleMemberAnnotation node) {
-<span class="fc bfc" id="L972" title="All 2 branches covered.">		if (this.helperVisitor.hasPredicate(VisitorEnum.SingleMemberAnnotation)) {</span>
-<span class="fc" id="L973">			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.SingleMemberAnnotation);</span>
-<span class="pc bpc" id="L974" title="1 of 2 branches missed.">			if(config != null) {</span>
-<span class="fc" id="L975">				String data = config.getAnnotationName();</span>
-<span class="fc" id="L976">				String fullyQualifiedName = resolveAnnotationName(node);</span>
-<span class="pc bpc" id="L977" title="1 of 4 branches missed.">				if ((data!= null) &amp;&amp; !fullyQualifiedName.equals(data)) {</span>
-<span class="fc" id="L978">					return true;</span>
-				}
-			}
-<span class="fc" id="L981">			return this.helperVisitor.testPredicate(VisitorEnum.SingleMemberAnnotation, node);</span>
+<span class="fc bfc" id="L972" title="All 2 branches covered.">		if (!this.helperVisitor.hasPredicate(VisitorEnum.SingleMemberAnnotation)) {</span>
+<span class="fc" id="L973">			return true;</span>
 		}
-<span class="fc" id="L983">		return true;</span>
+<span class="fc" id="L975">		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.SingleMemberAnnotation);</span>
+<span class="pc bpc" id="L976" title="1 of 2 branches missed.">		if(config != null) {</span>
+<span class="fc" id="L977">			String data = config.getAnnotationName();</span>
+<span class="fc" id="L978">			String fullyQualifiedName = resolveAnnotationName(node);</span>
+<span class="pc bpc" id="L979" title="1 of 4 branches missed.">			if ((data!= null) &amp;&amp; !fullyQualifiedName.equals(data)) {</span>
+<span class="fc" id="L980">				return true;</span>
+			}
+		}
+<span class="fc" id="L983">		return this.helperVisitor.testPredicate(VisitorEnum.SingleMemberAnnotation, node);</span>
 	}
 
 	@Override
@@ -1128,28 +1128,28 @@ public class LambdaASTVisitor&lt;E extends HelperVisitorProvider&lt;V,T,E&gt;, V
 
 	@Override
 	public boolean visit(TypeDeclaration node) {
-<span class="fc bfc" id="L1131" title="All 2 branches covered.">		if (this.helperVisitor.hasPredicate(VisitorEnum.TypeDeclaration)) {</span>
-<span class="fc" id="L1132">			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.TypeDeclaration);</span>
-<span class="fc bfc" id="L1133" title="All 2 branches covered.">			if(config != null) {</span>
-<span class="fc" id="L1134">				String typeName = config.getTypeName();</span>
-<span class="pc bpc" id="L1135" title="1 of 4 branches missed.">				if(typeName != null &amp;&amp; !node.getName().getIdentifier().equals(typeName)) {</span>
-<span class="nc" id="L1136">					return true;</span>
+<span class="fc bfc" id="L1131" title="All 2 branches covered.">		if (!this.helperVisitor.hasPredicate(VisitorEnum.TypeDeclaration)) {</span>
+<span class="fc" id="L1132">			return true;</span>
+		}
+<span class="fc" id="L1134">		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.TypeDeclaration);</span>
+<span class="fc bfc" id="L1135" title="All 2 branches covered.">		if(config != null) {</span>
+<span class="fc" id="L1136">			String typeName = config.getTypeName();</span>
+<span class="pc bpc" id="L1137" title="1 of 4 branches missed.">			if(typeName != null &amp;&amp; !node.getName().getIdentifier().equals(typeName)) {</span>
+<span class="nc" id="L1138">				return true;</span>
+			}
+<span class="fc" id="L1140">			String superclassname = config.getSuperClassName();</span>
+<span class="fc bfc" id="L1141" title="All 2 branches covered.">			if(superclassname != null) {</span>
+<span class="fc" id="L1142">				boolean bothmatch=false;</span>
+<span class="fc" id="L1143">				ITypeBinding binding = node.resolveBinding();</span>
+<span class="fc bfc" id="L1144" title="All 2 branches covered.">				if (isExternalResource(binding,superclassname)) {</span>
+<span class="fc" id="L1145">					bothmatch=true;</span>
 				}
-<span class="fc" id="L1138">				String superclassname = config.getSuperClassName();</span>
-<span class="fc bfc" id="L1139" title="All 2 branches covered.">				if(superclassname != null) {</span>
-<span class="fc" id="L1140">					boolean bothmatch=false;</span>
-<span class="fc" id="L1141">					ITypeBinding binding = node.resolveBinding();</span>
-<span class="fc bfc" id="L1142" title="All 2 branches covered.">					if (isExternalResource(binding,superclassname)) {</span>
-<span class="fc" id="L1143">						bothmatch=true;</span>
-					}
-<span class="fc bfc" id="L1145" title="All 2 branches covered.">					if(!bothmatch) {</span>
-<span class="fc" id="L1146">						return true;</span>
-					}
+<span class="fc bfc" id="L1147" title="All 2 branches covered.">				if(!bothmatch) {</span>
+<span class="fc" id="L1148">					return true;</span>
 				}
 			}
-<span class="fc" id="L1150">			return this.helperVisitor.testPredicate(VisitorEnum.TypeDeclaration, node);</span>
 		}
-<span class="fc" id="L1152">		return true;</span>
+<span class="fc" id="L1152">		return this.helperVisitor.testPredicate(VisitorEnum.TypeDeclaration, node);</span>
 	}
 
 	@Override
@@ -1210,24 +1210,24 @@ public class LambdaASTVisitor&lt;E extends HelperVisitorProvider&lt;V,T,E&gt;, V
 
 	@Override
 	public boolean visit(VariableDeclarationStatement node) {
-<span class="fc bfc" id="L1213" title="All 2 branches covered.">		if (this.helperVisitor.hasPredicate(VisitorEnum.VariableDeclarationStatement)) {</span>
-<span class="fc" id="L1214">			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.VariableDeclarationStatement);</span>
-<span class="fc bfc" id="L1215" title="All 2 branches covered.">			if(config != null) {</span>
-<span class="fc" id="L1216">				Class&lt;?&gt; data = config.getTypeof();</span>
-<span class="pc bpc" id="L1217" title="1 of 2 branches missed.">				if (data!= null) {</span>
-<span class="fc" id="L1218">					VariableDeclarationFragment bli = (VariableDeclarationFragment) node.fragments().get(0);</span>
-<span class="fc" id="L1219">					IVariableBinding resolveBinding = bli.resolveBinding();</span>
-<span class="pc bpc" id="L1220" title="1 of 2 branches missed.">					if(resolveBinding!=null) {</span>
-<span class="fc" id="L1221">						String qualifiedName = resolveBinding.getType().getErasure().getQualifiedName();</span>
-<span class="fc bfc" id="L1222" title="All 2 branches covered.">						if (!data.getCanonicalName().equals(qualifiedName)) {</span>
-<span class="fc" id="L1223">							return true;</span>
-						}
+<span class="fc bfc" id="L1213" title="All 2 branches covered.">		if (!this.helperVisitor.hasPredicate(VisitorEnum.VariableDeclarationStatement)) {</span>
+<span class="fc" id="L1214">			return true;</span>
+		}
+<span class="fc" id="L1216">		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.VariableDeclarationStatement);</span>
+<span class="fc bfc" id="L1217" title="All 2 branches covered.">		if(config != null) {</span>
+<span class="fc" id="L1218">			Class&lt;?&gt; data = config.getTypeof();</span>
+<span class="pc bpc" id="L1219" title="1 of 2 branches missed.">			if (data!= null) {</span>
+<span class="fc" id="L1220">				VariableDeclarationFragment bli = (VariableDeclarationFragment) node.fragments().get(0);</span>
+<span class="fc" id="L1221">				IVariableBinding resolveBinding = bli.resolveBinding();</span>
+<span class="pc bpc" id="L1222" title="1 of 2 branches missed.">				if(resolveBinding!=null) {</span>
+<span class="fc" id="L1223">					String qualifiedName = resolveBinding.getType().getErasure().getQualifiedName();</span>
+<span class="fc bfc" id="L1224" title="All 2 branches covered.">					if (!data.getCanonicalName().equals(qualifiedName)) {</span>
+<span class="fc" id="L1225">						return true;</span>
 					}
 				}
 			}
-<span class="fc" id="L1228">			return this.helperVisitor.testPredicate(VisitorEnum.VariableDeclarationStatement, node);</span>
 		}
-<span class="fc" id="L1230">		return true;</span>
+<span class="fc" id="L1230">		return this.helperVisitor.testPredicate(VisitorEnum.VariableDeclarationStatement, node);</span>
 	}
 
 	@Override

@@ -32,7 +32,7 @@ public record RuleExampleSuite(int schemaVersion, List&lt;Example&gt; examples) 
 <span class="fc" id="L32">			throw new IllegalArgumentException(&quot;Unsupported example schema version: &quot; + schemaVersion);</span>
 		}
 <span class="fc" id="L34">		examples = List.copyOf(Objects.requireNonNull(examples, &quot;examples&quot;));</span>
-<span class="fc" id="L35">		Set&lt;String&gt; names = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L35">		Set&lt;String&gt; names = HashSet.newHashSet(examples.size());</span>
 <span class="fc bfc" id="L36" title="All 2 branches covered.">		for (Example example : examples) {</span>
 <span class="fc bfc" id="L37" title="All 2 branches covered.">			if (!names.add(example.name())) {</span>
 <span class="fc" id="L38">				throw new IllegalArgumentException(&quot;Example names must be unique: &quot; + example.name());</span>

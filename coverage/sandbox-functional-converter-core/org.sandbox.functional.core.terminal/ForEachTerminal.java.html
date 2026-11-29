@@ -13,33 +13,42 @@
  *******************************************************************************/
 package org.sandbox.functional.core.terminal;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.sandbox.functional.core.model.FunctionalExpression;
 
 /**
  * Represents a forEach or forEachOrdered terminal operation.
+ * A supplied statement list is copied at construction. The accessor returns the
+ * terminal's editable list, or {@code null} when no statement list was supplied.
  */
-<span class="fc" id="L22">public record ForEachTerminal(</span>
+public record ForEachTerminal(
     List&lt;String&gt; bodyStatements,
     boolean ordered,
     FunctionalExpression function
 ) implements TerminalOperation {
 
+<span class="fc" id="L31">    public ForEachTerminal {</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        if (bodyStatements != null) {</span>
+<span class="fc" id="L33">            bodyStatements = new ArrayList&lt;&gt;(bodyStatements);</span>
+        }
+<span class="fc" id="L35">    }</span>
+
     public ForEachTerminal(List&lt;String&gt; bodyStatements, boolean ordered) {
-<span class="fc" id="L29">        this(bodyStatements, ordered, null);</span>
-<span class="fc" id="L30">    }</span>
+<span class="fc" id="L38">        this(bodyStatements, ordered, null);</span>
+<span class="fc" id="L39">    }</span>
     
     /**
      * Creates a ForEachTerminal with unordered forEach.
      * @param bodyStatements the statements to execute for each element
      */
     public ForEachTerminal(List&lt;String&gt; bodyStatements) {
-<span class="fc" id="L37">        this(bodyStatements, false);</span>
-<span class="fc" id="L38">    }</span>
+<span class="fc" id="L46">        this(bodyStatements, false);</span>
+<span class="fc" id="L47">    }</span>
     
     @Override
     public String operationType() { 
-<span class="fc bfc" id="L42" title="All 2 branches covered.">        return ordered ? &quot;forEachOrdered&quot; : &quot;forEach&quot;; </span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        return ordered ? &quot;forEachOrdered&quot; : &quot;forEach&quot;; </span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -11,6 +11,7 @@
 package org.sandbox.jdt.container.analysis;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -36,9 +37,9 @@ import org.sandbox.jdt.container.api.ContainerRecommendation.Preservation;
 import org.sandbox.jdt.container.api.ContainerSignatureMigrationPlan;
 
 /** Combines all semantic planning layers into one monotonic execution decision. */
-<span class="fc" id="L39">public final class ContainerMigrationReadinessPlanner {</span>
+<span class="fc" id="L40">public final class ContainerMigrationReadinessPlanner {</span>
 
-<span class="fc" id="L41">	private static final List&lt;ContractProperty&gt; EXECUTION_PROPERTIES= List.of(</span>
+<span class="fc" id="L42">	private static final List&lt;ContractProperty&gt; EXECUTION_PROPERTIES= List.of(</span>
 			ContractProperty.ORDER,
 			ContractProperty.UNIQUENESS,
 			ContractProperty.MUTABILITY,
@@ -52,21 +53,21 @@ import org.sandbox.jdt.container.api.ContainerSignatureMigrationPlan;
 			ContainerRecommendation recommendation,
 			ContainerSignatureMigrationPlan signaturePlan,
 			ContainerBridgePolicyPlan bridgePlan) {
-<span class="fc" id="L55">		Objects.requireNonNull(component, &quot;component&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L56">		Objects.requireNonNull(recommendation, &quot;recommendation&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L57">		Objects.requireNonNull(signaturePlan, &quot;signaturePlan&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L58">		Objects.requireNonNull(bridgePlan, &quot;bridgePlan&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L56">		Objects.requireNonNull(component, &quot;component&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L57">		Objects.requireNonNull(recommendation, &quot;recommendation&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L58">		Objects.requireNonNull(signaturePlan, &quot;signaturePlan&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L59">		Objects.requireNonNull(bridgePlan, &quot;bridgePlan&quot;); //$NON-NLS-1$</span>
 
-<span class="fc" id="L60">		List&lt;ExecutionBlocker&gt; blockers= new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L61">		validateTargetContracts(recommendation, signaturePlan, bridgePlan, blockers);</span>
-<span class="fc" id="L62">		addFlowBlocker(component, blockers);</span>
-<span class="fc" id="L63">		addRejectedPlanBlockers(signaturePlan, bridgePlan, blockers);</span>
-<span class="fc" id="L64">		addContractAssessmentBlockers(recommendation, blockers);</span>
-<span class="fc" id="L65">		addSignatureAndBridgeBlockers(signaturePlan, bridgePlan, blockers);</span>
+<span class="fc" id="L61">		List&lt;ExecutionBlocker&gt; blockers= new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L62">		validateTargetContracts(recommendation, signaturePlan, bridgePlan, blockers);</span>
+<span class="fc" id="L63">		addFlowBlocker(component, blockers);</span>
+<span class="fc" id="L64">		addRejectedPlanBlockers(signaturePlan, bridgePlan, blockers);</span>
+<span class="fc" id="L65">		addContractAssessmentBlockers(recommendation, blockers);</span>
+<span class="fc" id="L66">		addSignatureAndBridgeBlockers(signaturePlan, bridgePlan, blockers);</span>
 
-<span class="fc" id="L67">		ExecutionStatus status= status(blockers);</span>
-<span class="fc" id="L68">		return new ContainerMigrationReadiness(</span>
-<span class="fc" id="L69">				recommendation.targetContract(), status, blockers);</span>
+<span class="fc" id="L68">		ExecutionStatus status= status(blockers);</span>
+<span class="fc" id="L69">		return new ContainerMigrationReadiness(</span>
+<span class="fc" id="L70">				recommendation.targetContract(), status, blockers);</span>
 	}
 
 	private static void validateTargetContracts(
@@ -74,194 +75,194 @@ import org.sandbox.jdt.container.api.ContainerSignatureMigrationPlan;
 			ContainerSignatureMigrationPlan signaturePlan,
 			ContainerBridgePolicyPlan bridgePlan,
 			List&lt;ExecutionBlocker&gt; blockers) {
-<span class="fc bfc" id="L77" title="All 2 branches covered.">		if (!recommendation.targetContract().equals(signaturePlan.targetContract())</span>
-<span class="pc bpc" id="L78" title="1 of 2 branches missed.">				|| !recommendation.targetContract().equals(bridgePlan.targetContract())) {</span>
-<span class="fc" id="L79">			blockers.add(blocker(</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">		if (!recommendation.targetContract().equals(signaturePlan.targetContract())</span>
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">				|| !recommendation.targetContract().equals(bridgePlan.targetContract())) {</span>
+<span class="fc" id="L80">			blockers.add(blocker(</span>
 					BlockerProperty.TARGET_CONTRACT,
 					BlockerSeverity.FATAL,
 					&quot;target-contract&quot;, //$NON-NLS-1$
 					&quot;Recommendation, signature plan and bridge plan do not describe the same target contract.&quot;)); //$NON-NLS-1$
 		}
-<span class="fc" id="L85">	}</span>
+<span class="fc" id="L86">	}</span>
 
 	private static void addFlowBlocker(
 			ContainerFlowComponent component,
 			List&lt;ExecutionBlocker&gt; blockers) {
-<span class="pc bpc" id="L90" title="3 of 5 branches missed.">		switch (component.closureStatus()) {</span>
+<span class="pc bpc" id="L91" title="3 of 5 branches missed.">		switch (component.closureStatus()) {</span>
 			case LOCAL_CLOSED -&gt; {
 				// Flow is closed.
-<span class="fc" id="L93">			}</span>
-<span class="nc" id="L94">			case REQUIRES_SCOPE_EXPANSION -&gt; blockers.add(blocker(</span>
+<span class="fc" id="L94">			}</span>
+<span class="nc" id="L95">			case REQUIRES_SCOPE_EXPANSION -&gt; blockers.add(blocker(</span>
 					BlockerProperty.FLOW,
 					BlockerSeverity.PROOF_REQUIRED,
-<span class="nc" id="L97">					component.rootNodeId(),</span>
+<span class="nc" id="L98">					component.rootNodeId(),</span>
 					&quot;The source flow still requires additional compilation units or continuation analysis.&quot;)); //$NON-NLS-1$
-<span class="fc" id="L99">			case EXTERNAL_BOUNDARY -&gt; blockers.add(blocker(</span>
+<span class="fc" id="L100">			case EXTERNAL_BOUNDARY -&gt; blockers.add(blocker(</span>
 					BlockerProperty.FLOW,
 					BlockerSeverity.FATAL,
-<span class="fc" id="L102">					component.rootNodeId(),</span>
+<span class="fc" id="L103">					component.rootNodeId(),</span>
 					&quot;The container value reaches an external or binary boundary that cannot be migrated atomically.&quot;)); //$NON-NLS-1$
-<span class="nc" id="L104">			case REJECTED -&gt; blockers.add(blocker(</span>
+<span class="nc" id="L105">			case REJECTED -&gt; blockers.add(blocker(</span>
 					BlockerProperty.FLOW,
 					BlockerSeverity.FATAL,
-<span class="nc" id="L107">					component.rootNodeId(),</span>
+<span class="nc" id="L108">					component.rootNodeId(),</span>
 					&quot;The semantic flow component contains a rejected or contradictory path.&quot;)); //$NON-NLS-1$
 		}
-<span class="fc" id="L110">	}</span>
+<span class="fc" id="L111">	}</span>
 
 	private static void addRejectedPlanBlockers(
 			ContainerSignatureMigrationPlan signaturePlan,
 			ContainerBridgePolicyPlan bridgePlan,
 			List&lt;ExecutionBlocker&gt; blockers) {
-<span class="pc bpc" id="L116" title="1 of 2 branches missed.">		if (signaturePlan.status()</span>
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">		if (signaturePlan.status()</span>
 				== ContainerSignatureMigrationPlan.PlanningStatus.REJECTED) {
-<span class="nc" id="L118">			blockers.add(blocker(</span>
+<span class="nc" id="L119">			blockers.add(blocker(</span>
 					BlockerProperty.SIGNATURES,
 					BlockerSeverity.FATAL,
 					&quot;signature-plan&quot;, //$NON-NLS-1$
 					&quot;Atomic signature planning was rejected.&quot;)); //$NON-NLS-1$
 		}
-<span class="pc bpc" id="L124" title="1 of 2 branches missed.">		if (bridgePlan.status() == ContainerBridgePolicyPlan.PlanningStatus.REJECTED) {</span>
-<span class="nc" id="L125">			blockers.add(blocker(</span>
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">		if (bridgePlan.status() == ContainerBridgePolicyPlan.PlanningStatus.REJECTED) {</span>
+<span class="nc" id="L126">			blockers.add(blocker(</span>
 					BlockerProperty.SIGNATURES,
 					BlockerSeverity.FATAL,
 					&quot;bridge-plan&quot;, //$NON-NLS-1$
 					&quot;Semantic bridge-policy planning was rejected.&quot;)); //$NON-NLS-1$
 		}
-<span class="fc" id="L131">	}</span>
+<span class="fc" id="L132">	}</span>
 
 	private static void addContractAssessmentBlockers(
 			ContainerRecommendation recommendation,
 			List&lt;ExecutionBlocker&gt; blockers) {
-<span class="fc" id="L136">		Map&lt;ContractProperty, ContractAssessment&gt; assessments=</span>
+<span class="fc" id="L137">		Map&lt;ContractProperty, ContractAssessment&gt; assessments=</span>
 				new EnumMap&lt;&gt;(ContractProperty.class);
-<span class="fc bfc" id="L138" title="All 2 branches covered.">		for (ContractAssessment assessment : recommendation.assessments()) {</span>
-<span class="fc" id="L139">			ContractAssessment previous= assessments.putIfAbsent(</span>
-<span class="fc" id="L140">					assessment.property(), assessment);</span>
-<span class="pc bpc" id="L141" title="3 of 4 branches missed.">			if (previous != null &amp;&amp; !previous.equals(assessment)) {</span>
-<span class="nc" id="L142">				blockers.add(blocker(</span>
-<span class="nc" id="L143">						blockerProperty(assessment.property()),</span>
+<span class="fc bfc" id="L139" title="All 2 branches covered.">		for (ContractAssessment assessment : recommendation.assessments()) {</span>
+<span class="fc" id="L140">			ContractAssessment previous= assessments.putIfAbsent(</span>
+<span class="fc" id="L141">					assessment.property(), assessment);</span>
+<span class="pc bpc" id="L142" title="3 of 4 branches missed.">			if (previous != null &amp;&amp; !previous.equals(assessment)) {</span>
+<span class="nc" id="L143">				blockers.add(blocker(</span>
+<span class="nc" id="L144">						blockerProperty(assessment.property()),</span>
 						BlockerSeverity.FATAL,
 						&quot;recommendation&quot;, //$NON-NLS-1$
 						&quot;Conflicting contract assessments exist for &quot;
-<span class="nc" id="L147">								+ assessment.property() + '.')); //$NON-NLS-1$</span>
+<span class="nc" id="L148">								+ assessment.property() + '.')); //$NON-NLS-1$</span>
 			}
-<span class="fc" id="L149">		}</span>
-<span class="fc bfc" id="L150" title="All 2 branches covered.">		for (ContractProperty property : EXECUTION_PROPERTIES) {</span>
-<span class="fc" id="L151">			ContractAssessment assessment= assessments.get(property);</span>
-<span class="fc bfc" id="L152" title="All 2 branches covered.">			if (assessment == null) {</span>
-<span class="fc" id="L153">				blockers.add(blocker(</span>
-<span class="fc" id="L154">						blockerProperty(property),</span>
+<span class="fc" id="L150">		}</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">		for (ContractProperty property : EXECUTION_PROPERTIES) {</span>
+<span class="fc" id="L152">			ContractAssessment assessment= assessments.get(property);</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">			if (assessment == null) {</span>
+<span class="fc" id="L154">				blockers.add(blocker(</span>
+<span class="fc" id="L155">						blockerProperty(property),</span>
 						BlockerSeverity.PROOF_REQUIRED,
 						&quot;recommendation&quot;, //$NON-NLS-1$
 						&quot;No semantic assessment is available for &quot; + property + '.')); //$NON-NLS-1$
-<span class="fc" id="L158">				continue;</span>
+<span class="fc" id="L159">				continue;</span>
 			}
-<span class="fc bfc" id="L160" title="All 2 branches covered.">			if (assessment.preservation() == Preservation.REQUIRES_PROOF</span>
-<span class="pc bpc" id="L161" title="1 of 2 branches missed.">					|| assessment.preservation() == Preservation.UNKNOWN) {</span>
-<span class="fc" id="L162">				blockers.add(blocker(</span>
-<span class="fc" id="L163">						blockerProperty(property),</span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">			if (assessment.preservation() == Preservation.REQUIRES_PROOF</span>
+<span class="pc bpc" id="L162" title="1 of 2 branches missed.">					|| assessment.preservation() == Preservation.UNKNOWN) {</span>
+<span class="fc" id="L163">				blockers.add(blocker(</span>
+<span class="fc" id="L164">						blockerProperty(property),</span>
 						BlockerSeverity.PROOF_REQUIRED,
 						&quot;recommendation&quot;, //$NON-NLS-1$
-<span class="fc" id="L166">						assessment.explanation()));</span>
-<span class="pc bpc" id="L167" title="1 of 2 branches missed.">			} else if (assessment.preservation() == Preservation.CHANGED) {</span>
-<span class="nc" id="L168">				blockers.add(blocker(</span>
-<span class="nc" id="L169">						blockerProperty(property),</span>
+<span class="fc" id="L167">						assessment.explanation()));</span>
+<span class="pc bpc" id="L168" title="1 of 2 branches missed.">			} else if (assessment.preservation() == Preservation.CHANGED) {</span>
+<span class="nc" id="L169">				blockers.add(blocker(</span>
+<span class="nc" id="L170">						blockerProperty(property),</span>
 						BlockerSeverity.BREAKING_CHANGE,
 						&quot;recommendation&quot;, //$NON-NLS-1$
-<span class="nc" id="L172">						assessment.explanation()));</span>
+<span class="nc" id="L173">						assessment.explanation()));</span>
 			}
-<span class="fc" id="L174">		}</span>
-<span class="fc" id="L175">	}</span>
+<span class="fc" id="L175">		}</span>
+<span class="fc" id="L176">	}</span>
 
 	private static void addSignatureAndBridgeBlockers(
 			ContainerSignatureMigrationPlan signaturePlan,
 			ContainerBridgePolicyPlan bridgePlan,
 			List&lt;ExecutionBlocker&gt; blockers) {
-<span class="fc bfc" id="L181" title="All 2 branches covered.">		if (signaturePlan.status()</span>
+<span class="fc bfc" id="L182" title="All 2 branches covered.">		if (signaturePlan.status()</span>
 				== ContainerSignatureMigrationPlan.PlanningStatus.NO_SIGNATURE_CHANGE
-<span class="fc bfc" id="L183" title="All 2 branches covered.">				|| signaturePlan.status()</span>
+<span class="fc bfc" id="L184" title="All 2 branches covered.">				|| signaturePlan.status()</span>
 						== ContainerSignatureMigrationPlan.PlanningStatus.CLOSED_SOURCE_AUTOMATIC) {
-<span class="pc bpc" id="L185" title="1 of 2 branches missed.">			if (bridgePlan.status()</span>
+<span class="pc bpc" id="L186" title="1 of 2 branches missed.">			if (bridgePlan.status()</span>
 					!= ContainerBridgePolicyPlan.PlanningStatus.NO_BRIDGE_NEEDED) {
-<span class="nc" id="L187">				blockers.add(blocker(</span>
+<span class="nc" id="L188">				blockers.add(blocker(</span>
 						BlockerProperty.SIGNATURES,
 						BlockerSeverity.FATAL,
 						&quot;signature-plan&quot;, //$NON-NLS-1$
 						&quot;The bridge plan requests compatibility work although the signature plan retains no old API.&quot;)); //$NON-NLS-1$
 			}
-<span class="fc" id="L193">			return;</span>
+<span class="fc" id="L194">			return;</span>
 		}
 
-<span class="fc bfc" id="L196" title="All 2 branches covered.">		for (BridgePolicyGroup group : bridgePlan.groups()) {</span>
-<span class="fc bfc" id="L197" title="All 2 branches covered.">			if (group.decision() == BridgeDecision.IMPOSSIBLE) {</span>
-<span class="fc" id="L198">				blockers.add(blocker(</span>
+<span class="fc bfc" id="L197" title="All 2 branches covered.">		for (BridgePolicyGroup group : bridgePlan.groups()) {</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">			if (group.decision() == BridgeDecision.IMPOSSIBLE) {</span>
+<span class="fc" id="L199">				blockers.add(blocker(</span>
 						BlockerProperty.SIGNATURES,
 						BlockerSeverity.BREAKING_CHANGE,
-<span class="fc" id="L201">						group.signatureGroupId(),</span>
-<span class="fc" id="L202">						group.explanation()));</span>
-<span class="fc" id="L203">				continue;</span>
+<span class="fc" id="L202">						group.signatureGroupId(),</span>
+<span class="fc" id="L203">						group.explanation()));</span>
+<span class="fc" id="L204">				continue;</span>
 			}
-<span class="fc bfc" id="L205" title="All 2 branches covered.">			for (SemanticRequirement requirement : group.requirements()) {</span>
-<span class="fc bfc" id="L206" title="All 2 branches covered.">				if (requirement.status() == RequirementStatus.CONFIRMED) {</span>
-<span class="fc" id="L207">					continue;</span>
+<span class="fc bfc" id="L206" title="All 2 branches covered.">			for (SemanticRequirement requirement : group.requirements()) {</span>
+<span class="fc bfc" id="L207" title="All 2 branches covered.">				if (requirement.status() == RequirementStatus.CONFIRMED) {</span>
+<span class="fc" id="L208">					continue;</span>
 				}
-<span class="pc bpc" id="L209" title="1 of 2 branches missed.">				BlockerSeverity severity= requirement.status()</span>
-<span class="fc" id="L210">						== RequirementStatus.PROOF_REQUIRED</span>
-<span class="nc" id="L211">								? BlockerSeverity.PROOF_REQUIRED</span>
-<span class="fc" id="L212">								: BlockerSeverity.POLICY_REQUIRED;</span>
-<span class="fc" id="L213">				blockers.add(blocker(</span>
-<span class="fc" id="L214">						blockerProperty(requirement.property()),</span>
+<span class="pc bpc" id="L210" title="1 of 2 branches missed.">				BlockerSeverity severity= requirement.status()</span>
+<span class="fc" id="L211">						== RequirementStatus.PROOF_REQUIRED</span>
+<span class="nc" id="L212">								? BlockerSeverity.PROOF_REQUIRED</span>
+<span class="fc" id="L213">								: BlockerSeverity.POLICY_REQUIRED;</span>
+<span class="fc" id="L214">				blockers.add(blocker(</span>
+<span class="fc" id="L215">						blockerProperty(requirement.property()),</span>
 						severity,
-<span class="fc" id="L216">						group.signatureGroupId(),</span>
-<span class="fc" id="L217">						requirement.explanation()));</span>
-<span class="fc" id="L218">			}</span>
-<span class="fc" id="L219">		}</span>
-<span class="fc" id="L220">	}</span>
+<span class="fc" id="L217">						group.signatureGroupId(),</span>
+<span class="fc" id="L218">						requirement.explanation()));</span>
+<span class="fc" id="L219">			}</span>
+<span class="fc" id="L220">		}</span>
+<span class="fc" id="L221">	}</span>
 
 	private static ExecutionStatus status(List&lt;ExecutionBlocker&gt; blockers) {
-<span class="fc bfc" id="L223" title="All 2 branches covered.">		if (contains(blockers, BlockerSeverity.FATAL)) {</span>
-<span class="fc" id="L224">			return ExecutionStatus.REJECTED;</span>
+<span class="fc bfc" id="L224" title="All 2 branches covered.">		if (contains(blockers, BlockerSeverity.FATAL)) {</span>
+<span class="fc" id="L225">			return ExecutionStatus.REJECTED;</span>
 		}
-<span class="fc bfc" id="L226" title="All 2 branches covered.">		if (contains(blockers, BlockerSeverity.PROOF_REQUIRED)) {</span>
-<span class="fc" id="L227">			return ExecutionStatus.REPORT_ONLY;</span>
+<span class="fc bfc" id="L227" title="All 2 branches covered.">		if (contains(blockers, BlockerSeverity.PROOF_REQUIRED)) {</span>
+<span class="fc" id="L228">			return ExecutionStatus.REPORT_ONLY;</span>
 		}
-<span class="fc bfc" id="L229" title="All 2 branches covered.">		if (contains(blockers, BlockerSeverity.BREAKING_CHANGE)) {</span>
-<span class="fc" id="L230">			return ExecutionStatus.INTERACTIVE_BREAKING;</span>
+<span class="fc bfc" id="L230" title="All 2 branches covered.">		if (contains(blockers, BlockerSeverity.BREAKING_CHANGE)) {</span>
+<span class="fc" id="L231">			return ExecutionStatus.INTERACTIVE_BREAKING;</span>
 		}
-<span class="fc bfc" id="L232" title="All 2 branches covered.">		if (contains(blockers, BlockerSeverity.POLICY_REQUIRED)) {</span>
-<span class="fc" id="L233">			return ExecutionStatus.INTERACTIVE_POLICY;</span>
+<span class="fc bfc" id="L233" title="All 2 branches covered.">		if (contains(blockers, BlockerSeverity.POLICY_REQUIRED)) {</span>
+<span class="fc" id="L234">			return ExecutionStatus.INTERACTIVE_POLICY;</span>
 		}
-<span class="fc" id="L235">		return ExecutionStatus.AUTOMATIC;</span>
+<span class="fc" id="L236">		return ExecutionStatus.AUTOMATIC;</span>
 	}
 
 	private static boolean contains(
-			List&lt;ExecutionBlocker&gt; blockers,
+			Collection&lt;ExecutionBlocker&gt; blockers,
 			BlockerSeverity severity) {
-<span class="fc bfc" id="L241" title="All 2 branches covered.">		return blockers.stream().anyMatch(blocker -&gt; blocker.severity() == severity);</span>
+<span class="fc bfc" id="L242" title="All 2 branches covered.">		return blockers.stream().anyMatch(blocker -&gt; blocker.severity() == severity);</span>
 	}
 
 	private static BlockerProperty blockerProperty(ContractProperty property) {
-<span class="pc bpc" id="L245" title="1 of 7 branches missed.">		return switch (property) {</span>
-<span class="fc" id="L246">			case ORDER -&gt; BlockerProperty.ORDER;</span>
-<span class="fc" id="L247">			case UNIQUENESS -&gt; BlockerProperty.UNIQUENESS;</span>
-<span class="fc" id="L248">			case MUTABILITY -&gt; BlockerProperty.MUTABILITY;</span>
-<span class="fc" id="L249">			case NULLS -&gt; BlockerProperty.NULLS;</span>
-<span class="fc" id="L250">			case ALIASING -&gt; BlockerProperty.ALIASING;</span>
-<span class="fc" id="L251">			case CONCURRENCY -&gt; BlockerProperty.CONCURRENCY;</span>
-<span class="nc" id="L252">			case SIGNATURES -&gt; BlockerProperty.SIGNATURES;</span>
+<span class="pc bpc" id="L246" title="1 of 7 branches missed.">		return switch (property) {</span>
+<span class="fc" id="L247">			case ORDER -&gt; BlockerProperty.ORDER;</span>
+<span class="fc" id="L248">			case UNIQUENESS -&gt; BlockerProperty.UNIQUENESS;</span>
+<span class="fc" id="L249">			case MUTABILITY -&gt; BlockerProperty.MUTABILITY;</span>
+<span class="fc" id="L250">			case NULLS -&gt; BlockerProperty.NULLS;</span>
+<span class="fc" id="L251">			case ALIASING -&gt; BlockerProperty.ALIASING;</span>
+<span class="fc" id="L252">			case CONCURRENCY -&gt; BlockerProperty.CONCURRENCY;</span>
+<span class="nc" id="L253">			case SIGNATURES -&gt; BlockerProperty.SIGNATURES;</span>
 		};
 	}
 
 	private static BlockerProperty blockerProperty(BridgeProperty property) {
-<span class="pc bpc" id="L257" title="6 of 7 branches missed.">		return switch (property) {</span>
-<span class="nc" id="L258">			case ORDER -&gt; BlockerProperty.ORDER;</span>
-<span class="nc" id="L259">			case UNIQUENESS -&gt; BlockerProperty.UNIQUENESS;</span>
-<span class="nc" id="L260">			case MUTABILITY -&gt; BlockerProperty.MUTABILITY;</span>
-<span class="nc" id="L261">			case NULLS -&gt; BlockerProperty.NULLS;</span>
-<span class="nc" id="L262">			case ALIASING -&gt; BlockerProperty.ALIASING;</span>
-<span class="nc" id="L263">			case CONCURRENCY -&gt; BlockerProperty.CONCURRENCY;</span>
-<span class="fc" id="L264">			case ADAPTER_FORM -&gt; BlockerProperty.ADAPTER_FORM;</span>
+<span class="pc bpc" id="L258" title="6 of 7 branches missed.">		return switch (property) {</span>
+<span class="nc" id="L259">			case ORDER -&gt; BlockerProperty.ORDER;</span>
+<span class="nc" id="L260">			case UNIQUENESS -&gt; BlockerProperty.UNIQUENESS;</span>
+<span class="nc" id="L261">			case MUTABILITY -&gt; BlockerProperty.MUTABILITY;</span>
+<span class="nc" id="L262">			case NULLS -&gt; BlockerProperty.NULLS;</span>
+<span class="nc" id="L263">			case ALIASING -&gt; BlockerProperty.ALIASING;</span>
+<span class="nc" id="L264">			case CONCURRENCY -&gt; BlockerProperty.CONCURRENCY;</span>
+<span class="fc" id="L265">			case ADAPTER_FORM -&gt; BlockerProperty.ADAPTER_FORM;</span>
 		};
 	}
 
@@ -270,7 +271,7 @@ import org.sandbox.jdt.container.api.ContainerSignatureMigrationPlan;
 			BlockerSeverity severity,
 			String sourceId,
 			String explanation) {
-<span class="fc" id="L273">		return new ExecutionBlocker(property, severity, sourceId, explanation);</span>
+<span class="fc" id="L274">		return new ExecutionBlocker(property, severity, sourceId, explanation);</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

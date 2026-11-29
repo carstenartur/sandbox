@@ -328,43 +328,41 @@ import org.sandbox.jdt.triggerpattern.api.GuardExpression;
 	 */
 	private boolean matchToken(ParseState state, String token) {
 <span class="fc" id="L330">		skipWhitespace(state);</span>
-<span class="fc bfc" id="L331" title="All 2 branches covered.">		if (state.pos + token.length() &lt;= state.input.length()</span>
-<span class="fc bfc" id="L332" title="All 2 branches covered.">				&amp;&amp; state.input.substring(state.pos, state.pos + token.length()).equals(token)) {</span>
-<span class="fc" id="L333">			state.pos += token.length();</span>
-<span class="fc" id="L334">			return true;</span>
+<span class="fc bfc" id="L331" title="All 2 branches covered.">		if (state.input.startsWith(token, state.pos)) {</span>
+<span class="fc" id="L332">			state.pos += token.length();</span>
+<span class="fc" id="L333">			return true;</span>
 		}
-<span class="fc" id="L336">		return false;</span>
+<span class="fc" id="L335">		return false;</span>
 	}
 	
 	/**
 	 * Tries to match and consume a keyword (must be followed by non-identifier char).
 	 */
 	private boolean matchKeyword(ParseState state, String keyword) {
-<span class="fc" id="L343">		int savedPos = state.pos;</span>
-<span class="pc bpc" id="L344" title="1 of 2 branches missed.">		if (state.pos + keyword.length() &lt;= state.input.length()</span>
-<span class="pc bpc" id="L345" title="1 of 2 branches missed.">				&amp;&amp; state.input.substring(state.pos, state.pos + keyword.length()).equals(keyword)) {</span>
-<span class="fc" id="L346">			int afterKeyword = state.pos + keyword.length();</span>
-<span class="pc bpc" id="L347" title="2 of 4 branches missed.">			if (afterKeyword &gt;= state.input.length() || !isIdentifierPart(state.input.charAt(afterKeyword))) {</span>
-<span class="fc" id="L348">				state.pos += keyword.length();</span>
-<span class="fc" id="L349">				return true;</span>
+<span class="fc" id="L342">		int savedPos = state.pos;</span>
+<span class="pc bpc" id="L343" title="1 of 2 branches missed.">		if (state.input.startsWith(keyword, state.pos)) {</span>
+<span class="fc" id="L344">			int afterKeyword = state.pos + keyword.length();</span>
+<span class="pc bpc" id="L345" title="2 of 4 branches missed.">			if (afterKeyword &gt;= state.input.length() || !isIdentifierPart(state.input.charAt(afterKeyword))) {</span>
+<span class="fc" id="L346">				state.pos += keyword.length();</span>
+<span class="fc" id="L347">				return true;</span>
 			}
 		}
-<span class="nc" id="L352">		state.pos = savedPos;</span>
-<span class="nc" id="L353">		return false;</span>
+<span class="nc" id="L350">		state.pos = savedPos;</span>
+<span class="nc" id="L351">		return false;</span>
 	}
 	
 	private void skipWhitespace(ParseState state) {
-<span class="fc bfc" id="L357" title="All 4 branches covered.">		while (state.pos &lt; state.input.length() &amp;&amp; Character.isWhitespace(state.input.charAt(state.pos))) {</span>
-<span class="fc" id="L358">			state.pos++;</span>
+<span class="fc bfc" id="L355" title="All 4 branches covered.">		while (state.pos &lt; state.input.length() &amp;&amp; Character.isWhitespace(state.input.charAt(state.pos))) {</span>
+<span class="fc" id="L356">			state.pos++;</span>
 		}
-<span class="fc" id="L360">	}</span>
+<span class="fc" id="L358">	}</span>
 	
 	private boolean isIdentifierStart(char c) {
-<span class="fc" id="L363">		return Character.isJavaIdentifierStart(c);</span>
+<span class="fc" id="L361">		return Character.isJavaIdentifierStart(c);</span>
 	}
 	
 	private boolean isIdentifierPart(char c) {
-<span class="fc" id="L367">		return Character.isJavaIdentifierPart(c);</span>
+<span class="fc" id="L365">		return Character.isJavaIdentifierPart(c);</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

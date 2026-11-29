@@ -312,7 +312,7 @@ public class NullabilityGuard {
 <span class="fc" id="L312">			return NullabilityResult.UNKNOWN;</span>
 		}
 
-<span class="fc" id="L315">		List&lt;String&gt; evidence = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L315">		List&lt;String&gt; evidence = new ArrayList&lt;&gt;(finder.nullCheckLocations.size());</span>
 <span class="fc" id="L316">		boolean hasCheckBefore = false;</span>
 <span class="fc" id="L317">		boolean hasCheckAfter = false;</span>
 <span class="fc" id="L318">		boolean isInsideGuard = false;</span>
