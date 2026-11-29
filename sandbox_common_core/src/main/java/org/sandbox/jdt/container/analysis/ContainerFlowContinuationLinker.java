@@ -54,7 +54,7 @@ public final class ContainerFlowContinuationLinker {
 		Objects.requireNonNull(continuations, "continuations"); //$NON-NLS-1$
 		Objects.requireNonNull(resolvedPlan, "resolvedPlan"); //$NON-NLS-1$
 
-		Map<String, FlowNode> nodesById= new LinkedHashMap<>();
+		Map<String, FlowNode> nodesById= LinkedHashMap.newLinkedHashMap(component.nodes().size());
 		for (FlowNode node : component.nodes()) {
 			nodesById.put(node.stableId(), node);
 		}

@@ -11,6 +11,7 @@
 package org.sandbox.jdt.container.analysis;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -236,7 +237,7 @@ public final class ContainerMigrationReadinessPlanner {
 	}
 
 	private static boolean contains(
-			List<ExecutionBlocker> blockers,
+			Collection<ExecutionBlocker> blockers,
 			BlockerSeverity severity) {
 		return blockers.stream().anyMatch(blocker -> blocker.severity() == severity);
 	}

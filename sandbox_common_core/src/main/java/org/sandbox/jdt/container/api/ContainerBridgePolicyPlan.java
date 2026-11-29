@@ -10,6 +10,7 @@
  *******************************************************************************/
 package org.sandbox.jdt.container.api;
 
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -141,7 +142,7 @@ public record ContainerBridgePolicyPlan(
 	}
 
 	private static void validateUniqueGroups(List<BridgePolicyGroup> groups) {
-		Set<String> ids= new HashSet<>();
+		Set<String> ids= HashSet.newHashSet(groups.size());
 		for (BridgePolicyGroup group : groups) {
 			if (!ids.add(group.signatureGroupId())) {
 				throw new IllegalArgumentException(
@@ -151,7 +152,7 @@ public record ContainerBridgePolicyPlan(
 	}
 
 	private static void validateUniqueProperties(List<SemanticRequirement> requirements) {
-		Set<BridgeProperty> properties= new HashSet<>();
+		Set<BridgeProperty> properties= EnumSet.noneOf(BridgeProperty.class);
 		for (SemanticRequirement requirement : requirements) {
 			if (!properties.add(requirement.property())) {
 				throw new IllegalArgumentException(

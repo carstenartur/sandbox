@@ -309,7 +309,7 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 		}
 		
 		// Create a map for O(n) lookup instead of O(n²)
-		Map<String, MemberValuePair> otherPairMap = new HashMap<>();
+		Map<String, MemberValuePair> otherPairMap = HashMap.newHashMap(otherPairs.size());
 		for (MemberValuePair otherPair : otherPairs) {
 			otherPairMap.put(otherPair.getName().getIdentifier(), otherPair);
 		}

@@ -81,7 +81,7 @@ public class ScoredMarkdownReporter {
 						.append(" | ").append(group.size()).append(" |\n"); //$NON-NLS-1$ //$NON-NLS-2$
 			}
 		}
-		sb.append("\n"); //$NON-NLS-1$
+		sb.append('\n');
 
 		// Reverse order: WARNING first (highest severity), IGNORE last
 		MatchSeverity[] displayOrder = {
@@ -103,27 +103,26 @@ public class ScoredMarkdownReporter {
 				appendIgnoredSummary(sb, group);
 			} else {
 				// Sort by trivialChange descending
-				List<ScoredMatchEntry> sorted = new ArrayList<>(group);
-				sorted.sort(Comparator.comparingInt(
+				group.sort(Comparator.comparingInt(
 						(ScoredMatchEntry e) -> e.score().trivialChange()).reversed());
 
-				for (ScoredMatchEntry entry : sorted) {
-					sb.append("- `").append(entry.file()).append(":").append(entry.line()) //$NON-NLS-1$ //$NON-NLS-2$
+				for (ScoredMatchEntry entry : group) {
+					sb.append("- `").append(entry.file()).append(':').append(entry.line()) //$NON-NLS-1$
 							.append("` \u2014 `").append(truncate(entry.matchedCode(), 80)) //$NON-NLS-1$
 							.append("` \u2014 ").append(entry.score().reason()); //$NON-NLS-1$
 					if (entry.suggestedReplacement() != null) {
-						sb.append(" \u2192 `").append(truncate(entry.suggestedReplacement(), 60)).append("`"); //$NON-NLS-1$ //$NON-NLS-2$
+						sb.append(" \u2192 `").append(truncate(entry.suggestedReplacement(), 60)).append('`'); //$NON-NLS-1$
 					}
-					sb.append("\n"); //$NON-NLS-1$
+					sb.append('\n');
 				}
 			}
-			sb.append("\n"); //$NON-NLS-1$
+			sb.append('\n');
 		}
 
 		return sb.toString();
 	}
 
-	private void appendIgnoredSummary(StringBuilder sb, List<ScoredMatchEntry> group) {
+	private void appendIgnoredSummary(StringBuilder sb, Iterable<ScoredMatchEntry> group) {
 		// Group by reason category for compact display
 		Map<String, Integer> reasonCounts = new LinkedHashMap<>();
 		for (ScoredMatchEntry entry : group) {
@@ -163,7 +162,7 @@ public class ScoredMarkdownReporter {
 		return reason;
 	}
 
-	private Map<MatchSeverity, List<ScoredMatchEntry>> groupBySeverity(List<ScoredMatchEntry> entries) {
+	private Map<MatchSeverity, List<ScoredMatchEntry>> groupBySeverity(Iterable<ScoredMatchEntry> entries) {
 		Map<MatchSeverity, List<ScoredMatchEntry>> result = new EnumMap<>(MatchSeverity.class);
 		for (ScoredMatchEntry entry : entries) {
 			result.computeIfAbsent(entry.score().severity(), k -> new ArrayList<>()).add(entry);

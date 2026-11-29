@@ -130,7 +130,7 @@ public record ContainerFlowContinuationPlan(
 	}
 
 	private static void validateUniqueRoots(List<ContinuationRoot> roots) {
-		Set<String> keys= new HashSet<>();
+		Set<String> keys= HashSet.newHashSet(roots.size());
 		for (ContinuationRoot root : roots) {
 			if (!keys.add(root.stableKey())) {
 				throw new IllegalArgumentException(

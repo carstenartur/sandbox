@@ -21,8 +21,6 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 import org.sandbox.jdt.triggerpattern.internal.HintFileParser.HintParseException;
@@ -107,8 +105,6 @@ class DslExplanationValidatorTest {
 	 */
 	private static List<CodeBlock> extractCodeBlocks(String content) {
 		List<CodeBlock> blocks = new ArrayList<>();
-		Pattern fencePattern = Pattern.compile("^```\\s*$|^```\\w*\\s*$", Pattern.MULTILINE); //$NON-NLS-1$
-		Matcher matcher = fencePattern.matcher(content);
 
 		boolean inBlock = false;
 		int blockStart = 0;

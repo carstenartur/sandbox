@@ -50,7 +50,7 @@ final class StructuredRewriteActionParser {
 			try {
 				catalog.validate(action);
 			} catch (IllegalArgumentException exception) {
-				throw error(exception.getMessage());
+				throw error(exception.getMessage(), exception);
 			}
 			actions.add(action);
 			skipWhitespace();
@@ -97,7 +97,7 @@ final class StructuredRewriteActionParser {
 		try {
 			return new StructuredRewriteAction(name, arguments, lineNumber);
 		} catch (IllegalArgumentException exception) {
-			throw error(exception.getMessage());
+			throw error(exception.getMessage(), exception);
 		}
 	}
 
@@ -195,7 +195,7 @@ final class StructuredRewriteActionParser {
 			return RewriteActionValue.literal(
 					SemanticPlanValue.integer(Long.parseLong(source.substring(start, offset))));
 		} catch (NumberFormatException exception) {
-			throw error("Integer action value is out of range"); //$NON-NLS-1$
+			throw error("Integer action value is out of range", exception); //$NON-NLS-1$
 		}
 	}
 
@@ -288,6 +288,10 @@ final class StructuredRewriteActionParser {
 	}
 
 	private HintParseException error(String message) {
-		return new HintParseException(message + " at action offset " + offset, lineNumber); //$NON-NLS-1$
+		return error(message, null);
+	}
+
+	private HintParseException error(String message, Throwable cause) {
+		return new HintParseException(message + " at action offset " + offset, lineNumber, cause); //$NON-NLS-1$
 	}
 }

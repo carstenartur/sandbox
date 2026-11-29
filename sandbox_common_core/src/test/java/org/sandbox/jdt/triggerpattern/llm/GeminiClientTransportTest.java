@@ -255,7 +255,7 @@ class GeminiClientTransportTest {
 		return new GeminiClient("test-key", transport, "gemini-2.5-flash", transport.waits::add);
 	}
 
-	private static List<CommitEvaluation> evaluate(GeminiClient client) throws IOException {
+	private static List<CommitEvaluation> evaluate(LlmClient client) throws IOException {
 		return client.evaluateBatch("prompt", List.of("hash"), List.of("message"), "repository");
 	}
 

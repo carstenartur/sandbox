@@ -119,17 +119,17 @@ public class LambdaASTVisitor<E extends HelperVisitorProvider<V,T,E>, V, T> exte
 
 	@Override
 	public boolean visit(Assignment node) {
-		if (this.helperVisitor.hasPredicate(VisitorEnum.Assignment)) {
-			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.Assignment);
-			if(config != null && config.getOperator() != null) {
-				Assignment.Operator operator = Assignment.Operator.toOperator(config.getOperator());
-				if(operator != null && !node.getOperator().equals(operator)) {
-					return true;
-				}
-			}
-			return this.helperVisitor.testPredicate(VisitorEnum.Assignment, node);
+		if (!this.helperVisitor.hasPredicate(VisitorEnum.Assignment)) {
+			return true;
 		}
-		return true;
+		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.Assignment);
+		if(config != null && config.getOperator() != null) {
+			Assignment.Operator operator = Assignment.Operator.toOperator(config.getOperator());
+			if(operator != null && !node.getOperator().equals(operator)) {
+				return true;
+			}
+		}
+		return this.helperVisitor.testPredicate(VisitorEnum.Assignment, node);
 	}
 
 	@Override
@@ -174,30 +174,30 @@ public class LambdaASTVisitor<E extends HelperVisitorProvider<V,T,E>, V, T> exte
 
 	@Override
 	public boolean visit(CatchClause node) {
-		if (this.helperVisitor.hasPredicate(VisitorEnum.CatchClause)) {
-			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.CatchClause);
-			if(config != null) {
-				Class<?> exceptionType = config.getExceptionType();
-				if(exceptionType != null) {
-					ITypeBinding binding= node.getException().getType().resolveBinding();
-					if(binding != null) {
-						if(!isTypeMatching(binding, exceptionType.getCanonicalName())) {
-							return true;
-						}
-					} else {
-						// Fallback to simple name matching when binding is null (e.g., in stub environments)
-						String typeName = node.getException().getType().toString();
-						String expectedSimpleName = exceptionType.getSimpleName();
-						String expectedFullName = exceptionType.getCanonicalName();
-						if(!typeName.equals(expectedSimpleName) && !typeName.equals(expectedFullName)) {
-							return true;
-						}
+		if (!this.helperVisitor.hasPredicate(VisitorEnum.CatchClause)) {
+			return true;
+		}
+		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.CatchClause);
+		if(config != null) {
+			Class<?> exceptionType = config.getExceptionType();
+			if(exceptionType != null) {
+				ITypeBinding binding= node.getException().getType().resolveBinding();
+				if(binding != null) {
+					if(!isTypeMatching(binding, exceptionType.getCanonicalName())) {
+						return true;
+					}
+				} else {
+					// Fallback to simple name matching when binding is null (e.g., in stub environments)
+					String typeName = node.getException().getType().toString();
+					String expectedSimpleName = exceptionType.getSimpleName();
+					String expectedFullName = exceptionType.getCanonicalName();
+					if(!typeName.equals(expectedSimpleName) && !typeName.equals(expectedFullName)) {
+						return true;
 					}
 				}
 			}
-			return this.helperVisitor.testPredicate(VisitorEnum.CatchClause, node);
 		}
-		return true;
+		return this.helperVisitor.testPredicate(VisitorEnum.CatchClause, node);
 	}
 
 	@Override
@@ -210,30 +210,30 @@ public class LambdaASTVisitor<E extends HelperVisitorProvider<V,T,E>, V, T> exte
 
 	@Override
 	public boolean visit(ClassInstanceCreation node) {
-		if (this.helperVisitor.hasPredicate(VisitorEnum.ClassInstanceCreation)) {
-			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.ClassInstanceCreation);
-			if(config != null) {
-				Class<?> typeof = config.getTypeof();
-				if(typeof!=null) {
-					ITypeBinding binding= node.resolveTypeBinding();
-					if (binding == null || !typeof.getSimpleName().equals(binding.getName())) {
-						return true;
-					}
-				}
-				// Support filtering by fully qualified type name (String) to avoid deprecation warnings
-				String typeofByName = config.getTypeofByName();
-				if(typeofByName!=null) {
-					// Extract simple name for comparison (same approach as TYPEOF)
-					String simpleName = typeofByName.substring(typeofByName.lastIndexOf('.') + 1);
-					ITypeBinding binding= node.resolveTypeBinding();
-					if (binding == null || !simpleName.equals(binding.getName())) {
-						return true;
-					}
+		if (!this.helperVisitor.hasPredicate(VisitorEnum.ClassInstanceCreation)) {
+			return true;
+		}
+		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.ClassInstanceCreation);
+		if(config != null) {
+			Class<?> typeof = config.getTypeof();
+			if(typeof!=null) {
+				ITypeBinding binding= node.resolveTypeBinding();
+				if (binding == null || !typeof.getSimpleName().equals(binding.getName())) {
+					return true;
 				}
 			}
-			return this.helperVisitor.testPredicate(VisitorEnum.ClassInstanceCreation, node);
+			// Support filtering by fully qualified type name (String) to avoid deprecation warnings
+			String typeofByName = config.getTypeofByName();
+			if(typeofByName!=null) {
+				// Extract simple name for comparison (same approach as TYPEOF)
+				String simpleName = typeofByName.substring(typeofByName.lastIndexOf('.') + 1);
+				ITypeBinding binding= node.resolveTypeBinding();
+				if (binding == null || !simpleName.equals(binding.getName())) {
+					return true;
+				}
+			}
 		}
-		return true;
+		return this.helperVisitor.testPredicate(VisitorEnum.ClassInstanceCreation, node);
 	}
 
 	@Override
@@ -358,50 +358,50 @@ public class LambdaASTVisitor<E extends HelperVisitorProvider<V,T,E>, V, T> exte
 
 	@Override
 	public boolean visit(FieldDeclaration node) {
-		if (this.helperVisitor.hasPredicate(VisitorEnum.FieldDeclaration)) {
-			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.FieldDeclaration);
-			if(config != null) {
-				Class<?> typeof = config.getTypeof();
-				if(typeof != null) {
-					ITypeBinding binding= node.getType().resolveBinding();
-					if(binding == null || !isTypeMatching(binding, typeof.getCanonicalName())) {
-						return true;
-					}
+		if (!this.helperVisitor.hasPredicate(VisitorEnum.FieldDeclaration)) {
+			return true;
+		}
+		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.FieldDeclaration);
+		if(config != null) {
+			Class<?> typeof = config.getTypeof();
+			if(typeof != null) {
+				ITypeBinding binding= node.getType().resolveBinding();
+				if(binding == null || !isTypeMatching(binding, typeof.getCanonicalName())) {
+					return true;
 				}
-				String superclassname = config.getSuperClassName();
-				String annotationclass = config.getAnnotationName();
-				if(superclassname != null && annotationclass != null) {
-					boolean bothmatch=false;
-					String annotationSimpleName = annotationclass.substring(annotationclass.lastIndexOf('.') + 1);
-					for (Object modifier : node.modifiers()) {
-						if (modifier instanceof Annotation annotation) {
-							String annotationName = resolveAnnotationName(annotation);
-							if (annotationName.equals(annotationclass) || annotationName.equals(annotationSimpleName)) {
-								// Feld- oder Klassentyp des @Rule-Felds bestimmen
-								VariableDeclarationFragment fragment = (VariableDeclarationFragment) node.fragments().get(0);
-								ITypeBinding fieldBinding = fragment.resolveBinding() != null ? fragment.resolveBinding().getType() : null;
-								// Prüfen, ob die Klasse von ExternalResource erbt
-								if (fieldBinding != null && !fieldBinding.isRecovered() && isExternalResource(fieldBinding, superclassname)) {
+			}
+			String superclassname = config.getSuperClassName();
+			String annotationclass = config.getAnnotationName();
+			if(superclassname != null && annotationclass != null) {
+				boolean bothmatch=false;
+				String annotationSimpleName = annotationclass.substring(annotationclass.lastIndexOf('.') + 1);
+				for (Object modifier : node.modifiers()) {
+					if (modifier instanceof Annotation annotation) {
+						String annotationName = resolveAnnotationName(annotation);
+						if (annotationName.equals(annotationclass) || annotationName.equals(annotationSimpleName)) {
+							// Feld- oder Klassentyp des @Rule-Felds bestimmen
+							VariableDeclarationFragment fragment = (VariableDeclarationFragment) node.fragments().get(0);
+							ITypeBinding fieldBinding = fragment.resolveBinding() != null ? fragment.resolveBinding().getType() : null;
+							// Prüfen, ob die Klasse von ExternalResource erbt
+							if (fieldBinding != null && !fieldBinding.isRecovered() && isExternalResource(fieldBinding, superclassname)) {
+								bothmatch=true;
+							} else {
+								// Fallback: match by source type name when binding is unavailable or recovered
+								String fieldTypeName = node.getType().toString();
+								String superSimpleName = superclassname.substring(superclassname.lastIndexOf('.') + 1);
+								if (fieldTypeName.equals(superclassname) || fieldTypeName.equals(superSimpleName)) {
 									bothmatch=true;
-								} else {
-									// Fallback: match by source type name when binding is unavailable or recovered
-									String fieldTypeName = node.getType().toString();
-									String superSimpleName = superclassname.substring(superclassname.lastIndexOf('.') + 1);
-									if (fieldTypeName.equals(superclassname) || fieldTypeName.equals(superSimpleName)) {
-										bothmatch=true;
-									}
 								}
 							}
 						}
 					}
-					if(!bothmatch) {
-						return true;
-					}
+				}
+				if(!bothmatch) {
+					return true;
 				}
 			}
-			return this.helperVisitor.testPredicate(VisitorEnum.FieldDeclaration, node);
 		}
-		return true;
+		return this.helperVisitor.testPredicate(VisitorEnum.FieldDeclaration, node);
 	}
 
 	private static boolean isExternalResource(ITypeBinding typeBinding, String qualifiedname) {
@@ -436,30 +436,30 @@ public class LambdaASTVisitor<E extends HelperVisitorProvider<V,T,E>, V, T> exte
 	
 	@Override
 	public boolean visit(ForStatement node) {
-		if (this.helperVisitor.hasPredicate(VisitorEnum.ForStatement)) {
-			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.ForStatement);
-			if(config != null) {
-				Class<?> typeof = config.getTypeof();
-				if(typeof != null) {
-					// Check if any initializer declares a variable of the specified type
-					boolean typeMatches = false;
-					for(Object init : node.initializers()) {
-						if(init instanceof VariableDeclarationExpression vde) {
-							ITypeBinding binding= vde.getType().resolveBinding();
-							if(binding != null && isTypeMatching(binding, typeof.getCanonicalName())) {
-								typeMatches = true;
-								break;
-							}
+		if (!this.helperVisitor.hasPredicate(VisitorEnum.ForStatement)) {
+			return true;
+		}
+		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.ForStatement);
+		if(config != null) {
+			Class<?> typeof = config.getTypeof();
+			if(typeof != null) {
+				// Check if any initializer declares a variable of the specified type
+				boolean typeMatches = false;
+				for(Object init : node.initializers()) {
+					if(init instanceof VariableDeclarationExpression vde) {
+						ITypeBinding binding= vde.getType().resolveBinding();
+						if(binding != null && isTypeMatching(binding, typeof.getCanonicalName())) {
+							typeMatches = true;
+							break;
 						}
 					}
-					if(!typeMatches) {
-						return true;
-					}
+				}
+				if(!typeMatches) {
+					return true;
 				}
 			}
-			return this.helperVisitor.testPredicate(VisitorEnum.ForStatement, node);
 		}
-		return true;
+		return this.helperVisitor.testPredicate(VisitorEnum.ForStatement, node);
 	}
 
 	@Override
@@ -472,33 +472,33 @@ public class LambdaASTVisitor<E extends HelperVisitorProvider<V,T,E>, V, T> exte
 
 	@Override
 	public boolean visit(ImportDeclaration node) {
-		if (this.helperVisitor.hasPredicate(VisitorEnum.ImportDeclaration)) {
-			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.ImportDeclaration);
-			if(config != null) {
-				String data = config.getImportName();
-				String fullyQualifiedName = node.getName().getFullyQualifiedName();
-				if ((data!= null) && !fullyQualifiedName.equals(data)) {
-					return true;
-				}
-			}
-			return this.helperVisitor.testPredicate(VisitorEnum.ImportDeclaration, node);
+		if (!this.helperVisitor.hasPredicate(VisitorEnum.ImportDeclaration)) {
+			return true;
 		}
-		return true;
+		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.ImportDeclaration);
+		if(config != null) {
+			String data = config.getImportName();
+			String fullyQualifiedName = node.getName().getFullyQualifiedName();
+			if ((data!= null) && !fullyQualifiedName.equals(data)) {
+				return true;
+			}
+		}
+		return this.helperVisitor.testPredicate(VisitorEnum.ImportDeclaration, node);
 	}
 
 	@Override
 	public boolean visit(InfixExpression node) {
-		if (this.helperVisitor.hasPredicate(VisitorEnum.InfixExpression)) {
-			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.InfixExpression);
-			if(config != null && config.getOperator() != null) {
-				InfixExpression.Operator operator = InfixExpression.Operator.toOperator(config.getOperator());
-				if(operator != null && !node.getOperator().equals(operator)) {
-					return true;
-				}
-			}
-			return this.helperVisitor.testPredicate(VisitorEnum.InfixExpression, node);
+		if (!this.helperVisitor.hasPredicate(VisitorEnum.InfixExpression)) {
+			return true;
 		}
-		return true;
+		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.InfixExpression);
+		if(config != null && config.getOperator() != null) {
+			InfixExpression.Operator operator = InfixExpression.Operator.toOperator(config.getOperator());
+			if(operator != null && !node.getOperator().equals(operator)) {
+				return true;
+			}
+		}
+		return this.helperVisitor.testPredicate(VisitorEnum.InfixExpression, node);
 	}
 
 	@Override
@@ -575,18 +575,18 @@ public class LambdaASTVisitor<E extends HelperVisitorProvider<V,T,E>, V, T> exte
 
 	@Override
 	public boolean visit(MarkerAnnotation node) {
-		if (this.helperVisitor.hasPredicate(VisitorEnum.MarkerAnnotation)) {
-			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.MarkerAnnotation);
-			if(config != null) {
-				String data = config.getAnnotationName();
-				String fullyQualifiedName = resolveAnnotationName(node);
-				if ((data!= null) && !fullyQualifiedName.equals(data)) {
-					return true;
-				}
-			}
-			return this.helperVisitor.testPredicate(VisitorEnum.MarkerAnnotation, node);
+		if (!this.helperVisitor.hasPredicate(VisitorEnum.MarkerAnnotation)) {
+			return true;
 		}
-		return true;
+		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.MarkerAnnotation);
+		if(config != null) {
+			String data = config.getAnnotationName();
+			String fullyQualifiedName = resolveAnnotationName(node);
+			if ((data!= null) && !fullyQualifiedName.equals(data)) {
+				return true;
+			}
+		}
+		return this.helperVisitor.testPredicate(VisitorEnum.MarkerAnnotation, node);
 	}
 
 	@Override
@@ -638,36 +638,36 @@ public class LambdaASTVisitor<E extends HelperVisitorProvider<V,T,E>, V, T> exte
 
 	@Override
 	public boolean visit(MethodInvocation node) {
-		if (this.helperVisitor.hasPredicate(VisitorEnum.MethodInvocation)) {
-			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.MethodInvocation);
-			if(config != null) {
-				String data = config.getMethodName();
-				if ((data!= null) && !node.getName().getIdentifier().equals(data)) {
-					return true;
-				}
-				Class<?> typeof = config.getTypeof();
-				String typeofByName = config.getTypeofByName();
-				String canonicaltype = null;
-				if(typeof != null) {
-					canonicaltype = typeof.getCanonicalName();
-				} else if(typeofByName != null) {
-					canonicaltype = typeofByName;
-				}
-				if(canonicaltype != null) {
-					String[] parameterTypesQualifiedNames = config.getParamTypeNames();
-					if(parameterTypesQualifiedNames==null) {
-						if (!usesGivenSignature(node, canonicaltype, data)) {
-							return true;
-						}
-					} else
-						if (!usesGivenSignatureWithParams(node, canonicaltype, data, parameterTypesQualifiedNames)) {
-							return true;
-						}
-				}
-			}
-			return this.helperVisitor.testPredicate(VisitorEnum.MethodInvocation, node);
+		if (!this.helperVisitor.hasPredicate(VisitorEnum.MethodInvocation)) {
+			return true;
 		}
-		return true;
+		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.MethodInvocation);
+		if(config != null) {
+			String data = config.getMethodName();
+			if ((data!= null) && !node.getName().getIdentifier().equals(data)) {
+				return true;
+			}
+			Class<?> typeof = config.getTypeof();
+			String typeofByName = config.getTypeofByName();
+			String canonicaltype = null;
+			if(typeof != null) {
+				canonicaltype = typeof.getCanonicalName();
+			} else if(typeofByName != null) {
+				canonicaltype = typeofByName;
+			}
+			if(canonicaltype != null) {
+				String[] parameterTypesQualifiedNames = config.getParamTypeNames();
+				if(parameterTypesQualifiedNames==null) {
+					if (!usesGivenSignature(node, canonicaltype, data)) {
+						return true;
+					}
+				} else
+					if (!usesGivenSignatureWithParams(node, canonicaltype, data, parameterTypesQualifiedNames)) {
+						return true;
+					}
+			}
+		}
+		return this.helperVisitor.testPredicate(VisitorEnum.MethodInvocation, node);
 	}
 
 	private static boolean usesGivenSignature(MethodInvocation node, String canonicaltype, String methodName) {
@@ -801,18 +801,18 @@ public class LambdaASTVisitor<E extends HelperVisitorProvider<V,T,E>, V, T> exte
 
 	@Override
 	public boolean visit(NormalAnnotation node) {
-		if (this.helperVisitor.hasPredicate(VisitorEnum.NormalAnnotation)) {
-			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.NormalAnnotation);
-			if(config != null) {
-				String data = config.getAnnotationName();
-				String fullyQualifiedName = resolveAnnotationName(node);
-				if ((data!= null) && !fullyQualifiedName.equals(data)) {
-					return true;
-				}
-			}
-			return this.helperVisitor.testPredicate(VisitorEnum.NormalAnnotation, node);
+		if (!this.helperVisitor.hasPredicate(VisitorEnum.NormalAnnotation)) {
+			return true;
 		}
-		return true;
+		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.NormalAnnotation);
+		if(config != null) {
+			String data = config.getAnnotationName();
+			String fullyQualifiedName = resolveAnnotationName(node);
+			if ((data!= null) && !fullyQualifiedName.equals(data)) {
+				return true;
+			}
+		}
+		return this.helperVisitor.testPredicate(VisitorEnum.NormalAnnotation, node);
 	}
 
 	@Override
@@ -969,18 +969,18 @@ public class LambdaASTVisitor<E extends HelperVisitorProvider<V,T,E>, V, T> exte
 
 	@Override
 	public boolean visit(SingleMemberAnnotation node) {
-		if (this.helperVisitor.hasPredicate(VisitorEnum.SingleMemberAnnotation)) {
-			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.SingleMemberAnnotation);
-			if(config != null) {
-				String data = config.getAnnotationName();
-				String fullyQualifiedName = resolveAnnotationName(node);
-				if ((data!= null) && !fullyQualifiedName.equals(data)) {
-					return true;
-				}
-			}
-			return this.helperVisitor.testPredicate(VisitorEnum.SingleMemberAnnotation, node);
+		if (!this.helperVisitor.hasPredicate(VisitorEnum.SingleMemberAnnotation)) {
+			return true;
 		}
-		return true;
+		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.SingleMemberAnnotation);
+		if(config != null) {
+			String data = config.getAnnotationName();
+			String fullyQualifiedName = resolveAnnotationName(node);
+			if ((data!= null) && !fullyQualifiedName.equals(data)) {
+				return true;
+			}
+		}
+		return this.helperVisitor.testPredicate(VisitorEnum.SingleMemberAnnotation, node);
 	}
 
 	@Override
@@ -1128,28 +1128,28 @@ public class LambdaASTVisitor<E extends HelperVisitorProvider<V,T,E>, V, T> exte
 
 	@Override
 	public boolean visit(TypeDeclaration node) {
-		if (this.helperVisitor.hasPredicate(VisitorEnum.TypeDeclaration)) {
-			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.TypeDeclaration);
-			if(config != null) {
-				String typeName = config.getTypeName();
-				if(typeName != null && !node.getName().getIdentifier().equals(typeName)) {
+		if (!this.helperVisitor.hasPredicate(VisitorEnum.TypeDeclaration)) {
+			return true;
+		}
+		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.TypeDeclaration);
+		if(config != null) {
+			String typeName = config.getTypeName();
+			if(typeName != null && !node.getName().getIdentifier().equals(typeName)) {
+				return true;
+			}
+			String superclassname = config.getSuperClassName();
+			if(superclassname != null) {
+				boolean bothmatch=false;
+				ITypeBinding binding = node.resolveBinding();
+				if (isExternalResource(binding,superclassname)) {
+					bothmatch=true;
+				}
+				if(!bothmatch) {
 					return true;
 				}
-				String superclassname = config.getSuperClassName();
-				if(superclassname != null) {
-					boolean bothmatch=false;
-					ITypeBinding binding = node.resolveBinding();
-					if (isExternalResource(binding,superclassname)) {
-						bothmatch=true;
-					}
-					if(!bothmatch) {
-						return true;
-					}
-				}
 			}
-			return this.helperVisitor.testPredicate(VisitorEnum.TypeDeclaration, node);
 		}
-		return true;
+		return this.helperVisitor.testPredicate(VisitorEnum.TypeDeclaration, node);
 	}
 
 	@Override
@@ -1210,24 +1210,24 @@ public class LambdaASTVisitor<E extends HelperVisitorProvider<V,T,E>, V, T> exte
 
 	@Override
 	public boolean visit(VariableDeclarationStatement node) {
-		if (this.helperVisitor.hasPredicate(VisitorEnum.VariableDeclarationStatement)) {
-			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.VariableDeclarationStatement);
-			if(config != null) {
-				Class<?> data = config.getTypeof();
-				if (data!= null) {
-					VariableDeclarationFragment bli = (VariableDeclarationFragment) node.fragments().get(0);
-					IVariableBinding resolveBinding = bli.resolveBinding();
-					if(resolveBinding!=null) {
-						String qualifiedName = resolveBinding.getType().getErasure().getQualifiedName();
-						if (!data.getCanonicalName().equals(qualifiedName)) {
-							return true;
-						}
+		if (!this.helperVisitor.hasPredicate(VisitorEnum.VariableDeclarationStatement)) {
+			return true;
+		}
+		VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.VariableDeclarationStatement);
+		if(config != null) {
+			Class<?> data = config.getTypeof();
+			if (data!= null) {
+				VariableDeclarationFragment bli = (VariableDeclarationFragment) node.fragments().get(0);
+				IVariableBinding resolveBinding = bli.resolveBinding();
+				if(resolveBinding!=null) {
+					String qualifiedName = resolveBinding.getType().getErasure().getQualifiedName();
+					if (!data.getCanonicalName().equals(qualifiedName)) {
+						return true;
 					}
 				}
 			}
-			return this.helperVisitor.testPredicate(VisitorEnum.VariableDeclarationStatement, node);
 		}
-		return true;
+		return this.helperVisitor.testPredicate(VisitorEnum.VariableDeclarationStatement, node);
 	}
 
 	@Override
