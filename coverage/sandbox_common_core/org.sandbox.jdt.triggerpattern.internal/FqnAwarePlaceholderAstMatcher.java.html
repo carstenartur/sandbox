@@ -245,7 +245,7 @@ public final class FqnAwarePlaceholderAstMatcher extends PlaceholderAstMatcher {
 <span class="pc bpc" id="L245" title="1 of 2 branches missed.">		if (sourceType == null) {</span>
 <span class="nc" id="L246">			return false;</span>
 		}
-<span class="pc bpc" id="L248" title="1 of 4 branches missed.">		if (patternType instanceof SimpleType patternSimple &amp;&amp; sourceType instanceof SimpleType sourceSimple) {</span>
+<span class="fc bfc" id="L248" title="All 4 branches covered.">		if (patternType instanceof SimpleType patternSimple &amp;&amp; sourceType instanceof SimpleType sourceSimple) {</span>
 <span class="fc" id="L249">			return namesEquivalent(patternSimple.getName(), sourceSimple.getName());</span>
 		}
 <span class="pc bpc" id="L251" title="1 of 4 branches missed.">		if (patternType instanceof ParameterizedType patternParam &amp;&amp; sourceType instanceof ParameterizedType sourceParam) {</span>
@@ -255,8 +255,8 @@ public final class FqnAwarePlaceholderAstMatcher extends PlaceholderAstMatcher {
 <span class="pc bpc" id="L255" title="1 of 2 branches missed.">		if (patternType instanceof ParameterizedType patternParam) {</span>
 <span class="nc" id="L256">			return typesEquivalent(patternParam.getType(), sourceType);</span>
 		}
-<span class="pc bpc" id="L258" title="1 of 2 branches missed.">		if (sourceType instanceof ParameterizedType sourceParam) {</span>
-<span class="nc" id="L259">			return typesEquivalent(patternType, sourceParam.getType());</span>
+<span class="fc bfc" id="L258" title="All 2 branches covered.">		if (sourceType instanceof ParameterizedType sourceParam) {</span>
+<span class="fc" id="L259">			return typesEquivalent(patternType, sourceParam.getType());</span>
 		}
 <span class="pc bpc" id="L261" title="3 of 4 branches missed.">		if (patternType instanceof ArrayType patternArray &amp;&amp; sourceType instanceof ArrayType sourceArray) {</span>
 <span class="nc bnc" id="L262" title="All 2 branches missed.">			return patternArray.getDimensions() == sourceArray.getDimensions()</span>

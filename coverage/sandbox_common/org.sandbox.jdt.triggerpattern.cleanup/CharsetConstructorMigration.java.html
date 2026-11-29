@@ -175,19 +175,21 @@ public final class CharsetConstructorMigration {
     private static IMethodBinding target(ClassInstanceCreation node) {
 <span class="fc" id="L176">        IMethodBinding old= node.resolveConstructorBinding();</span>
 <span class="pc bpc" id="L177" title="2 of 6 branches missed.">        if (old == null || old.isRecovered() || node.getAnonymousClassDeclaration() != null) return null;</span>
-<span class="fc" id="L178">        ITypeBinding[] parameters= old.getParameterTypes();</span>
-<span class="fc bfc" id="L179" title="All 4 branches covered.">        if (parameters.length == 0 || parameters.length &gt; 3) return null;</span>
-<span class="fc" id="L180">        String owner= old.getDeclaringClass().getQualifiedName();</span>
-<span class="fc" id="L181">        String source= parameters[0].getQualifiedName();</span>
-<span class="fc bfc" id="L182" title="All 4 branches covered.">        if (!(&quot;java.util.Scanner&quot;.equals(owner) &amp;&amp; &quot;java.io.File&quot;.equals(source)) //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc bfc" id="L183" title="All 6 branches covered.">                &amp;&amp; !(&quot;java.util.Formatter&quot;.equals(owner) &amp;&amp; (&quot;java.io.File&quot;.equals(source) || &quot;java.lang.String&quot;.equals(source)))) return null; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
-<span class="fc bfc" id="L184" title="All 4 branches covered.">        if (parameters.length &gt; 1 &amp;&amp; !&quot;java.lang.String&quot;.equals(parameters[1].getQualifiedName())) return null; //$NON-NLS-1$</span>
-<span class="pc bpc" id="L185" title="1 of 2 branches missed.">        for (IMethodBinding method : old.getDeclaringClass().getDeclaredMethods()) {</span>
-<span class="fc" id="L186">            ITypeBinding[] types= method.getParameterTypes();</span>
-<span class="pc bpc" id="L187" title="1 of 6 branches missed.">            if (method.isConstructor() &amp;&amp; types.length == (&quot;java.util.Scanner&quot;.equals(owner) ? 2 : 3) //$NON-NLS-1$</span>
-<span class="fc bfc" id="L188" title="All 4 branches covered.">                    &amp;&amp; source.equals(types[0].getQualifiedName()) &amp;&amp; &quot;java.nio.charset.Charset&quot;.equals(types[1].getQualifiedName())) return method; //$NON-NLS-1$</span>
+<span class="fc" id="L178">        ITypeBinding declaringType= old.getDeclaringClass();</span>
+<span class="fc bfc" id="L179" title="All 2 branches covered.">        if (declaringType == null) return null;</span>
+<span class="fc" id="L180">        ITypeBinding[] parameters= old.getParameterTypes();</span>
+<span class="fc bfc" id="L181" title="All 4 branches covered.">        if (parameters.length == 0 || parameters.length &gt; 3) return null;</span>
+<span class="fc" id="L182">        String owner= declaringType.getQualifiedName();</span>
+<span class="fc" id="L183">        String source= parameters[0].getQualifiedName();</span>
+<span class="fc bfc" id="L184" title="All 4 branches covered.">        if (!(&quot;java.util.Scanner&quot;.equals(owner) &amp;&amp; &quot;java.io.File&quot;.equals(source)) //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc bfc" id="L185" title="All 6 branches covered.">                &amp;&amp; !(&quot;java.util.Formatter&quot;.equals(owner) &amp;&amp; (&quot;java.io.File&quot;.equals(source) || &quot;java.lang.String&quot;.equals(source)))) return null; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
+<span class="fc bfc" id="L186" title="All 4 branches covered.">        if (parameters.length &gt; 1 &amp;&amp; !&quot;java.lang.String&quot;.equals(parameters[1].getQualifiedName())) return null; //$NON-NLS-1$</span>
+<span class="pc bpc" id="L187" title="1 of 2 branches missed.">        for (IMethodBinding method : declaringType.getDeclaredMethods()) {</span>
+<span class="fc" id="L188">            ITypeBinding[] types= method.getParameterTypes();</span>
+<span class="pc bpc" id="L189" title="1 of 6 branches missed.">            if (method.isConstructor() &amp;&amp; types.length == (&quot;java.util.Scanner&quot;.equals(owner) ? 2 : 3) //$NON-NLS-1$</span>
+<span class="fc bfc" id="L190" title="All 4 branches covered.">                    &amp;&amp; source.equals(types[0].getQualifiedName()) &amp;&amp; &quot;java.nio.charset.Charset&quot;.equals(types[1].getQualifiedName())) return method; //$NON-NLS-1$</span>
         }
-<span class="nc" id="L190">        return null;</span>
+<span class="nc" id="L192">        return null;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -216,7 +216,7 @@ public class LambdaASTVisitor&lt;E extends HelperVisitorProvider&lt;V,T,E&gt;, V
 <span class="fc" id="L216">				Class&lt;?&gt; typeof = config.getTypeof();</span>
 <span class="fc bfc" id="L217" title="All 2 branches covered.">				if(typeof!=null) {</span>
 <span class="fc" id="L218">					ITypeBinding binding= node.resolveTypeBinding();</span>
-<span class="pc bpc" id="L219" title="1 of 4 branches missed.">					if (binding == null || !typeof.getSimpleName().equals(binding.getName())) {</span>
+<span class="fc bfc" id="L219" title="All 4 branches covered.">					if (binding == null || !typeof.getSimpleName().equals(binding.getName())) {</span>
 <span class="fc" id="L220">						return true;</span>
 					}
 				}
