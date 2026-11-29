@@ -3,11 +3,11 @@
   "version": "0.5.4-SNAPSHOT",
   "distribution": "commit-pinned source build",
   "sourceRepository": "https://github.com/carstenartur/Regelsuche",
-  "sourceRevision": "016eaeab18e7f50afa6de9e6db1ae0704c27751a",
-  "sourceTree": "784317e335c47e142607e0b6a680b2eb1d62b52b",
+  "sourceRevision": "716bda333bd81e2c3e859c4f33d03155523c8a90",
+  "sourceTree": "019ac2cc7f7e00fa98b1f0c83cb6f8c7d001f19c",
   "javaCompiler": "Temurin 25.0.5+8",
   "buildOutputTimestamp": "2026-11-28T00:00:00Z",
-  "jarSha256": "4076bc86339a95e2304deeb5af3aa2a7c0018f1cf9add0ef2d9f534dcb49d32b",
+  "jarSha256": "ea60c50d2b85788a2895c5aedaa33400551427c1398e93d934c37a4ce6bc3cf9",
   "artifacts": [
     {
       "artifactId": "regelsuche-core",
@@ -27,15 +27,15 @@
     },
     {
       "artifactId": "regelsuche-math-algorithms",
-      "sha256": "214230cff1d49b42272c071a1a72ecf9bd06914db137206abfadf2ca42aeb567"
+      "sha256": "9e2c3046c7c5725dd19cb126bdd9e44a2281c4b15099c180876f30b78b46e04a"
     },
     {
       "artifactId": "regelsuche-optimization-sdk",
-      "sha256": "4076bc86339a95e2304deeb5af3aa2a7c0018f1cf9add0ef2d9f534dcb49d32b"
+      "sha256": "ea60c50d2b85788a2895c5aedaa33400551427c1398e93d934c37a4ce6bc3cf9"
     }
   ],
   "tests": {
-    "reactor": 3646,
+    "reactor": 3650,
     "failures": 0,
     "errors": 0,
     "skipped": 1

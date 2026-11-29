@@ -1,0 +1,123 @@
+{
+  "orders": [
+    [
+      "observe",
+      "original",
+      "(separate cohort)",
+      "exact"
+    ],
+    [
+      "original",
+      "exact",
+      "observe",
+      "(separate cohort)"
+    ],
+    [
+      "(separate cohort)",
+      "observe",
+      "exact",
+      "original"
+    ],
+    [
+      "exact",
+      "(separate cohort)",
+      "original",
+      "observe"
+    ],
+    [
+      "original",
+      "(separate cohort)",
+      "observe",
+      "exact"
+    ],
+    [
+      "exact",
+      "observe",
+      "(separate cohort)",
+      "original"
+    ]
+  ],
+  "affinity": [
+    4,
+    5
+  ],
+  "jdk": "openjdk version \"25.0.5\" 2026-10-20 LTS\nOpenJDK Runtime Environment Temurin-25.0.5+8 (build 25.0.5+8-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5+8 (build 25.0.5+8-LTS, mixed mode, sharing)\n",
+  "benchmarkClass": "org.sandbox.math.qa.GuardedRootAllocations",
+  "jdkManagementCounter": "com.sun.management.ThreadMXBean.getThreadAllocatedBytes",
+  "sourceSha256": "0780b0f358185d4c65085c9710562556cb54ca72fec571873937c0251ef6f9d3",
+  "setup": "One fresh JVM per variant and round. Both endpoints use isolated original and generated class loaders. Endpoint order alternates by round. Original inputs and return values are checked before and after each trial. Warm up 512 calls then measure 8 consecutive blocks of 64 public calls on the same Java thread. The volatile sink retains each result. All six forks and every block are included.",
+  "jvmArguments": [
+    "-Xms256m",
+    "-Xmx768m",
+    "-XX:ActiveProcessorCount=2"
+  ],
+  "rawUnit": "total allocated bytes per 64 calls",
+  "pairedCI": "geometric mean of the six within-round ratios with a two-sided 95% Student t interval on log ratios (df=5).",
+  "meansUnit": "B/op",
+  "runnerSha256": "c69c98a4cf38eda3eab8ad95793cb6a7f38813a3258aaa1e1774f527f5a75b50",
+  "receipts": {
+    "observe": "cb8f8bc1fd5e55db96fa715950bc540d93922650f4e3f74002f1dee4aff98234",
+    "original": "cb8f8bc1fd5e55db96fa715950bc540d93922650f4e3f74002f1dee4aff98234",
+    "exact": "26d746d456133a9e00a4856864c2edf62111706bb8cab3c2bc51b65324f5bc9f"
+  },
+  "comparisons": {
+    "hashToCurve32": {
+      "means": {
+        "original": 779045.536,
+        "exact": 823041.753,
+        "observe": 783823.229
+      },
+      "pairedPercent": {
+        "observe/original": [
+          0.6119,
+          -0.0209,
+          1.2486
+        ],
+        "observe/exact": [
+          -4.7663,
+          -5.4278,
+          -4.1002
+        ]
+      }
+    },
+    "sign32": {
+      "means": {
+        "original": 2230827.667,
+        "exact": 2320673.839,
+        "observe": 2233442.729
+      },
+      "pairedPercent": {
+        "observe/original": [
+          0.1172,
+          -0.0099,
+          0.2444
+        ],
+        "observe/exact": [
+          -3.7589,
+          -3.8942,
+          -3.6235
+        ]
+      }
+    }
+  },
+  "raw": [
+    {"round": 1, "variant": "original", "hashToCurve32": [49891072, 49842688, 49842688, 49842688, 49842688, 49842688, 49842688, 49842688], "sign32": [143044096, 143044096, 143044096, 142847952, 142672664, 142627120, 142627240, 142587168]},
+    {"round": 1, "variant": "exact", "hashToCurve32": [52659872, 52659872, 52659872, 52659872, 52659872, 52659872, 52478080, 52353768], "sign32": [148738048, 148738048, 148738048, 148546688, 148338128, 148335104, 148321264, 148321072]},
+    {"round": 1, "variant": "observe", "hashToCurve32": [52762576, 52434504, 50140512, 50140512, 50140512, 50140512, 50140512, 50140512], "sign32": [144222208, 143168512, 143168512, 143168512, 143168512, 143168512, 143168512, 143143952]},
+    {"round": 2, "variant": "original", "sign32": [143044096, 143044096, 143044096, 142760280, 142634864, 142626896, 142612552, 142575616], "hashToCurve32": [49939456, 49939456, 49939456, 49939456, 49939456, 49939456, 49822248, 49541416]},
+    {"round": 2, "variant": "exact", "sign32": [148738048, 148738048, 148738048, 148465360, 148407024, 148270256, 148249088, 148249392], "hashToCurve32": [52659872, 52659872, 52659872, 52659872, 52659872, 52623992, 52353696, 52344208]},
+    {"round": 2, "variant": "observe", "sign32": [143168744, 143065280, 142852992, 142744600, 142714368, 142665600, 142628352, 142628352], "hashToCurve32": [50043744, 50043744, 50043744, 50043744, 50043744, 50043744, 50043744, 50043744]},
+    {"round": 3, "variant": "original", "hashToCurve32": [49885024, 49842688, 49842688, 49842688, 49842688, 49842688, 49842688, 49646544], "sign32": [143044096, 143044096, 142980008, 142632624, 142626816, 142607616, 142602392, 142559616]},
+    {"round": 3, "variant": "exact", "hashToCurve32": [52756640, 52756640, 52756640, 52756640, 52756640, 52756640, 52451184, 52353768], "sign32": [148641280, 148641280, 148641280, 148641280, 148616720, 148325568, 148314976, 148308208]},
+    {"round": 3, "variant": "observe", "hashToCurve32": [50140512, 50140512, 50140512, 50140512, 50140512, 50140512, 50140512, 49973048], "sign32": [143057408, 143017504, 142757328, 142745392, 142745088, 142711176, 142683648, 142682272]},
+    {"round": 4, "variant": "original", "sign32": [143044096, 142874656, 142639376, 142628952, 142615200, 142558328, 142495744, 142495744], "hashToCurve32": [49939456, 49939456, 49939456, 49939456, 49939456, 49939456, 49939456, 49740536]},
+    {"round": 4, "variant": "exact", "sign32": [148738048, 148738048, 148738048, 148474928, 148430432, 148364688, 148249088, 148212112], "hashToCurve32": [52756640, 52756640, 52708256, 52659872, 52659872, 52659872, 52659872, 52659872]},
+    {"round": 4, "variant": "observe", "sign32": [143168512, 143168512, 143011128, 142753392, 142745088, 142680440, 142620192, 142620160], "hashToCurve32": [50043744, 50043744, 50043744, 50043744, 50043744, 50043744, 49898416, 49730928]},
+    {"round": 5, "variant": "original", "hashToCurve32": [49885024, 49842688, 49842688, 49842688, 49842688, 49842688, 49842688, 49842688], "sign32": [143044096, 143044096, 142945256, 142633312, 142626664, 142570560, 142563424, 142563328]},
+    {"round": 5, "variant": "exact", "hashToCurve32": [52756640, 52756640, 52756640, 52756640, 52756640, 52756640, 52756640, 52756640], "sign32": [148738048, 148738048, 148738048, 148738048, 148738048, 148738048, 148567248, 148315136]},
+    {"round": 5, "variant": "observe", "hashToCurve32": [50043744, 50043744, 50043744, 50043744, 50043744, 50043744, 50043744, 50010256], "sign32": [143168512, 143154904, 143062160, 143057408, 142955328, 142755048, 142745088, 142745392]},
+    {"round": 6, "variant": "original", "sign32": [143044096, 143018392, 142947328, 142947328, 142947328, 142686776, 142621328, 142612992], "hashToCurve32": [49937944, 49835136, 49829376, 49829376, 49829376, 49829376, 49829376, 49829376]},
+    {"round": 6, "variant": "exact", "sign32": [148738048, 148738048, 148680640, 148420960, 148323184, 148310832, 148310528, 148269472], "hashToCurve32": [52756640, 52756640, 52756640, 52756640, 52756640, 52756640, 52756640, 52756640]},
+    {"round": 6, "variant": "observe", "sign32": [143168512, 143168512, 143168512, 142977152, 142768856, 142751584, 142739136, 142737200], "hashToCurve32": [50043744, 50043744, 50043744, 50043744, 50043744, 50043744, 50043744, 50043744]}
+  ]
+}

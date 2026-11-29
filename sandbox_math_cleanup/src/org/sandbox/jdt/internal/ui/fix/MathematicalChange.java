@@ -30,8 +30,12 @@ final class MathematicalChange extends CompilationUnitChange {
   this.unit=Objects.requireNonNull(unit);this.analysis=Objects.requireNonNull(analysis);
   this.analyzedOptions=Objects.requireNonNull(options);this.currentOptions=Objects.requireNonNull(currentOptions);
   this.environment=Objects.requireNonNull(environment);
-  TextEdit root=analysis.newEdit();TextEdit[] replacements=root.getChildren();
-  for(TextEdit replacement:replacements) replacement.addChild(new MathematicalValidationEdit(replacement.getOffset(),this::isCurrentForEdit));
+  TextEdit root=analysis.newEdit();
+  TextEdit[] replacements=root.removeChildren();
+  for (int i=0;i<replacements.length;i++) {
+   replacements[i]=MathematicalValidationEdit.guard(replacements[i],this::isCurrentForEdit);
+   root.addChild(replacements[i]);
+  }
   setEdit(root);
   // JDT merges and detaches roots; groups must reference the actual guarded replacements.
   addTextEditGroup(new TextEditGroup(name,replacements));

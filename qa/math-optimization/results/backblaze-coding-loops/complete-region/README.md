@@ -16,9 +16,11 @@ The public encoder check exercised every implementation on the same partial buff
 | Strict | 12 | 2 | 0 |
 | Mathematical opt-in | 12 | 2 | 0 |
 
-The [subsequent four-input prefix experiment](prefix/README.md) generated two source changes per profile under a separately checked iteration schedule. This transformation requires explicit opt-in. The default configuration retains the counts above. There was no generated candidate to time in the recognition-only run above. The [original throughput measurements](../baseline/README.md) cover only the unmodified upstream variants. The two recognized implementations and their source were available during development.
+The [subsequent four-input prefix experiment](prefix/README.md) generated two source changes per profile under a separately checked iteration schedule. This transformation requires explicit opt-in. The default configuration at [the recorded revision](https://github.com/carstenartur/sandbox/tree/e5bae89d5ca95d36faf88b0fb618f4c36bb20dd9) produced the counts above. There was no generated candidate to time in the recognition-only run above. The [original throughput measurements](../baseline/README.md) cover only the unmodified upstream variants. The two recognized implementations and their source were available during development.
 
-## Reproduce
+The [guarded loop-interchange follow-up](interchange/README.md) extends the source inventory to all six table implementations. Its separate opt-in produces four edits; default profiles recognize six and produce zero edits.
+
+## Reproduce this historical run
 
 Use JDK 25, the matching Regelsuche SDK and a new output directory. The harness checks out and verifies upstream commit `d3c481dc69471e0c47ff6f67f33d53bde941675e`. Use the optional property `sandbox.math.backblaze.mirror` to supply a local mirror with the original upstream URL as origin.
 

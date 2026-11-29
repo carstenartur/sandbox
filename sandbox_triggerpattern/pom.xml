@@ -11,16 +11,25 @@
 	<artifactId>sandbox_triggerpattern</artifactId>
 	<name>Sandbox TriggerPattern Cleanups</name>
 	<packaging>eclipse-plugin</packaging>
-	<!-- Eclipse API annotations are needed when SpotBugs reads platform types. -->
-	<dependencies>
-		<dependency>
-			<groupId>org.eclipse.pde</groupId>
-			<artifactId>org.eclipse.pde.api.tools.annotations</artifactId>
-			<version>1.4.100</version>
-			<scope>provided</scope>
-		</dependency>
-	</dependencies>
 	<build>
 		<sourceDirectory>${project.basedir}/src</sourceDirectory>
 	</build>
+	<profiles>
+		<profile>
+			<id>spotbugs-pde-annotations</id>
+			<!-- SpotBugs reads these annotations from platform bytecode. The plug-in's
+			     Java sources use the PDE target classpath during an m2e import. -->
+			<activation>
+				<property><name>!m2e.version</name></property>
+			</activation>
+			<dependencies>
+				<dependency>
+					<groupId>org.eclipse.pde</groupId>
+					<artifactId>org.eclipse.pde.api.tools.annotations</artifactId>
+					<version>1.4.100</version>
+					<scope>provided</scope>
+				</dependency>
+			</dependencies>
+		</profile>
+	</profiles>
 </project>

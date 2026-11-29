@@ -1,0 +1,42 @@
+arm,method,kind,tier,bytecodes,compiled_size,entry_time_s,deoptimization_time_s,deoptimization_reason
+ByteOutputInput-helper,interchangeKernel,osr,3,174,2776,0.140, 0.146, make_not_entrant/OSR invalidation of lower level
+ByteOutputInput-helper,interchangeKernel,entry,3,174,2136,0.141, 0.219, make_not_entrant/not used
+ByteOutputInput-helper,interchangeKernel,osr,4,174,1752,0.146, 0.205 0.205, uncommon_trap/unstable_if make_not_entrant/uncommon trap
+ByteOutputInput-helper,interchangeKernel,osr,4,174,3344,0.156,,
+ByteOutputInput-helper,interchangeKernel,entry,4,174,3136,0.219,,
+ByteOutputInput-helper,codeSomeShards,entry,3,491,5696,0.974, 2.595, make_not_entrant/not used
+ByteOutputInput-helper,codeSomeShards,osr,4,491,4368,2.235,,
+ByteOutputInput-helper,codeSomeShards,entry,4,491,4472,2.595,,
+ByteOutputInput-inline,codeSomeShards,osr,3,650,7984,0.095, 0.102, make_not_entrant/OSR invalidation of lower level
+ByteOutputInput-inline,codeSomeShards,entry,3,650,7216,0.096, 0.199, make_not_entrant/not used
+ByteOutputInput-inline,codeSomeShards,osr,4,650,1664,0.102, 0.164 0.164, uncommon_trap/unstable_if make_not_entrant/uncommon trap
+ByteOutputInput-inline,codeSomeShards,osr,4,650,3336,0.111,,
+ByteOutputInput-inline,codeSomeShards,entry,4,650,7976,0.199,,
+ByteOutputInput-original,codeSomeShards,osr,3,106,1984,0.090, 0.098, make_not_entrant/OSR invalidation of lower level
+ByteOutputInput-original,codeSomeShards,entry,3,106,1408,0.090, 0.168, make_not_entrant/not used
+ByteOutputInput-original,codeSomeShards,osr,4,106,2384,0.098, 0.108 0.108, uncommon_trap/unstable_if make_not_entrant/uncommon trap
+ByteOutputInput-original,codeSomeShards,osr,4,106,2392,0.163,,
+ByteOutputInput-original,codeSomeShards,entry,4,106,1952,0.168,,
+InputOutputByte-original,codeSomeShards,osr,3,195,2824,0.066, 0.086, make_not_entrant/OSR invalidation of lower level
+InputOutputByte-original,codeSomeShards,entry,3,195,2200,0.067, 0.115, make_not_entrant/not used
+InputOutputByte-original,codeSomeShards,osr,4,195,4888,0.086,,
+InputOutputByte-original,codeSomeShards,osr,4,195,3408,0.095,,
+InputOutputByte-original,codeSomeShards,entry,4,195,3224,0.114,,
+OutputInputByte-helper,interchangeKernel,osr,3,174,2776,0.092, 0.097, make_not_entrant/OSR invalidation of lower level
+OutputInputByte-helper,interchangeKernel,entry,3,174,2136,0.092, 0.176, make_not_entrant/not used
+OutputInputByte-helper,interchangeKernel,osr,4,174,1752,0.097, 0.164 0.164, uncommon_trap/unstable_if make_not_entrant/uncommon trap
+OutputInputByte-helper,interchangeKernel,osr,4,174,3344,0.105,,
+OutputInputByte-helper,interchangeKernel,entry,4,174,3168,0.176,,
+OutputInputByte-helper,codeSomeShards,entry,3,551,6184,0.817, 2.337, make_not_entrant/not used
+OutputInputByte-helper,codeSomeShards,osr,4,551,4368,2.129,,
+OutputInputByte-helper,codeSomeShards,entry,4,551,4472,2.337,,
+OutputInputByte-inline,codeSomeShards,osr,3,710,8488,0.127, 0.149, make_not_entrant/OSR invalidation of lower level
+OutputInputByte-inline,codeSomeShards,entry,3,710,7720,0.129, 0.290, make_not_entrant/not used
+OutputInputByte-inline,codeSomeShards,osr,4,710,5280,0.149,,
+OutputInputByte-inline,codeSomeShards,osr,4,710,3336,0.160,,
+OutputInputByte-inline,codeSomeShards,entry,4,710,8520,0.290,,
+OutputInputByte-original,codeSomeShards,osr,3,166,2560,0.137, 0.240, make_not_entrant/OSR invalidation of lower level
+OutputInputByte-original,codeSomeShards,entry,3,166,1960,0.140, 0.304, make_not_entrant/not used
+OutputInputByte-original,codeSomeShards,osr,4,166,4048,0.156,,
+OutputInputByte-original,codeSomeShards,osr,4,166,4648,0.240,,
+OutputInputByte-original,codeSomeShards,entry,4,166,2944,0.304,,

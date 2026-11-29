@@ -98,6 +98,115 @@ class JavaByteTableAccumulationTest {
         }
     }
 
+    @Test void guardedInterchangeReplaysBindingsGuardedKernelAndFallback() {
+        var values = new java.util.HashMap<>(OPTIONS.toMap());
+        values.put(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE, "true");
+        var options = MathCleanUpOptions.parse(values, 17);
+        // Neither the Java names nor the package identify a known encoder.
+        // Loop bounds are restricted to immutable-in-region int parameters. Use a colliding parameter
+        // name so fresh emitted locals must remain distinct from that declaration.
+        String input = SOURCE.replace("int n,", "int tableSafe,").replace("k < n;", "k < tableSafe;");
+        var before = JavaArrayStoreTest.parse(input);
+        int selection = input.indexOf("for (");
+        int until = input.lastIndexOf('}', input.lastIndexOf('}') - 1);
+        var result = MathematicalAnalysis.analyze(before, input, options, null, selection, until - selection);
+        var receipt = result.evidence().stream().filter(r -> r.tableLoopInterchange() != null).findFirst()
+                .orElseThrow(() -> new AssertionError(result.diagnostics()));
+        String replacement = receipt.replacement();
+        assertTrue(replacement.contains("boolean tableSafe2"));
+        assertEquals(List.of(Axis.INPUT, Axis.OUTPUT, Axis.POSITION), receipt.tableLoopInterchange().plan().target().order());
+        for (var edit : List.of(
+                List.of("tableEnd > from", "tableEnd >= from"),
+                List.of("destRow != c[tablePeer]", "destRow == c[tablePeer]"),
+                List.of("cells[lookup].length >= 256", "cells[lookup].length >= 255"),
+                List.of("byte[] initialRow = x[0]", "byte[] initialRow = x[1]"),
+                List.of("int tableI = 1;", "int tableI = 2;"),
+                List.of("destRow[tableP] ^=", "destRow[tableP] |="),
+                List.of("sum ^= row", "sum |= row"))) {
+            String bad = replacement.replace(edit.getFirst(), edit.getLast());
+            assertNotEquals(replacement, bad);
+            var after = JavaArrayStoreTest.parse(input.substring(0, receipt.offset()) + bad
+                    + input.substring(receipt.offset() + receipt.length()));
+            var work = new JavaValueSourceSummary.Work(options.workBudget(), options, () -> false);
+            assertThrows(IllegalArgumentException.class, () -> JavaTableLoopInterchange.replay(before, after,
+                    receipt.tableLoopInterchange(), receipt.offset(), bad.length(), work));
+        }
+        String generated = input.substring(0, receipt.offset()) + replacement + input.substring(receipt.offset() + receipt.length());
+        values.put(MathCleanUpOptions.ORDERED_INPUT_PREFIX, "true");
+        var both = MathCleanUpOptions.parse(values, 17);
+        var repeated = MathematicalAnalysis.analyze(JavaArrayStoreTest.parse(generated), generated, both, null, -1, 0);
+        assertTrue(repeated.evidence().stream().noneMatch(r -> r.tableLoopInterchange() != null || r.orderedInputPrefix() != null));
+    }
+
+    @Test void isolatedKernelBindsEveryArgumentAndEveryParameter() throws Exception {
+        var values = new java.util.HashMap<>(OPTIONS.toMap());
+        values.put(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE, "true");
+        var options = MathCleanUpOptions.parse(values, 17);
+        var before = JavaArrayStoreTest.parse(SOURCE);
+        var result = MathematicalAnalysis.analyze(before, SOURCE, options, null, -1, 0);
+        var receipt = result.evidence().stream().filter(e -> e.tableLoopInterchange() != null).findFirst()
+                .orElseThrow(() -> new AssertionError(result.diagnostics()));
+        assertNotNull(receipt.tableLoopInterchange().kernel());
+        assertEquals(2, result.replacements().size());
+        var document = new org.eclipse.jface.text.Document(SOURCE);
+        var undo = result.newEdit().apply(document);
+        String generated = document.get();
+        assertTrue(generated.contains("interchangeKernel(cells, c, x, n, y, m, from, tableEnd)"));
+        undo.apply(document);
+        assertEquals(SOURCE, document.get());
+        for (var edit : List.of(
+                List.of("interchangeKernel(cells, c, x", "interchangeKernel(c, cells, x"),
+                List.of("y, m, from, tableEnd", "y, n, from, tableEnd"),
+                List.of("y, m, from, tableEnd", "y, m, from, size"),
+                List.of("byte[] initialRow = inputs[0]", "byte[] initialRow = outputs[0]"),
+                List.of("int tableI = 1;", "int tableI = 2;"),
+                List.of("destRow[tableP] ^=", "destRow[tableP] |="),
+                List.of("sum ^= row", "sum |= row"))) {
+            String changed = generated.replace(edit.getFirst(), edit.getLast());
+            assertNotEquals(generated, changed);
+            int callLength = receipt.replacement().replace(edit.getFirst(), edit.getLast()).length();
+            assertThrows(IllegalArgumentException.class, () -> JavaTableLoopInterchange.replay(before,
+                    JavaArrayStoreTest.parse(changed), receipt.tableLoopInterchange(), receipt.offset(), callLength,
+                    new JavaValueSourceSummary.Work(options.workBudget(), options, () -> false)), edit.toString());
+        }
+    }
+
+    @Test void distinctClassesAndTwoMethodsInOneClassRoundTripWithoutDuplicateMembers() throws Exception {
+        int begin = SOURCE.indexOf("  void apply");
+        int end = SOURCE.lastIndexOf('}');
+        String repeated = SOURCE.substring(0, end) + SOURCE.substring(begin, end).replace("void apply", "void again") + "}\n"
+                + SOURCE.replace("class Sample", "class Second");
+        var values = new java.util.HashMap<>(OPTIONS.toMap());
+        values.put(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE, "true");
+        var options = MathCleanUpOptions.parse(values, 17);
+        var environment = new MathematicalAnalysis.SourceEnvironment("Sample.java", List.of(), List.of(), List.of());
+        var first = MathematicalAnalysis.analyze(JavaArrayStoreTest.parse(repeated), repeated, options, null, -1, 0, environment);
+        var receipts = first.evidence().stream().filter(e -> e.tableLoopInterchange() != null).toList();
+        assertEquals(3, receipts.size(), first.diagnostics().toString());
+        assertEquals(2, receipts.stream().filter(e -> e.tableLoopInterchange().kernel() != null).count());
+        var document = new org.eclipse.jface.text.Document(repeated);
+        var undo = first.newEdit().apply(document);
+        String generated = document.get();
+        var next = MathematicalAnalysis.analyze(JavaArrayStoreTest.parse(generated), generated, options, null, -1, 0, environment);
+        assertTrue(next.replacements().isEmpty(), next.replacements().toString());
+        undo.apply(document);
+        assertEquals(repeated, document.get());
+    }
+
+    @Test void aShadowedJdkNamespaceCannotIntroduceCallsToUserCode() {
+        String shadow = SOURCE.replace("static byte[][] mutable;", """
+                static byte[][] mutable;
+                static final Namespace java = new Namespace();
+                static class Namespace { final Namespace util = this; final Namespace Objects = this;
+                  boolean nonNull(Object ignored) { throw new AssertionError(); } }
+                """);
+        var values = new java.util.HashMap<>(OPTIONS.toMap());
+        values.put(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE, "true");
+        var result = MathematicalAnalysis.analyze(JavaArrayStoreTest.parse(shadow), shadow, MathCleanUpOptions.parse(values, 17), null, -1, 0);
+        assertEquals(1, result.byteTableAccumulations().size());
+        assertTrue(result.evidence().stream().noneMatch(r -> r.tableLoopInterchange() != null));
+    }
+
     @Test void annotatedBodyAndNonlocalBoundKeepTheirOriginalSource() {
         for (var source : List.of(SOURCE.replace("byte[] data =", "/* required source attribution */ byte[] data ="),
                 SOURCE.replace("k < n", "k < n + 1"))) {
