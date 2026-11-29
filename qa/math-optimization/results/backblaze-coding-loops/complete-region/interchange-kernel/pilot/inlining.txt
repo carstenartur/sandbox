@@ -1,0 +1,4 @@
+@ 384   com.backblaze.erasure.ByteOutputInputTableCodingLoop::interchangeKernel (174 bytes)   failed to inline: already compiled into a big method
+@ 384   com.backblaze.erasure.ByteOutputInputTableCodingLoop::interchangeKernel (174 bytes)   failed to inline: inlining prohibited by policy
+@ 384   com.backblaze.erasure.OutputInputByteTableCodingLoop::interchangeKernel (174 bytes)   failed to inline: already compiled into a big method
+@ 384   com.backblaze.erasure.OutputInputByteTableCodingLoop::interchangeKernel (174 bytes)   failed to inline: inlining prohibited by policy

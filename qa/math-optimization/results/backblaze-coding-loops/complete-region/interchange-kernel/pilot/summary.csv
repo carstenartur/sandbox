@@ -1,0 +1,15 @@
+warmup_ms,source,arm,forks,median_MBps,min_MBps,max_MBps,fork_MBps
+400,ByteOutputInput,helper,5,541.5,275.6,612.8,275.6 574.7 541.5 612.8 499.5
+400,ByteOutputInput,inline,5,237.4,202.3,264.4,264.4 237.4 206.6 248.5 202.3
+400,ByteOutputInput,original,5,285.2,235.6,286.0,274.8 285.5 235.6 285.2 286.0
+400,InputOutputByte,original,5,552.9,472.9,587.5,495.5 552.9 472.9 587.5 584.5
+400,OutputInputByte,helper,5,555.6,416.4,594.2,594.2 571.6 519.2 416.4 555.6
+400,OutputInputByte,inline,5,370.5,346.1,440.7,346.1 370.5 365.2 409.3 440.7
+400,OutputInputByte,original,5,574.0,470.1,597.9,597.9 470.1 574.0 534.1 591.8
+3000,ByteOutputInput,helper,5,542.4,462.9,614.3,542.4 614.3 489.5 462.9 598.7
+3000,ByteOutputInput,inline,5,254.7,242.6,473.3,473.3 258.2 246.4 254.7 242.6
+3000,ByteOutputInput,original,5,267.8,250.7,287.0,250.7 265.6 287.0 267.8 284.4
+3000,InputOutputByte,original,5,586.7,481.3,615.3,481.3 603.1 615.3 572.8 586.7
+3000,OutputInputByte,helper,5,568.1,414.4,611.7,521.2 568.1 414.4 611.7 594.4
+3000,OutputInputByte,inline,5,436.5,332.1,472.8,332.1 413.8 436.5 445.7 472.8
+3000,OutputInputByte,original,5,563.4,403.0,596.5,584.2 563.4 403.0 515.4 596.5
