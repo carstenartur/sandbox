@@ -3,6 +3,7 @@ package org.sandbox.jdt.internal.corext.fix.math;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -82,7 +83,8 @@ class JavaTableKernelMethodTest {
 
     @Test void avoidsDirectInheritedImportedAndLexicallyReferencedNames(@TempDir Path root) throws Exception {
         var names = Files.createDirectories(root.resolve("helper")).resolve("Names.java");
-        Files.writeString(names, "package helper; public class Names { public static void interchangeKernel3() {} }");
+        Files.writeString(names, "package helper; public class Names { public static void interchangeKernel3() {} }",
+				StandardCharsets.UTF_8);
         String source = """
                 import static helper.Names.*;
                 class Parent { protected void interchangeKernel() {} }
