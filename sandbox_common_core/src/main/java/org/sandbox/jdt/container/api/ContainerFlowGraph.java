@@ -55,7 +55,7 @@ public record ContainerFlowGraph(
 			String rootNodeId,
 			List<FlowNode> nodes,
 			List<FlowEdge> edges) {
-		Set<String> identifiers= new HashSet<>();
+		Set<String> identifiers= HashSet.newHashSet(nodes.size());
 		for (FlowNode node : nodes) {
 			if (!identifiers.add(node.stableId())) {
 				throw new IllegalArgumentException("Duplicate flow node id: " + node.stableId()); //$NON-NLS-1$

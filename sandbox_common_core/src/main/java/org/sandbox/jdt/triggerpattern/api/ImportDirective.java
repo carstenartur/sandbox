@@ -66,6 +66,7 @@ public final class ImportDirective {
 	private static final java.util.regex.Pattern MEMBER_SUFFIX = java.util.regex.Pattern.compile(
 			TYPE_NAME + "\\.([A-Za-z][A-Za-z0-9_]*+)\\b"); //$NON-NLS-1$
 
+	private final boolean readOnly;
 	private final List<String> addImports;
 	private final List<String> removeImports;
 	private final List<String> addStaticImports;
@@ -76,11 +77,7 @@ public final class ImportDirective {
 	 * Creates an empty import directive.
 	 */
 	public ImportDirective() {
-		this.addImports = new ArrayList<>();
-		this.removeImports = new ArrayList<>();
-		this.addStaticImports = new ArrayList<>();
-		this.removeStaticImports = new ArrayList<>();
-		this.replaceStaticImports = new LinkedHashMap<>();
+		this(null, null, null, null);
 	}
 	
 	/**
@@ -93,6 +90,7 @@ public final class ImportDirective {
 	 */
 	public ImportDirective(List<String> addImports, List<String> removeImports,
 			List<String> addStaticImports, List<String> removeStaticImports) {
+		this.readOnly = false;
 		this.addImports = addImports != null ? new ArrayList<>(addImports) : new ArrayList<>();
 		this.removeImports = removeImports != null ? new ArrayList<>(removeImports) : new ArrayList<>();
 		this.addStaticImports = addStaticImports != null ? new ArrayList<>(addStaticImports) : new ArrayList<>();
@@ -100,6 +98,20 @@ public final class ImportDirective {
 		this.replaceStaticImports = new LinkedHashMap<>();
 	}
 	
+	private ImportDirective(ImportDirective source) {
+		readOnly = true;
+		addImports = source.addImports.stream().toList();
+		removeImports = source.removeImports.stream().toList();
+		addStaticImports = source.addStaticImports.stream().toList();
+		removeStaticImports = source.removeStaticImports.stream().toList();
+		replaceStaticImports = Collections.unmodifiableMap(new LinkedHashMap<>(source.replaceStaticImports));
+	}
+
+	/** Captures the directives once when a rule or report takes ownership. */
+	static ImportDirective snapshot(ImportDirective source) {
+		return source == null || source.readOnly ? source : new ImportDirective(source);
+	}
+
 	/**
 	 * Adds a regular import.
 	 * 

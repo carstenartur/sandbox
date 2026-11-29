@@ -198,8 +198,8 @@ class MiscHintSafetyTest extends HintRuleTestSupport {
 				var after= compile(rewritten, temporary.resolve("after"))) { //$NON-NLS-1$
 			var originalMethod= before.loadClass("Probe").getMethod("run", boolean.class, String.class); //$NON-NLS-1$ //$NON-NLS-2$
 			var rewrittenMethod= after.loadClass("Probe").getMethod("run", boolean.class, String.class); //$NON-NLS-1$ //$NON-NLS-2$
-			assertEquals(originalMethod.invoke(null, true, "x"), rewrittenMethod.invoke(null, true, "x")); //$NON-NLS-1$ //$NON-NLS-2$
-			assertEquals(originalMethod.invoke(null, false, ""), rewrittenMethod.invoke(null, false, "")); //$NON-NLS-1$ //$NON-NLS-2$
+			assertEquals(originalMethod.invoke(null, Boolean.TRUE, "x"), rewrittenMethod.invoke(null, Boolean.TRUE, "x")); //$NON-NLS-1$ //$NON-NLS-2$
+			assertEquals(originalMethod.invoke(null, Boolean.FALSE, ""), rewrittenMethod.invoke(null, Boolean.FALSE, "")); //$NON-NLS-1$ //$NON-NLS-2$
 		}
 	}
 

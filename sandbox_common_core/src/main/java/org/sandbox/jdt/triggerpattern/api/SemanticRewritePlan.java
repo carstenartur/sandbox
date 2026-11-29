@@ -260,7 +260,7 @@ public final class SemanticRewritePlan {
 	}
 
 	private static Map<NodeKey, Map<String, List<SemanticPlanRelation>>> indexRelations(
-			List<SemanticPlanRelation> relations, boolean outgoing) {
+			Iterable<SemanticPlanRelation> relations, boolean outgoing) {
 		Map<NodeKey, Map<String, List<SemanticPlanRelation>>> mutable= new LinkedHashMap<>();
 		for (SemanticPlanRelation relation : relations) {
 			NodeKey node= outgoing ? relation.source() : relation.target();
@@ -278,7 +278,7 @@ public final class SemanticRewritePlan {
 	}
 
 	private static void validateValueKinds(Map<NodeKey, Map<String, SemanticPlanValue>> values,
-			List<SemanticPlanRelation> relations) {
+			Iterable<SemanticPlanRelation> relations) {
 		Map<String, String> factKinds= new LinkedHashMap<>();
 		values.values().forEach(nodeValues -> nodeValues.forEach((name, value) ->
 				validateKind(factKinds, name, typeSignature(value), "plan value"))); //$NON-NLS-1$

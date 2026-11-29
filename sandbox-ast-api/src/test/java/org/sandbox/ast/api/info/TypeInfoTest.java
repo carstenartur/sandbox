@@ -16,6 +16,7 @@ package org.sandbox.ast.api.info;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -58,10 +59,19 @@ class TypeInfoTest {
 		
 		assertThat(listType.hasTypeArguments()).isTrue();
 		assertThat(listType.typeArguments()).hasSize(1);
-		assertThat(listType.firstTypeArgument()).isPresent();
-		assertThat(listType.firstTypeArgument().get()).isEqualTo(stringType);
+		assertThat(listType.firstTypeArgument()).contains(stringType);
 	}
 	
+	@Test
+	void builderOwnsItsTypeArguments() {
+		TypeInfo type = TypeInfo.Builder.of(String.class).build();
+		List<TypeInfo> arguments = new ArrayList<>();
+		TypeInfo.Builder builder = TypeInfo.Builder.of(List.class).typeArguments(arguments).addTypeArgument(type);
+		arguments.add(type);
+
+		assertThat(builder.build().typeArguments()).containsExactly(type);
+	}
+
 	@Test
 	void testIs_withClass() {
 		TypeInfo type = TypeInfo.Builder.of(String.class).build();

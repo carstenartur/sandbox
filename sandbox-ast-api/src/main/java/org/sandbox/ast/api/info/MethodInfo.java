@@ -13,6 +13,8 @@
  *******************************************************************************/
 package org.sandbox.ast.api.info;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -59,8 +61,8 @@ public record MethodInfo(
 	 * @return true if Math.max
 	 */
 	public boolean isMathMax() {
-		return name.equals("max") && 
-			   declaringType != null && 
+		return declaringType != null &&
+			   "max".equals(name) &&
 			   declaringType.is("java.lang.Math") &&
 			   parameters.size() == 2;
 	}
@@ -71,8 +73,8 @@ public record MethodInfo(
 	 * @return true if Math.min
 	 */
 	public boolean isMathMin() {
-		return name.equals("min") && 
-			   declaringType != null && 
+		return declaringType != null &&
+			   "min".equals(name) &&
 			   declaringType.is("java.lang.Math") &&
 			   parameters.size() == 2;
 	}
@@ -83,8 +85,8 @@ public record MethodInfo(
 	 * @return true if List.add
 	 */
 	public boolean isListAdd() {
-		return name.equals("add") && 
-			   declaringType != null && 
+		return declaringType != null &&
+			   "add".equals(name) &&
 			   declaringType.isList() &&
 			   parameters.size() == 1;
 	}
@@ -95,8 +97,8 @@ public record MethodInfo(
 	 * @return true if List.get
 	 */
 	public boolean isListGet() {
-		return name.equals("get") && 
-			   declaringType != null && 
+		return declaringType != null &&
+			   "get".equals(name) &&
 			   declaringType.isList() &&
 			   parameters.size() == 1;
 	}
@@ -107,8 +109,8 @@ public record MethodInfo(
 	 * @return true if Collection.stream
 	 */
 	public boolean isCollectionStream() {
-		return name.equals("stream") && 
-			   declaringType != null && 
+		return declaringType != null &&
+			   "stream".equals(name) &&
 			   declaringType.isCollection() &&
 			   parameters.isEmpty();
 	}
@@ -224,7 +226,7 @@ public record MethodInfo(
 		private String name;
 		private TypeInfo declaringType;
 		private TypeInfo returnType;
-		private List<ParameterInfo> parameters = new java.util.ArrayList<>();
+		private List<ParameterInfo> parameters = new ArrayList<>();
 		private Set<Modifier> modifiers = Set.of();
 		
 		/**
@@ -268,7 +270,7 @@ public record MethodInfo(
 		 * @return this builder
 		 */
 		public Builder parameters(List<ParameterInfo> parameters) {
-			this.parameters = parameters;
+			this.parameters = parameters == null ? new ArrayList<>() : new ArrayList<>(parameters);
 			return this;
 		}
 		
@@ -290,7 +292,7 @@ public record MethodInfo(
 		 * @return this builder
 		 */
 		public Builder modifiers(Set<Modifier> modifiers) {
-			this.modifiers = modifiers;
+			this.modifiers = modifiers == null ? Set.of() : new HashSet<>(modifiers);
 			return this;
 		}
 		

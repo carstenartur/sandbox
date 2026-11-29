@@ -239,7 +239,7 @@ public class VisitorApiDocumentationTest {
 		
 		// Step 3
 		hv.addFieldDeclaration((node, holder) -> {
-			holder.put("field_found", true); //$NON-NLS-1$
+			holder.put("field_found", Boolean.TRUE); //$NON-NLS-1$
 			System.out.println("Found field: " + node);
 			return true;
 		});
@@ -363,10 +363,10 @@ public class VisitorApiDocumentationTest {
 		
 		// Pattern 4: Shared state (only process first)
 		hv.addFieldDeclaration((node, holder) -> {
-			boolean found = (Boolean) holder.getOrDefault("firstField", false); //$NON-NLS-1$
+			boolean found = (Boolean) holder.getOrDefault("firstField", Boolean.FALSE); //$NON-NLS-1$
 			if (!found) {
 				System.out.println("First field: " + node);
-				holder.put("firstField", true); //$NON-NLS-1$
+				holder.put("firstField", Boolean.TRUE); //$NON-NLS-1$
 			}
 			return true;
 		});

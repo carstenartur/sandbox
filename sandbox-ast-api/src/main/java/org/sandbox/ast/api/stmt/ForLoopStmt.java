@@ -14,6 +14,7 @@
 package org.sandbox.ast.api.stmt;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.expr.ASTExpr;
@@ -55,9 +56,9 @@ public record ForLoopStmt(
 	 */
 	public ForLoopStmt {
 		initializers = initializers == null ? List.of() : List.copyOf(initializers);
-		condition = condition == null ? Optional.empty() : condition;
+		condition = Objects.requireNonNullElse(condition, Optional.empty());
 		updaters = updaters == null ? List.of() : List.copyOf(updaters);
-		body = body == null ? Optional.empty() : body;
+		body = Objects.requireNonNullElse(body, Optional.empty());
 	}
 	
 	/**

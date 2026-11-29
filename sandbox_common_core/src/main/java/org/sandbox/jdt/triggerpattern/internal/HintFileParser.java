@@ -586,8 +586,8 @@ public final class HintFileParser {
 			throw new HintParseException("foreach directive requires a variable name", lineNumber); //$NON-NLS-1$
 		}
 		
-		Map<String, String> mappings = new LinkedHashMap<>();
 		List<String> entries = splitForeachEntries(value);
+		Map<String, String> mappings = LinkedHashMap.newLinkedHashMap(entries.size());
 		for (String entry : entries) {
 			entry = entry.trim();
 			if (entry.isEmpty()) {
@@ -635,8 +635,8 @@ public final class HintFileParser {
 			throw new HintParseException("map directive requires a name", lineNumber); //$NON-NLS-1$
 		}
 
-		Map<String, String> mappings = new LinkedHashMap<>();
 		List<String> entries = splitForeachEntries(value); // reuse comma-respecting split
+		Map<String, String> mappings = LinkedHashMap.newLinkedHashMap(entries.size());
 		for (String entry : entries) {
 			entry = entry.trim();
 			if (entry.isEmpty()) {
@@ -777,7 +777,7 @@ public final class HintFileParser {
 		String valuePlaceholder = "${" + varName + "_CONSTANT}"; //$NON-NLS-1$ //$NON-NLS-2$
 		
 		for (Map.Entry<String, String> entry : mappings.entrySet()) {
-			List<String> expandedLines = new ArrayList<>();
+			List<String> expandedLines = new ArrayList<>(ruleLines.size());
 			for (String line : ruleLines) {
 				String expanded = line.replace(keyPlaceholder, entry.getKey())
 						.replace(valuePlaceholder, entry.getValue());
@@ -819,7 +819,7 @@ public final class HintFileParser {
 		String valuePlaceholder = "#{" + mapName + "_VALUE}"; //$NON-NLS-1$ //$NON-NLS-2$
 
 		for (Map.Entry<String, String> entry : mappings.entrySet()) {
-			List<String> expandedLines = new ArrayList<>();
+			List<String> expandedLines = new ArrayList<>(ruleLines.size());
 			for (String line : ruleLines) {
 				String expanded = line.replace(keyPlaceholder, entry.getKey())
 						.replace(valuePlaceholder, entry.getValue());
@@ -878,7 +878,6 @@ public final class HintFileParser {
 			if (ruleLineIdx >= ruleLines.size()) {
 				throw new HintParseException("Rule has description but no pattern", startIndex + 1); //$NON-NLS-1$
 			}
-			firstLine = ruleLines.get(ruleLineIdx);
 		}
 		
 		// Keep the complete source, just as replacements already retain their
@@ -987,7 +986,7 @@ public final class HintFileParser {
 		// fully qualified names in source and replacement patterns
 		ImportDirective currentImports = new ImportDirective();
 		if (!alternatives.isEmpty()) {
-			List<String> replacementTexts = new ArrayList<>();
+			List<String> replacementTexts = new ArrayList<>(alternatives.size());
 			for (RewriteAlternative alt : alternatives) {
 				replacementTexts.add(alt.replacementPattern());
 			}

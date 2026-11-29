@@ -76,6 +76,21 @@ jobs:
             echo 'No candidate-data branch exists yet.'
           fi
 
+      - name: Check mining inputs before discovery
+        id: publication_inputs
+        run: |
+          set -euo pipefail
+          mkdir -p mining-candidates
+          args=(--config .github/refactoring-mining/repos.yml --candidate-dir mining-candidates)
+          state=.github/refactoring-mining/state.json
+          if [[ -e "$state" || -L "$state" ]]; then args+=(--state "$state"); fi
+          history=docs/mining-report/evaluations.json
+          if [[ -e "$history" || -L "$history" ]]; then args+=(--evaluations "$history"); fi
+          java -cp sandbox_mining_core/target/sandbox-mining-core.jar \
+            org.sandbox.mining.core.report.MiningPublicationCheck "${args[@]}"
+          mkdir "$RUNNER_TEMP/mining-run-report"
+          if [[ -f "$history" ]]; then cp "$history" "$RUNNER_TEMP/mining-run-report/evaluations.json"; fi
+
       - name: Discover staged candidates
         id: discover
         env:
@@ -104,30 +119,78 @@ jobs:
             --sandbox-root . \
             --batch-size "${{ github.event.inputs.batch_size || '200' }}" \
             --commits-per-request 4 \
-            --output docs/mining-report/ \
+            --output "$RUNNER_TEMP/mining-run-report" \
             "${PROVIDER_ARG[@]}"
 
       - name: Verify candidate behavior
         id: verify_candidates
-        if: ${{ !cancelled() && (steps.discover.outcome == 'success' || steps.discover.outcome == 'failure') }}
+        if: ${{ !cancelled() && steps.publication_inputs.outcome == 'success' && (steps.discover.outcome == 'success' || steps.discover.outcome == 'failure') }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          report="$RUNNER_TEMP/mining-run-report"
+          args=(--candidate-dir mining-candidates)
+          state=.github/refactoring-mining/state.json
+          if [[ -e "$state" || -L "$state" ]]; then args+=(--state "$state"); fi
+          for kind in evaluations statistics; do
+            if [[ -e "$report/$kind.json" || -L "$report/$kind.json" ]]; then
+              args+=("--$kind" "$report/$kind.json")
+            fi
+          done
+          java -cp sandbox_mining_core/target/sandbox-mining-core.jar \
+            org.sandbox.mining.core.report.MiningPublicationCheck "${args[@]}"
           gh api --paginate --slurp 'repos/${{ github.repository }}/issues?state=all&per_page=100' \
             > "$RUNNER_TEMP/mining-review-issues.json"
           java -cp sandbox_mining_core/target/sandbox-mining-core.jar \
             org.sandbox.mining.core.candidate.CandidateVerificationCli \
             --candidate-dir mining-candidates \
-            --report-dir docs/mining-report \
+            --report-dir "$report" \
             --curated-hint-dir sandbox_common_core/src/main/resources/org/sandbox/jdt/triggerpattern/internal \
             --review-issues "$RUNNER_TEMP/mining-review-issues.json" \
             --review-issue-index "$RUNNER_TEMP/mining-review-issue-index.json" \
             --source-version 21
 
+      - name: Stage checked mining outputs
+        id: publication
+        if: ${{ !cancelled() && steps.publication_inputs.outcome == 'success' && (steps.discover.outcome == 'success' || steps.discover.outcome == 'failure') }}
+        env:
+          VERIFIED: ${{ steps.verify_candidates.outcome }}
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/mining-run-report"
+          public="$RUNNER_TEMP/mining-public"
+          state=.github/refactoring-mining/state.json
+          args=(--candidate-dir mining-candidates)
+          if [[ -e "$state" || -L "$state" ]]; then args+=(--state "$state"); fi
+          files=()
+          for kind in evaluations statistics; do
+            if [[ -e "$report/$kind.json" || -L "$report/$kind.json" ]]; then
+              args+=("--$kind" "$report/$kind.json")
+              files+=("$kind.json")
+            fi
+          done
+          if [[ "$VERIFIED" == success ]]; then
+            args+=(--candidate "$report/candidates.json" --candidate-dir "$report/candidates")
+            files+=(candidates.json candidates.html candidate-summary.md)
+          fi
+          java -cp sandbox_mining_core/target/sandbox-mining-core.jar \
+            org.sandbox.mining.core.report.MiningPublicationCheck "${args[@]}"
+          mkdir "$public"
+          mkdir -p "$public/docs/mining-report" "$public/.github/refactoring-mining"
+          if [[ "$VERIFIED" == success ]]; then
+            branch_candidates="$RUNNER_TEMP/mining-branch-candidates"
+            mkdir "$branch_candidates"
+            cp -R mining-candidates/. "$branch_candidates/"
+          fi
+          if [[ -f "$state" ]]; then cp "$state" "$public/.github/refactoring-mining/state.json"; fi
+          for file in "${files[@]}"; do cp "$report/$file" "$public/docs/mining-report/"; done
+          if [[ -f "$report/index.html" ]]; then cp "$report/index.html" "$public/docs/mining-report/"; fi
+          if [[ "$VERIFIED" == success ]]; then cp -R "$report/candidates" "$public/docs/mining-report/"; fi
+
       - name: Persist candidate data outside main
         id: persist_candidates
-        if: ${{ !cancelled() && steps.verify_candidates.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.verify_candidates.outcome == 'success' && steps.publication.outcome == 'success' }}
         run: |
           set -euo pipefail
           DATA_WORKTREE="$RUNNER_TEMP/mining-candidate-data"
@@ -144,12 +207,11 @@ jobs:
 
           rm -rf "$DATA_WORKTREE/mining-candidates"
           mkdir -p "$DATA_WORKTREE/mining-candidates"
-          if [ -d mining-candidates ]; then
-            cp -a mining-candidates/. "$DATA_WORKTREE/mining-candidates/"
-          fi
-          if [ -f docs/mining-report/evaluations.json ]; then
+          public="$RUNNER_TEMP/mining-public"
+          cp -R "$RUNNER_TEMP/mining-branch-candidates/." "$DATA_WORKTREE/mining-candidates/"
+          if [ -f "$public/docs/mining-report/evaluations.json" ]; then
             mkdir -p "$DATA_WORKTREE/docs/mining-report"
-            cp docs/mining-report/evaluations.json "$DATA_WORKTREE/docs/mining-report/evaluations.json"
+            cp "$public/docs/mining-report/evaluations.json" "$DATA_WORKTREE/docs/mining-report/evaluations.json"
           fi
           cat > "$DATA_WORKTREE/README.md" <<'EOF'
           # Mining candidate data
@@ -192,7 +254,7 @@ jobs:
               marker = '`' * max(4, longest + 1)
               return f'{marker}{language}\n{text}\n{marker}'
 
-          report = pathlib.Path('docs/mining-report/candidates.json')
+          report = pathlib.Path(os.environ['RUNNER_TEMP'], 'mining-public', 'docs', 'mining-report', 'candidates.json')
           candidates = json.loads(report.read_text(encoding='utf-8'))
           ready = sorted((candidate for candidate in candidates if candidate.get('status') == 'READY_FOR_REVIEW'),
                          key=lambda candidate: candidate['candidateId'])
@@ -283,8 +345,9 @@ jobs:
           PY
 
       - name: Add mining diagnostics to job summary
-        if: always()
+        if: ${{ !cancelled() && steps.publication.outcome == 'success' }}
         run: |
+          cd "$RUNNER_TEMP/mining-public"
           echo '### Mining diagnostics' >> "$GITHUB_STEP_SUMMARY"
           echo '' >> "$GITHUB_STEP_SUMMARY"
           if [ -f docs/mining-report/statistics.json ]; then
@@ -305,7 +368,7 @@ jobs:
 
       - name: Exclude legacy proposal registry from published report
         run: |
-          rm -f docs/mining-report/known-rules.json
+          cd "$RUNNER_TEMP/mining-public"
           cat > docs/mining-report/known-rules-notice.txt <<'EOF'
           known-rules.json is legacy mining state and is not an approval registry.
           Candidate review state is published in candidates.json and candidates.html.
@@ -315,7 +378,7 @@ jobs:
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: docs/mining-report
+          publish_dir: ${{ runner.temp }}/mining-public/docs/mining-report
           publish_branch: gh-pages
           destination_dir: mining-report
           keep_files: false
@@ -325,14 +388,12 @@ jobs:
 
       - name: Upload candidate artifacts
         uses: actions/upload-artifact@v7
-        if: always()
+        if: ${{ !cancelled() && steps.publication.outcome == 'success' }}
         with:
           name: mining-candidates-${{ github.run_number }}
           include-hidden-files: true
-          path: |
-            docs/mining-report/
-            .github/refactoring-mining/state.json
-          if-no-files-found: ignore
+          path: ${{ runner.temp }}/mining-public/
+          if-no-files-found: error
 
       - name: Report candidate review URL
         run: |
@@ -345,11 +406,7 @@ jobs:
         run: |
           set -euo pipefail
           STATE='.github/refactoring-mining/state.json'
-          if [ ! -f "$STATE" ]; then
-            echo 'No mining state file was produced.' >&2
-            exit 1
-          fi
-          cp "$STATE" "$RUNNER_TEMP/mining-state.json"
+          cp "$RUNNER_TEMP/mining-public/$STATE" "$RUNNER_TEMP/mining-state.json"
 
           STATE_WORKTREE="$RUNNER_TEMP/mining-scan-state"
           rm -rf "$STATE_WORKTREE"

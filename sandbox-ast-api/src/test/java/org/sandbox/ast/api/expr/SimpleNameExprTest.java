@@ -42,18 +42,18 @@ class SimpleNameExprTest {
 	
 	@Test
 	void testWithVariableBinding() {
-		VariableInfo var = VariableInfo.Builder.named("myString")
+		VariableInfo variable = VariableInfo.Builder.named("myString")
 				.type(stringType)
 				.modifiers(Set.of(Modifier.PRIVATE, Modifier.FINAL))
 				.build();
 		
 		SimpleNameExpr expr = SimpleNameExpr.builder()
 				.identifier("myString")
-				.variableBinding(var)
+				.variableBinding(variable)
 				.type(stringType)
 				.build();
 		
-		assertThat(expr.resolveVariable()).contains(var);
+		assertThat(expr.resolveVariable()).contains(variable);
 		assertThat(expr.isVariable()).isTrue();
 		assertThat(expr.isMethod()).isFalse();
 		assertThat(expr.isType()).isFalse();
@@ -134,13 +134,13 @@ class SimpleNameExprTest {
 	
 	@Test
 	void testVariableTypeCheck() {
-		VariableInfo var = VariableInfo.Builder.named("myList")
+		VariableInfo variable = VariableInfo.Builder.named("myList")
 				.type(TypeInfo.Builder.of("java.util.List").build())
 				.build();
 		
 		SimpleNameExpr expr = SimpleNameExpr.builder()
 				.identifier("myList")
-				.variableBinding(var)
+				.variableBinding(variable)
 				.build();
 		
 		assertThat(expr.variableHasType("java.util.List")).isTrue();

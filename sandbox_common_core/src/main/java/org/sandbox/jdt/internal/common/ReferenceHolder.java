@@ -21,9 +21,6 @@ package org.sandbox.jdt.internal.common;
  */
 
 
-import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.eclipse.jdt.core.dom.ASTNode;
@@ -34,7 +31,8 @@ import org.eclipse.jdt.core.dom.ASTNode;
  * 
  * <p>This class does not allow null to be used as a key or value because it is derived from ConcurrentHashMap.</p>
  * 
- * <p><strong>Thread Safety:</strong> This class is thread-safe due to its ConcurrentHashMap base.</p>
+ * <p><strong>Thread Safety:</strong> Map operations are thread-safe, and assignments to the visitor reference are visible across threads.
+ * Access to a visitor's own mutable state requires separate coordination.</p>
  * 
  * @param <V> the type of keys maintained by this map
  * @param <T> the type of mapped values
@@ -52,7 +50,7 @@ public class ReferenceHolder<V,T> extends ConcurrentHashMap<V,T> implements Help
 	/**
 	 * The associated helper visitor for processing AST nodes.
 	 */
-	private transient HelperVisitor<ReferenceHolder<V,T>,V,T> hv;
+	private transient volatile HelperVisitor<ReferenceHolder<V,T>,V,T> hv;
 	
 	/**
 	 * Creates a new empty ReferenceHolder.
@@ -140,33 +138,6 @@ public class ReferenceHolder<V,T> extends ConcurrentHashMap<V,T> implements Help
 	@Override
 	public void setHelperVisitor(HelperVisitor<ReferenceHolder<V,T>,V,T> hv) {
 		this.hv=hv;
-	}
-
-	/**
-	 * Custom serialization method for writing this object to an ObjectOutputStream.
-	 * Uses default serialization behavior.
-	 * 
-	 * @param stream the object output stream
-	 * @throws IOException if an I/O error occurs
-	 */
-	@SuppressWarnings("static-method")
-	private void writeObject(ObjectOutputStream stream)
-			throws IOException {
-		stream.defaultWriteObject();
-	}
-
-	/**
-	 * Custom deserialization method for reading this object from an ObjectInputStream.
-	 * Uses default deserialization behavior.
-	 * 
-	 * @param stream the object input stream
-	 * @throws IOException if an I/O error occurs
-	 * @throws ClassNotFoundException if the class of a serialized object cannot be found
-	 */
-	@SuppressWarnings("static-method")
-	private void readObject(ObjectInputStream stream)
-			throws IOException, ClassNotFoundException {
-		stream.defaultReadObject();
 	}
 
 	/**

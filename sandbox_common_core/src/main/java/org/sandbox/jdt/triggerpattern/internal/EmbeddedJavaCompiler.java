@@ -201,11 +201,11 @@ public final class EmbeddedJavaCompiler {
 	static String buildSyntheticSource(String className, String embeddedCode) {
 		StringBuilder sb = new StringBuilder();
 		sb.append("package ").append(SYNTHETIC_PACKAGE).append(";\n"); //$NON-NLS-1$ //$NON-NLS-2$
-		sb.append("\n"); //$NON-NLS-1$
+		sb.append('\n');
 		sb.append("public class ").append(className).append(" {\n"); //$NON-NLS-1$ //$NON-NLS-2$
 		sb.append(embeddedCode);
 		if (!embeddedCode.endsWith("\n")) { //$NON-NLS-1$
-			sb.append("\n"); //$NON-NLS-1$
+			sb.append('\n');
 		}
 		sb.append("}\n"); //$NON-NLS-1$
 		return sb.toString();

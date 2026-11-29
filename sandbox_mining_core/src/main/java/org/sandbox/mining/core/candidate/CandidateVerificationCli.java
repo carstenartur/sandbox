@@ -185,16 +185,13 @@ public final class CandidateVerificationCli {
 		List<MiningCandidate> updated = store.loadAll().stream()
 				.sorted(Comparator.comparing(MiningCandidate::getCandidateId))
 				.toList();
-		writeReport(updated, candidateDir, reportDir);
+		ReportSummary summary = writeReport(updated, candidateDir, reportDir);
 		if (reviewIssueIndex != null) {
 			Files.writeString(reviewIssueIndex, GSON.toJson(CandidateReviewIssues.index(updated, reviews)), StandardCharsets.UTF_8);
 		}
-		long ready = updated.stream()
-				.filter(candidate -> candidate.getStatus() == CandidateStatus.READY_FOR_REVIEW)
-				.count();
 		System.out.println("Candidate verification summary: " + verified + " verified, " //$NON-NLS-1$ //$NON-NLS-2$
 				+ failed + " failed, " + duplicates + " duplicates, " //$NON-NLS-1$ //$NON-NLS-2$
-				+ ready + " ready for review"); //$NON-NLS-1$
+				+ summary.readyForReview() + " ready for review"); //$NON-NLS-1$
 		return 0;
 	}
 
@@ -307,13 +304,57 @@ public final class CandidateVerificationCli {
 		}
 	}
 
+	record ReportSummary(long readyForReview, long otherFailures, long unresolvedImports,
+			long rejected, long historicalReviews) {
+
+		static ReportSummary from(Iterable<MiningCandidate> candidates) {
+			long ready = 0;
+			long otherFailures = 0;
+			long unresolvedImports = 0;
+			long rejected = 0;
+			long historicalReviews = 0;
+			for (MiningCandidate candidate : candidates) {
+				CandidateStatus status = candidate.getStatus();
+				if (isDiscarded(status)) {
+					if (status == CandidateStatus.REJECTED) {
+						rejected++;
+					} else if (status == CandidateStatus.SUPERSEDED && candidate.getTransitions().stream()
+							.anyMatch(transition -> "CandidateReviewIssues".equals(transition.actor()))) {
+						historicalReviews++;
+					}
+					continue;
+				}
+				if (status == CandidateStatus.READY_FOR_REVIEW) {
+					ready++;
+				}
+				CandidateVerification verification = candidate.getVerification();
+				if (verification != null) {
+					if (verification.stage() == CandidateVerification.Stage.DEPENDENCY_RESOLUTION) {
+						unresolvedImports++;
+					} else if (!verification.successful()) {
+						otherFailures++;
+					}
+				}
+			}
+			return new ReportSummary(ready, otherFailures, unresolvedImports, rejected, historicalReviews);
+		}
+
+		String toMarkdown() {
+			return "- Candidates ready for review: " + readyForReview
+					+ "\n- Other deterministic verification failures: " + otherFailures
+					+ "\n- Candidates with unresolved imports (invalid source or unavailable dependencies): " + unresolvedImports
+					+ "\n- Rejected candidates: " + rejected
+					+ "\n- Historical closed reviews: " + historicalReviews + "\n";
+		}
+	}
+
 	private static boolean isDiscarded(CandidateStatus status) {
 		return status == CandidateStatus.REJECTED
 				|| status == CandidateStatus.DUPLICATE
 				|| status == CandidateStatus.SUPERSEDED;
 	}
 
-	private static void writeReport(List<MiningCandidate> candidates, Path candidateDir,
+	private static ReportSummary writeReport(List<MiningCandidate> candidates, Path candidateDir,
 			Path reportDir) throws IOException {
 		Path reportCandidates = reportDir.resolve("candidates"); //$NON-NLS-1$
 		Files.createDirectories(reportCandidates);
@@ -339,20 +380,9 @@ public final class CandidateVerificationCli {
 				GSON.toJson(index) + System.lineSeparator(), StandardCharsets.UTF_8);
 		Files.writeString(reportDir.resolve("candidates.html"), buildHtml(candidates), //$NON-NLS-1$
 				StandardCharsets.UTF_8);
-		String summary = "- Candidates ready for review: " + count(candidates, CandidateStatus.READY_FOR_REVIEW)
-				+ "\n- Other deterministic verification failures: " + candidates.stream()
-						.filter(candidate -> !isDiscarded(candidate.getStatus()) && candidate.getVerification() != null
-								&& !candidate.getVerification().successful()
-								&& candidate.getVerification().stage() != CandidateVerification.Stage.DEPENDENCY_RESOLUTION).count()
-				+ "\n- Candidates with unresolved imports (invalid source or unavailable dependencies): " + candidates.stream()
-						.filter(candidate -> !isDiscarded(candidate.getStatus()) && candidate.getVerification() != null
-								&& candidate.getVerification().stage() == CandidateVerification.Stage.DEPENDENCY_RESOLUTION).count()
-				+ "\n- Rejected candidates: " + count(candidates, CandidateStatus.REJECTED)
-				+ "\n- Historical closed reviews: " + candidates.stream()
-						.filter(candidate -> candidate.getStatus() == CandidateStatus.SUPERSEDED
-								&& candidate.getTransitions().stream().anyMatch(transition ->
-										"CandidateReviewIssues".equals(transition.actor()))).count() + "\n";
-		Files.writeString(reportDir.resolve("candidate-summary.md"), summary, StandardCharsets.UTF_8);
+		ReportSummary summary = ReportSummary.from(candidates);
+		Files.writeString(reportDir.resolve("candidate-summary.md"), summary.toMarkdown(), StandardCharsets.UTF_8);
+		return summary;
 	}
 
 	private static void removeObsoleteCandidateReports(Path directory, Set<String> currentIds) throws IOException {
@@ -367,10 +397,6 @@ public final class CandidateVerificationCli {
 				}
 			}
 		}
-	}
-
-	private static long count(List<MiningCandidate> candidates, CandidateStatus status) {
-		return candidates.stream().filter(candidate -> candidate.getStatus() == status).count();
 	}
 
 	private static String buildHtml(List<MiningCandidate> candidates) {

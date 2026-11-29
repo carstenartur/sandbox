@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -75,6 +76,15 @@ final class CandidateReviewIssues {
 			throw new IOException("Invalid review issue snapshot: " + snapshot, e);
 		}
 		reviews.sort(Comparator.comparing((ReviewIssue issue) -> !issue.rejected()).thenComparingInt(ReviewIssue::number));
+		Map<CandidateRevision, ReviewIssue> closedReviews = new HashMap<>();
+		for (ReviewIssue issue : reviews) {
+			if (issue.closed()) {
+				closedReviews.putIfAbsent(issue.key(), issue);
+			}
+		}
+		if (closedReviews.isEmpty()) {
+			return List.copyOf(reviews);
+		}
 		for (MiningCandidate candidate : candidates) {
 			if (candidate.getStatus() != CandidateStatus.READY_FOR_REVIEW
 					&& candidate.getStatus() != CandidateStatus.BEHAVIOR_VALID
@@ -82,26 +92,39 @@ final class CandidateReviewIssues {
 					&& candidate.getStatus() != CandidateStatus.DISCOVERED) {
 				continue;
 			}
-			reviews.stream().filter(issue -> issue.closed() && issue.candidateId().equals(candidate.getCandidateId())
-					&& issue.revision() == candidate.getRevision()).findFirst().ifPresent(issue ->
+			ReviewIssue issue = closedReviews.get(CandidateRevision.of(candidate));
+			if (issue != null) {
 				candidate.transitionTo(issue.rejected() ? CandidateStatus.REJECTED : CandidateStatus.SUPERSEDED,
 						"CandidateReviewIssues", "Review issue #" + issue.number() + " closed (" + issue.reason()
-								+ "); " + (issue.rejected() ? "existing rejection retained" : "historical review; promotion not inferred")));
+								+ "); " + (issue.rejected() ? "existing rejection retained" : "historical review; promotion not inferred"));
+			}
 		}
 		return List.copyOf(reviews);
 	}
 
 	/** Build creation deduplication only after migrations have settled the current revision. */
-	static Map<String, Integer> index(List<MiningCandidate> candidates, List<ReviewIssue> reviews) {
+	static Map<String, Integer> index(Iterable<MiningCandidate> candidates, Iterable<ReviewIssue> reviews) {
+		Map<CandidateRevision, Integer> firstIssue = new HashMap<>();
+		for (ReviewIssue issue : reviews) {
+			firstIssue.merge(issue.key(), issue.number(), Math::min);
+		}
 		Map<String, Integer> index = new TreeMap<>();
-		for (MiningCandidate candidate : candidates) {
-			for (ReviewIssue issue : reviews) {
-				if (issue.candidateId().equals(candidate.getCandidateId()) && issue.revision() == candidate.getRevision()) {
-					index.merge(candidate.getCandidateId(), issue.number(), Math::min);
+		if (!firstIssue.isEmpty()) {
+			for (MiningCandidate candidate : candidates) {
+				CandidateRevision key = CandidateRevision.of(candidate);
+				Integer number = firstIssue.get(key);
+				if (number != null) {
+					index.merge(key.id(), number, Math::min);
 				}
 			}
 		}
 		return index;
+	}
+
+	private record CandidateRevision(String id, int revision) {
+		static CandidateRevision of(MiningCandidate candidate) {
+			return new CandidateRevision(candidate.getCandidateId(), candidate.getRevision());
+		}
 	}
 
 	private static void collectIssues(JsonElement value, List<JsonObject> issues) {
@@ -154,6 +177,10 @@ final class CandidateReviewIssues {
 	}
 
 	record ReviewIssue(String candidateId, int revision, int number, String reason, boolean closed) {
+		private CandidateRevision key() {
+			return new CandidateRevision(candidateId, revision);
+		}
+
 		boolean rejected() {
 			return "not_planned".equals(reason);
 		}

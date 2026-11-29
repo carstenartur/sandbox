@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
 
 import org.junit.jupiter.api.Test;
@@ -161,16 +162,17 @@ class UnifiedDiffFormatterTest {
 	void quotesPathsWithoutRequiringHostFilesystemSupport() throws IOException {
 		byte[] before= "before\n".getBytes(StandardCharsets.UTF_8); //$NON-NLS-1$
 		byte[] after= "after\n".getBytes(StandardCharsets.UTF_8); //$NON-NLS-1$
-		String[][] paths= {
-				{ "src/File\tWithTab.java", "src/File\\tWithTab.java" }, //$NON-NLS-1$ //$NON-NLS-2$
-				{ "src/File\nWithNewline.java", "src/File\\nWithNewline.java" }, //$NON-NLS-1$ //$NON-NLS-2$
-				{ "src/File\"WithQuote.java", "src/File\\\"WithQuote.java" } //$NON-NLS-1$ //$NON-NLS-2$
-		};
-		for (String[] path : paths) {
-			String patch= new String(UnifiedDiffFormatter.format(path[0], before, after), StandardCharsets.UTF_8);
-			String headers= "--- \"a/" + path[1] + "\"\n+++ \"b/" + path[1] + "\"\n"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-			assertTrue(patch.startsWith(headers), patch);
-			assertTrue(patch.contains("@@ -1 +1 @@\n-before\n+after\n"), patch); //$NON-NLS-1$
+		record PathCase(String rawPath, String escapedHeaderPath) {}
+		var paths= List.of(
+				new PathCase("src/File\tWithTab.java", "src/File\\tWithTab.java"), //$NON-NLS-1$ //$NON-NLS-2$
+				new PathCase("src/File\nWithNewline.java", "src/File\\nWithNewline.java"), //$NON-NLS-1$ //$NON-NLS-2$
+				new PathCase("src/File\"WithQuote.java", "src/File\\\"WithQuote.java")); //$NON-NLS-1$ //$NON-NLS-2$
+		for (PathCase path : paths) {
+			String patch= new String(UnifiedDiffFormatter.format(path.rawPath(), before, after), StandardCharsets.UTF_8);
+			String expectedPath= path.escapedHeaderPath();
+			String expectedPatch= "--- \"a/" + expectedPath + "\"\n+++ \"b/" + expectedPath + "\"\n" //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+					+ "@@ -1 +1 @@\n-before\n+after\n"; //$NON-NLS-1$
+			assertEquals(expectedPatch, patch);
 		}
 	}
 

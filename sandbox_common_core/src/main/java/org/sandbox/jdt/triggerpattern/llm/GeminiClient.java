@@ -72,7 +72,7 @@ public class GeminiClient implements LlmClient {
 	private Duration maxFailureDuration;
 	private final AtomicInteger rateLimitDelayMs = new AtomicInteger(RATE_LIMIT_DELAY_MS);
 	private int consecutive429Batches;
-	private boolean lastResponseTruncated;
+	private volatile boolean lastResponseTruncated;
 
 	@FunctionalInterface
 	interface RetryWait {
@@ -294,7 +294,7 @@ public class GeminiClient implements LlmClient {
 	public List<CommitEvaluation> parseBatchResponse(String responseBody, List<String> commitHashes,
 			List<String> commitMessages, String repoUrl) {
 		List<CommitEvaluation> results = new ArrayList<>();
-		lastResponseTruncated = false;
+		boolean truncated = false;
 		try {
 			JsonObject root = JsonParser.parseString(responseBody).getAsJsonObject();
 			JsonArray candidates = root.getAsJsonArray("candidates");
@@ -307,7 +307,7 @@ public class GeminiClient implements LlmClient {
 			String finishReason = getStringOrNull(firstCandidate, "finishReason"); //$NON-NLS-1$
 			if ("MAX_TOKENS".equals(finishReason)) { //$NON-NLS-1$
 				System.err.println("Warning: Gemini response truncated (finishReason=MAX_TOKENS)"); //$NON-NLS-1$
-				lastResponseTruncated = true;
+				truncated = true;
 			}
 			if ("SAFETY".equals(finishReason)) { //$NON-NLS-1$
 				System.err.println("Warning: Gemini refused (finishReason=SAFETY), skipping batch"); //$NON-NLS-1$
@@ -360,6 +360,8 @@ public class GeminiClient implements LlmClient {
 				System.err.println("Raw response (first 500 chars): "
 						+ responseBody.substring(0, Math.min(500, responseBody.length())));
 			}
+		} finally {
+			lastResponseTruncated = truncated;
 		}
 		return results;
 	}
@@ -519,7 +521,7 @@ public class GeminiClient implements LlmClient {
 	 */
 	public CommitEvaluation parseResponse(String responseBody, String commitHash,
 			String commitMessage, String repoUrl) {
-		lastResponseTruncated = false;
+		boolean truncated = false;
 		try {
 			JsonObject root = JsonParser.parseString(responseBody).getAsJsonObject();
 			JsonArray candidates = root.getAsJsonArray("candidates");
@@ -533,7 +535,7 @@ public class GeminiClient implements LlmClient {
 			String finishReason = getStringOrNull(firstCandidate, "finishReason"); //$NON-NLS-1$
 			if ("MAX_TOKENS".equals(finishReason)) { //$NON-NLS-1$
 				System.err.println("Warning: Gemini response truncated (finishReason=MAX_TOKENS)"); //$NON-NLS-1$
-				lastResponseTruncated = true;
+				truncated = true;
 			}
 			if ("SAFETY".equals(finishReason)) { //$NON-NLS-1$
 				System.err.println("Warning: Gemini refused (finishReason=SAFETY), skipping commit"); //$NON-NLS-1$
@@ -564,6 +566,8 @@ public class GeminiClient implements LlmClient {
 						+ responseBody.substring(0, Math.min(500, responseBody.length())));
 			}
 			return null;
+		} finally {
+			lastResponseTruncated = truncated;
 		}
 	}
 

@@ -28,6 +28,7 @@ import java.nio.file.SecureDirectoryStream;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -35,7 +36,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -55,8 +55,7 @@ import org.sandbox.jdt.triggerpattern.llm.CommitEvaluation;
  * that needs to work with hint files.</p>
  *
  * <p>This class is <b>not</b> a singleton&mdash;callers may create as many
- * instances as required.  Thread safety is provided by
- * {@link ConcurrentHashMap} and {@link AtomicBoolean}.</p>
+ * instances as required. Bundle loading and clearing are serialized per store.</p>
  *
  * @since 1.2.6
  */
@@ -153,7 +152,8 @@ public final class HintFileStore {
 
 	private final HintFileParser parser = new HintFileParser();
 
-	private final AtomicBoolean bundledLoaded = new AtomicBoolean(false);
+	/** Guarded by this store's monitor. Null until the first load after construction or clearing. */
+	private List<String> pendingBundledLibraries;
 
 	/**
 	 * Describes a validation problem found in a bundled hint file resource.
@@ -184,12 +184,7 @@ public final class HintFileStore {
 	 * @throws HintParseException if parsing fails
 	 */
 	public void loadFromString(String id, String content) throws HintParseException {
-		HintFile hintFile = parser.parse(content);
-		if (hintFile.getId() == null) {
-			hintFile.setId(id);
-		}
-		hintFiles.put(id, hintFile);
-		indexByDeclaredId(hintFile);
+		register(id, parser.parse(content));
 	}
 
 	/**
@@ -201,7 +196,10 @@ public final class HintFileStore {
 	 * @throws IOException        if an I/O error occurs
 	 */
 	public void loadFromReader(String id, Reader reader) throws HintParseException, IOException {
-		HintFile hintFile = parser.parse(reader);
+		register(id, parser.parse(reader));
+	}
+
+	private synchronized void register(String id, HintFile hintFile) {
 		if (hintFile.getId() == null) {
 			hintFile.setId(id);
 		}
@@ -225,10 +223,12 @@ public final class HintFileStore {
 		if (is == null) {
 			return false;
 		}
+		HintFile hintFile;
 		try (Reader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {
-			loadFromReader(id, reader);
-			return true;
+			hintFile = new HintFileParser().parse(reader);
 		}
+		register(id, hintFile);
+		return true;
 	}
 
 	// ------------------------------------------------------------
@@ -282,12 +282,12 @@ public final class HintFileStore {
 	}
 
 	/**
-	 * Removes all registered hint files and resets the bundled-loaded flag.
+	 * Removes all registered hint files and resets bundled loading.
 	 */
-	public void clear() {
+	public synchronized void clear() {
 		hintFiles.clear();
 		hintFilesByDeclaredId.clear();
-		bundledLoaded.set(false);
+		pendingBundledLibraries = null;
 	}
 
 	// ------------------------------------------------------------
@@ -384,21 +384,31 @@ public final class HintFileStore {
 	 * they are covered by {@link #validateBundledLibraries(ClassLoader)} instead.
 	 *
 	 * <p>This method is idempotent&mdash;subsequent calls after a successful
-	 * first invocation return the currently registered IDs without reloading.</p>
+	 * first invocation return the currently registered IDs without reloading.
+	 * After a partial load, subsequent calls retry only the unavailable resources
+	 * and preserve registrations made in the meantime.</p>
 	 *
 	 * @param classLoader the class loader to use for loading resources
 	 * @return list of successfully loaded library IDs
 	 */
-	public List<String> loadBundledLibraries(ClassLoader classLoader) {
-		if (!bundledLoaded.compareAndSet(false, true)) {
+	public synchronized List<String> loadBundledLibraries(ClassLoader classLoader) {
+		boolean firstLoad = pendingBundledLibraries == null;
+		if (firstLoad) {
+			pendingBundledLibraries = new ArrayList<>(List.of(BUNDLED_LIBRARIES));
+		} else if (pendingBundledLibraries.isEmpty()) {
 			return getRegisteredIds();
 		}
-		List<String> loaded = new ArrayList<>();
-		for (String libraryName : BUNDLED_LIBRARIES) {
+		List<String> loaded = new ArrayList<>(pendingBundledLibraries.size());
+		for (var pending = pendingBundledLibraries.iterator(); pending.hasNext();) {
+			String libraryName = pending.next();
 			String id = toLibraryId(libraryName);
-			String resourcePath = BUNDLED_RESOURCE_PREFIX + libraryName;
+			if (!firstLoad && hintFiles.containsKey(id)) {
+				pending.remove();
+				continue;
+			}
 			try {
-				if (loadFromClasspath(id, resourcePath, classLoader)) {
+				if (loadFromClasspath(id, BUNDLED_RESOURCE_PREFIX + libraryName, classLoader)) {
+					pending.remove();
 					loaded.add(id);
 				}
 			} catch (HintParseException | IOException e) {
@@ -406,7 +416,7 @@ public final class HintFileStore {
 						"Failed to load bundled hint library: " + libraryName, e); //$NON-NLS-1$
 			}
 		}
-		return loaded;
+		return firstLoad ? loaded : getRegisteredIds();
 	}
 
 	/**
@@ -422,10 +432,11 @@ public final class HintFileStore {
 		List<HintFileValidationProblem> problems = new ArrayList<>();
 		Map<String, HintFile> parsedByResource = new LinkedHashMap<>();
 		Map<String, String> resourceByDeclaredId = new LinkedHashMap<>();
-		Set<String> resourceNames = new HashSet<>();
-		Set<String> registryIds = new HashSet<>();
+		String[] libraries = getAllBundledLibraryNames();
+		Set<String> resourceNames = HashSet.newHashSet(libraries.length);
+		Set<String> registryIds = HashSet.newHashSet(libraries.length);
 
-		for (String libraryName : getAllBundledLibraryNames()) {
+		for (String libraryName : libraries) {
 			String registryId = toLibraryId(libraryName);
 			if (!resourceNames.add(libraryName)) {
 				problems.add(new HintFileValidationProblem("<registry>", //$NON-NLS-1$
@@ -467,7 +478,7 @@ public final class HintFileStore {
 	}
 
 	private static void validateHintFileId(String libraryName, String registryId, HintFile hintFile,
-			Map<String, String> resourceByDeclaredId, List<HintFileValidationProblem> problems) {
+			Map<String, String> resourceByDeclaredId, Collection<HintFileValidationProblem> problems) {
 		String declaredId = hintFile.getId();
 		String effectiveId = declaredId == null || declaredId.isBlank() ? registryId : declaredId;
 		String previousResource = resourceByDeclaredId.putIfAbsent(effectiveId, libraryName);
@@ -479,7 +490,7 @@ public final class HintFileStore {
 	}
 
 	private static void validateRuleIds(String libraryName, HintFile hintFile,
-			List<HintFileValidationProblem> problems) {
+			Collection<HintFileValidationProblem> problems) {
 		Set<String> ruleIds = new HashSet<>();
 		for (TransformationRule rule : hintFile.getRules()) {
 			String ruleId = rule.getRuleId();
@@ -491,7 +502,7 @@ public final class HintFileStore {
 	}
 
 	private static void validateIncludes(Map<String, HintFile> parsedByResource, Set<String> declaredIds,
-			List<HintFileValidationProblem> problems) {
+			Collection<HintFileValidationProblem> problems) {
 		Set<String> availableIds = new HashSet<>(declaredIds);
 		for (String libraryName : parsedByResource.keySet()) {
 			availableIds.add(toLibraryId(libraryName));
