@@ -20,6 +20,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BiPredicate;
 import java.util.function.IntPredicate;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.ASTVisitor;
@@ -109,11 +111,11 @@ public final class BuiltInGuards {
 		// Element kind guards
 		guards.put("isStatic", BuiltInGuards::evaluateIsStatic); //$NON-NLS-1$
 		guards.put("isFinal", BuiltInGuards::evaluateIsFinal); //$NON-NLS-1$
-		guards.put("elementKindMatches", boundNodeAndLiteral(BuiltInGuards::matchesElementKind)); //$NON-NLS-1$
+		guards.put("elementKindMatches", //$NON-NLS-1$
+				boundNodeAndLiteral("elementKindMatches", BuiltInGuards::matchesElementKind)); //$NON-NLS-1$
 
 		// Annotation guards
-		GuardFunction annotationGuard = boundNodeAndLiteral(BuiltInGuards::hasAnnotation);
-		guards.put("hasAnnotation", annotationGuard); //$NON-NLS-1$
+		guards.put("hasAnnotation", boundNodeAndLiteral("hasAnnotation", BuiltInGuards::hasAnnotation)); //$NON-NLS-1$ //$NON-NLS-2$
 		guards.put("isDeprecated", BuiltInGuards::evaluateIsDeprecated); //$NON-NLS-1$
 
 		// Negated pattern guards
@@ -138,7 +140,8 @@ public final class BuiltInGuards {
 		guards.put("isInTryWithResourceBlock", BuiltInGuards::evaluateIsInTryWithResourceBlock); //$NON-NLS-1$
 		guards.put("isPassedToMethod", BuiltInGuards::evaluateIsPassedToMethod); //$NON-NLS-1$
 		guards.put("inSerializableClass", BuiltInGuards::evaluateInSerializableClass); //$NON-NLS-1$
-		guards.put("containsAnnotation", annotationGuard); //$NON-NLS-1$
+		guards.put("containsAnnotation", //$NON-NLS-1$
+				boundNodeAndLiteral("containsAnnotation", BuiltInGuards::hasAnnotation)); //$NON-NLS-1$
 		guards.put("parentMatches", BuiltInGuards::evaluateParentMatches); //$NON-NLS-1$
 
 		// Scope guards
@@ -146,7 +149,7 @@ public final class BuiltInGuards {
 		guards.put("inPackage", BuiltInGuards::evaluateInPackage); //$NON-NLS-1$
 
 		// Modifier guard
-		guards.put("hasModifier", boundNodeAndLiteral((node, name) -> //$NON-NLS-1$
+		guards.put("hasModifier", boundNodeAndLiteral("hasModifier", (node, name) -> //$NON-NLS-1$ //$NON-NLS-2$
 				matchesModifierName(resolveModifiers(node), name.toUpperCase(Locale.ROOT))));
 
 		// Cleanup mode guard — checks sandbox.cleanup.mode compiler option
@@ -226,13 +229,12 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName, typeName]
 	 */
 	private static boolean evaluateInstanceOf(GuardContext ctx, Object... args) {
-		if (args.length < 2) {
+		var operands = typeOperands(ctx, "instanceof", args, 1); //$NON-NLS-1$
+		if (operands == null) {
 			return false;
 		}
-		String placeholderName = args[0].toString();
-		String typeName = stripQuotes(args[1].toString());
 
-		ASTNode node = ctx.getBinding(placeholderName);
+		ASTNode node = ctx.getBinding(operands.placeholder());
 		if (node == null) {
 			return false;
 		}
@@ -244,7 +246,7 @@ public final class BuiltInGuards {
 			return true;
 		}
 
-		return matchesInstanceOfType(typeBinding, typeName, BuiltInGuards::matchesTypeName);
+		return matchesInstanceOfType(typeBinding, stripQuotes(operands.type()), BuiltInGuards::matchesTypeName);
 	}
 
 	/**
@@ -259,13 +261,12 @@ public final class BuiltInGuards {
 	 * @since 1.4.0
 	 */
 	private static boolean evaluateSubtypeOf(GuardContext ctx, Object... args) {
-		if (args.length < 2) {
+		var operands = typeOperands(ctx, "subtypeOf", args, 1); //$NON-NLS-1$
+		if (operands == null) {
 			return false;
 		}
-		String placeholderName = args[0].toString();
-		String targetFqn = stripQuotes(args[1].toString());
 
-		ASTNode node = ctx.getBinding(placeholderName);
+		ASTNode node = ctx.getBinding(operands.placeholder());
 		if (node == null) {
 			return false;
 		}
@@ -276,7 +277,7 @@ public final class BuiltInGuards {
 			return true;
 		}
 
-		return isSubtypeOf(typeBinding, targetFqn, new java.util.HashSet<>());
+		return isSubtypeOf(typeBinding, stripQuotes(operands.type()), new java.util.HashSet<>());
 	}
 
 	/**
@@ -318,10 +319,10 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName] or [placeholderName, literal1, literal2, ...]
 	 */
 	private static boolean evaluateMatchesAny(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validatePlaceholder(ctx, "matchesAny", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String placeholderName = args[0].toString();
+		String placeholderName = argument(args, 0);
 		ASTNode node = ctx.getBinding(placeholderName);
 
 		// If only placeholder name given, check existence
@@ -358,10 +359,10 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName] or [placeholderName, literal1, literal2, ...]
 	 */
 	private static boolean evaluateMatchesNone(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
-			return true;
+		if (!validatePlaceholder(ctx, "matchesNone", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
+			return false;
 		}
-		String placeholderName = args[0].toString();
+		String placeholderName = argument(args, 0);
 		ASTNode node = ctx.getBinding(placeholderName);
 
 		// If only placeholder name given, check non-existence
@@ -395,10 +396,10 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateHasNoSideEffect(GuardContext ctx, Object... args) {
-		if (args.length != 1 || args[0] == null) {
+		if (!validatePlaceholder(ctx, "hasNoSideEffect", args, 1, 1)) { //$NON-NLS-1$
 			return false;
 		}
-		String placeholderName = args[0].toString();
+		String placeholderName = argument(args, 0);
 		ASTNode node = ctx.getBinding(placeholderName);
 		if (node == null) {
 			ctx.markUnknown("hasNoSideEffect", "Missing expression binding: " + placeholderName); //$NON-NLS-1$ //$NON-NLS-2$
@@ -409,12 +410,13 @@ public final class BuiltInGuards {
 
 	/** Proves only literal values or resolved final local/parameter reads, possibly parenthesized. */
 	private static boolean evaluateIsStableValue(GuardContext ctx, Object... args) {
-		if (args.length != 1 || args[0] == null) {
+		if (!validatePlaceholder(ctx, "isStableValue", args, 1, 1)) { //$NON-NLS-1$
 			return false;
 		}
-		ASTNode node= ctx.getBinding(args[0].toString());
+		String placeholderName= argument(args, 0);
+		ASTNode node= ctx.getBinding(placeholderName);
 		if (node == null) {
-			ctx.markUnknown("isStableValue", "Missing expression binding: " + args[0]); //$NON-NLS-1$ //$NON-NLS-2$
+			ctx.markUnknown("isStableValue", "Missing expression binding: " + placeholderName); //$NON-NLS-1$ //$NON-NLS-2$
 			return false;
 		}
 		return node instanceof Expression expression && SideEffectAnalysis.isStableValue(expression, ctx);
@@ -470,10 +472,10 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsStatic(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validatePlaceholder(ctx, "isStatic", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String placeholderName = args[0].toString();
+		String placeholderName = argument(args, 0);
 		ASTNode node = ctx.getBinding(placeholderName);
 		if (node == null) {
 			return false;
@@ -487,10 +489,10 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsFinal(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validatePlaceholder(ctx, "isFinal", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String placeholderName = args[0].toString();
+		String placeholderName = argument(args, 0);
 		ASTNode node = ctx.getBinding(placeholderName);
 		if (node == null) {
 			return false;
@@ -500,18 +502,18 @@ public final class BuiltInGuards {
 	}
 
 	/** Adapts guards whose operands are a bound placeholder and a quoted or bare literal. */
-	private static GuardFunction boundNodeAndLiteral(BiPredicate<ASTNode, String> predicate) {
+	private static GuardFunction boundNodeAndLiteral(String guardName, BiPredicate<ASTNode, String> predicate) {
 		return (context, args) -> {
-			if (args == null || args.length < 2) {
+			if (!validatePlaceholder(context, guardName, args, 2, Integer.MAX_VALUE)) {
 				return false;
 			}
-			String placeholder = argument(args, 0);
-			String literal = argument(args, 1);
-			if (placeholder.isEmpty() || literal.isEmpty()) {
+			String literal = stripQuotes(argument(args, 1));
+			if (literal.isBlank()) {
+				context.markUnknown(guardName, "Expected a declaration literal"); //$NON-NLS-1$
 				return false;
 			}
-			ASTNode node = context.getBinding(placeholder);
-			return node != null && predicate.test(node, stripQuotes(literal));
+			ASTNode node = context.getBinding(argument(args, 0));
+			return node != null && predicate.test(node, literal);
 		};
 	}
 
@@ -521,6 +523,60 @@ public final class BuiltInGuards {
 			return ""; //$NON-NLS-1$
 		}
 		return args[index].toString();
+	}
+
+	static boolean validateArguments(GuardContext context, String guardName, Object[] args, int minimum, int maximum) {
+		if (args == null || args.length < minimum || args.length > maximum) {
+			context.markUnknown(guardName, "Wrong number of guard arguments"); //$NON-NLS-1$
+			return false;
+		}
+		for (Object operand : args) {
+			if (operand == null) {
+				context.markUnknown(guardName, "Guard arguments cannot be null"); //$NON-NLS-1$
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static boolean validatePlaceholder(GuardContext context, String guardName, Object[] args,
+			int minimum, int maximum) {
+		return validateArguments(context, guardName, args, minimum, maximum)
+				&& validatePlaceholderName(context, guardName, argument(args, 0));
+	}
+
+	static boolean validatePlaceholderName(GuardContext context, String guardName, String placeholder) {
+		if (stripQuotes(placeholder.strip()).isBlank()) {
+			context.markUnknown(guardName, "Expected a placeholder name"); //$NON-NLS-1$
+			return false;
+		}
+		return true;
+	}
+
+	static TypeOperands typeOperands(GuardContext context, String guardName, Object[] args, int typeIndex) {
+		String placeholder = argument(args, 0);
+		String type = argument(args, typeIndex);
+		if (stripQuotes(placeholder.strip()).isBlank() || stripQuotes(type.strip()).isBlank()) {
+			context.markUnknown(guardName, "Expected a placeholder and a type name"); //$NON-NLS-1$
+			return null;
+		}
+		return new TypeOperands(placeholder, type);
+	}
+
+	record TypeOperands(String placeholder, String type) {
+	}
+
+	static int nonNegativeIntegerArgument(GuardContext context, String guardName, String argument) {
+		int value;
+		try {
+			value = Integer.parseInt(argument);
+		} catch (NumberFormatException e) {
+			value = -1;
+		}
+		if (value < 0) {
+			context.markUnknown(guardName, "Expected a non-negative integer argument"); //$NON-NLS-1$
+		}
+		return value;
 	}
 
 	private static boolean hasAnnotation(ASTNode node, String annotationName) {
@@ -545,10 +601,10 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsDeprecated(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validatePlaceholder(ctx, "isDeprecated", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String placeholderName = args[0].toString();
+		String placeholderName = argument(args, 0);
 		ASTNode node = ctx.getBinding(placeholderName);
 		if (node == null) {
 			return false;
@@ -568,11 +624,14 @@ public final class BuiltInGuards {
 	 * Args: [variablePlaceholderName, expressionPlaceholderName]
 	 */
 	private static boolean evaluateReferencedIn(GuardContext ctx, Object... args) {
-		if (args.length < 2) {
+		if (!validatePlaceholder(ctx, "referencedIn", args, 2, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String varName = args[0].toString();
-		String exprName = args[1].toString();
+		String varName = argument(args, 0);
+		String exprName = argument(args, 1);
+		if (!validatePlaceholderName(ctx, "referencedIn", exprName)) { //$NON-NLS-1$
+			return false;
+		}
 
 		ASTNode varNode = ctx.getBinding(varName);
 		ASTNode exprNode = ctx.getBinding(exprName);
@@ -612,7 +671,12 @@ public final class BuiltInGuards {
 	 * Args: [textToFind] or [placeholderName, textToFind]
 	 */
 	private static boolean evaluateContains(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		return evaluateContains(ctx, false, args);
+	}
+
+	private static boolean evaluateContains(GuardContext ctx, boolean negated, Object[] args) {
+		String guardName = negated ? "notContains" : "contains"; //$NON-NLS-1$ //$NON-NLS-2$
+		if (!validateArguments(ctx, guardName, args, 1, Integer.MAX_VALUE)) {
 			return false;
 		}
 
@@ -621,25 +685,21 @@ public final class BuiltInGuards {
 
 		if (args.length >= 2) {
 			// contains($x, "text") - search in $x's enclosing method
-			String placeholderName = args[0].toString();
-			textToFind = stripQuotes(args[1].toString());
+			String placeholderName = argument(args, 0);
+			if (!validatePlaceholderName(ctx, guardName, placeholderName)) {
+				return false;
+			}
+			textToFind = stripQuotes(argument(args, 1));
 			contextNode = ctx.getBinding(placeholderName);
 		} else {
 			// contains("text") - search in matched node's enclosing method
-			textToFind = stripQuotes(args[0].toString());
+			textToFind = stripQuotes(argument(args, 0));
 			contextNode = ctx.getMatchedNode();
 		}
 
-		if (contextNode == null) {
-			return false;
-		}
-
 		Block methodBody = findEnclosingMethodBody(contextNode);
-		if (methodBody == null) {
-			return false;
-		}
-
-		return methodBody.toString().contains(textToFind);
+		boolean contains = methodBody != null && methodBody.toString().contains(textToFind);
+		return negated != contains;
 	}
 
 	/**
@@ -651,7 +711,7 @@ public final class BuiltInGuards {
 	 * Args: [textToFind] or [placeholderName, textToFind]
 	 */
 	private static boolean evaluateNotContains(GuardContext ctx, Object... args) {
-		return !evaluateContains(ctx, args);
+		return evaluateContains(ctx, true, args);
 	}
 
 	/**
@@ -670,11 +730,10 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName] or [placeholderName, minScore]
 	 */
 	private static boolean evaluateIsNullable(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
-			ctx.markUnknown("isNullable", "Missing expression binding"); //$NON-NLS-1$ //$NON-NLS-2$
+		String placeholderName = argument(args, 0);
+		if (!validatePlaceholderName(ctx, "isNullable", placeholderName)) { //$NON-NLS-1$
 			return false;
 		}
-		String placeholderName = args[0].toString();
 		ASTNode node = ctx.getBinding(placeholderName);
 		if (node == null) {
 			ctx.markUnknown("isNullable", "Missing expression binding: " + placeholderName); //$NON-NLS-1$ //$NON-NLS-2$
@@ -687,30 +746,24 @@ public final class BuiltInGuards {
 			return false;
 		}
 
-		// Analyze nullability
-		NullabilityResult result = NULLABILITY_GUARD.analyze(expression);
-
-		// Map NullStatus to score
-		int score = mapNullStatusToScore(result.status());
-
-		// With one argument: return true if NOT NON_NULL
+		NullStatus status = NULLABILITY_GUARD.analyze(expression).status();
+		boolean potentiallyNullable = status != NullStatus.NON_NULL;
 		if (args.length == 1) {
-			return result.status() != NullStatus.NON_NULL;
+			return potentiallyNullable;
 		}
 
-		// With two arguments: compare score with minScore
 		try {
-			int minScore = Integer.parseInt(args[1].toString());
-			boolean matches= score >= minScore;
-			if (!matches && result.status() != NullStatus.NON_NULL) {
+			int minScore = Integer.parseInt(argument(args, 1));
+			boolean matches= mapNullStatusToScore(status) >= minScore;
+			if (!matches && potentiallyNullable) {
 				// A low risk score does not prove non-nullness. Preserve UNKNOWN
 				// under negation when this predicate controls a rewrite.
 				ctx.markUnknown("isNullable", "Risk threshold does not prove non-nullness: " + placeholderName); //$NON-NLS-1$ //$NON-NLS-2$
 			}
 			return matches;
 		} catch (NumberFormatException e) {
-			// Invalid minScore, fall back to single-argument behavior
-			return result.status() != NullStatus.NON_NULL;
+			ctx.markUnknown("isNullable", "Expected an integer minimum score"); //$NON-NLS-1$ //$NON-NLS-2$
+			return potentiallyNullable;
 		}
 	}
 
@@ -779,10 +832,10 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsLiteral(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validatePlaceholder(ctx, "isLiteral", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		ASTNode node = ctx.getBinding(args[0].toString());
+		ASTNode node = ctx.getBinding(argument(args, 0));
 		if (node == null) {
 			return false;
 		}
@@ -798,10 +851,10 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsNullLiteral(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validatePlaceholder(ctx, "isNullLiteral", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		ASTNode node = ctx.getBinding(args[0].toString());
+		ASTNode node = ctx.getBinding(argument(args, 0));
 		return node instanceof NullLiteral;
 	}
 
@@ -811,10 +864,10 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsCharsetString(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validatePlaceholder(ctx, "isCharsetString", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		ASTNode node = ctx.getBinding(args[0].toString());
+		ASTNode node = ctx.getBinding(argument(args, 0));
 		if (!(node instanceof StringLiteral stringLiteral)) {
 			return false;
 		}
@@ -826,10 +879,10 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsSingleCharacter(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validatePlaceholder(ctx, "isSingleCharacter", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		ASTNode node = ctx.getBinding(args[0].toString());
+		ASTNode node = ctx.getBinding(argument(args, 0));
 		if (!(node instanceof StringLiteral stringLiteral)) {
 			return false;
 		}
@@ -841,10 +894,10 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsRegexp(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validatePlaceholder(ctx, "isRegexp", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		ASTNode node = ctx.getBinding(args[0].toString());
+		ASTNode node = ctx.getBinding(argument(args, 0));
 		if (!(node instanceof StringLiteral stringLiteral)) {
 			return false;
 		}
@@ -950,17 +1003,21 @@ public final class BuiltInGuards {
 	 * Args: [pattern] or [placeholderName, pattern]
 	 */
 	private static boolean evaluateParentMatches(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validateArguments(ctx, "parentMatches", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
 		ASTNode node;
 		String pattern;
 		if (args.length >= 2) {
-			node = ctx.getBinding(args[0].toString());
-			pattern = stripQuotes(args[1].toString());
+			String placeholderName = argument(args, 0);
+			if (!validatePlaceholderName(ctx, "parentMatches", placeholderName)) { //$NON-NLS-1$
+				return false;
+			}
+			node = ctx.getBinding(placeholderName);
+			pattern = stripQuotes(argument(args, 1));
 		} else {
 			node = ctx.getMatchedNode();
-			pattern = stripQuotes(args[0].toString());
+			pattern = stripQuotes(argument(args, 0));
 		}
 		if (node == null) {
 			return false;
@@ -981,10 +1038,10 @@ public final class BuiltInGuards {
 	 * Args: [fqn]
 	 */
 	private static boolean evaluateInClass(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validateArguments(ctx, "inClass", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String classFqn = stripQuotes(args[0].toString());
+		String classFqn = stripQuotes(argument(args, 0));
 		ASTNode node = ctx.getMatchedNode();
 		if (node == null) {
 			return false;
@@ -1007,10 +1064,10 @@ public final class BuiltInGuards {
 	 * Args: [packageName]
 	 */
 	private static boolean evaluateInPackage(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validateArguments(ctx, "inPackage", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String packageName = stripQuotes(args[0].toString());
+		String packageName = stripQuotes(argument(args, 0));
 		CompilationUnit cu = ctx.getCompilationUnit();
 		if (cu == null) {
 			return false;
@@ -1349,10 +1406,10 @@ public final class BuiltInGuards {
 	 * Args: [modeName]
 	 */
 	private static boolean evaluateMode(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validateArguments(ctx, "mode", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String requiredMode = args[0].toString().trim();
+		String requiredMode = argument(args, 0).trim();
 		String currentMode = ctx.getCompilerOptions().get("sandbox.cleanup.mode"); //$NON-NLS-1$
 		if (currentMode == null) {
 			return false;
@@ -1378,11 +1435,17 @@ public final class BuiltInGuards {
 	 * @since 1.3.9
 	 */
 	private static boolean evaluateMethodNameMatches(GuardContext ctx, Object... args) {
-		if (args.length < 2) {
+		if (!validatePlaceholder(ctx, "methodNameMatches", args, 2, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String placeholderName = args[0].toString();
-		String regexPattern = stripQuotes(args[1].toString());
+		String placeholderName = argument(args, 0);
+		Pattern regexPattern;
+		try {
+			regexPattern = Pattern.compile(stripQuotes(argument(args, 1)));
+		} catch (PatternSyntaxException e) {
+			ctx.markUnknown("methodNameMatches", "Invalid method-name regular expression"); //$NON-NLS-1$ //$NON-NLS-2$
+			return false;
+		}
 
 		ASTNode node = ctx.getBinding(placeholderName);
 		if (node == null) {
@@ -1398,11 +1461,7 @@ public final class BuiltInGuards {
 			methodName = node.toString().trim();
 		}
 
-		try {
-			return methodName.matches(regexPattern);
-		} catch (java.util.regex.PatternSyntaxException e) {
-			return false;
-		}
+		return regexPattern.matcher(methodName).matches();
 	}
 
 	/**
@@ -1430,10 +1489,10 @@ public final class BuiltInGuards {
 	 * @since 1.3.10
 	 */
 	private static boolean evaluateEnclosingClassExtends(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validateArguments(ctx, "enclosingClassExtends", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String targetFqn = stripQuotes(args[0].toString());
+		String targetFqn = stripQuotes(argument(args, 0));
 		ASTNode node = ctx.getMatchedNode();
 		if (node == null) {
 			return false;
@@ -1493,10 +1552,10 @@ public final class BuiltInGuards {
 	 * @since 1.4.0
 	 */
 	private static boolean evaluateHasSuppressWarnings(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validateArguments(ctx, "hasSuppressWarnings", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String key = stripQuotes(args[0].toString());
+		String key = stripQuotes(argument(args, 0));
 		ASTNode node = ctx.getMatchedNode();
 		return SuppressWarningsChecker.isSuppressed(node, key);
 	}
@@ -1513,10 +1572,10 @@ public final class BuiltInGuards {
 	 */
 	@SuppressWarnings("unchecked")
 	private static boolean evaluateHasField(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validateArguments(ctx, "hasField", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String fieldName = stripQuotes(args[0].toString());
+		String fieldName = stripQuotes(argument(args, 0));
 		ASTNode node = ctx.getMatchedNode();
 		if (node == null) {
 			return false;
@@ -1577,13 +1636,11 @@ public final class BuiltInGuards {
 	 * @since 1.4.1
 	 */
 	private static boolean evaluateParamCount(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validateArguments(ctx, "paramCount", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		int expectedCount;
-		try {
-			expectedCount = Integer.parseInt(args[0].toString().trim());
-		} catch (NumberFormatException e) {
+		int expectedCount = nonNegativeIntegerArgument(ctx, "paramCount", argument(args, 0).trim()); //$NON-NLS-1$
+		if (expectedCount < 0) {
 			return false;
 		}
 		ASTNode node = ctx.getMatchedNode();
@@ -1607,10 +1664,10 @@ public final class BuiltInGuards {
 	 * @since 1.4.1
 	 */
 	private static boolean evaluateHasReturnType(GuardContext ctx, Object... args) {
-		if (args.length != 1) {
+		if (!validateArguments(ctx, "hasReturnType", args, 1, 1)) { //$NON-NLS-1$
 			return false;
 		}
-		String typeName = stripQuotes(args[0].toString());
+		String typeName = stripQuotes(argument(args, 0));
 		ASTNode node = ctx.getMatchedNode();
 		if (node == null) {
 			return false;
@@ -1634,10 +1691,10 @@ public final class BuiltInGuards {
 	 * @since 1.4.1
 	 */
 	private static boolean evaluateIsStringLiteral(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validatePlaceholder(ctx, "isStringLiteral", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		ASTNode node = ctx.getBinding(args[0].toString());
+		ASTNode node = ctx.getBinding(argument(args, 0));
 		return node instanceof StringLiteral;
 	}
 
@@ -1773,10 +1830,10 @@ public final class BuiltInGuards {
 	 * @since 1.4.2
 	 */
 	private static boolean evaluateIsParameter(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validatePlaceholder(ctx, "isParameter", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String placeholderName = args[0].toString();
+		String placeholderName = argument(args, 0);
 		ASTNode node = ctx.getBinding(placeholderName);
 		if (node == null) {
 			return false;
@@ -1808,10 +1865,10 @@ public final class BuiltInGuards {
 	 * @since 1.4.2
 	 */
 	private static boolean evaluateIsField(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validatePlaceholder(ctx, "isField", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String placeholderName = args[0].toString();
+		String placeholderName = argument(args, 0);
 		ASTNode node = ctx.getBinding(placeholderName);
 		if (node == null) {
 			return false;
@@ -1873,10 +1930,10 @@ public final class BuiltInGuards {
 	 * @since 1.4.2
 	 */
 	private static boolean evaluateClassOverrides(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validateArguments(ctx, "classOverrides", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String methodName = stripQuotes(args[0].toString());
+		String methodName = stripQuotes(argument(args, 0));
 		ASTNode node = ctx.getMatchedNode();
 		if (node == null) {
 			return false;
@@ -1903,10 +1960,10 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsLocalVariable(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validatePlaceholder(ctx, "isLocalVariable", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String placeholderName = args[0].toString();
+		String placeholderName = argument(args, 0);
 		ASTNode node = ctx.getBinding(placeholderName);
 		if (node == null) {
 			return false;
@@ -1973,10 +2030,10 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsAutoCloseable(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validatePlaceholder(ctx, "isAutoCloseable", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String placeholderName = args[0].toString();
+		String placeholderName = argument(args, 0);
 		ASTNode node = ctx.getBinding(placeholderName);
 		if (node == null) {
 			return false;
@@ -2029,19 +2086,16 @@ public final class BuiltInGuards {
 	 * @since 1.4.2
 	 */
 	private static boolean evaluateGenericTypeIs(GuardContext ctx, Object... args) {
-		if (args.length < 3) {
+		var operands = typeOperands(ctx, "genericTypeIs", args, 2); //$NON-NLS-1$
+		if (operands == null) {
 			return false;
 		}
-		String placeholderName = args[0].toString();
-		int paramIndex;
-		try {
-			paramIndex = Integer.parseInt(args[1].toString());
-		} catch (NumberFormatException e) {
+		int paramIndex = nonNegativeIntegerArgument(ctx, "genericTypeIs", argument(args, 1)); //$NON-NLS-1$
+		if (paramIndex < 0) {
 			return false;
 		}
-		String expectedTypeName = args[2].toString();
 
-		ASTNode node = ctx.getBinding(placeholderName);
+		ASTNode node = ctx.getBinding(operands.placeholder());
 		if (node == null) {
 			return false;
 		}
@@ -2053,13 +2107,13 @@ public final class BuiltInGuards {
 		}
 
 		ITypeBinding[] typeArgs = typeBinding.getTypeArguments();
-		if (typeArgs == null || paramIndex < 0 || paramIndex >= typeArgs.length) {
+		if (typeArgs == null || paramIndex >= typeArgs.length) {
 			return false;
 		}
 
 		String actualName = typeArgs[paramIndex].getQualifiedName();
-		return expectedTypeName.equals(actualName)
-				|| expectedTypeName.equals(typeArgs[paramIndex].getName());
+		return operands.type().equals(actualName)
+				|| operands.type().equals(typeArgs[paramIndex].getName());
 	}
 
 	/**
@@ -2073,14 +2127,12 @@ public final class BuiltInGuards {
 	 * @since 1.4.2
 	 */
 	private static boolean evaluateArgsCount(GuardContext ctx, Object... args) {
-		if (args.length < 2) {
+		if (!validatePlaceholder(ctx, "argsCount", args, 2, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String placeholderName = args[0].toString();
-		int expectedCount;
-		try {
-			expectedCount = Integer.parseInt(args[1].toString());
-		} catch (NumberFormatException e) {
+		String placeholderName = argument(args, 0);
+		int expectedCount = nonNegativeIntegerArgument(ctx, "argsCount", argument(args, 1)); //$NON-NLS-1$
+		if (expectedCount < 0) {
 			return false;
 		}
 
@@ -2112,10 +2164,10 @@ public final class BuiltInGuards {
 	 * @since 1.4.2
 	 */
 	private static boolean evaluateIsResourceVariable(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		if (!validatePlaceholder(ctx, "isResourceVariable", args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$
 			return false;
 		}
-		String placeholderName = args[0].toString();
+		String placeholderName = argument(args, 0);
 		ASTNode node = ctx.getBinding(placeholderName);
 		if (node == null) {
 			return false;

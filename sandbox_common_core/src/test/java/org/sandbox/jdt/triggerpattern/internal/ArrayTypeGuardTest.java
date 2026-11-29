@@ -29,7 +29,10 @@ import org.eclipse.jdt.core.dom.SingleVariableDeclaration;
 import org.eclipse.jdt.core.dom.TypeDeclaration;
 import org.junit.jupiter.api.Test;
 import org.sandbox.jdt.triggerpattern.api.GuardContext;
+import org.sandbox.jdt.triggerpattern.api.GuardExpression;
 import org.sandbox.jdt.triggerpattern.api.GuardExpression.FunctionCall;
+import org.sandbox.jdt.triggerpattern.api.GuardExpression.Not;
+import org.sandbox.jdt.triggerpattern.api.GuardExpression.TruthValue;
 import org.sandbox.jdt.triggerpattern.api.GuardFunction;
 import org.sandbox.jdt.triggerpattern.api.Match;
 
@@ -44,6 +47,32 @@ class ArrayTypeGuardTest {
 		assertAll(() -> assertArrayRank(instanceOf, context),
 				() -> assertTrue(instanceOf.evaluate(context, "$reference", "java.lang.Number[]")), //$NON-NLS-1$ //$NON-NLS-2$
 				() -> assertTrue(instanceOf.evaluate(context, "$references", "java.lang.Number[][]"))); //$NON-NLS-1$ //$NON-NLS-2$
+	}
+
+	@Test
+	void defaultRegistrationRecordsMissingInstanceOfOperands() {
+		Map<String, GuardFunction> guards= new HashMap<>();
+		BuiltInGuards.registerAll(guards);
+		GuardFunction instanceOf= guards.get("instanceof"); //$NON-NLS-1$
+		GuardContext context= resolvedArrayContext();
+		assertAll(() -> assertMissingOperand(instanceOf, context, (Object[]) null),
+				() -> assertMissingOperand(instanceOf, context, null, "int[]"), //$NON-NLS-1$
+				() -> assertMissingOperand(instanceOf, context, "$primitive", null), //$NON-NLS-1$
+				() -> assertMissingOperand(instanceOf, context, "$primitive", "\"\"")); //$NON-NLS-1$ //$NON-NLS-2$
+	}
+
+	@Test
+	void negatedInstanceOfWithMissingTypeRemainsUnknown() {
+		Map<String, GuardFunction> guards= new HashMap<>();
+		BuiltInGuards.registerAll(guards);
+		var previous= GuardExpression.getGuardFunctionResolver();
+		try {
+			GuardExpression.setGuardFunctionResolver(guards::get);
+			var negated= new Not(new FunctionCall("instanceof", List.of("$primitive"))); //$NON-NLS-1$ //$NON-NLS-2$
+			assertEquals(TruthValue.UNKNOWN, negated.evaluateDetailed(resolvedArrayContext()).truthValue());
+		} finally {
+			GuardExpression.setGuardFunctionResolver(previous);
+		}
 	}
 
 	@Test
@@ -65,6 +94,12 @@ class ArrayTypeGuardTest {
 		assertEquals(new FunctionCall("instanceof", List.of("$value", "java.lang.String[][]")), expression); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 		assertEquals(new FunctionCall("instanceof", List.of("$value", "int[][]")), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 				parser.parse("$value instanceof int[] []")); //$NON-NLS-1$
+	}
+
+	private static void assertMissingOperand(GuardFunction guard, GuardContext context, Object... arguments) {
+		int previousCount= context.unknownSemanticRequirementCount();
+		assertFalse(guard.evaluate(context, arguments));
+		assertEquals(previousCount + 1, context.unknownSemanticRequirementCount());
 	}
 
 	private static void assertArrayRank(GuardFunction instanceOf, GuardContext context) {
@@ -99,7 +134,7 @@ class ArrayTypeGuardTest {
 		CompilationUnit unit= (CompilationUnit) parser.createAST(null);
 		TypeDeclaration type= (TypeDeclaration) unit.types().getFirst();
 		MethodDeclaration method= type.getMethods()[0];
-		Map<String, Object> bindings= new HashMap<>();
+		Map<String, Object> bindings= HashMap.newHashMap(method.parameters().size() + 1);
 		for (Object parameter : method.parameters()) {
 			var name= ((SingleVariableDeclaration) parameter).getName();
 			var binding= name.resolveTypeBinding();

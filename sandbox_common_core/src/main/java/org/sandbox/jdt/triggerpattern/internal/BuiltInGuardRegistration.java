@@ -14,6 +14,10 @@
 package org.sandbox.jdt.triggerpattern.internal;
 
 import static org.sandbox.jdt.triggerpattern.internal.BuiltInGuards.argument;
+import static org.sandbox.jdt.triggerpattern.internal.BuiltInGuards.nonNegativeIntegerArgument;
+import static org.sandbox.jdt.triggerpattern.internal.BuiltInGuards.typeOperands;
+import static org.sandbox.jdt.triggerpattern.internal.BuiltInGuards.validateArguments;
+import static org.sandbox.jdt.triggerpattern.internal.BuiltInGuards.validatePlaceholderName;
 
 import java.util.HashSet;
 import java.util.Map;
@@ -70,47 +74,45 @@ public final class BuiltInGuardRegistration {
 	}
 
 	private static boolean evaluatePlannedRole(GuardContext context, Object... args) {
-		PlanNodeArguments parsed= planNodeArguments(context, args, 1);
-		return parsed != null && parsed.node() != null && context.getSemanticPlan().hasRole(parsed.node(),
-				stripQuotes(argument(args, parsed.offset())));
+		PlanNodeArguments parsed= planNodeArguments(context, "plannedRole", args, 1); //$NON-NLS-1$
+		return parsed != null && parsed.node() != null && context.getSemanticPlan().hasRole(parsed.node(), parsed.name());
 	}
 
 	private static boolean evaluateEnclosingPlannedRole(GuardContext context, Object... args) {
-		PlanNodeArguments parsed= planNodeArguments(context, args, 1);
-		return parsed != null && parsed.node() != null && context.getSemanticPlan().hasEnclosingRole(parsed.node(),
-				stripQuotes(argument(args, parsed.offset())));
+		PlanNodeArguments parsed= planNodeArguments(context, "enclosingPlannedRole", args, 1); //$NON-NLS-1$
+		return parsed != null && parsed.node() != null
+				&& context.getSemanticPlan().hasEnclosingRole(parsed.node(), parsed.name());
 	}
 
 	private static boolean evaluatePlannedValue(GuardContext context, Object... args) {
-		PlanNodeArguments parsed= planNodeArguments(context, args, 2);
+		PlanNodeArguments parsed= planNodeArguments(context, "plannedValue", args, 2); //$NON-NLS-1$
 		return parsed != null && parsed.node() != null && context.getSemanticPlan().hasValue(parsed.node(),
-				stripQuotes(argument(args, parsed.offset())), literal(args, parsed.offset() + 1));
+				parsed.name(), literal(args, parsed.offset() + 1));
 	}
 
 	private static boolean evaluateEnclosingPlannedValue(GuardContext context, Object... args) {
-		PlanNodeArguments parsed= planNodeArguments(context, args, 2);
+		PlanNodeArguments parsed= planNodeArguments(context, "enclosingPlannedValue", args, 2); //$NON-NLS-1$
 		return parsed != null && parsed.node() != null && context.getSemanticPlan().hasEnclosingValue(parsed.node(),
-				stripQuotes(argument(args, parsed.offset())), literal(args, parsed.offset() + 1));
+				parsed.name(), literal(args, parsed.offset() + 1));
 	}
 
 	private static boolean evaluatePlannedNodeValue(GuardContext context, Object... args) {
-		PlanNodeArguments parsed= planNodeArguments(context, args, 2);
-		if (parsed == null || parsed.node() == null) {
+		PlanNodeArguments parsed= planNodeArguments(context, "plannedNodeValue", args, 2); //$NON-NLS-1$
+		if (parsed == null) {
 			return false;
 		}
-		NodeKey expectedKey= NodeKey.from(context.getBinding(argument(args, parsed.offset() + 1)));
-		return expectedKey != null && context.getSemanticPlan().hasValue(parsed.node(),
-				stripQuotes(argument(args, parsed.offset())), SemanticPlanValue.node(expectedKey));
+		NodeKey expectedKey= NodeKey.from(planTarget(context, "plannedNodeValue", args, parsed.offset() + 1)); //$NON-NLS-1$
+		return parsed.node() != null && expectedKey != null
+				&& context.getSemanticPlan().hasValue(parsed.node(), parsed.name(), SemanticPlanValue.node(expectedKey));
 	}
 
 	private static boolean evaluatePlannedListContains(GuardContext context, Object... args) {
-		PlanNodeArguments parsed= planNodeArguments(context, args, 2);
+		PlanNodeArguments parsed= planNodeArguments(context, "plannedListContains", args, 2); //$NON-NLS-1$
 		if (parsed == null || parsed.node() == null) {
 			return false;
 		}
-		String name= stripQuotes(argument(args, parsed.offset()));
 		SemanticPlanValue expected= literal(args, parsed.offset() + 1);
-		return context.getSemanticPlan().value(parsed.node(), name)
+		return context.getSemanticPlan().value(parsed.node(), parsed.name())
 				.filter(ListValue.class::isInstance)
 				.map(ListValue.class::cast)
 				.filter(value -> value.values().contains(expected))
@@ -118,109 +120,130 @@ public final class BuiltInGuardRegistration {
 	}
 
 	private static boolean evaluatePlannedRelation(GuardContext context, Object... args) {
-		PlanNodeArguments parsed= planNodeArguments(context, args, 2);
-		if (parsed == null || parsed.node() == null) {
+		PlanNodeArguments parsed= planNodeArguments(context, "plannedRelation", args, 2); //$NON-NLS-1$
+		if (parsed == null) {
 			return false;
 		}
-		ASTNode target= context.getBinding(argument(args, parsed.offset() + 1));
-		return target != null && context.getSemanticPlan().hasRelation(parsed.node(),
-				stripQuotes(argument(args, parsed.offset())), target);
+		ASTNode target= planTarget(context, "plannedRelation", args, parsed.offset() + 1); //$NON-NLS-1$
+		return parsed.node() != null && target != null
+				&& context.getSemanticPlan().hasRelation(parsed.node(), parsed.name(), target);
 	}
 
 	private static boolean evaluatePlannedRelationValue(GuardContext context, Object... args) {
-		PlanNodeArguments parsed= planNodeArguments(context, args, 4);
-		if (parsed == null || parsed.node() == null) {
+		PlanNodeArguments parsed= planNodeArguments(context, "plannedRelationValue", args, 4); //$NON-NLS-1$
+		if (parsed == null) {
 			return false;
 		}
-		ASTNode target= context.getBinding(argument(args, parsed.offset() + 1));
-		return target != null && context.getSemanticPlan().hasRelationValue(parsed.node(),
-				stripQuotes(argument(args, parsed.offset())), target,
-				stripQuotes(argument(args, parsed.offset() + 2)), literal(args, parsed.offset() + 3));
+		String attribute= planName(context, "plannedRelationValue", args, parsed.offset() + 2); //$NON-NLS-1$
+		if (attribute == null) {
+			return false;
+		}
+		ASTNode target= planTarget(context, "plannedRelationValue", args, parsed.offset() + 1); //$NON-NLS-1$
+		return parsed.node() != null && target != null && context.getSemanticPlan().hasRelationValue(parsed.node(),
+				parsed.name(), target, attribute, literal(args, parsed.offset() + 3));
 	}
 
 	private static boolean evaluatePlannedOutgoingRelation(GuardContext context, Object... args) {
-		PlanNodeArguments parsed= planNodeArguments(context, args, 1);
+		PlanNodeArguments parsed= planNodeArguments(context, "plannedOutgoingRelation", args, 1); //$NON-NLS-1$
 		return parsed != null && parsed.node() != null && !context.getSemanticPlan()
-				.outgoing(parsed.node(), stripQuotes(argument(args, parsed.offset()))).isEmpty();
+				.outgoing(parsed.node(), parsed.name()).isEmpty();
 	}
 
 	private static boolean evaluatePlannedIncomingRelation(GuardContext context, Object... args) {
-		PlanNodeArguments parsed= planNodeArguments(context, args, 1);
+		PlanNodeArguments parsed= planNodeArguments(context, "plannedIncomingRelation", args, 1); //$NON-NLS-1$
 		return parsed != null && parsed.node() != null && !context.getSemanticPlan()
-				.incoming(parsed.node(), stripQuotes(argument(args, parsed.offset()))).isEmpty();
+				.incoming(parsed.node(), parsed.name()).isEmpty();
 	}
 
 	private static boolean evaluatePlannedRelationCount(GuardContext context, Object... args) {
-		PlanNodeArguments parsed= planNodeArguments(context, args, 2);
-		if (parsed == null || parsed.node() == null) {
+		PlanNodeArguments parsed= planNodeArguments(context, "plannedRelationCount", args, 2); //$NON-NLS-1$
+		if (parsed == null) {
 			return false;
 		}
-		try {
-			return context.getSemanticPlan()
-					.outgoing(parsed.node(), stripQuotes(argument(args, parsed.offset()))).size()
-					== Integer.parseInt(argument(args, parsed.offset() + 1));
-		} catch (NumberFormatException e) {
-			return false;
-		}
+		int count= nonNegativeIntegerArgument(context, "plannedRelationCount", //$NON-NLS-1$
+				argument(args, parsed.offset() + 1));
+		return count >= 0 && parsed.node() != null && context.getSemanticPlan()
+				.outgoing(parsed.node(), parsed.name()).size() == count;
 	}
 
 	/**
 	 * Resolves the optional leading bound-node argument shared by all plan guards.
 	 * Extra or missing arguments are rejected rather than ignored.
 	 */
-	private static PlanNodeArguments planNodeArguments(GuardContext context, Object[] args, int implicitArity) {
-		if (args == null) {
+	private static PlanNodeArguments planNodeArguments(GuardContext context, String guardName, Object[] args,
+			int implicitArity) {
+		if (!validateArguments(context, guardName, args, implicitArity, implicitArity + 1)) {
 			return null;
 		}
-		if (args.length == implicitArity) {
-			return new PlanNodeArguments(context.getMatchedNode(), 0);
+		int offset= args.length - implicitArity;
+		String name= planName(context, guardName, args, offset);
+		if (name == null) {
+			return null;
 		}
-		if (args.length == implicitArity + 1) {
-			return new PlanNodeArguments(context.getBinding(argument(args, 0)), 1);
+		if (offset == 0) {
+			return new PlanNodeArguments(context.getMatchedNode(), name, offset);
 		}
-		return null;
+		String placeholder= argument(args, 0);
+		return validatePlaceholderName(context, guardName, placeholder)
+				? new PlanNodeArguments(context.getBinding(placeholder), name, offset) : null;
+	}
+
+	private static String planName(GuardContext context, String guardName, Object[] args, int index) {
+		String name= stripQuotes(argument(args, index));
+		if (name.isBlank()) {
+			context.markUnknown(guardName, "Expected a semantic plan name"); //$NON-NLS-1$
+			return null;
+		}
+		return name;
+	}
+
+	private static ASTNode planTarget(GuardContext context, String guardName, Object[] args, int index) {
+		String placeholder= argument(args, index);
+		return validatePlaceholderName(context, guardName, placeholder) ? context.getBinding(placeholder) : null;
 	}
 
 	private static boolean evaluateInstanceOf(GuardContext context, Object... args) {
-		if (args.length < 2) {
+		var operands= typeOperands(context, "instanceof", args, 1); //$NON-NLS-1$
+		if (operands == null) {
 			return false;
 		}
-		ASTNode node= context.getBinding(argument(args, 0));
+		ASTNode node= context.getBinding(operands.placeholder());
 		if (node == null) {
 			return false;
 		}
 		ITypeBinding binding= resolveTypeBinding(node);
 		if (binding == null) {
 			context.markUnknown("instanceof", //$NON-NLS-1$
-					"Cannot resolve the type of " + argument(args, 0)); //$NON-NLS-1$
+					"Cannot resolve the type of " + operands.placeholder()); //$NON-NLS-1$
 			return true;
 		}
 		if (binding.isRecovered()) {
 			context.markUnknown("instanceof", //$NON-NLS-1$
-					"The recovered type of " + argument(args, 0) + " is incomplete"); //$NON-NLS-1$ //$NON-NLS-2$
+					"The recovered type of " + operands.placeholder() + " is incomplete"); //$NON-NLS-1$ //$NON-NLS-2$
 		}
-		String expectedType= stripQuotes(argument(args, 1));
+		String expectedType= stripQuotes(operands.type());
 		return BuiltInGuards.matchesInstanceOfType(binding, expectedType, BuiltInGuardRegistration::matchesTypeName);
 	}
 
 	private static boolean evaluateSubtypeOf(GuardContext context, Object... args) {
-		if (args.length < 2) {
+		var operands= typeOperands(context, "subtypeOf", args, 1); //$NON-NLS-1$
+		if (operands == null) {
 			return false;
 		}
-		ASTNode node= context.getBinding(argument(args, 0));
+		ASTNode node= context.getBinding(operands.placeholder());
 		if (node == null) {
 			return false;
 		}
 		ITypeBinding binding= resolveTypeBinding(node);
 		if (binding == null) {
 			context.markUnknown("subtypeOf", //$NON-NLS-1$
-					"Cannot resolve the type hierarchy of " + argument(args, 0)); //$NON-NLS-1$
+					"Cannot resolve the type hierarchy of " + operands.placeholder()); //$NON-NLS-1$
 			return true;
 		}
-		HierarchyMatch match= subtypeMatch(binding, stripQuotes(argument(args, 1)), new HashSet<>());
+		HierarchyMatch match= subtypeMatch(binding, stripQuotes(operands.type()), new HashSet<>());
 		if (match == HierarchyMatch.UNKNOWN) {
 			context.markUnknown("subtypeOf", //$NON-NLS-1$
-					"Cannot resolve the complete type hierarchy of " + argument(args, 0)); //$NON-NLS-1$
+					"Cannot resolve the complete type hierarchy of " + operands.placeholder()); //$NON-NLS-1$
 			return true;
 		}
 		return match == HierarchyMatch.MATCH;
@@ -262,35 +285,31 @@ public final class BuiltInGuardRegistration {
 	}
 
 	private static boolean evaluateGenericTypeIs(GuardContext context, Object... args) {
-		if (args.length < 3) {
+		var operands= typeOperands(context, "genericTypeIs", args, 2); //$NON-NLS-1$
+		if (operands == null) {
 			return false;
 		}
-		ASTNode node= context.getBinding(argument(args, 0));
+		int index= nonNegativeIntegerArgument(context, "genericTypeIs", argument(args, 1)); //$NON-NLS-1$
+		if (index < 0) {
+			return false;
+		}
+		ASTNode node= context.getBinding(operands.placeholder());
 		if (node == null) {
-			return false;
-		}
-		int index;
-		try {
-			index= Integer.parseInt(argument(args, 1));
-		} catch (NumberFormatException e) {
 			return false;
 		}
 		ITypeBinding binding= resolveTypeBinding(node);
 		if (binding == null) {
 			context.markUnknown("genericTypeIs", //$NON-NLS-1$
-					"Cannot resolve generic type arguments for " + argument(args, 0)); //$NON-NLS-1$
+					"Cannot resolve generic type arguments for " + operands.placeholder()); //$NON-NLS-1$
 			return true;
 		}
 		if (binding.isRecovered()) {
 			context.markUnknown("genericTypeIs", //$NON-NLS-1$
-					"The recovered generic type of " + argument(args, 0) + " is incomplete"); //$NON-NLS-1$ //$NON-NLS-2$
-		}
-		if (index < 0) {
-			return false;
+					"The recovered generic type of " + operands.placeholder() + " is incomplete"); //$NON-NLS-1$ //$NON-NLS-2$
 		}
 		if (binding.isRawType()) {
 			context.markUnknown("genericTypeIs", //$NON-NLS-1$
-					"Generic type arguments are erased for " + argument(args, 0)); //$NON-NLS-1$
+					"Generic type arguments are erased for " + operands.placeholder()); //$NON-NLS-1$
 			return false;
 		}
 		ITypeBinding[] arguments= binding.getTypeArguments();
@@ -299,14 +318,14 @@ public final class BuiltInGuardRegistration {
 		}
 		if (arguments[index] == null) {
 			context.markUnknown("genericTypeIs", //$NON-NLS-1$
-					"Cannot resolve generic type argument " + index + " for " + argument(args, 0)); //$NON-NLS-1$ //$NON-NLS-2$
+					"Cannot resolve generic type argument " + index + " for " + operands.placeholder()); //$NON-NLS-1$ //$NON-NLS-2$
 			return false;
 		}
 		if (arguments[index].isRecovered()) {
 			context.markUnknown("genericTypeIs", //$NON-NLS-1$
-					"Generic type argument " + index + " for " + argument(args, 0) + " is recovered"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+					"Generic type argument " + index + " for " + operands.placeholder() + " is recovered"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 		}
-		return matchesTypeName(arguments[index], stripQuotes(argument(args, 2)));
+		return matchesTypeName(arguments[index], stripQuotes(operands.type()));
 	}
 
 	private static SemanticPlanValue literal(Object[] args, int index) {
@@ -351,6 +370,6 @@ public final class BuiltInGuardRegistration {
 		return stripped;
 	}
 
-	private record PlanNodeArguments(ASTNode node, int offset) {
+	private record PlanNodeArguments(ASTNode node, String name, int offset) {
 	}
 }

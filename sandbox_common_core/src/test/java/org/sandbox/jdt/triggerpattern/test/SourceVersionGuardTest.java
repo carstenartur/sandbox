@@ -107,12 +107,10 @@ class SourceVersionGuardTest {
 	}
 
 	private static List<TransformationResult> process(String sourceVersion, String guard) throws Exception {
-		var hints= new HintFileParser().parse("""
-				<!binding-policy: required>
-				$x + 0 :: %s
-				=> $x
-				;;
-				""".formatted(guard)); //$NON-NLS-1$
+		var hints= new HintFileParser().parse(("<!binding-policy: required>%n" //$NON-NLS-1$
+				+ "$x + 0 :: %s%n" //$NON-NLS-1$
+				+ "=> $x%n" //$NON-NLS-1$
+				+ ";;%n").formatted(guard)); //$NON-NLS-1$
 		ASTParser parser= ASTParser.newParser(AST.getJLSLatest());
 		parser.setSource("class Example { int m(int x) { return x + 0; } }".toCharArray()); //$NON-NLS-1$
 		CompilationUnit unit= (CompilationUnit) parser.createAST(null);
