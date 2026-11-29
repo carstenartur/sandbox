@@ -358,7 +358,7 @@ public final class CandidateVerificationCli {
 		String suffix = MiningCandidate.FILE_SUFFIX;
 		try (var entries = Files.newDirectoryStream(directory, "*" + suffix)) { //$NON-NLS-1$
 			for (Path entry : entries) {
-				String name = entry.getFileName().toString();
+				String name = directory.relativize(entry).toString();
 				String id = name.substring(0, name.length() - suffix.length());
 				if (MiningCandidate.isValidCandidateId(id) && !currentIds.contains(id)
 						&& Files.isRegularFile(entry, LinkOption.NOFOLLOW_LINKS)) {
