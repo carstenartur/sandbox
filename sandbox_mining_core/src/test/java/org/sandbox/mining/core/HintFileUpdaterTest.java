@@ -154,9 +154,8 @@ class HintFileUpdaterTest {
 				"Cat3", false, null, true, dslRule2, null, null, null,
 				"Sum3", "VALID", null, null, null);
 		List<Path> created = updater.writeHintFiles(List.of(green1, yellow, green2), tempDir);
-		assertEquals(2, created.size(), "Should create 2 files (skipping YELLOW)");
-		assertFalse(created.stream().anyMatch(p -> p.getFileName().toString().contains("bbb")),
-				"Should not include the YELLOW commit");
+		assertEquals(List.of(tempDir.resolve("aaa1111.sandbox-hint"), tempDir.resolve("ccc3333.sandbox-hint")), created);
+		assertFalse(Files.exists(tempDir.resolve("bbb2222.sandbox-hint")), "Should not write a hint for the YELLOW commit");
 	}
 
 	@Test
