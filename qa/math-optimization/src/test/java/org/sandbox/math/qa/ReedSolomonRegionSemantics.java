@@ -3,6 +3,7 @@ package org.sandbox.math.qa;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -25,7 +26,11 @@ import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTParser;
 import org.eclipse.jdt.core.dom.ASTVisitor;
 import org.eclipse.jdt.core.dom.Block;
+import org.eclipse.jdt.core.dom.ExpressionStatement;
 import org.eclipse.jdt.core.dom.IfStatement;
+import org.eclipse.jdt.core.dom.MethodDeclaration;
+import org.eclipse.jdt.core.dom.MethodInvocation;
+import org.eclipse.jdt.core.dom.Modifier;
 import org.eclipse.jdt.core.dom.Statement;
 
 /** Observe each registered implementation against its own compiled Apply result. */
@@ -204,7 +209,14 @@ final class ReedSolomonRegionSemantics {
             var parser = ASTParser.newParser(AST.getJLSLatest());
             parser.setSource(source.toCharArray());
             var branches = new ArrayList<IfStatement>();
+            var helpers = new ArrayList<MethodDeclaration>();
             parser.createAST(null).accept(new ASTVisitor() {
+                @Override public boolean visit(MethodDeclaration method) {
+                    if (Modifier.isPrivate(method.getModifiers()) && Modifier.isStatic(method.getModifiers())) {
+                        helpers.add(method);
+                    }
+                    return true;
+                }
                 @Override public boolean visit(IfStatement statement) {
                     if (statement.getThenStatement() instanceof Block && statement.getElseStatement() instanceof Block block
                             && !block.statements().isEmpty()) {
@@ -218,9 +230,24 @@ final class ReedSolomonRegionSemantics {
             });
             assertEquals(1, branches.size(), name + " source-bound fallback");
             var branch = branches.get(0);
+            var fast = ((Block) branch.getThenStatement()).statements();
+            assertEquals(1, fast.size(), name + " fast branch must call the extracted kernel");
+            var invocation = assertInstanceOf(MethodInvocation.class,
+                    assertInstanceOf(ExpressionStatement.class, fast.get(0)).getExpression());
+            var matches = helpers.stream().filter(method -> method.getName().getIdentifier()
+                    .equals(invocation.getName().getIdentifier())
+                    && method.parameters().size() == invocation.arguments().size()).toList();
+            assertEquals(1, matches.size(), name + " uniquely identified private static kernel");
+            int kernel = matches.get(0).getBody().getStartPosition() + 1;
+            int fallback = branch.getElseStatement().getStartPosition() + 1;
             var probe = new StringBuilder(source);
-            probe.insert(branch.getElseStatement().getStartPosition() + 1, marker("FALLBACK"));
-            probe.insert(branch.getThenStatement().getStartPosition() + 1, marker("INTERCHANGED"));
+            if (kernel > fallback) {
+                probe.insert(kernel, marker("INTERCHANGED"));
+                probe.insert(fallback, marker("FALLBACK"));
+            } else {
+                probe.insert(fallback, marker("FALLBACK"));
+                probe.insert(kernel, marker("INTERCHANGED"));
+            }
             Files.createDirectories(output.resolve(path).getParent());
             Files.writeString(output.resolve(path), probe);
         }
