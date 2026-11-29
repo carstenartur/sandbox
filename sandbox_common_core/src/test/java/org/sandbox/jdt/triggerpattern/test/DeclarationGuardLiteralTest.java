@@ -27,11 +27,7 @@ class DeclarationGuardLiteralTest extends HintRuleTestSupport {
 	void quotedDeclarationGuardsMatchTheirDocumentedValues(String guard) throws Exception {
 		registerBuiltInGuards();
 		String source = "class Test { @Deprecated public void marked() {} }";
-		String rule = """
-				void $m() :: %s
-				=> void renamed()
-				;;
-				""";
+		String rule = "void $m() :: %s%n=> void renamed()%n;;%n";
 		assertReplacementFragment(parseHint(rule.formatted(guard)), source, "void renamed()");
 		assertNoMatch(parseHint(rule.formatted("!" + guard)), source);
 	}
