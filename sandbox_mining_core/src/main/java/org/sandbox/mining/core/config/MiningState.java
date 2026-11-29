@@ -25,6 +25,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -278,7 +279,21 @@ public class MiningState {
 		}
 		String json = Files.readString(path, StandardCharsets.UTF_8);
 		MiningState state = GSON.fromJson(json, MiningState.class);
-		return state != null ? state : new MiningState();
+		if (state == null) {
+			return new MiningState();
+		}
+		// Gson assigns explicit JSON nulls directly to fields, bypassing the collection setters.
+		state.repositories = Objects.requireNonNullElseGet(state.repositories, LinkedHashMap::new);
+		state.repositories.replaceAll((url, repo) -> {
+			if (repo == null) {
+				return new RepoState();
+			}
+			repo.deferredCommits = Objects.requireNonNullElseGet(repo.deferredCommits, ArrayList::new);
+			repo.permanentlySkipped = Objects.requireNonNullElseGet(repo.permanentlySkipped, ArrayList::new);
+			repo.categoryHitCounts = Objects.requireNonNullElseGet(repo.categoryHitCounts, LinkedHashMap::new);
+			return repo;
+		});
+		return state;
 	}
 
 	/**

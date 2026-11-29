@@ -138,6 +138,46 @@ void resumesLegacyTrackingListsAndPersistsProgress(String repositoryJson) throws
 }
 
 @Test
+void resumesNullRepositoryMapWithoutLosingGlobalProgress() throws IOException {
+	Path file = tempDir.resolve("state.json");
+	Files.writeString(file, """
+			{"globalTotalProcessed":7,"repositories":null}
+			""");
+	MiningState state = MiningState.load(file);
+	state.updateLastProcessedCommit("repo", "commit");
+	state.save(file);
+
+	MiningState reloaded = MiningState.load(file);
+	assertEquals(8, reloaded.getGlobalTotalProcessed());
+	assertEquals("commit", reloaded.getLastProcessedCommit("repo"));
+}
+
+@Test
+void resumesNullDeferredQueuesAndHitCountsWithoutLosingRepositoryProgress() throws IOException {
+	Path file = tempDir.resolve("state.json");
+	Files.writeString(file, """
+			{"repositories":{"repo":{"totalProcessed":4,"deferredCommits":null,
+			 "permanentlySkipped":null,"categoryHitCounts":null},"unknown":null}}
+			""");
+	MiningState state = MiningState.load(file);
+	RepoState repo = state.getRepoState("repo");
+	assertEquals(0, state.getRepositories().get("unknown").getTotalProcessed());
+	assertTrue(repo.getDeferredCommits().isEmpty());
+	assertTrue(repo.getPermanentlySkipped().isEmpty());
+	assertTrue(repo.getCategoryHitCounts().isEmpty());
+	repo.addDeferredCommit(new DeferredCommit("abc", "message", 5, "deferred", null, 0, 1));
+	repo.moveToPermanentlySkipped("abc");
+	repo.incrementCategoryHitCount("Collections");
+	state.save(file);
+
+	RepoState reloaded = MiningState.load(file).getRepoState("repo");
+	assertEquals(4, reloaded.getTotalProcessed());
+	assertTrue(reloaded.getDeferredCommits().isEmpty());
+	assertEquals(List.of("abc"), reloaded.getPermanentlySkipped());
+	assertEquals(1, reloaded.getCategoryHitCounts().get("Collections"));
+}
+
+@Test
 void testDeferredCommitCreationAndGetters() {
 DeferredCommit dc = new DeferredCommit("abc123", "Fix bug", 50,
 "too large", Instant.now().toString(), 0, 3);
