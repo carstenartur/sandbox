@@ -1,0 +1,14 @@
+Preregistered before timings, 2026-11-28 UTC. Probe the ByteOutputInput and
+OutputInputByte source variants and the upstream InputOutputByte default at 17 data +3
+parity × 200,000 bytes, offset zero. Compare unmodified original, ordinary guarded Apply
+and same generated fast block extracted to a private static method, with identical guard
+and fallback. Use 5 fresh JVMs per arm and profile, paired by replicate index. Standard
+400 ms warm-up and independent longer 3000 ms warm-up, each 3×250 ms measured, heap 512
+MiB, two active processors, host affinity 7,8. Interleave profiles and randomized blocks
+on preselected seed 20261128, alternate pair order by index and source. Aggregate
+throughput inside forks by actual elapsed time, medians across forks. Prespecified
+diagnostic signal of a helper benefit: median paired helper/inline ratio >1.05 AND at
+least 4/5 ratios >1 in each profile for that source. Broad throughput claims require
+independent hardware. JIT/javap checks run separately with measurement options unchanged
+in timing forks. Untimed parity/implementation-specific differential tests and matching
+original hot-block digests.
