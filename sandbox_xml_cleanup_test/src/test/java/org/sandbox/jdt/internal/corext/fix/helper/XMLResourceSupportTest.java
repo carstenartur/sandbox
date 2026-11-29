@@ -15,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
@@ -118,7 +117,7 @@ class XMLResourceSupportTest {
 					case "getFullPath" -> new Path("/project/oversized.xml"); //$NON-NLS-1$ //$NON-NLS-2$
 					case "hashCode" -> System.identityHashCode(proxy); //$NON-NLS-1$
 					case "equals" -> proxy == arguments[0]; //$NON-NLS-1$
-					default -> primitiveDefault(method.getReturnType());
+					default -> throw new AssertionError(method);
 				});
 
 		CoreException exception= assertThrows(CoreException.class, () -> XMLResourceSupport.read(file));
@@ -139,34 +138,6 @@ class XMLResourceSupportTest {
 				""");
 	}
 
-	private static Object primitiveDefault(Class<?> type) {
-		if (type == boolean.class) {
-			return false;
-		}
-		if (type == byte.class) {
-			return (byte) 0;
-		}
-		if (type == short.class) {
-			return (short) 0;
-		}
-		if (type == int.class) {
-			return 0;
-		}
-		if (type == long.class) {
-			return 0L;
-		}
-		if (type == float.class) {
-			return 0F;
-		}
-		if (type == double.class) {
-			return 0D;
-		}
-		if (type == char.class) {
-			return '\0';
-		}
-		return null;
-	}
-
 	private static final class FixedLengthInputStream extends InputStream {
 		private int remaining;
 
@@ -184,7 +155,7 @@ class XMLResourceSupportTest {
 		}
 
 		@Override
-		public int read(byte[] target, int offset, int length) throws IOException {
+		public int read(byte[] target, int offset, int length) {
 			if (remaining == 0) {
 				return -1;
 			}

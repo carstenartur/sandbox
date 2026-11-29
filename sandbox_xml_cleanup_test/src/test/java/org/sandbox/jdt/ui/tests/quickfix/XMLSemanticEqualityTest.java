@@ -24,6 +24,13 @@ import org.junit.jupiter.api.Test;
  */
 public class XMLSemanticEqualityTest {
 
+	@Test
+	public void rejectsDocumentTypeInBothComparisonModes() {
+		String xml = "<!DOCTYPE plugin><plugin/>"; //$NON-NLS-1$
+		assertFalse(XMLTestUtils.isXmlSemanticallyEqual(xml, xml));
+		assertFalse(XMLTestUtils.isXmlSemanticallyEqualWithComments(xml, xml));
+	}
+
 	/**
 	 * Test that identical XML documents are semantically equal.
 	 */
