@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -75,7 +76,7 @@ class HintFileUpdaterTest {
 		List<Path> created = updater.writeHintFiles(List.of(eval), tempDir);
 		assertEquals(1, created.size());
 		assertTrue(Files.exists(created.get(0)));
-		String content = Files.readString(created.get(0));
+		String content = Files.readString(created.get(0), StandardCharsets.UTF_8);
 		assertTrue(content.contains("Collections.emptyList()"));
 	}
 
