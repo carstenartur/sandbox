@@ -17,20 +17,31 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
@@ -48,6 +59,112 @@ class HintFileStoreTest {
 	@BeforeEach
 	void setUp() {
 		store = new HintFileStore();
+	}
+
+	@Test
+	@Timeout(15)
+	void concurrentBundleLoadWaitsForTheFirstPass() throws Exception {
+		var enteredLoader = new CountDownLatch(1);
+		var releaseLoader = new CountDownLatch(1);
+		ClassLoader blockedLoader = resources(name -> {
+			enteredLoader.countDown();
+			try {
+				assertTrue(releaseLoader.await(10, TimeUnit.SECONDS));
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				throw new AssertionError(e);
+			}
+			return "";
+		});
+		try (var executor = Executors.newSingleThreadExecutor()) {
+			var first = executor.submit(() -> store.loadBundledLibraries(blockedLoader));
+			var second = new FutureTask<>(() -> store.loadBundledLibraries(blockedLoader));
+			try {
+				assertTrue(enteredLoader.await(10, TimeUnit.SECONDS));
+				Thread caller = Thread.ofPlatform().start(second);
+				// Release the first caller only when the second has reached the store or returned.
+				while (!second.isDone()) {
+					var state = caller.getState();
+					if (state == Thread.State.BLOCKED || state == Thread.State.WAITING || state == Thread.State.TIMED_WAITING) {
+						break;
+					}
+					Thread.sleep(1);
+				}
+			} finally {
+				releaseLoader.countDown();
+			}
+			var completed = Set.copyOf(first.get());
+			assertEquals(HintFileStore.getBundledLibraryNames().length, completed.size());
+			assertEquals(completed, Set.copyOf(second.get()));
+		}
+	}
+
+	@Test
+	void retriesMissingAndMalformedBundlesWithoutReplacingRegisteredHints() throws Exception {
+		store.loadFromString("manual", "<!id: manual>");
+		var loaded = store.loadBundledLibraries(resources(name -> switch (name) {
+			case "collections.sandbox-hint", "performance.sandbox-hint" -> null;
+			case "modernize-java9.sandbox-hint" -> "not a valid dsl rule";
+			default -> "";
+		}));
+		assertEquals(HintFileStore.getBundledLibraryNames().length - 3, loaded.size());
+		assertFalse(loaded.contains("manual"));
+
+		store.loadFromString("performance", "<!id: manual-override>");
+		var manualOverride = store.getHintFile("performance");
+		var previous = store.getHintFile("modernize-java11");
+		var requested = new ArrayList<String>();
+		var retried = store.loadBundledLibraries(resources(name -> {
+			requested.add(name);
+			return "";
+		}));
+		assertEquals(List.of("collections.sandbox-hint", "modernize-java9.sandbox-hint"), requested);
+		assertTrue(retried.containsAll(List.of("manual", "performance", "collections", "modernize-java9")));
+		assertSame(manualOverride, store.getHintFile("performance"));
+		assertSame(previous, store.getHintFile("modernize-java11"));
+
+		store.unregister("collections");
+		assertFalse(store.loadBundledLibraries(resources(name -> {
+			throw new AssertionError(name);
+		})).contains("collections"));
+		store.clear();
+		assertEquals(HintFileStore.getBundledLibraryNames().length,
+				store.loadBundledLibraries(resources(name -> "")).size());
+		assertNull(store.getHintFile("manual"));
+	}
+
+	@Test
+	void bundleWithAnIoFailureIsRetriedBeforeRegistration() {
+		var failing = new ClassLoader(null) {
+			@Override
+			public InputStream getResourceAsStream(String path) {
+				if (path.endsWith("/collections.sandbox-hint")) {
+					return new ByteArrayInputStream(new byte[0]) {
+						@Override
+						public void close() throws IOException {
+							throw new IOException("incomplete resource");
+						}
+					};
+				}
+				return InputStream.nullInputStream();
+			}
+		};
+		assertFalse(store.loadBundledLibraries(failing).contains("collections"));
+		assertNull(store.getHintFile("collections"));
+		assertTrue(store.loadBundledLibraries(resources(name -> {
+			assertEquals("collections.sandbox-hint", name);
+			return "";
+		})).contains("collections"));
+	}
+
+	private static ClassLoader resources(Function<String, String> source) {
+		return new ClassLoader(null) {
+			@Override
+			public InputStream getResourceAsStream(String path) {
+				String content = source.apply(path.substring(path.lastIndexOf('/') + 1));
+				return content == null ? null : new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8));
+			}
+		};
 	}
 
 	// ---- registerInferredRules (single HintFile) ----
