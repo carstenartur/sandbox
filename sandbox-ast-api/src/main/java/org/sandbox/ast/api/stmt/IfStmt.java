@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.ast.api.stmt;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.expr.ASTExpr;
@@ -52,9 +53,9 @@ public record IfStmt(
 	 * @param elseStatement the else-branch statement (may be absent)
 	 */
 	public IfStmt {
-		condition = condition == null ? Optional.empty() : condition;
-		thenStatement = thenStatement == null ? Optional.empty() : thenStatement;
-		elseStatement = elseStatement == null ? Optional.empty() : elseStatement;
+		condition = Objects.requireNonNullElse(condition, Optional.empty());
+		thenStatement = Objects.requireNonNullElse(thenStatement, Optional.empty());
+		elseStatement = Objects.requireNonNullElse(elseStatement, Optional.empty());
 	}
 	
 	/**
@@ -91,9 +92,7 @@ public record IfStmt(
 	 * @return true if condition has this type
 	 */
 	public boolean conditionHasType(String qualifiedTypeName) {
-		return condition.flatMap(ASTExpr::type)
-		                .map(t -> t.is(qualifiedTypeName))
-		                .orElse(false);
+		return condition.flatMap(ASTExpr::type).filter(type -> type.is(qualifiedTypeName)).isPresent();
 	}
 	
 	/**
@@ -102,7 +101,7 @@ public record IfStmt(
 	 * @return true if else statement is an if statement
 	 */
 	public boolean hasElseIf() {
-		return elseStatement.map(ASTStmt::isIfStatement).orElse(false);
+		return elseStatement.filter(ASTStmt::isIfStatement).isPresent();
 	}
 	
 	/**

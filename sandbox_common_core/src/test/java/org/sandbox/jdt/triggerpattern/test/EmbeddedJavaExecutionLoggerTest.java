@@ -52,7 +52,7 @@ public class EmbeddedJavaExecutionLoggerTest {
 		ExecutionTrace trace = logger.getTraces().get(0);
 		assertEquals("rule.1", trace.ruleId());
 		assertEquals("isPositive", trace.functionName());
-		assertEquals(true, trace.result());
+		assertEquals(Boolean.TRUE, trace.result());
 		assertTrue(trace.isSuccess());
 		assertEquals(5, trace.durationMs());
 		assertEquals(bindings, trace.bindings());

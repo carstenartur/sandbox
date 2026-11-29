@@ -96,10 +96,8 @@ class CommentPreservationTest {
             .forEach(java.util.List.of("System.out.println(x)"), false)
             .build();
         
-        // Verify the operation has comments
-        assertThat(map.hasComments()).isTrue();
-        assertThat(map.getComments()).hasSize(2);
-        assertThat(map.getComments()).containsExactly("Convert to uppercase", "For display purposes");
+        String result = new LoopModelTransformer<>(new StringRenderer()).transform(model);
+        assertThat(result).containsSubsequence("// Convert to uppercase", "// For display purposes", "return x.toUpperCase();");
     }
     
     @Test
@@ -124,9 +122,7 @@ class CommentPreservationTest {
             .forEach(java.util.List.of("System.out.println(len)"), false)
             .build();
         
-        // Verify comment distribution
-        assertThat(filter.hasComments()).isTrue();
-        assertThat(map.hasComments()).isFalse();
-        assertThat(filter2.hasComments()).isTrue();
+        String result = new LoopModelTransformer<>(new StringRenderer()).transform(model);
+        assertThat(result).containsSubsequence("// Remove null values", ".map(x -> x.length())", "// Only process long strings");
     }
 }

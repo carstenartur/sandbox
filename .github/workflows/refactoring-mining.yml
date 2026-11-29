@@ -21,9 +21,6 @@ jobs:
   mine:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      REQUESTED_REPO_URL: ${{ inputs.repo_url }}
-
     steps:
       - uses: actions/checkout@v7
 
@@ -38,24 +35,54 @@ jobs:
           set -euo pipefail
           mvn install -N -q
           mvn install -pl sandbox_common_core -DskipTests -q
-          mvn package -pl sandbox_mining_cli -DskipTests -q
+          mvn package -pl sandbox_mining_core,sandbox_mining_cli -DskipTests -q
+
+      - name: Check the requested mining origin
+        id: publication_input
+        run: |
+          set -euo pipefail
+          REQUESTED_REPO_URL=$(jq -r '.inputs.repo_url // empty' "$GITHUB_EVENT_PATH")
+          if [[ -n "$REQUESTED_REPO_URL" ]]; then
+            export REQUESTED_REPO_URL
+            args=(--repo-url-env REQUESTED_REPO_URL)
+          else
+            args=(--config .github/refactoring-mining/repos.yml)
+          fi
+          java -cp sandbox_mining_core/target/sandbox-mining-core.jar \
+            org.sandbox.mining.core.report.MiningPublicationCheck "${args[@]}"
 
       - name: Generate triage-only pattern report
+        id: generate
         shell: bash
         run: |
           set -euo pipefail
           # The legacy CLI's normal mode writes only report files below --output.
           # It never edits the scanned repositories or promotes productive DSL rules.
-          ARGS=(--config .github/refactoring-mining/repos.yml --output mining-results/ --format both)
+          REQUESTED_REPO_URL=$(jq -r '.inputs.repo_url // empty' "$GITHUB_EVENT_PATH")
+          report="$RUNNER_TEMP/mining-pattern-run"
+          mkdir "$report"
+          ARGS=(--config .github/refactoring-mining/repos.yml --output "$report" --format both)
           if [ -n "$REQUESTED_REPO_URL" ]; then
-            ARGS=(--repo "$REQUESTED_REPO_URL" --output mining-results/ --format both)
+            ARGS=(--repo "$REQUESTED_REPO_URL" --output "$report" --format both)
           fi
           java -jar sandbox_mining_cli/target/sandbox-mining-cli.jar "${ARGS[@]}"
 
-          test -s mining-results/report.json
-          test -s mining-results/report.md
+          test -s "$report/report.json"
+          test -s "$report/report.md"
 
-          cat > mining-results/README.md <<'EOF'
+      - name: Stage the checked triage report
+        id: publication
+        if: ${{ !cancelled() && steps.publication_input.outcome == 'success' && (steps.generate.outcome == 'success' || steps.generate.outcome == 'failure') }}
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/mining-pattern-run"
+          public="$RUNNER_TEMP/mining-pattern-public"
+          java -cp sandbox_mining_core/target/sandbox-mining-core.jar \
+            org.sandbox.mining.core.report.MiningPublicationCheck --triage-report "$report/report.json"
+          mkdir "$public"
+          cp "$report/report.json" "$public/"
+          if [[ -f "$report/report.md" ]]; then cp "$report/report.md" "$public/"; fi
+          cat > "$public/README.md" <<'EOF'
           # Refactoring pattern report
 
           This report is untrusted triage output from deterministic pattern matching.
@@ -65,13 +92,14 @@ jobs:
           EOF
 
       - name: Add compact report summary
-        if: hashFiles('mining-results/report.json') != ''
+        if: ${{ success() && steps.publication.outcome == 'success' }}
         run: |
+          cd "$RUNNER_TEMP/mining-pattern-public"
           python3 <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
           from pathlib import Path
 
-          report = json.loads(Path('mining-results/report.json').read_text(encoding='utf-8'))
+          report = json.loads(Path('report.json').read_text(encoding='utf-8'))
           summary = report.get('summary')
           if not isinstance(summary, dict):
               raise SystemExit('report.json is missing the summary object')
@@ -93,20 +121,20 @@ jobs:
           PY
 
       - name: Upload report artifact
-        if: always()
+        if: ${{ !cancelled() && steps.publication.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: refactoring-pattern-report-${{ github.run_number }}
-          path: mining-results/
+          path: ${{ runner.temp }}/mining-pattern-public/
           retention-days: 14
-          if-no-files-found: warn
+          if-no-files-found: error
 
       - name: Publish report outside main
-        if: hashFiles('mining-results/report.json') != ''
+        if: ${{ success() && steps.publication.outcome == 'success' }}
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: mining-results
+          publish_dir: ${{ runner.temp }}/mining-pattern-public
           publish_branch: gh-pages
           destination_dir: mining-pattern-report
           keep_files: true

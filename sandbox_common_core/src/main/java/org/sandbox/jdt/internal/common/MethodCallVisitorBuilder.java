@@ -13,6 +13,8 @@
  *******************************************************************************/
 package org.sandbox.jdt.internal.common;
 
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.function.BiPredicate;
 
@@ -70,7 +72,7 @@ public class MethodCallVisitorBuilder extends HelperVisitorBuilder<ASTNode> {
     public MethodCallVisitorBuilder(String typeFQN, Set<String> methodNames) {
         this.typeFQN = typeFQN;
         this.typeClass = null;
-        this.methodNames = methodNames;
+        this.methodNames = Collections.unmodifiableSet(new LinkedHashSet<>(methodNames));
     }
     
     /**
@@ -82,7 +84,7 @@ public class MethodCallVisitorBuilder extends HelperVisitorBuilder<ASTNode> {
     public MethodCallVisitorBuilder(Class<?> typeClass, Set<String> methodNames) {
         this.typeFQN = null;
         this.typeClass = typeClass;
-        this.methodNames = methodNames;
+        this.methodNames = Collections.unmodifiableSet(new LinkedHashSet<>(methodNames));
     }
     
     /**

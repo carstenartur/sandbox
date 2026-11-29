@@ -305,8 +305,9 @@ class FluentVisitorTest {
 		.onStatement(stmt -> visited.add("stmt"))
 		.build();
 
-		visitor.visit(IfStmt.builder().condition(SimpleNameExpr.of("c")).build());
-		visitor.visit(WhileLoopStmt.builder().condition(SimpleNameExpr.of("c")).build());
+		SimpleNameExpr condition = SimpleNameExpr.of("c");
+		visitor.visit(IfStmt.builder().condition(condition).build());
+		visitor.visit(WhileLoopStmt.builder().condition(condition).build());
 
 		assertThat(visited).containsExactly("stmt", "stmt");
 	}
@@ -382,7 +383,7 @@ class FluentVisitorTest {
 
 		FluentVisitor visitor = FluentVisitor.builder()
 		.onMethodInvocation()
-		.filter(mi -> mi.hasReceiver())
+		.filter(MethodInvocationExpr::hasReceiver)
 		.then(mi -> visited.add("chained-call"))
 		.onSimpleName()
 		.when(sn -> sn.identifier().startsWith("get"))

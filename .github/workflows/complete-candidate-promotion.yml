@@ -119,8 +119,11 @@ jobs:
         env:
           CANDIDATE_FILE: ${{ steps.candidate.outputs.file }}
           MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          FIXTURE_FILE: ${{ steps.candidate.outputs.fixture }}
         run: |
           set -euo pipefail
+          java -cp sandbox_mining_core/target/sandbox-mining-core.jar \
+            org.sandbox.mining.core.report.MiningPublicationCheck --candidate "$CANDIDATE_FILE" --fixture "$FIXTURE_FILE"
           java -cp sandbox_mining_core/target/sandbox-mining-core.jar \
             org.sandbox.mining.core.candidate.CandidateReviewCli \
             --candidate "$CANDIDATE_FILE" \
@@ -134,6 +137,8 @@ jobs:
           CANDIDATE_FILE: ${{ steps.candidate.outputs.file }}
         run: |
           set -euo pipefail
+          java -cp sandbox_mining_core/target/sandbox-mining-core.jar \
+            org.sandbox.mining.core.report.MiningPublicationCheck --candidate "$CANDIDATE_FILE"
           DATA_WORKTREE="$RUNNER_TEMP/mining-candidate-promoted"
           git worktree add -B mining/candidates "$DATA_WORKTREE" origin/mining/candidates
           cp "$CANDIDATE_FILE" \

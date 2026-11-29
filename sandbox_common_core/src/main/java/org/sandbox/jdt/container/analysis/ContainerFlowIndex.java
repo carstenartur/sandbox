@@ -88,7 +88,7 @@ final class ContainerFlowIndex {
 		if (binding == null) {
 			return;
 		}
-		List<String> parameterBindingKeys= new ArrayList<>();
+		List<String> parameterBindingKeys= new ArrayList<>(method.parameters().size());
 		for (int index= 0; index < method.parameters().size(); index++) {
 			SingleVariableDeclaration parameter=
 					(SingleVariableDeclaration) method.parameters().get(index);

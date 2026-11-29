@@ -364,9 +364,29 @@ public class HelperVisitorFluentApiTest {
         }
     }
 
+    private static final class ObservingHolder extends ReferenceHolder<Integer, String> {
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public void setHelperVisitor(HelperVisitor<ReferenceHolder<Integer, String>, Integer, String> visitor) {
+            assertSame(this, visitor.dataholder);
+            assertNotNull(visitor.getNodesprocessed());
+            super.setHelperVisitor(visitor);
+        }
+    }
+
     @Nested
     @DisplayName("ReferenceHolder Correctness Tests")
     class ReferenceHolderCorrectnessTests {
+
+        @Test
+        void registersVisitorAfterInitializingItsExclusions() {
+            ObservingHolder holder = new ObservingHolder();
+            Set<ASTNode> exclusions = new HashSet<>();
+            var visitor = new HelperVisitor<>(exclusions, holder);
+            assertSame(visitor, holder.getHelperVisitor());
+            assertSame(exclusions, visitor.getNodesprocessed());
+        }
 
         @Test
         @DisplayName("ReferenceHolder is correctly populated in processEach and accessible afterwards")

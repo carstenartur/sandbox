@@ -249,7 +249,8 @@ public final class PatternIndex {
 
 		@SuppressWarnings("unchecked")
 		List<Statement> statements = block.statements();
-		PlaceholderAstMatcher shape = new FqnAwarePlaceholderAstMatcher();
+		FqnAwarePlaceholderAstMatcher matcher = new FqnAwarePlaceholderAstMatcher();
+		matcher.setCaseInsensitive(caseInsensitive);
 
 		for (IndexEntry entry : entries) {
 			ASTNode patternNode = entry.patternNode();
@@ -258,7 +259,7 @@ public final class PatternIndex {
 			}
 			@SuppressWarnings("unchecked")
 			List<Statement> patternStatements = patternBlock.statements();
-			int minimumSize = shape.minimumStatementCount(patternStatements);
+			int minimumSize = matcher.minimumStatementCount(patternStatements);
 			boolean variadic = minimumSize != patternStatements.size();
 			// Empty source ranges have no anchor and cannot be rewritten.
 			minimumSize = Math.max(1, minimumSize);
@@ -271,8 +272,7 @@ public final class PatternIndex {
 				int maximumSize = variadic ? statements.size() - start : minimumSize;
 				for (int size = minimumSize; size <= maximumSize; size++) {
 					SemanticRewritePlanContext.checkCanceled();
-					PlaceholderAstMatcher matcher = new FqnAwarePlaceholderAstMatcher();
-					matcher.setCaseInsensitive(caseInsensitive);
+					matcher.clearBindings();
 					// Match the original list: copying subtrees would discard bindings,
 					// parent/import context and source-node identity used by guards.
 					if (matcher.matchStatementsWithMultiPlaceholders(patternStatements,

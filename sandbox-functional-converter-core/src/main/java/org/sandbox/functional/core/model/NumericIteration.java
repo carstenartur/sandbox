@@ -2,7 +2,6 @@
 package org.sandbox.functional.core.model;
 
 import java.math.BigInteger;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.sandbox.functional.core.operation.FilterOp;
@@ -55,23 +54,23 @@ public record NumericIteration(LoopModel pipeline, String elementType, Execution
         var copy = new LoopModel(original.getSource(), original.getElement(), original.getMetadata());
         for (Operation operation : original.getOperations()) {
             // Map and filter comments are mutable; the other sealed operation types are values.
-            if (operation instanceof MapOp map) {
-                var copiedMap = new MapOp(map.expression(), map.targetType(), map.outputVariableName(),
-                        map.isSideEffect(), map.function(), MapOp.Kind.fromMethod(map.operationType()));
-                copiedMap.addComments(map.getComments());
-                copy.addOperation(copiedMap);
-            } else if (operation instanceof FilterOp filter) {
-                var copiedFilter = new FilterOp(filter.expression(), filter.function());
-                copiedFilter.addComments(filter.getComments());
-                copy.addOperation(copiedFilter);
-            } else {
-                copy.addOperation(operation);
-            }
+            copy.addOperation(switch (operation) {
+                case MapOp map -> {
+                    var copiedMap = new MapOp(map.expression(), map.targetType(), map.outputVariableName(),
+                            map.isSideEffect(), map.function(), MapOp.Kind.fromMethod(map.operationType()));
+                    copiedMap.addComments(map.getComments());
+                    yield copiedMap;
+                }
+                case FilterOp filter -> {
+                    var copiedFilter = new FilterOp(filter.expression(), filter.function());
+                    copiedFilter.addComments(filter.getComments());
+                    yield copiedFilter;
+                }
+                default -> operation;
+            });
         }
         if (original.getTerminal() instanceof ForEachTerminal forEach) {
-            var statements = forEach.bodyStatements();
-            copy.setTerminal(new ForEachTerminal(statements == null ? null : new ArrayList<>(statements),
-                    forEach.ordered(), forEach.function()));
+            copy.setTerminal(new ForEachTerminal(forEach.bodyStatements(), forEach.ordered(), forEach.function()));
         } else {
             // All other sealed terminal types, source, element and metadata are immutable values.
             copy.setTerminal(original.getTerminal());

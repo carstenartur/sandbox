@@ -450,7 +450,6 @@ public class NewPatternKindsTest {
 		assertEquals(1, matches.size(), "Should find one String-returning method");
 		
 		Match match = matches.get(0);
-		Map<String, Object> bindings = match.getBindings();
 		ASTNode nameNode = match.getBinding("$name");
 		assertTrue(nameNode instanceof SimpleName);
 		assertEquals("getName", ((SimpleName) nameNode).getIdentifier());

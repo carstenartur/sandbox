@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.ast.api.expr;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.info.TypeInfo;
@@ -64,8 +65,8 @@ public record FieldAccessExpr(
 		if (fieldName.isEmpty()) {
 			throw new IllegalArgumentException("Field name cannot be empty");
 		}
-		field = field == null ? Optional.empty() : field;
-		type = type == null ? Optional.empty() : type;
+		field = Objects.requireNonNullElse(field, Optional.empty());
+		type = Objects.requireNonNullElse(type, Optional.empty());
 	}
 	
 	/**
@@ -74,7 +75,7 @@ public record FieldAccessExpr(
 	 * @return true if field is static
 	 */
 	public boolean isStatic() {
-		return field.map(VariableInfo::isStatic).orElse(false);
+		return field.filter(VariableInfo::isStatic).isPresent();
 	}
 	
 	/**
@@ -83,7 +84,7 @@ public record FieldAccessExpr(
 	 * @return true if field is final
 	 */
 	public boolean isFinal() {
-		return field.map(VariableInfo::isFinal).orElse(false);
+		return field.filter(VariableInfo::isFinal).isPresent();
 	}
 	
 	/**
@@ -93,9 +94,7 @@ public record FieldAccessExpr(
 	 * @return true if receiver has this type
 	 */
 	public boolean receiverHasType(String qualifiedTypeName) {
-		return receiver.type()
-		               .map(t -> t.is(qualifiedTypeName))
-		               .orElse(false);
+		return receiver.type().filter(type -> type.is(qualifiedTypeName)).isPresent();
 	}
 	
 	/**
@@ -105,7 +104,7 @@ public record FieldAccessExpr(
 	 * @return true if field has this type
 	 */
 	public boolean fieldHasType(String qualifiedTypeName) {
-		return field.map(f -> f.hasType(qualifiedTypeName)).orElse(false);
+		return field.filter(f -> f.hasType(qualifiedTypeName)).isPresent();
 	}
 	
 	/**

@@ -15,7 +15,6 @@ package org.sandbox.jdt.triggerpattern.internal;
 
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.StringJoiner;
@@ -119,7 +118,7 @@ public final class HintFileSerializer {
 	/**
 	 * Appends all transformation rules.
 	 */
-	private void appendRules(StringBuilder sb, List<TransformationRule> rules) {
+	private void appendRules(StringBuilder sb, Iterable<TransformationRule> rules) {
 		for (TransformationRule rule : rules) {
 			if (sb.length() > 0) {
 				sb.append(LINE_SEP);

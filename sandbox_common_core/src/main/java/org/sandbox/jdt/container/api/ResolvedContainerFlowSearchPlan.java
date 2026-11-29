@@ -28,7 +28,7 @@ public record ResolvedContainerFlowSearchPlan(List<ResolvedSearchTarget> targets
 
 	public ResolvedContainerFlowSearchPlan {
 		targets= List.copyOf(Objects.requireNonNull(targets, "targets")); //$NON-NLS-1$
-		Set<String> keys= new HashSet<>();
+		Set<String> keys= HashSet.newHashSet(targets.size());
 		for (ResolvedSearchTarget target : targets) {
 			if (!keys.add(target.stableKey())) {
 				throw new IllegalArgumentException(

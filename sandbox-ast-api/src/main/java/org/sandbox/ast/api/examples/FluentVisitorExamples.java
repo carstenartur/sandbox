@@ -121,8 +121,8 @@ public class FluentVisitorExamples {
 		FluentVisitor visitor = FluentVisitor.builder()
 		.onEnhancedFor()
 		.when(ef -> ef.iterable()
-		.map(expr -> expr.hasType("java.util.List"))
-		.orElse(false))
+		.filter(expr -> expr.hasType("java.util.List"))
+		.isPresent())
 		.then(results::add)
 		.build();
 
@@ -142,8 +142,8 @@ public class FluentVisitorExamples {
 		FluentVisitor visitor = FluentVisitor.builder()
 				.onIfStatement()
 				.when(is -> is.condition()
-						.map(expr -> expr instanceof SimpleNameExpr)
-						.orElse(false))
+						.filter(expr -> expr instanceof SimpleNameExpr)
+						.isPresent())
 				.then(results::add)
 				.build();
 		
@@ -193,8 +193,8 @@ public class FluentVisitorExamples {
 		.when(mi -> mi.methodName().equals(Optional.of("add")))
 		.when(mi -> mi.argumentCount() > 0)
 		.when(mi -> mi.method()
-		.map(MethodInfo::isListAdd)
-		.orElse(false))
+		.filter(MethodInfo::isListAdd)
+		.isPresent())
 		.then(results::add)
 		.build();
 

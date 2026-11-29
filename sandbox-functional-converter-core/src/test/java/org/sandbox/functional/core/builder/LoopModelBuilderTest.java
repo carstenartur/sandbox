@@ -20,8 +20,13 @@ import org.junit.jupiter.api.Test;
 import org.sandbox.functional.core.model.ElementDescriptor;
 import org.sandbox.functional.core.model.LoopModel;
 import org.sandbox.functional.core.model.SourceDescriptor;
+import org.sandbox.functional.core.operation.DistinctOp;
 import org.sandbox.functional.core.operation.FilterOp;
+import org.sandbox.functional.core.operation.LimitOp;
 import org.sandbox.functional.core.operation.MapOp;
+import org.sandbox.functional.core.operation.PeekOp;
+import org.sandbox.functional.core.operation.SkipOp;
+import org.sandbox.functional.core.operation.SortOp;
 import org.sandbox.functional.core.terminal.ForEachTerminal;
 
 /**
@@ -152,7 +157,8 @@ class LoopModelBuilderTest {
             .peek("System.out.println(s)")
             .build();
         
-        assertThat(model.getOperations()).hasSize(7);
+        assertThat(model.getOperations()).hasExactlyElementsOfTypes(
+            FilterOp.class, MapOp.class, DistinctOp.class, SortOp.class, LimitOp.class, SkipOp.class, PeekOp.class);
     }
     
     @Test

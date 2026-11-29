@@ -11,6 +11,7 @@
 package org.sandbox.jdt.triggerpattern.internal;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -127,7 +128,7 @@ public final class BindingSubstitution {
 				groupedExpressions, match);
 	}
 
-	private static void appendValue(StringBuilder target, Object value, List<ExpressionRange> groupedExpressions,
+	private static void appendValue(StringBuilder target, Object value, Collection<ExpressionRange> groupedExpressions,
 			int offset) {
 		String text = value instanceof ASTNode node ? node.toString().stripTrailing() : String.valueOf(value);
 		if (value instanceof Expression expression && requiresGrouping(expression)) {
@@ -136,7 +137,7 @@ public final class BindingSubstitution {
 		target.append(text);
 	}
 
-	private static String groupExpressionBindings(String source, List<ExpressionRange> groupedExpressions, Match match) {
+	private static String groupExpressionBindings(String source, Collection<ExpressionRange> groupedExpressions, Match match) {
 		if (groupedExpressions.isEmpty()) {
 			return source;
 		}

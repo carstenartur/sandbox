@@ -64,7 +64,7 @@ class GeminiClientTest {
 
 		assertNotNull(eval);
 		assertEquals("abc123", eval.commitHash());
-		assertEquals(true, eval.relevant());
+		assertTrue(eval.relevant());
 		assertEquals(TrafficLight.GREEN, eval.trafficLight());
 		assertEquals("Collections", eval.category());
 		assertEquals(4, eval.reusability());
