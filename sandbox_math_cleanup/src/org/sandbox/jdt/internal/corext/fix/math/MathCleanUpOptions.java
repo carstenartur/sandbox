@@ -26,7 +26,7 @@ public record MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, Safety
         int targetJava, List<String> exclusions, boolean mathematicalOptIn, ExplanationMode explanations, int timeoutSeconds, boolean tailRecursion, ValueRuntime valueRuntime,
         boolean fieldInversions, boolean orderedInputPrefix, boolean tableLoopInterchange, boolean rootObserverGuard) {
  public static final String TABLE_LOOP_INTERCHANGE = "cleanup.mathematics.tableLoopInterchange"; //$NON-NLS-1$
- public static final String TABLE_LOOP_CONTRACT = "Reorder byte-table loops only for stable input, coefficient and lookup arrays with exclusive access to the output matrix and its rows during the call."; //$NON-NLS-1$
+ public static final String TABLE_LOOP_CONTRACT = "Allow a private static helper and reorder byte-table loops with stable inputs, coefficients and lookup arrays and exclusive access to output rows and their matrix during the call."; //$NON-NLS-1$
  public static final String ROOT_OBSERVER_GUARD = "cleanup.mathematics.rootObserverGuard"; //$NON-NLS-1$
  public static final String ORDERED_INPUT_PREFIX = "cleanup.mathematics.orderedInputPrefix"; //$NON-NLS-1$
  public static final String FIELD_INVERSIONS = "cleanup.mathematics.fieldInversions"; //$NON-NLS-1$
