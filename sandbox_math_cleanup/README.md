@@ -412,12 +412,13 @@ orientation, and the ordered array reads and writes. The lookup table may contai
 
 For a checked candidate, select **Expand the first four inputs in byte-table loops** under **Preserve Java behavior** and **Lower estimated runtime**, or set `cleanup.mathematics.orderedInputPrefix=true` in a profile. This option defaults to off. Ordinary Apply expands four input iterations when the count is at least four and keeps the residual loop. The generated program reads the arrays in their original order. Counts below four still run the original body and pay for two additional comparisons.
 
-To select a contiguous position loop, enable **Reorder byte-table loops** or set
+To select a contiguous position loop, enable the private-helper byte-table option or set
 `cleanup.mathematics.tableLoopInterchange=true` under **Preserve Java behavior** and
 **Lower estimated runtime**. Enable this option only when the input, coefficients and
 lookup arrays remain stable throughout the call and the caller has exclusive access
 to the output matrix and its rows. The cleanup records this requirement in the generated
-Java and in the evidence. The setting defaults to off.
+Java and in the evidence. The setting also permits adding a private static method, which
+is visible to Java reflection and can appear in stack samples. The setting defaults to off.
 
 The SDK chooses input, output, position as the target order. Four of the six detected source
 implementations qualify. One already has that order and storage strategy. Another indexes the table
@@ -427,13 +428,20 @@ The first input initializes each output byte, then later inputs accumulate with 
 The Java guard verifies bounds and rules out overlap between output rows or with any
 array row read by the fast path. Short position ranges, empty dimensions, aliased rows
 and invalid accesses take the original source path, preserving partial writes and exceptions.
-A fresh workbench Apply rechecks the bindings, fixed guard and kernel, and original fallback.
-The [qualification protocol](../qa/math-optimization/results/backblaze-coding-loops/complete-region/interchange/PROTOCOL.md)
-compares each generated encoder to its original and to the fastest existing encoder.
+For a named top-level class or a static nested class, the cleanup moves the hot loop
+to a private static helper. The source method retains the bounds and alias checks and
+the complete original fallback. The helper receives the same array references, counts
+and window limits. On a selection ending within the method, an unsupported host or an
+additional loop in the same class, the cleanup can keep the guarded kernel inline.
+A fresh workbench Apply verifies the bindings of the call and all eight arguments, the
+method signature and loop body, and the original fallback. Undo restores both edits.
+The [qualification protocol](../qa/math-optimization/results/backblaze-coding-loops/complete-region/interchange-kernel/PROTOCOL.md)
+compares each generated encoder to its original and to the fastest existing encoder. The
+[complete public encode results](../qa/math-optimization/results/backblaze-coding-loops/complete-region/interchange-kernel/README.md)
+give the medians and all JVM ranges for all four generated and twelve original implementations.
 
 
-On the pinned Backblaze source the two generated encoders showed higher median throughput than their respective originals in all six comparisons. Three fork ranges were disjoint. The upstream default was faster on all three workloads. The qualification includes the exact patches and complete-call measurements. [Backblaze source and timing qualification](../qa/math-optimization/results/backblaze-coding-loops/complete-region/README.md)
-
+For the earlier four-input prefix, the two generated encoders showed higher median throughput than their respective originals in all six comparisons. Three fork ranges were disjoint. The upstream default was faster on all three workloads. The qualification includes the exact patches and complete-call measurements. [Backblaze source and timing qualification](../qa/math-optimization/results/backblaze-coding-loops/complete-region/README.md)
 
 ### Downstream observations of quadratic roots
 
