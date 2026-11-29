@@ -17,8 +17,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +37,7 @@ import org.sandbox.jdt.triggerpattern.api.GuardContext;
 import org.sandbox.jdt.triggerpattern.api.GuardExpression;
 import org.sandbox.jdt.triggerpattern.api.GuardFunction;
 import org.sandbox.jdt.triggerpattern.api.GuardFunctionResolverHolder;
+import org.sandbox.jdt.triggerpattern.api.ImportDirective;
 import org.sandbox.jdt.triggerpattern.api.Match;
 import org.sandbox.jdt.triggerpattern.api.Pattern;
 import org.sandbox.jdt.triggerpattern.api.PatternKind;
@@ -69,6 +72,22 @@ public class TransformationRuleTest {
 		GuardFunctionResolverHolder.setResolver(guards::get);
 	}
 	
+	@Test
+	void capturesAlternativesAndImportsWhenTheRuleIsBuilt() {
+		var imports = new ImportDirective();
+		imports.addImport("org.example.First"); //$NON-NLS-1$
+		var alternatives = new ArrayList<>(List.of(RewriteAlternative.otherwise("$x"))); //$NON-NLS-1$
+		var rule = new TransformationRule(null, null, Pattern.of("$x", PatternKind.EXPRESSION), //$NON-NLS-1$
+				null, alternatives, imports, null);
+
+		alternatives.clear();
+		imports.addImport("org.example.Later"); //$NON-NLS-1$
+		assertFalse(rule.isHintOnly());
+		assertEquals(List.of("org.example.First"), rule.getImportDirective().getAddImports()); //$NON-NLS-1$
+		assertThrows(UnsupportedOperationException.class,
+				() -> rule.getImportDirective().addImport("org.example.Other")); //$NON-NLS-1$
+	}
+
 	@Test
 	public void testSimpleRuleWithOneAlternative() {
 		Pattern sourcePattern = Pattern.of("$x + 1", PatternKind.EXPRESSION);

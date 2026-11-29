@@ -10,10 +10,12 @@
  *******************************************************************************/
 package org.sandbox.jdt.triggerpattern.internal;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -76,23 +78,24 @@ public record RuleAuthoringDocument(String content) {
 		if (overrides.isEmpty()) {
 			return this;
 		}
-		Map<String, String> remaining = new LinkedHashMap<>(overrides);
-		remaining.forEach((key, value) -> {
+		Map<String, String> metadata = new LinkedHashMap<>(overrides);
+		metadata.forEach((key, value) -> {
 			if (!key.matches("[A-Za-z][A-Za-z0-9-]*") || value == null //$NON-NLS-1$
 					|| value.indexOf('>') >= 0 || value.indexOf('\n') >= 0 || value.indexOf('\r') >= 0) {
 				throw new IllegalArgumentException("Metadata must fit in a single directive"); //$NON-NLS-1$
 			}
 		});
+		Set<String> applied = new HashSet<>();
 		Matcher matcher = METADATA.matcher(content);
 		StringBuilder result = new StringBuilder();
 		while (matcher.find()) {
 			String key = matcher.group(1);
-			if (overrides.containsKey(key) && isActiveDirective(content, matcher.start())) {
+			String value = metadata.get(key);
+			if (value != null && isActiveDirective(content, matcher.start())) {
 				String original = matcher.group();
 				String lineEnd = original.endsWith("\r\n") ? "\r\n" //$NON-NLS-1$ //$NON-NLS-2$
 						: original.endsWith("\r") ? "\r" : original.endsWith("\n") ? "\n" : ""; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
-				String value = overrides.get(key);
-				remaining.remove(key);
+				applied.add(key);
 				matcher.appendReplacement(result, Matcher.quoteReplacement(value.isEmpty() ? "" //$NON-NLS-1$
 						: "<!" + key + ": " + value + ">" + lineEnd)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 			}
@@ -100,8 +103,8 @@ public record RuleAuthoringDocument(String content) {
 		matcher.appendTail(result);
 		String lineEnd = content.contains("\r\n") ? "\r\n" : "\n"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 		StringBuilder prefix = new StringBuilder();
-		remaining.forEach((key, value) -> {
-			if (!value.isEmpty()) {
+		metadata.forEach((key, value) -> {
+			if (!value.isEmpty() && !applied.contains(key)) {
 				prefix.append("<!").append(key).append(": ").append(value).append('>').append(lineEnd); //$NON-NLS-1$ //$NON-NLS-2$
 			}
 		});

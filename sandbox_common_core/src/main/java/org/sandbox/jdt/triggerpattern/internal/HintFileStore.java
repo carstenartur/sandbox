@@ -28,6 +28,7 @@ import java.nio.file.SecureDirectoryStream;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -467,7 +468,7 @@ public final class HintFileStore {
 	}
 
 	private static void validateHintFileId(String libraryName, String registryId, HintFile hintFile,
-			Map<String, String> resourceByDeclaredId, List<HintFileValidationProblem> problems) {
+			Map<String, String> resourceByDeclaredId, Collection<HintFileValidationProblem> problems) {
 		String declaredId = hintFile.getId();
 		String effectiveId = declaredId == null || declaredId.isBlank() ? registryId : declaredId;
 		String previousResource = resourceByDeclaredId.putIfAbsent(effectiveId, libraryName);
@@ -479,7 +480,7 @@ public final class HintFileStore {
 	}
 
 	private static void validateRuleIds(String libraryName, HintFile hintFile,
-			List<HintFileValidationProblem> problems) {
+			Collection<HintFileValidationProblem> problems) {
 		Set<String> ruleIds = new HashSet<>();
 		for (TransformationRule rule : hintFile.getRules()) {
 			String ruleId = rule.getRuleId();
@@ -491,7 +492,7 @@ public final class HintFileStore {
 	}
 
 	private static void validateIncludes(Map<String, HintFile> parsedByResource, Set<String> declaredIds,
-			List<HintFileValidationProblem> problems) {
+			Collection<HintFileValidationProblem> problems) {
 		Set<String> availableIds = new HashSet<>(declaredIds);
 		for (String libraryName : parsedByResource.keySet()) {
 			availableIds.add(toLibraryId(libraryName));

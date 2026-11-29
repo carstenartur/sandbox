@@ -10,7 +10,6 @@
  *******************************************************************************/
 package org.sandbox.jdt.triggerpattern.api;
 
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -28,7 +27,7 @@ public record ExecutionTreeSnapshot(List<Node> roots, boolean successful) {
 
 	/** Creates a defensive immutable snapshot. */
 	public ExecutionTreeSnapshot {
-		roots= immutableNodes(roots);
+		roots= roots == null ? List.of() : List.copyOf(roots);
 	}
 
 	/** Returns whether no execution element was captured. */
@@ -62,8 +61,13 @@ public record ExecutionTreeSnapshot(List<Node> roots, boolean successful) {
 			identity= requireText(identity, "Execution node identity"); //$NON-NLS-1$
 			displayName= displayName == null ? "" : displayName; //$NON-NLS-1$
 			result= result == null ? "" : result; //$NON-NLS-1$
-			attributes= immutableAttributes(attributes);
-			children= immutableNodes(children);
+			if (attributes != null) {
+				for (String name : attributes.keySet()) {
+					requireText(name, "Execution attribute name"); //$NON-NLS-1$
+				}
+			}
+			attributes= attributes == null ? Map.of() : Map.copyOf(attributes);
+			children= children == null ? List.of() : List.copyOf(children);
 			if (kind == NodeKind.TEST && !children.isEmpty()) {
 				throw new IllegalArgumentException("Execution test nodes cannot contain children"); //$NON-NLS-1$
 			}
@@ -84,23 +88,6 @@ public record ExecutionTreeSnapshot(List<Node> roots, boolean successful) {
 				Map<String, String> attributes, List<Node> children) {
 			return new Node(NodeKind.OTHER, identity, displayName, result, attributes, children);
 		}
-	}
-
-	private static List<Node> immutableNodes(List<Node> nodes) {
-		if (nodes == null || nodes.isEmpty()) {
-			return List.of();
-		}
-		return nodes.stream().map(Objects::requireNonNull).toList();
-	}
-
-	private static Map<String, String> immutableAttributes(Map<String, String> attributes) {
-		if (attributes == null || attributes.isEmpty()) {
-			return Map.of();
-		}
-		Map<String, String> copy= new LinkedHashMap<>();
-		attributes.forEach((key, value) -> copy.put(requireText(key, "Execution attribute name"), //$NON-NLS-1$
-				Objects.requireNonNull(value)));
-		return Map.copyOf(copy);
 	}
 
 	private static String requireText(String value, String label) {

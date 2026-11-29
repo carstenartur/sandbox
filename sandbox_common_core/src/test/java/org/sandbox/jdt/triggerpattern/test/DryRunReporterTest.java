@@ -28,6 +28,7 @@ import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.junit.jupiter.api.Test;
 import org.sandbox.jdt.triggerpattern.api.DryRunReporter;
 import org.sandbox.jdt.triggerpattern.api.DryRunReporter.ReportEntry;
+import org.sandbox.jdt.triggerpattern.api.ImportDirective;
 import org.sandbox.jdt.triggerpattern.api.Pattern;
 import org.sandbox.jdt.triggerpattern.api.PatternKind;
 import org.sandbox.jdt.triggerpattern.api.RewriteAlternative;
@@ -174,6 +175,17 @@ public class DryRunReporterTest {
 				"Null rules should return empty"); //$NON-NLS-1$
 		assertTrue(reporter.analyze(cu, List.of()).isEmpty(),
 				"Empty rules should return empty"); //$NON-NLS-1$
+	}
+
+	@Test
+	void reportedImportsKeepTheStaticReplacementThatWasAnalyzed() {
+		var imports = new ImportDirective();
+		imports.replaceStaticImport("example.Old", "example.First"); //$NON-NLS-1$ //$NON-NLS-2$
+		var entry = new ReportEntry(1, 0, 1, "x", "y", null, null, null, imports); //$NON-NLS-1$ //$NON-NLS-2$
+		imports.replaceStaticImport("example.Old", "example.Later"); //$NON-NLS-1$ //$NON-NLS-2$
+
+		assertEquals(Map.of("example.Old", "example.First"), entry.importDirective().getReplaceStaticImports()); //$NON-NLS-1$ //$NON-NLS-2$
+		assertEquals(entry, new ReportEntry(1, 0, 1, "x", "y", null, null, null, entry.importDirective())); //$NON-NLS-1$ //$NON-NLS-2$
 	}
 
 	@Test

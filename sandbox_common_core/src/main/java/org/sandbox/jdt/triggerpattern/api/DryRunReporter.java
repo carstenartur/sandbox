@@ -346,6 +346,11 @@ public final class DryRunReporter {
 			String sourcePattern,
 			ImportDirective importDirective) {
 
+		/** Captures the reported imports independently of subsequent edits. */
+		public ReportEntry {
+			importDirective = ImportDirective.snapshot(importDirective);
+		}
+
 		/**
 		 * Returns {@code true} if this entry has a suggested replacement.
 		 *
