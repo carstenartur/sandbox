@@ -856,11 +856,14 @@ public final class HintFileParser {
 		// continuation lines. A source guard can follow the final Java line or
 		// appear on its own :: line; multiple guards remain conjunctive.
 		StringBuilder sourceText = new StringBuilder();
-		while (ruleLineIdx < ruleLines.size() && !ruleLines.get(ruleLineIdx).startsWith("=>")) { //$NON-NLS-1$
+		for (String sourceLine : ruleLines.subList(ruleLineIdx, ruleLines.size())) {
+			if (sourceLine.startsWith("=>")) { //$NON-NLS-1$
+				break;
+			}
 			if (sourceText.length() > 0) {
 				sourceText.append('\n');
 			}
-			sourceText.append(ruleLines.get(ruleLineIdx));
+			sourceText.append(sourceLine);
 			ruleLineIdx++;
 		}
 		if (RuleAuthoringDocument.containsJavaTextBlock(sourceText.toString())) {

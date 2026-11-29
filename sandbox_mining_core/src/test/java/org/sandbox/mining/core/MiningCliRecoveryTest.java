@@ -456,7 +456,7 @@ class MiningCliRecoveryTest {
 	}
 
 	private static List<CommitEvaluation> evaluations(List<String> hashes, List<String> messages, String repo) {
-		List<CommitEvaluation> results = new ArrayList<>();
+		List<CommitEvaluation> results = new ArrayList<>(hashes.size());
 		for (int i = 0; i < hashes.size(); i++) {
 			results.add(new CommitEvaluation(hashes.get(i), messages.get(i), repo, Instant.now(), null,
 					true, null, false, null, 8, 7, 3, TrafficLight.GREEN, "Collections", false, null, true,
