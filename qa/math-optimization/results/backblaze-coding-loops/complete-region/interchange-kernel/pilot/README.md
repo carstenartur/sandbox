@@ -42,11 +42,18 @@ Attributing the change to a specific C2 pass would require further evidence.
 [Bytecode sizes and hashes](bytecode.csv) · [Representative disassembly](javap.txt) ·
 [Compilation records](jit.csv) · [Inlining decisions](inlining.txt)
 
-Run [replay.py](replay.py) with `--java-home` pointing to JDK 25, `--upstream`
-pointing to the unchanged Backblaze checkout at revision
-`d3c481dc69471e0c47ff6f67f33d53bde941675e`, `--cpus` selecting the available
-Linux cores and `--output` naming a new directory. The runner applies the stored
-inline patch, extracts the pilot method and replays the recorded 70-fork order.
+Run [Replay.java](Replay.java) from this directory on Linux with JDK 25.
+Point `UPSTREAM` to the unchanged Backblaze checkout at
+`d3c481dc69471e0c47ff6f67f33d53bde941675e`, select two available cores
+and give the runner a new output directory.
+
+```sh
+"$JAVA_HOME/bin/java" Replay.java --java-home "$JAVA_HOME" --upstream "$UPSTREAM" --cpus 7,8 --output "$OUT"
+```
+
+The runner applies the stored inline patch, extracts the pilot method, compiles
+all three arms and writes 210 measured windows to `$OUT/windows.csv` in the
+recorded 70-fork order.
 To reproduce the separate JIT observations, add `-XX:+UnlockDiagnosticVMOptions`,
 `-XX:+LogCompilation`, `-XX:+PrintCompilation` and `-XX:+PrintInlining` to a
 single invocation per arm with the 3-second profile. Run
