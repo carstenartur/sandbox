@@ -320,8 +320,9 @@ public final class CandidateVerificationCli {
 		if (Files.isDirectory(candidateDir) && Files.isSameFile(candidateDir, reportCandidates)) {
 			throw new IOException("Candidate reports must be separate from the staged candidates"); //$NON-NLS-1$
 		}
-		JsonArray index = new JsonArray();
-		Set<String> currentIds = new HashSet<>();
+		int candidateCount = candidates.size();
+		JsonArray index = new JsonArray(candidateCount);
+		Set<String> currentIds = HashSet.newHashSet(candidateCount);
 		for (MiningCandidate candidate : candidates) {
 			JsonObject entry = GSON.toJsonTree(candidate).getAsJsonObject();
 			if (entry.has("sourceRepo")) { //$NON-NLS-1$

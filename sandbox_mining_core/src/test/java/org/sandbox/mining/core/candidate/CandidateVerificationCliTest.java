@@ -285,10 +285,11 @@ class CandidateVerificationCliTest {
 		String[] args = { "--candidate-dir", stagedDir.toString(), "--report-dir", reportDir.toString() };
 		assertEquals(0, CandidateVerificationCli.run(args));
 		Path exports = reportDir.resolve("candidates");
-		Path obsolete = exports.resolve(removed.toFileName());
+		String removedFileName = removed.toFileName();
+		Path obsolete = exports.resolve(removedFileName);
 		assertTrue(Files.isRegularFile(obsolete));
 		Files.writeString(obsolete, "{\"sourceRepo\":\"https://example.test/repo?legacy-marker\"}");
-		Files.delete(stagedDir.resolve(removed.toFileName()));
+		Files.delete(stagedDir.resolve(removedFileName));
 		Path note = exports.resolve("notes-candidate.json");
 		Files.writeString(note, "keep");
 		Path directory = Files.createDirectory(exports.resolve("a".repeat(64) + "-candidate.json"));
@@ -296,7 +297,11 @@ class CandidateVerificationCliTest {
 		assertEquals(0, CandidateVerificationCli.run(args));
 		assertTrue(Files.notExists(obsolete));
 		assertTrue(Files.isRegularFile(exports.resolve(retained.toFileName())));
-		assertTrue(store.findById(retained.getCandidateId()).isPresent());
+		String retainedId = retained.getCandidateId();
+		assertTrue(store.findById(retainedId).isPresent());
+		var index = JsonParser.parseString(Files.readString(reportDir.resolve("candidates.json"))).getAsJsonArray();
+		assertEquals(1, index.size());
+		assertEquals(retainedId, index.get(0).getAsJsonObject().get("candidateId").getAsString());
 		assertEquals("keep", Files.readString(note));
 		assertTrue(Files.isDirectory(directory));
 	}
