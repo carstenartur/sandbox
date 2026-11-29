@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -116,7 +117,7 @@ public class CommitKeywordFilter {
 				|| keyword.contains("[") || keyword.contains("("); //$NON-NLS-1$ //$NON-NLS-2$
 	}
 
-	private static List<Pattern> compilePatterns(List<String> keywords) {
+	private static List<Pattern> compilePatterns(Collection<String> keywords) {
 		List<Pattern> result = new ArrayList<>(keywords.size());
 		for (String kw : keywords) {
 			if (isRegex(kw)) {

@@ -23,6 +23,7 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -242,7 +243,7 @@ public final class CandidateVerificationCli {
 	 * This prevents multiple proposals from one commit from collapsing onto the
 	 * same schema-v2 filename during migration.
 	 */
-	private static void migrateLegacyCandidates(List<MiningCandidate> candidates,
+	private static void migrateLegacyCandidates(Collection<MiningCandidate> candidates,
 			CandidateStore store) throws IOException {
 		Map<String, Integer> nextOrdinalByOrigin = new HashMap<>();
 		for (MiningCandidate candidate : candidates) {
@@ -399,7 +400,7 @@ public final class CandidateVerificationCli {
 		}
 	}
 
-	private static String buildHtml(List<MiningCandidate> candidates) {
+	private static String buildHtml(Iterable<MiningCandidate> candidates) {
 		StringBuilder html = new StringBuilder();
 		html.append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">") //$NON-NLS-1$
 				.append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">") //$NON-NLS-1$

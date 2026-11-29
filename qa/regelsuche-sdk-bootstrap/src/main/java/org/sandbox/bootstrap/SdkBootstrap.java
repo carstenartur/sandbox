@@ -188,10 +188,11 @@ public final class SdkBootstrap {
     }
 
     static void buildAndInstall(Maven maven, Receipt receipt, Path source) throws Exception {
-        if (!("Temurin " + Runtime.version().toString().replaceFirst("-LTS$", "")).equals(receipt.compiler())
+        String runtimeVersion = Runtime.version().toString();
+        if (!("Temurin " + runtimeVersion.replaceFirst("-LTS$", "")).equals(receipt.compiler())
                 || !"Eclipse Adoptium".equals(System.getProperty("java.vendor"))) {
             throw new IOException("Building the qualified SDK requires " + receipt.compiler() + ", current JVM is "
-                    + System.getProperty("java.vendor") + " " + Runtime.version());
+                    + System.getProperty("java.vendor") + " " + runtimeVersion);
         }
         for (var entry : receipt.poms().entrySet()) verify(pom(source, entry.getKey()), entry.getValue());
         maven.run(source, List.of("package"), Map.of("skipTests", "true",
