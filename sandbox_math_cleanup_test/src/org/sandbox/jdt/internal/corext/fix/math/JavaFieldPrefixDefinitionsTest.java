@@ -2,6 +2,8 @@
 package org.sandbox.jdt.internal.corext.fix.math;
 
 import static org.junit.jupiter.api.Assertions.*;
+
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -66,7 +68,7 @@ class JavaFieldPrefixDefinitionsTest {
     @Test void anExternalBlankFinalIncludesItsInitializersSourceReceipt() throws Exception {
         Path sibling = sources.resolve("Holder.java");
         String external = "class Holder { static final int field; static { int arg = 2; field = arg + 3; } }";
-        Files.writeString(sibling, external);
+        Files.writeString(sibling, external, StandardCharsets.UTF_8);
         examine("static final int alias = Holder.field;", (site, owner, context) -> {
             var variable = (VariableDeclarationFragment)site.unit.findDeclaringNode(field(owner,"alias"));
             var binding = (IVariableBinding)((Name)variable.getInitializer()).resolveBinding();

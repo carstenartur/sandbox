@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.math.BigInteger;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import javax.tools.ToolProvider;
@@ -255,7 +256,7 @@ class FieldObservedProgramTest {
 
     private URLClassLoader compile(String source) throws Exception {
         Path dir = Files.createTempDirectory(temporary,"classes");
-        Path java = Files.writeString(dir.resolve("Ocean.java"), source);
+        Path java = Files.writeString(dir.resolve("Ocean.java"), source, StandardCharsets.UTF_8);
         assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null, "--release", "17", "-proc:none",
                 "-Xlint:all", "-Werror", "-d", dir.toString(), java.toString()));
         return new URLClassLoader(new URL[]{dir.toUri().toURL()}, ClassLoader.getPlatformClassLoader());
