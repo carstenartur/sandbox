@@ -17,12 +17,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -37,6 +42,46 @@ class MiningStateTest {
 
 @TempDir
 Path tempDir;
+
+@Test
+void queueAndCategoryViewsReflectStateUpdatesAndProtectTheirStructure() {
+	MiningState mining = new MiningState();
+	var repositories = mining.getRepositories();
+	RepoState state = mining.getRepoState("repo");
+	var deferred = state.getDeferredCommits();
+	var skipped = state.getPermanentlySkipped();
+	var counts = state.getCategoryHitCounts();
+
+	state.addDeferredCommit(new DeferredCommit("abc", "message", 5, "deferred", null, 0, 1));
+	assertEquals(1, deferred.size());
+	assertThrows(UnsupportedOperationException.class, deferred::clear);
+	state.moveToPermanentlySkipped("abc");
+	assertTrue(deferred.isEmpty());
+	assertEquals(List.of("abc"), skipped);
+	assertThrows(UnsupportedOperationException.class, skipped::clear);
+	state.incrementCategoryHitCount("Collections");
+	assertEquals(Map.of("Collections", 1), counts);
+	assertThrows(UnsupportedOperationException.class, counts::clear);
+	assertEquals(state, repositories.get("repo"));
+	assertThrows(UnsupportedOperationException.class, repositories::clear);
+}
+
+@Test
+void stateOwnsCollectionsPassedToQueueAndCategorySetters() {
+	RepoState state = new RepoState();
+	var deferred = new ArrayList<DeferredCommit>();
+	var skipped = new ArrayList<String>();
+	var counts = new LinkedHashMap<String, Integer>();
+	state.setDeferredCommits(deferred);
+	state.setPermanentlySkipped(skipped);
+	state.setCategoryHitCounts(counts);
+	deferred.add(new DeferredCommit());
+	skipped.add("extra");
+	counts.put("extra", 7);
+	assertTrue(state.getDeferredCommits().isEmpty());
+	assertTrue(state.getPermanentlySkipped().isEmpty());
+	assertTrue(state.getCategoryHitCounts().isEmpty());
+}
 
 @Test
 void testDeferredCommitCreationAndGetters() {

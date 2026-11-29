@@ -71,4 +71,36 @@ class MiningReportTest {
 		assertEquals("Clone failed", report1.getErrors().get("repo2"));
 		assertEquals("Timeout", report1.getErrors().get("repo4"));
 	}
+
+	@Test
+	void testMiningReportBasics() {
+		var report = new MiningReport();
+		assertFalse(report.hasMatches());
+
+		report.addFileCount("repo1", 10);
+		report.addMatch("repo1", "collections", "use-isEmpty", "Foo.java", 42, "x.size() == 0", "x.isEmpty()");
+
+		assertTrue(report.hasMatches());
+		assertEquals(1, report.getMatches().size());
+		assertEquals(10, report.getFileCounts().get("repo1"));
+		assertEquals(1, report.getDistinctRuleCount("repo1"));
+	}
+
+	@Test
+	void testReportMerge() {
+		var report1 = new MiningReport();
+		report1.addFileCount("repo1", 10);
+		report1.addMatch("repo1", "h1", "r1", "A.java", 1, "code1", null);
+
+		var report2 = new MiningReport();
+		report2.addFileCount("repo2", 20);
+		report2.addMatch("repo2", "h2", "r2", "B.java", 2, "code2", "replacement");
+
+		report1.merge(report2);
+
+		assertEquals(2, report1.getMatches().size());
+		assertEquals(10, report1.getFileCounts().get("repo1"));
+		assertEquals(20, report1.getFileCounts().get("repo2"));
+		assertFalse(report1.getMatchesByRepo().isEmpty());
+	}
 }

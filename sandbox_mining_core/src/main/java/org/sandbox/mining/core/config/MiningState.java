@@ -21,6 +21,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -98,19 +99,19 @@ public class MiningState {
 		}
 
 		public List<DeferredCommit> getDeferredCommits() {
-			return deferredCommits;
+			return deferredCommits == null ? null : Collections.unmodifiableList(deferredCommits);
 		}
 
 		public void setDeferredCommits(List<DeferredCommit> deferredCommits) {
-			this.deferredCommits = deferredCommits != null ? deferredCommits : new ArrayList<>();
+			this.deferredCommits = deferredCommits != null ? new ArrayList<>(deferredCommits) : new ArrayList<>();
 		}
 
 		public List<String> getPermanentlySkipped() {
-			return permanentlySkipped;
+			return permanentlySkipped == null ? null : Collections.unmodifiableList(permanentlySkipped);
 		}
 
 		public void setPermanentlySkipped(List<String> permanentlySkipped) {
-			this.permanentlySkipped = permanentlySkipped != null ? permanentlySkipped : new ArrayList<>();
+			this.permanentlySkipped = permanentlySkipped != null ? new ArrayList<>(permanentlySkipped) : new ArrayList<>();
 		}
 
 		public int getLearnedMaxDiffLines() {
@@ -137,6 +138,7 @@ public class MiningState {
 			this.currentEpoch = currentEpoch;
 		}
 
+		/** Returns the live list used to record completed mining epochs. */
 		public List<String> getCompletedEpochs() {
 			return completedEpochs;
 		}
@@ -146,11 +148,11 @@ public class MiningState {
 		}
 
 		public Map<String, Integer> getCategoryHitCounts() {
-			return categoryHitCounts;
+			return categoryHitCounts == null ? null : Collections.unmodifiableMap(categoryHitCounts);
 		}
 
 		public void setCategoryHitCounts(Map<String, Integer> categoryHitCounts) {
-			this.categoryHitCounts = categoryHitCounts != null ? categoryHitCounts : new LinkedHashMap<>();
+			this.categoryHitCounts = categoryHitCounts != null ? new LinkedHashMap<>(categoryHitCounts) : new LinkedHashMap<>();
 		}
 
 		/**
@@ -162,6 +164,7 @@ public class MiningState {
 			categoryHitCounts.merge(category, 1, Integer::sum);
 		}
 
+		/** Returns the live list used to mark exhausted mining categories. */
 		public List<String> getExhaustedCategories() {
 			return exhaustedCategories;
 		}
@@ -344,7 +347,7 @@ public class MiningState {
 	}
 
 	public Map<String, RepoState> getRepositories() {
-		return repositories;
+		return repositories == null ? null : Collections.unmodifiableMap(repositories);
 	}
 
 	public int getGlobalTotalProcessed() {

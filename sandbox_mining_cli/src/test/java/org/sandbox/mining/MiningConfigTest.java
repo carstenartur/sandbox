@@ -14,7 +14,6 @@
 package org.sandbox.mining;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -132,19 +131,5 @@ class MiningConfigTest {
 	void testHelpReturnsZero() throws Exception {
 		int result = MiningCli.run(new String[]{"--help"});
 		assertEquals(0, result);
-	}
-
-	@Test
-	void testMiningReportBasics() {
-		var report = new org.sandbox.mining.report.MiningReport();
-		assertFalse(report.hasMatches());
-
-		report.addFileCount("repo1", 10);
-		report.addMatch("repo1", "collections", "use-isEmpty", "Foo.java", 42, "x.size() == 0", "x.isEmpty()");
-
-		assertTrue(report.hasMatches());
-		assertEquals(1, report.getMatches().size());
-		assertEquals(10, report.getFileCounts().get("repo1"));
-		assertEquals(1, report.getDistinctRuleCount("repo1"));
 	}
 }
