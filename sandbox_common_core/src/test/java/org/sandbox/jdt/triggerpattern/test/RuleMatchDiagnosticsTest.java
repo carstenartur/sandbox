@@ -24,11 +24,19 @@ import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.sandbox.jdt.triggerpattern.api.GuardExpression;
 import org.sandbox.jdt.triggerpattern.api.GuardExpression.TruthValue;
 import org.sandbox.jdt.triggerpattern.api.GuardFunction;
+import org.sandbox.jdt.triggerpattern.api.HintBindingPolicy;
+import org.sandbox.jdt.triggerpattern.api.HintFile;
+import org.sandbox.jdt.triggerpattern.api.Pattern;
+import org.sandbox.jdt.triggerpattern.api.PatternKind;
+import org.sandbox.jdt.triggerpattern.api.RewriteAlternative;
 import org.sandbox.jdt.triggerpattern.api.RuleMatchDiagnostics;
 import org.sandbox.jdt.triggerpattern.api.SemanticRewritePlan;
+import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 import org.sandbox.jdt.triggerpattern.internal.BuiltInGuardRegistration;
 import org.sandbox.jdt.triggerpattern.internal.HintFileParser;
 
@@ -230,7 +238,39 @@ class RuleMatchDiagnosticsTest {
 		assertTrue(resolved.unknownSemanticRequirements().isEmpty());
 	}
 
-	private static List<RuleMatchDiagnostics.Candidate> explain(org.sandbox.jdt.triggerpattern.api.HintFile hint,
+	@ParameterizedTest
+	@EnumSource(HintBindingPolicy.class)
+	void usesOneBindingPolicyForEachExplanation(HintBindingPolicy initialPolicy) {
+		boolean initiallyRequired= initialPolicy == HintBindingPolicy.REQUIRED;
+		HintBindingPolicy updatedPolicy= initiallyRequired ? HintBindingPolicy.OPTIONAL : HintBindingPolicy.REQUIRED;
+		HintFile hint= new HintFile();
+		hint.setBindingPolicy(initialPolicy);
+		hint.addRule(new TransformationRule(null, null, Pattern.of("$x + 0", PatternKind.EXPRESSION), //$NON-NLS-1$
+				new GuardExpression.FunctionCall("updatePolicy", List.of()), //$NON-NLS-1$
+				List.of(new RewriteAlternative(null, null)), null, null));
+		Function<String, GuardFunction> base= GuardExpression.getGuardFunctionResolver();
+		GuardExpression.setGuardFunctionResolver(name -> "updatePolicy".equals(name) ? (context, args) -> { //$NON-NLS-1$
+			hint.setBindingPolicy(updatedPolicy);
+			context.markUnknown(name, "Unresolved fixture semantics"); //$NON-NLS-1$
+			return true;
+		} : base.apply(name));
+		String source= "class Example { int m(int x) { return x + 0; } }"; //$NON-NLS-1$
+		ASTParser parser= ASTParser.newParser(AST.getJLSLatest());
+		parser.setSource(source.toCharArray());
+		CompilationUnit unit= (CompilationUnit) parser.createAST(null);
+		RuleMatchDiagnostics diagnostics= new RuleMatchDiagnostics(hint);
+		SemanticRewritePlan plan= SemanticRewritePlan.empty();
+
+		var first= diagnostics.explain(unit, source, -1, 0, 1, Map.of(), plan).getFirst();
+		assertEquals(!initiallyRequired, first.batchAccepted());
+		assertEquals(!initiallyRequired, first.alternatives().getFirst().evaluated());
+
+		var next= diagnostics.explain(unit, source, -1, 0, 1, Map.of(), plan).getFirst();
+		assertEquals(initiallyRequired, next.batchAccepted());
+		assertEquals(initiallyRequired, next.alternatives().getFirst().evaluated());
+	}
+
+	private static List<RuleMatchDiagnostics.Candidate> explain(HintFile hint,
 			String source, boolean bindings, int offset, int length, int limit) {
 		ASTParser parser= ASTParser.newParser(AST.getJLSLatest());
 		parser.setSource(source.toCharArray());

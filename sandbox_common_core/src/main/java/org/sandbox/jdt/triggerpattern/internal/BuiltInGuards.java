@@ -19,6 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiPredicate;
+import java.util.function.IntPredicate;
 
 import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.ASTVisitor;
@@ -72,6 +73,9 @@ import org.sandbox.jdt.triggerpattern.nullability.NullStatus;
  * @since 1.3.2
  */
 public final class BuiltInGuards {
+
+	private static final java.util.regex.Pattern JAVA_SOURCE_VERSION_PATTERN=
+			java.util.regex.Pattern.compile("(?:1\\.[1-8]|[1-9][0-9]*)"); //$NON-NLS-1$
 
 	/** Cached NullabilityGuard instance to avoid repeated initialization. */
 	private static final NullabilityGuard NULLABILITY_GUARD = new NullabilityGuard();
@@ -226,7 +230,7 @@ public final class BuiltInGuards {
 			return false;
 		}
 		String placeholderName = args[0].toString();
-		String typeName = args[1].toString();
+		String typeName = stripQuotes(args[1].toString());
 
 		ASTNode node = ctx.getBinding(placeholderName);
 		if (node == null) {
@@ -240,16 +244,7 @@ public final class BuiltInGuards {
 			return true;
 		}
 
-		// Handle array types: "Type[]"
-		if (typeName.endsWith("[]") && typeName.length() > 2) { //$NON-NLS-1$
-			if (!typeBinding.isArray()) {
-				return false;
-			}
-			String elementTypeName = typeName.substring(0, typeName.length() - 2);
-			return matchesTypeName(typeBinding.getElementType(), elementTypeName);
-		}
-
-		return matchesTypeName(typeBinding, typeName);
+		return matchesInstanceOfType(typeBinding, typeName, BuiltInGuards::matchesTypeName);
 	}
 
 	/**
@@ -430,12 +425,7 @@ public final class BuiltInGuards {
 	 * Args: [version]
 	 */
 	private static boolean evaluateSourceVersionGE(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
-			return false;
-		}
-		double requiredVersion = parseVersion(args[0].toString());
-		double sourceVersion = parseVersion(ctx.getSourceVersion());
-		return sourceVersion >= requiredVersion;
+		return evaluateSourceVersionComparison(ctx, "sourceVersionGE", args, comparison -> comparison >= 0); //$NON-NLS-1$
 	}
 
 	/**
@@ -443,12 +433,19 @@ public final class BuiltInGuards {
 	 * Args: [version]
 	 */
 	private static boolean evaluateSourceVersionLE(GuardContext ctx, Object... args) {
-		if (args.length < 1) {
+		return evaluateSourceVersionComparison(ctx, "sourceVersionLE", args, comparison -> comparison <= 0); //$NON-NLS-1$
+	}
+
+	private static boolean evaluateSourceVersionComparison(GuardContext ctx, String guardName, Object[] args,
+			IntPredicate acceptComparison) {
+		String requiredVersion= args != null && args.length == 1
+				? normalizeVersion(stripQuotes(argument(args, 0))) : null;
+		if (requiredVersion == null) {
+			ctx.markUnknown(guardName, "Expected one valid Java source version"); //$NON-NLS-1$
 			return false;
 		}
-		double requiredVersion = parseVersion(args[0].toString());
-		double sourceVersion = parseVersion(ctx.getSourceVersion());
-		return sourceVersion <= requiredVersion;
+		String sourceVersion= normalizeVersion(ctx.getSourceVersion());
+		return sourceVersion != null && acceptComparison.test(compareVersions(sourceVersion, requiredVersion));
 	}
 
 	/**
@@ -456,13 +453,16 @@ public final class BuiltInGuards {
 	 * Args: [minVersion, maxVersion]
 	 */
 	private static boolean evaluateSourceVersionBetween(GuardContext ctx, Object... args) {
-		if (args.length < 2) {
+		boolean hasBounds= args != null && args.length == 2;
+		String minVersion= hasBounds ? normalizeVersion(stripQuotes(argument(args, 0))) : null;
+		String maxVersion= hasBounds ? normalizeVersion(stripQuotes(argument(args, 1))) : null;
+		if (minVersion == null || maxVersion == null || compareVersions(minVersion, maxVersion) > 0) {
+			ctx.markUnknown("sourceVersionBetween", "Expected valid Java source levels with minimum at most maximum"); //$NON-NLS-1$ //$NON-NLS-2$
 			return false;
 		}
-		double minVersion = parseVersion(args[0].toString());
-		double maxVersion = parseVersion(args[1].toString());
-		double sourceVersion = parseVersion(ctx.getSourceVersion());
-		return sourceVersion >= minVersion && sourceVersion <= maxVersion;
+		String sourceVersion= normalizeVersion(ctx.getSourceVersion());
+		return sourceVersion != null && compareVersions(sourceVersion, minVersion) >= 0
+				&& compareVersions(sourceVersion, maxVersion) <= 0;
 	}
 
 	/**
@@ -1024,6 +1024,19 @@ public final class BuiltInGuards {
 
 	// ---- Helper methods ----
 
+	/** Matches one component per dimension before applying the registration's name comparison. */
+	static boolean matchesInstanceOfType(ITypeBinding binding, String typeName,
+			BiPredicate<ITypeBinding, String> matchesName) {
+		while (binding != null && typeName.endsWith("[]") && typeName.length() > 2) { //$NON-NLS-1$
+			if (!binding.isArray()) {
+				return false;
+			}
+			binding = binding.getComponentType();
+			typeName = typeName.substring(0, typeName.length() - 2);
+		}
+		return binding != null && matchesName.test(binding, typeName);
+	}
+
 	private static <T extends ASTNode> T findEnclosing(ASTNode node, Class<T> type) {
 		for (ASTNode current = node; current != null; current = current.getParent()) {
 			if (type.isInstance(current)) {
@@ -1145,28 +1158,20 @@ public final class BuiltInGuards {
 	}
 
 	/**
-	 * Parses a Java source version string to a numeric value.
-	 * Handles formats like "1.8", "11", "17", "21".
-	 *
-	 * <p>Old-style Java version strings like "1.5", "1.6", "1.7", "1.8" are
-	 * converted to their major version equivalents (5, 6, 7, 8) so that
-	 * guards like {@code sourceVersionGE(7)} work correctly for Java 8
-	 * (source version "1.8").</p>
+	 * Returns the digits of a positive Java major version, normalizing legacy levels 1.1 to 1.8.
+	 * Returns {@code null} for a malformed source level.
 	 */
-	private static double parseVersion(String version) {
-		if (version == null || version.isEmpty()) {
-			return 0;
+	private static String normalizeVersion(String version) {
+		if (version == null || !JAVA_SOURCE_VERSION_PATTERN.matcher(version).matches()) {
+			return null;
 		}
-		try {
-			double v = Double.parseDouble(version);
-			// Convert old-style "1.x" versions (1.5, 1.6, 1.7, 1.8) to major versions (5, 6, 7, 8)
-			if (v > 1.0 && v < 2.0) {
-				return Math.round(v * 10) - 10; // 1.5→5, 1.6→6, 1.7→7, 1.8→8
-			}
-			return v;
-		} catch (NumberFormatException e) {
-			return 0;
-		}
+		return version.startsWith("1.") ? version.substring(2) : version; //$NON-NLS-1$
+	}
+
+	/** Orders normalized positive major versions with no leading zeroes. */
+	private static int compareVersions(String left, String right) {
+		int byLength= Integer.compare(left.length(), right.length());
+		return byLength == 0 ? left.compareTo(right) : byLength;
 	}
 
 	/**

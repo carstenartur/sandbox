@@ -200,11 +200,7 @@ public final class BuiltInGuardRegistration {
 					"The recovered type of " + argument(args, 0) + " is incomplete"); //$NON-NLS-1$ //$NON-NLS-2$
 		}
 		String expectedType= stripQuotes(argument(args, 1));
-		if (expectedType.endsWith("[]") && expectedType.length() > 2) { //$NON-NLS-1$
-			return binding.isArray() && matchesTypeName(binding.getElementType(),
-					expectedType.substring(0, expectedType.length() - 2));
-		}
-		return matchesTypeName(binding, expectedType);
+		return BuiltInGuards.matchesInstanceOfType(binding, expectedType, BuiltInGuardRegistration::matchesTypeName);
 	}
 
 	private static boolean evaluateSubtypeOf(GuardContext context, Object... args) {
