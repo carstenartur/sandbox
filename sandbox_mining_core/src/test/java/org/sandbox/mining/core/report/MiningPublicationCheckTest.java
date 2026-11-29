@@ -50,10 +50,10 @@ class MiningPublicationCheckTest {
 		Path file = directory.resolve("data"); //$NON-NLS-1$
 		for (var format : formats.entrySet()) {
 			String valid = format.getValue().formatted(REPO);
-			Files.writeString(file, valid);
+			Files.writeString(file, valid, StandardCharsets.UTF_8);
 			assertTrue(check(format.getKey(), file.toString()), format.getKey());
-			assertEquals(valid, Files.readString(file));
-			Files.writeString(file, format.getValue().formatted(PRIVATE));
+			assertEquals(valid, Files.readString(file, StandardCharsets.UTF_8));
+			Files.writeString(file, format.getValue().formatted(PRIVATE), StandardCharsets.UTF_8);
 			assertFalse(check(format.getKey(), file.toString()), format.getKey());
 		}
 		assertFalse(errors.toString(StandardCharsets.UTF_8).contains(MARKER));
@@ -65,7 +65,8 @@ class MiningPublicationCheckTest {
 			"https://repo.example/path?", "https://repo.example/path#", "https://[bad-synthetic-marker",
 			"https://:443/project.git", "https://host.example:invalid/project.git"})
 	void rejectsPrivateComponentsAndMalformedHttpOriginsWithoutEcho(String repo) throws IOException {
-		Path file = Files.writeString(directory.resolve("origin.json"), "{\"sourceRepo\":\"" + repo + "\"}");
+		Path file = Files.writeString(directory.resolve("origin.json"), ("{\"sourceRepo\":\"" + repo + "\"}"),
+				StandardCharsets.UTF_8);
 		assertFalse(check("--candidate", file.toString()));
 		assertFalse(errors.toString(StandardCharsets.UTF_8).contains(repo));
 		assertFalse(errors.toString(StandardCharsets.UTF_8).contains(MARKER));
@@ -77,22 +78,24 @@ class MiningPublicationCheckTest {
 				[{"repoUrl":"urn:example:local","description":"PRIVATE"},
 				 {"repoUrl":"file:///data/repository","example":{"repoUrl":"PRIVATE"}},
 				 {"repoUrl":"https://git.example/r%3F%23.git"}, {"repoUrl":null}, {}]
-				""".replace("PRIVATE", PRIVATE));
+				""".replace("PRIVATE", PRIVATE), StandardCharsets.UTF_8);
 		assertTrue(check("--evaluations", file.toString()));
 	}
 
 	@Test
 	void checksEveryOccurrenceAndStopsPublicationOnInvalidOrMissingInputs() throws IOException {
 		Path file = directory.resolve("input.json");
-		Files.writeString(file, "{\"sourceRepo\":\"" + PRIVATE + "\",\"sourceRepo\":\"" + REPO + "\"}");
+		Files.writeString(file, ("{\"sourceRepo\":\"" + PRIVATE + "\",\"sourceRepo\":\"" + REPO + "\"}"),
+				StandardCharsets.UTF_8);
 		assertFalse(check("--candidate", file.toString()));
-		Files.writeString(file, "mining:\n  repositories:\n    - url: '" + PRIVATE + "'\n      url: '" + REPO + "'");
+		Files.writeString(file, ("mining:\n  repositories:\n    - url: '" + PRIVATE + "'\n      url: '" + REPO + "'"),
+				StandardCharsets.UTF_8);
 		assertFalse(check("--config", file.toString()));
-		Files.writeString(file, "{\"sourceRepo\":{}}");
+		Files.writeString(file, "{\"sourceRepo\":{}}", StandardCharsets.UTF_8);
 		assertFalse(check("--fixture", file.toString()));
-		Files.writeString(file, "{\"sourceRepo\":\"" + REPO + "\"} trailing-" + MARKER);
+		Files.writeString(file, ("{\"sourceRepo\":\"" + REPO + "\"} trailing-" + MARKER), StandardCharsets.UTF_8);
 		assertFalse(check("--candidate", file.toString()));
-		Files.writeString(file, "[{}]");
+		Files.writeString(file, "[{}]", StandardCharsets.UTF_8);
 		assertFalse(check("--evaluations", file.toString(), "--state", directory.resolve(MARKER).toString()));
 		assertFalse(check("--repo-url-env", "INPUT"));
 		assertFalse(check("--repo-url-env", "ABSENT"));
@@ -103,14 +106,15 @@ class MiningPublicationCheckTest {
 
 	@Test
 	void directoryAcceptsOnlyRegularIndividualCandidateFiles() throws IOException {
-		Path file = Files.writeString(directory.resolve("legacy-candidate.json"), "{\"sourceRepo\":\"" + REPO + "\"}");
+		Path file = Files.writeString(directory.resolve("legacy-candidate.json"), ("{\"sourceRepo\":\"" + REPO + "\"}"),
+				StandardCharsets.UTF_8);
 		assertTrue(check("--candidate-dir", directory.toString()));
-		Files.writeString(file, "{\"sourceRepo\":\"" + PRIVATE + "\"}");
+		Files.writeString(file, ("{\"sourceRepo\":\"" + PRIVATE + "\"}"), StandardCharsets.UTF_8);
 		assertFalse(check("--candidate-dir", directory.toString()));
-		Files.writeString(file, "[]");
+		Files.writeString(file, "[]", StandardCharsets.UTF_8);
 		assertFalse(check("--candidate-dir", directory.toString()));
-		Files.writeString(file, "{}");
-		Path other = Files.writeString(directory.resolve("unrelated.txt"), MARKER);
+		Files.writeString(file, "{}", StandardCharsets.UTF_8);
+		Path other = Files.writeString(directory.resolve("unrelated.txt"), MARKER, StandardCharsets.UTF_8);
 		assertFalse(check("--candidate-dir", directory.toString()));
 		Files.delete(other);
 		Files.createDirectory(directory.resolve("nested-candidate.json"));
@@ -123,18 +127,18 @@ class MiningPublicationCheckTest {
 		Path file = directory.resolve("report.json");
 		for (var entry : Map.of("--state", "repositories", "--statistics", "perRepository").entrySet()) {
 			String prefix = "{\"" + entry.getValue() + "\":";
-			Files.writeString(file, prefix + "null}");
+			Files.writeString(file, (prefix + "null}"), StandardCharsets.UTF_8);
 			assertTrue(check(entry.getKey(), file.toString()));
-			Files.writeString(file, prefix + "{\"" + REPO + "\":null}}");
+			Files.writeString(file, (prefix + "{\"" + REPO + "\":null}}"), StandardCharsets.UTF_8);
 			assertTrue(check(entry.getKey(), file.toString()));
-			Files.writeString(file, prefix + "{\"" + PRIVATE + "\":null}}");
+			Files.writeString(file, (prefix + "{\"" + PRIVATE + "\":null}}"), StandardCharsets.UTF_8);
 			assertFalse(check(entry.getKey(), file.toString()));
 			for (String invalid : List.of("[]", "42", "\"string\"")) {
-				Files.writeString(file, prefix + invalid + "}");
+				Files.writeString(file, (prefix + invalid + "}"), StandardCharsets.UTF_8);
 				assertFalse(check(entry.getKey(), file.toString()));
 			}
 		}
-		Files.writeString(file, "{\"summary\":{\"repositories\":null}}");
+		Files.writeString(file, "{\"summary\":{\"repositories\":null}}", StandardCharsets.UTF_8);
 		assertFalse(check("--triage-report", file.toString()));
 		assertFalse(errors.toString(StandardCharsets.UTF_8).contains(MARKER));
 	}
@@ -144,11 +148,11 @@ class MiningPublicationCheckTest {
 		Path file = directory.resolve("report.json");
 		String format = "{\"summary\":{\"repositories\":{\"%s\":{}}},\"matches\":[{\"repository\":\"%s\"}],"
 				+ "\"errors\":{\"%s\":\"message\"}}";
-		Files.writeString(file, format.formatted(REPO, REPO, REPO));
+		Files.writeString(file, format.formatted(REPO, REPO, REPO), StandardCharsets.UTF_8);
 		assertTrue(check("--triage-report", file.toString()));
 		for (String invalid : new String[] {format.formatted(PRIVATE, REPO, REPO), format.formatted(REPO, PRIVATE, REPO),
 				format.formatted(REPO, REPO, PRIVATE)}) {
-			Files.writeString(file, invalid);
+			Files.writeString(file, invalid, StandardCharsets.UTF_8);
 			assertFalse(check("--triage-report", file.toString()));
 		}
 		assertFalse(errors.toString(StandardCharsets.UTF_8).contains(MARKER));

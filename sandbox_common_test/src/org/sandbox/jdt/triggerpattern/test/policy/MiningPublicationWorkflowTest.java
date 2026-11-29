@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -80,7 +81,7 @@ class MiningPublicationWorkflowTest {
     private static String workflow(String name) throws IOException {
         for (Path dir = Path.of("").toAbsolutePath(); dir != null; dir = dir.getParent()) {
             Path file = dir.resolve(".github/workflows/" + name + ".yml");
-            if (Files.isRegularFile(file)) return Files.readString(file);
+            if (Files.isRegularFile(file)) return Files.readString(file, StandardCharsets.UTF_8);
         }
         throw new IOException("Cannot locate mining workflow " + name);
     }
