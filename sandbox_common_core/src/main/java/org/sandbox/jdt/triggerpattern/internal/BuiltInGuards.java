@@ -506,7 +506,7 @@ public final class BuiltInGuards {
 			return false;
 		}
 		String placeholderName = args[0].toString();
-		String annotationName = args[1].toString();
+		String annotationName = stripQuotes(args[1].toString());
 
 		ASTNode node = ctx.getBinding(placeholderName);
 		if (node == null) {
@@ -601,7 +601,7 @@ public final class BuiltInGuards {
 			return false;
 		}
 		String placeholderName = args[0].toString();
-		String elementKind = args[1].toString();
+		String elementKind = stripQuotes(args[1].toString());
 
 		ASTNode node = ctx.getBinding(placeholderName);
 		if (node == null) {
@@ -1078,7 +1078,7 @@ public final class BuiltInGuards {
 			return false;
 		}
 		String placeholderName = args[0].toString();
-		String modifierName = args[1].toString().toUpperCase(Locale.ROOT);
+		String modifierName = stripQuotes(args[1].toString()).toUpperCase(Locale.ROOT);
 
 		ASTNode node = ctx.getBinding(placeholderName);
 		if (node == null) {
