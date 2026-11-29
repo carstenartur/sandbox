@@ -164,8 +164,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 		this.consumerdata= new HashMap<>();
 
 		this.dataholder= dataholder;
-		dataholder.setHelperVisitor(this);
 		this.nodesprocessed= nodesprocessed;
+		dataholder.setHelperVisitor(this);
 	}
 
 	/**

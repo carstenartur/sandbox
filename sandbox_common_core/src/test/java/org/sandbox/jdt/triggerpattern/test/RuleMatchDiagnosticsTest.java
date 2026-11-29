@@ -150,8 +150,9 @@ class RuleMatchDiagnosticsTest {
 		assertEquals("enclosing type Example", enclosing.source());
 		assertTrue(enclosing.originalNode().getLength() > 200_000);
 		assertEquals(enclosing.originalNode().getLength(), enclosing.length());
-		assertFalse(candidate.describe().contains("PRIVATE_CLASS_SENTINEL"));
-		assertTrue(candidate.describe().length() <= 2048);
+		String description= candidate.describe();
+		assertFalse(description.contains("PRIVATE_CLASS_SENTINEL"));
+		assertTrue(description.length() <= 2048);
 		assertEquals("x + 0", candidate.originalSource());
 		assertEquals("x", candidate.plannedReplacement());
 	}

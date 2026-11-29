@@ -43,6 +43,8 @@ class RuleExampleVerificationTest {
 			=> $x.isBlank()
 			;;
 			""";
+	private static final RuleExampleSuite EXAMPLES = defaultExamples();
+
 	private final Map<String, String> options = new HashMap<>(JavaCore.getOptions());
 	private RuleExampleVerifier verifier;
 
@@ -57,17 +59,16 @@ class RuleExampleVerificationTest {
 
 	@Test
 	void readableSidecarRoundTripsAllSourceBytesAndRejectsInconsistentExpectations() {
-		RuleExampleSuite suite = suite();
-		String json = suite.toJson();
-		assertEquals(suite, RuleExampleSuite.fromJson(json));
+		String json = EXAMPLES.toJson();
+		assertEquals(EXAMPLES, RuleExampleSuite.fromJson(json));
 		assertTrue(json.contains("schemaVersion"));
 		assertTrue(json.contains("expectChange"));
 		assertThrows(IllegalArgumentException.class,
 				() -> new Example("wrong", "Test.java", "before", "after", false));
 		assertThrows(IllegalArgumentException.class,
-				() -> new RuleExampleSuite(2, suite.examples()));
+				() -> new RuleExampleSuite(2, EXAMPLES.examples()));
 		assertThrows(IllegalArgumentException.class,
-				() -> new RuleExampleSuite(1, List.of(suite.examples().getFirst(), suite.examples().getFirst())));
+				() -> new RuleExampleSuite(1, List.of(EXAMPLES.examples().getFirst(), EXAMPLES.examples().getFirst())));
 		assertThrows(IllegalArgumentException.class,
 				() -> RuleExampleSuite.fromJson(json.replace("expectChange", "expectChagne")));
 	}
@@ -78,7 +79,7 @@ class RuleExampleVerificationTest {
 				() -> RuleExampleSuite.fromJson("{\"schemaVersion\":1.5,\"examples\":[]}"));
 		assertThrows(IllegalArgumentException.class,
 				() -> RuleExampleSuite.fromJson("{\"schemaVersion\":\"1\",\"examples\":[]}"));
-		String json = suite().toJson();
+		String json = EXAMPLES.toJson();
 		assertThrows(IllegalArgumentException.class,
 				() -> RuleExampleSuite.fromJson(json.replace("\"name\": \"Unicode whitespace\"", "\"name\": 7")));
 		assertThrows(IllegalArgumentException.class,
@@ -90,7 +91,7 @@ class RuleExampleVerificationTest {
 
 	@Test
 	void positiveAndCounterexamplePassExactOutputCompilationAndIdempotence() {
-		var report = verifier.verify(RULE, suite());
+		var report = verifier.verify(RULE, EXAMPLES);
 		assertTrue(report.passed(), report.toString());
 		assertEquals(List.of(Outcome.PASS, Outcome.PASS), report.results().stream().map(r -> r.outcome()).toList());
 		assertEquals(64, report.ruleSha256().length());
@@ -99,13 +100,13 @@ class RuleExampleVerificationTest {
 
 	@Test
 	void changedRuleOrExpectedOutputCannotReuseEarlierSuccess() {
-		var original = verifier.verify(RULE, suite());
-		var changedRule = verifier.verify(RULE.replace("$x.isBlank()", "true"), suite());
+		var original = verifier.verify(RULE, EXAMPLES);
+		var changedRule = verifier.verify(RULE.replace("$x.isBlank()", "true"), EXAMPLES);
 		assertFalse(changedRule.passed());
 		assertNotEquals(original.ruleSha256(), changedRule.ruleSha256());
-		Example positive = suite().examples().getFirst();
+		Example positive = EXAMPLES.examples().getFirst();
 		var changedSuite = new RuleExampleSuite(1, List.of(new Example(positive.name(), positive.unitName(),
-				positive.before(), positive.after().replace("text.isBlank()", "false"), true), suite().examples().get(1)));
+				positive.before(), positive.after().replace("text.isBlank()", "false"), true), EXAMPLES.examples().get(1)));
 		var changedEvidence = verifier.verify(RULE, changedSuite);
 		assertFalse(changedEvidence.passed());
 		assertNotEquals(original.suiteSha256(), changedEvidence.suiteSha256());
@@ -113,7 +114,7 @@ class RuleExampleVerificationTest {
 
 	@Test
 	void negativeThatWouldChangeFailsRatherThanCountingAMatchAsSuccess() {
-		Example positive = suite().examples().getFirst();
+		Example positive = EXAMPLES.examples().getFirst();
 		var suite = new RuleExampleSuite(1, List.of(positive,
 				new Example("must stay", "Test.java", positive.before(), positive.before(), false)));
 		var report = verifier.verify(RULE, suite);
@@ -124,20 +125,20 @@ class RuleExampleVerificationTest {
 	@Test
 	void incompleteEvidenceDoesNotQualifyARule() {
 		assertFalse(verifier.verify(RULE, new RuleExampleSuite(1, List.of())).passed());
-		assertFalse(verifier.verify(RULE, new RuleExampleSuite(1, List.of(suite().examples().getFirst()))).passed());
-		assertFalse(verifier.verify(RULE, new RuleExampleSuite(1, List.of(suite().examples().get(1)))).passed());
+		assertFalse(verifier.verify(RULE, new RuleExampleSuite(1, List.of(EXAMPLES.examples().getFirst()))).passed());
+		assertFalse(verifier.verify(RULE, new RuleExampleSuite(1, List.of(EXAMPLES.examples().get(1)))).passed());
 	}
 
 	@Test
 	void unresolvedSourcesAndDisabledBindingsAreUnknownIncludingNegativeCases() {
 		String broken = "class Test { boolean m(Missing text) { return text.strip().isEmpty(); } }";
-		var suite = new RuleExampleSuite(1, List.of(suite().examples().getFirst(),
+		var suite = new RuleExampleSuite(1, List.of(EXAMPLES.examples().getFirst(),
 				new Example("missing dependency", "Test.java", broken, broken, false)));
 		var report = verifier.verify(RULE, suite);
 		assertEquals(Outcome.UNKNOWN, report.results().get(1).outcome());
 		assertFalse(report.passed());
 		var noBindings = new RuleExampleVerifier(options, (name, code) -> parse(name, code, false));
-		assertTrue(noBindings.verify(RULE, suite()).results().stream().allMatch(r -> r.outcome() == Outcome.UNKNOWN));
+		assertTrue(noBindings.verify(RULE, EXAMPLES).results().stream().allMatch(r -> r.outcome() == Outcome.UNKNOWN));
 	}
 
 	@Test
@@ -151,21 +152,21 @@ class RuleExampleVerificationTest {
 		assertFalse(report.passed());
 		assertEquals(Outcome.FAIL, report.results().getFirst().outcome(), report::toString);
 		assertTrue(report.results().getFirst().message().contains("second application"), report.toString());
-		assertFalse(verifier.verify(RULE.replace("$x.isBlank()", "new Missing()"), suite()).passed());
+		assertFalse(verifier.verify(RULE.replace("$x.isBlank()", "new Missing()"), EXAMPLES).passed());
 	}
 
 	@Test
 	void unsupportedImportAndEmbeddedRulesNeverReceiveAPass() {
 		String withImports = RULE.replace("$x.isBlank()", "java.util.Objects.isNull($x)");
-		var report = verifier.verify(withImports, suite());
+		var report = verifier.verify(withImports, EXAMPLES);
 		assertFalse(report.passed());
 		assertTrue(report.results().stream().allMatch(result -> result.outcome() == Outcome.UNKNOWN));
-		assertFalse(verifier.verify("<? int helper() { return 1; } ?>\n" + RULE, suite()).passed());
+		assertFalse(verifier.verify("<? int helper() { return 1; } ?>\n" + RULE, EXAMPLES).passed());
 	}
 
 	@Test
 	void includedRulesCannotBeSilentlyOmittedFromCompleteDocumentVerification() {
-		var report = verifier.verify("<!include: external-rules>\n" + RULE, suite());
+		var report = verifier.verify("<!include: external-rules>\n" + RULE, EXAMPLES);
 		assertFalse(report.passed());
 		assertTrue(report.results().stream().allMatch(result -> result.outcome() == Outcome.UNKNOWN));
 		assertTrue(report.diagnostic().contains("includes"), report.diagnostic());
@@ -173,9 +174,9 @@ class RuleExampleVerificationTest {
 
 	@Test
 	void minimumJavaVersionAndHostFiltersCannotBeIgnoredByReplay() {
-		assertFalse(verifier.verify("<!minJavaVersion: 17>\n" + RULE, suite()).passed());
-		assertTrue(verifier.verify("<!minJavaVersion: 11>\n" + RULE, suite()).passed());
-		var suppressed = verifier.verify("<!suppressWarnings: blank>\n" + RULE, suite());
+		assertFalse(verifier.verify("<!minJavaVersion: 17>\n" + RULE, EXAMPLES).passed());
+		assertTrue(verifier.verify("<!minJavaVersion: 11>\n" + RULE, EXAMPLES).passed());
+		var suppressed = verifier.verify("<!suppressWarnings: blank>\n" + RULE, EXAMPLES);
 		assertFalse(suppressed.passed());
 		assertTrue(suppressed.results().stream().allMatch(result -> result.outcome() == Outcome.UNKNOWN));
 	}
@@ -265,10 +266,10 @@ class RuleExampleVerificationTest {
 	@Test
 	void refinerGeneralizesOnlyCandidatesThatPassBothKindsOfExample() {
 		ChangeExample seed = new ChangeExample("text.strip().isEmpty()", "text.isBlank()");
-		Example original = suite().examples().getFirst();
+		Example original = EXAMPLES.examples().getFirst();
 		var evidence = new RuleExampleSuite(1, List.of(original,
 				new Example("renamed", "Test.java", original.before().replace("text", "input"),
-						original.after().replace("text", "input"), true), suite().examples().get(1)));
+						original.after().replace("text", "input"), true), EXAMPLES.examples().get(1)));
 		var proposal = RuleExampleRefiner.refine(seed, evidence, verifier,
 				change -> RuleAuthoringDocument.fromChange(change.before(), change.after(),
 						"sourceVersionGE(11) && instanceof($text, java.lang.String)").content()).orElseThrow();
@@ -286,7 +287,8 @@ class RuleExampleVerificationTest {
 				new Example("counterexample", "Test.java", negative, negative, false)));
 	}
 
-	private RuleExampleSuite suite() {
+
+	private static RuleExampleSuite defaultExamples() {
 		String before = "class Test { boolean m(String text) { return text.strip().isEmpty(); } }";
 		String negative = "class Test { boolean m(String text) { return text.trim().isEmpty(); } }";
 		return new RuleExampleSuite(1, List.of(
