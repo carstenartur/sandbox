@@ -11,6 +11,7 @@
 package org.sandbox.jdt.container.analysis;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -123,7 +124,7 @@ public final class ContainerBridgePolicyPlanner {
 		if (signatureGroup.positionKind() == PositionKind.PARAMETER
 				&& signatureGroup.bridgeFeasibility()
 						== BridgeFeasibility.OVERLOAD_POSSIBLE_POLICY_REQUIRED) {
-			List<SemanticRequirement> requirements= new ArrayList<>(BRIDGE_PROPERTIES.size());
+			List<SemanticRequirement> requirements= new ArrayList<>(BRIDGE_PROPERTIES.size() + 1);
 			for (ContractProperty property : BRIDGE_PROPERTIES) {
 				requirements.add(requirement(property, assessments.assessment(property)));
 			}
@@ -202,8 +203,8 @@ public final class ContainerBridgePolicyPlanner {
 		}
 
 		static AssessmentIndex create(
-				List<ContractAssessment> input,
-				List<BridgePolicyDiagnostic> diagnostics) {
+				Iterable<ContractAssessment> input,
+				Collection<BridgePolicyDiagnostic> diagnostics) {
 			Map<ContractProperty, ContractAssessment> result=
 					new EnumMap<>(ContractProperty.class);
 			for (ContractAssessment assessment : input) {

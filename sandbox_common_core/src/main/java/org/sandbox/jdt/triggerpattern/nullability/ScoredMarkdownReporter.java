@@ -103,11 +103,10 @@ public class ScoredMarkdownReporter {
 				appendIgnoredSummary(sb, group);
 			} else {
 				// Sort by trivialChange descending
-				List<ScoredMatchEntry> sorted = new ArrayList<>(group);
-				sorted.sort(Comparator.comparingInt(
+				group.sort(Comparator.comparingInt(
 						(ScoredMatchEntry e) -> e.score().trivialChange()).reversed());
 
-				for (ScoredMatchEntry entry : sorted) {
+				for (ScoredMatchEntry entry : group) {
 					sb.append("- `").append(entry.file()).append(':').append(entry.line()) //$NON-NLS-1$
 							.append("` \u2014 `").append(truncate(entry.matchedCode(), 80)) //$NON-NLS-1$
 							.append("` \u2014 ").append(entry.score().reason()); //$NON-NLS-1$
@@ -123,7 +122,7 @@ public class ScoredMarkdownReporter {
 		return sb.toString();
 	}
 
-	private void appendIgnoredSummary(StringBuilder sb, List<ScoredMatchEntry> group) {
+	private void appendIgnoredSummary(StringBuilder sb, Iterable<ScoredMatchEntry> group) {
 		// Group by reason category for compact display
 		Map<String, Integer> reasonCounts = new LinkedHashMap<>();
 		for (ScoredMatchEntry entry : group) {
@@ -163,7 +162,7 @@ public class ScoredMarkdownReporter {
 		return reason;
 	}
 
-	private Map<MatchSeverity, List<ScoredMatchEntry>> groupBySeverity(List<ScoredMatchEntry> entries) {
+	private Map<MatchSeverity, List<ScoredMatchEntry>> groupBySeverity(Iterable<ScoredMatchEntry> entries) {
 		Map<MatchSeverity, List<ScoredMatchEntry>> result = new EnumMap<>(MatchSeverity.class);
 		for (ScoredMatchEntry entry : entries) {
 			result.computeIfAbsent(entry.score().severity(), k -> new ArrayList<>()).add(entry);

@@ -400,6 +400,23 @@ class NullabilityGuardSystemTest {
 		}
 
 		@Test
+		void sortsEachSeverityByScoreAndKeepsEncounterOrderForTies() {
+			MatchScore low = new MatchScore(1, NullStatus.NULLABLE, MatchSeverity.WARNING, "low");
+			MatchScore high = new MatchScore(9, NullStatus.NULLABLE, MatchSeverity.WARNING, "high");
+			List<ScoredMatchEntry> entries = List.of(
+					new ScoredMatchEntry("repo", "rule", "First.java", 1, "a", null, low),
+					new ScoredMatchEntry("repo", "rule", "Second.java", 2, "b", null, high),
+					new ScoredMatchEntry("repo", "rule", "Third.java", 3, "c", null, low));
+
+			String report = new ScoredMarkdownReporter().generate(entries);
+			assertEquals(List.of(
+					"- `Second.java:2` — `b` — high",
+					"- `First.java:1` — `a` — low",
+					"- `Third.java:3` — `c` — low"),
+					report.lines().filter(line -> line.startsWith("- `")).toList());
+		}
+
+		@Test
 		void testEmptyReport() {
 			ScoredMarkdownReporter reporter = new ScoredMarkdownReporter();
 			String report = reporter.generate(List.of());
