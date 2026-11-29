@@ -13,6 +13,8 @@
  *******************************************************************************/
 package org.sandbox.jdt.triggerpattern.internal;
 
+import static org.sandbox.jdt.triggerpattern.internal.BuiltInGuards.argument;
+
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -313,13 +315,6 @@ public final class BuiltInGuardRegistration {
 
 	private static SemanticPlanValue literal(Object[] args, int index) {
 		return SemanticPlanValue.fromGuardLiteral(argument(args, index));
-	}
-
-	private static String argument(Object[] args, int index) {
-		if (args == null || index < 0 || index >= args.length || args[index] == null) {
-			return ""; //$NON-NLS-1$
-		}
-		return args[index].toString();
 	}
 
 	private static ITypeBinding resolveTypeBinding(ASTNode node) {
