@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -125,7 +126,7 @@ void immutableOrNullSetterInputsStillAllowTrackingProgress() {
 @ValueSource(strings = {"{}", "{\"completedEpochs\":null,\"exhaustedCategories\":null}"})
 void resumesLegacyTrackingListsAndPersistsProgress(String repositoryJson) throws IOException {
 	Path file = tempDir.resolve("state.json");
-	Files.writeString(file, "{\"repositories\":{\"repo\":" + repositoryJson + "}}");
+	Files.writeString(file, ("{\"repositories\":{\"repo\":" + repositoryJson + "}}"), StandardCharsets.UTF_8);
 	MiningState mining = MiningState.load(file);
 	RepoState state = mining.getRepoState("repo");
 	state.getCompletedEpochs().add("first");
@@ -142,7 +143,7 @@ void resumesNullRepositoryMapWithoutLosingGlobalProgress() throws IOException {
 	Path file = tempDir.resolve("state.json");
 	Files.writeString(file, """
 			{"globalTotalProcessed":7,"repositories":null}
-			""");
+			""", StandardCharsets.UTF_8);
 	MiningState state = MiningState.load(file);
 	state.updateLastProcessedCommit("repo", "commit");
 	state.save(file);
@@ -158,7 +159,7 @@ void resumesNullDeferredQueuesAndHitCountsWithoutLosingRepositoryProgress() thro
 	Files.writeString(file, """
 			{"repositories":{"repo":{"totalProcessed":4,"deferredCommits":null,
 			 "permanentlySkipped":null,"categoryHitCounts":null},"unknown":null}}
-			""");
+			""", StandardCharsets.UTF_8);
 	MiningState state = MiningState.load(file);
 	RepoState repo = state.getRepoState("repo");
 	assertEquals(0, state.getRepositories().get("unknown").getTotalProcessed());
