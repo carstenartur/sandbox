@@ -1,0 +1,39 @@
+{
+  "revalidatedSandboxCommit": "67709fbcff0a81bba8ee55770a3e23d471c6842f",
+  "previousInlineRawSha256": "f9397ed4f61e7bb8f3904506df473fd6c8f92277a8e9136647dee9ab11f13b66",
+  "upstreamCommit": "d3c481dc69471e0c47ff6f67f33d53bde941675e",
+  "sdkCommit": "716bda333bd81e2c3e859c4f33d03155523c8a90",
+  "sdkSha256": "ea60c50d2b85788a2895c5aedaa33400551427c1398e93d934c37a4ce6bc3cf9",
+  "upstreamSourcesSha256": "6673c22525244e510e2637e15786ced3879afa4d0ff38a00e8bf16dc6d7ac7e9",
+  "upstreamScanBinarySha256": "e34ebb6993241cbdc2d1dbecc44aa9b30d8fea6f9421199a6bb00cf8fc38180f",
+  "profileSha256": {
+    "bc-strict": "fee7c80c29925bc252a62f3c7fffe188ad2c16a535a804ca14321caa7e187ec8",
+    "bc-mathematical": "32475e5a2f4fc6e351118db52360077251d64d6428fd2eebb232db3646107fa4"
+  },
+  "javaRuntime": "25.0.5+8-LTS",
+  "scanTargetJava": 17,
+  "benchmarkRelease": 21,
+  "host": "Linux 6.18.57 x86_64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "logicalCpusVisibleToRunner": 9,
+  "benchmarkAffinity": [
+    7,
+    8
+  ],
+  "exclusiveAffinity": false,
+  "childFlags": [
+    "-Xms512m",
+    "-Xmx512m",
+    "-XX:ActiveProcessorCount=2"
+  ],
+  "workloads": 3,
+  "forksPerVariantAndWorkload": 3,
+  "measuredWindowsPerFork": 3,
+  "originalVariants": 12,
+  "generatedVariants": 4,
+  "jobShuffleJavaSeed": 4711,
+  "alternatingAdjacentSameClassPairs": true,
+  "loadSamplingIntervalSeconds": 10,
+  "loadSamples": "runtime-load.tsv",
+  "sdkMavenVersion": "0.5.4-SNAPSHOT"
+}
