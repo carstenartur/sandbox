@@ -50,7 +50,10 @@ final class JavaValueSourceSummary {
         @Override public boolean isCancelled() { return parent.isCancelled() || Thread.currentThread().isInterrupted() || clock.getAsLong()-deadline>=0; }
         void check() { if(isCancelled()) throw new DeadlineExceeded(); }
         void charge(long amount) {
-            check();if(amount<0 || amount>maximum-used)throw unavailable("VALUE_WORK_LIMIT");used+=amount; //$NON-NLS-1$
+            check();
+            if (amount < 0) throw unavailable("VALUE_WORK_LIMIT"); //$NON-NLS-1$
+            if (amount > maximum - used) throw new WorkLimitExceeded();
+            used += amount;
         }
         long remaining() { check();return maximum-used; }
         OptimizationBudget allocate(long amount, MathCleanUpOptions options) {
@@ -65,6 +68,10 @@ final class JavaValueSourceSummary {
             return new OptimizationBudget(original.maximumWork(),original.maximumStates(),original.maximumCandidates(),
                 Math.min(original.timeoutMillis(),Math.max(1,(deadline-clock.getAsLong())/1_000_000L)));
         }
+    }
+    static final class WorkLimitExceeded extends IllegalArgumentException {
+        private static final long serialVersionUID = 1L;
+        WorkLimitExceeded() { super("VALUE_WORK_LIMIT"); } //$NON-NLS-1$
     }
     static final class DeadlineExceeded extends IllegalArgumentException {
         private static final long serialVersionUID=1L;

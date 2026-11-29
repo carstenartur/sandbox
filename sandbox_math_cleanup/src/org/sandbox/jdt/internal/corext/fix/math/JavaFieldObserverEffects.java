@@ -13,24 +13,23 @@ import org.eclipse.jdt.core.dom.*;
 /** Conditional on stable borrowed values and a fallback on RuntimeException before publication.
  * Fresh results contain only final primitive fields or caller-owned, one-dimensional primitive arrays. */
 final class JavaFieldObserverEffects {
-    enum ResultKind { PRIMITIVE, FRESH_PRODUCT }
+    enum ResultKind { PRIMITIVE, FRESH_PRODUCT, EXACT_BIG }
     record Result(ResultKind kind, List<IVariableBinding> fields) {
         Result { fields = List.copyOf(fields); }
     }
 
     final JavaGuardedFieldSource site;
-    final JavaGuardedFieldEffects effects;
+    private final JavaGuardedFieldEffects effects;
+    private JavaGuardedFieldEffects prefixEffects;
     private boolean failed;
     private final Set<String> checked = new HashSet<>();
     private final Map<String,List<IVariableBinding>> layouts = new HashMap<>();
-    private final JavaFieldPrivateArrays arrays;
     final JavaFieldObserverInitialization initialization;
 
     JavaFieldObserverEffects(JavaGuardedFieldSource site) {
         this.site = site;
-        arrays = new JavaFieldPrivateArrays(this);
-        effects = new JavaGuardedFieldEffects(site, this);
         initialization = new JavaFieldObserverInitialization(this);
+        effects = new JavaGuardedFieldEffects(site, this, false);
     }
 
     Result inspect(IMethodBinding binding) {
@@ -42,6 +41,39 @@ final class JavaFieldObserverEffects {
     Result inspectFactory(IMethodBinding binding) {
         check(binding != null && Modifier.isStatic(binding.getModifiers()) && !binding.isConstructor(), "static factory");
         return inspect(binding, true);
+    }
+
+    /** A nonnull receiver invokes this original getter after the original modulus-field read.
+     * Every successful result is a nonnull, exact JDK BigInteger. A throwing callee retains its
+     * original implementation. No factory or speculative observer is assumed to have executed. */
+    Result inspectExactBig(IMethodBinding binding) {
+        return inspectPrefix(binding, ResultKind.EXACT_BIG);
+    }
+
+    /** The original prefix calls this instance method after the modulus-field read. Its nonnull
+     * receiver and nonprimitive arguments must be stable products. */
+    Result inspectPrefixProduct(IMethodBinding binding) {
+        return inspectPrefix(binding, ResultKind.FRESH_PRODUCT);
+    }
+
+    private Result inspectPrefix(IMethodBinding binding, ResultKind required) {
+        check(!failed, "discard a rejected audit session");
+        try {
+            if (binding == null) throw new IllegalArgumentException("Unbound prefix method");
+            check(!Modifier.isStatic(binding.getModifiers()) && !binding.isConstructor(), "bound prefix method");
+            if (prefixEffects == null) prefixEffects = new JavaGuardedFieldEffects(site, this, true);
+            if (required == ResultKind.EXACT_BIG) {
+                check(binding.getParameterTypes().length == 0 && big(binding.getReturnType()), "exact integer getter");
+                return prefixEffects.exactBig(binding);
+            }
+            for (var type : binding.getParameterTypes()) check(type.isPrimitive() || type.isClass() && !big(type), "prefix product argument");
+            var output = prefixEffects.observer(binding, false);
+            check(output.kind() == ResultKind.FRESH_PRODUCT, "prefix result is not a fresh product");
+            return output;
+        } catch (RuntimeException failure) {
+            failed = true;
+            throw failure;
+        }
     }
 
     private Result inspect(IMethodBinding binding, boolean factory) {
@@ -133,8 +165,6 @@ final class JavaFieldObserverEffects {
         layouts.put(id, layout);
         return layout;
     }
-
-    void privateArray(IVariableBinding field) { arrays.prove(field); }
 
     /** The only counter update is ++ and a stable int upper bound is exclusive, so increment cannot wrap. */
     void finite(ForStatement loop) {
