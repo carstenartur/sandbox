@@ -104,20 +104,34 @@ void mutableEpochAndCategoryListsAreCopiedBeforeUse() {
 }
 
 @Test
-void immutableOrNullSetterInputsStillAllowTrackingProgress() {
+void immutableCompletedEpochsStillAllowTrackingProgress() {
 	RepoState state = new RepoState();
 	state.setCompletedEpochs(List.of("first"));
-	state.setExhaustedCategories(List.of("Collections"));
 	state.getCompletedEpochs().add("next");
-	state.getExhaustedCategories().add("Performance");
 	assertEquals(List.of("first", "next"), state.getCompletedEpochs());
-	assertEquals(List.of("Collections", "Performance"), state.getExhaustedCategories());
+}
 
+@Test
+void nullCompletedEpochsStillAllowTrackingProgress() {
+	RepoState state = new RepoState();
 	state.setCompletedEpochs(null);
-	state.setExhaustedCategories(null);
 	state.getCompletedEpochs().add("new");
-	state.getExhaustedCategories().add("Streams");
 	assertEquals(List.of("new"), state.getCompletedEpochs());
+}
+
+@Test
+void immutableExhaustedCategoriesStillAllowTrackingProgress() {
+	RepoState state = new RepoState();
+	state.setExhaustedCategories(List.of("Collections"));
+	state.getExhaustedCategories().add("Performance");
+	assertEquals(List.of("Collections", "Performance"), state.getExhaustedCategories());
+}
+
+@Test
+void nullExhaustedCategoriesStillAllowTrackingProgress() {
+	RepoState state = new RepoState();
+	state.setExhaustedCategories(null);
+	state.getExhaustedCategories().add("Streams");
 	assertEquals(List.of("Streams"), state.getExhaustedCategories());
 }
 
