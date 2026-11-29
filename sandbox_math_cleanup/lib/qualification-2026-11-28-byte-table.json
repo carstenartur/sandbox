@@ -1,0 +1,56 @@
+{
+  "artifact": "io.github.carstenartur:regelsuche-optimization-sdk:0.5.4-SNAPSHOT",
+  "version": "0.5.4-SNAPSHOT",
+  "distribution": "commit-pinned source build",
+  "sourceRepository": "https://github.com/carstenartur/Regelsuche",
+  "sourceRevision": "016eaeab18e7f50afa6de9e6db1ae0704c27751a",
+  "sourceTree": "784317e335c47e142607e0b6a680b2eb1d62b52b",
+  "javaCompiler": "Temurin 25.0.5+8",
+  "buildOutputTimestamp": "2026-11-28T00:00:00Z",
+  "jarSha256": "4076bc86339a95e2304deeb5af3aa2a7c0018f1cf9add0ef2d9f534dcb49d32b",
+  "artifacts": [
+    {
+      "artifactId": "regelsuche-core",
+      "sha256": "dc0e95607673ab7d6d13d87b0ec65bc7f1faf0f81c84452f6b1112773dab2b97"
+    },
+    {
+      "artifactId": "regelsuche-egraph",
+      "sha256": "9cb0d54f28cfc90bafd3d840ee4f18c00421a645a0ebafc1e50ce05d010a2a9d"
+    },
+    {
+      "artifactId": "regelsuche-search",
+      "sha256": "0ef6df0f221fe28b8043c3f284f046d0847b0c9ff0978eb1026882d7bb8c6357"
+    },
+    {
+      "artifactId": "regelsuche-validation",
+      "sha256": "0eb539bfb1f146c2ba40773d9d6f59166ea8e5e80bf0e94c569c7e964cdf1395"
+    },
+    {
+      "artifactId": "regelsuche-math-algorithms",
+      "sha256": "214230cff1d49b42272c071a1a72ecf9bd06914db137206abfadf2ca42aeb567"
+    },
+    {
+      "artifactId": "regelsuche-optimization-sdk",
+      "sha256": "4076bc86339a95e2304deeb5af3aa2a7c0018f1cf9add0ef2d9f534dcb49d32b"
+    }
+  ],
+  "tests": {
+    "reactor": 3646,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1
+  },
+  "reproducibleBuilds": 2,
+  "mavenVersions": [
+    "3.9.16"
+  ],
+  "pomSha256": {
+    "regelsuche-parent": "2d75376a224f3c48afb3aa288cc252f641a55d2e37cc75971152fdd031023245",
+    "regelsuche-core": "a51e1ce2b634439ccd1a697b9568f9fc8332bc0e201b30cf56b1b2cf651c4e32",
+    "regelsuche-egraph": "ff2a2241fbc36444824da19b80b6159b6460a5c2471c82091b7c7ee5f897e4e4",
+    "regelsuche-search": "9c7ada94eca6ee9df851bcac1653533a75c4c266d4742f725884681051ed7436",
+    "regelsuche-validation": "f7c9049eb61fec70774a55aef729ba80908a89ce8e125c51ce28e3dddd4fe227",
+    "regelsuche-math-algorithms": "9b9855e6ce9ec9a3f6a0312757896021e7729115ddb30f403546f06bb515b942",
+    "regelsuche-optimization-sdk": "7c6cfd36a3f657c4d92eedbeb6474a26b1826e0825c8adf00b893c9d0787ed65"
+  }
+}

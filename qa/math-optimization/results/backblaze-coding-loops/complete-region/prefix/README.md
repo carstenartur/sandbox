@@ -23,7 +23,7 @@ The upstream default, `InputOutputByteTableCodingLoop`, was the fastest of all t
 
 ## Replay
 
-Use the pinned [SDK build](../../../../../../sandbox_math_cleanup/lib/qualification.json) and JDK 25.0.5+8. Run from the Sandbox checkout using a fresh output path. The timing replay on this nine-CPU Linux runner inherited affinity to logical CPUs 7 and 8, used one benchmark JVM at a time and reserved neither CPU exclusively.
+Use the pinned [SDK build](../../../../../../sandbox_math_cleanup/lib/qualification-2026-11-28-byte-table.json) and JDK 25.0.5+8. Run from the Sandbox checkout using a fresh output path. The timing replay on this nine-CPU Linux runner inherited affinity to logical CPUs 7 and 8, used one benchmark JVM at a time and reserved neither CPU exclusively.
 
 ```sh
 taskset -c 7,8 ./mvnw -f qa/math-optimization/pom.xml test -Dtest=ReedSolomonCodingLoopsTest \

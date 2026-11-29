@@ -146,7 +146,9 @@ class BouncyCastleRuntimeCorpusTest {
         var historical = mapper.readTree(sdk.resolve("qualification-0.5.3.json").toFile());
         var previous = mapper.readTree(sdk.resolve("qualification-2026-11-26-guarded-field.json").toFile());
         var parity = mapper.readTree(sdk.resolve("qualification-2026-11-27-parity-observations.json").toFile());
+        var byteTable = mapper.readTree(sdk.resolve("qualification-2026-11-28-byte-table.json").toFile());
         var qualified = screenshotQualifications(sdk, current);
+        assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(byteTable)), qualified, "byte table capture");
         assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(parity)), qualified, "parity observation capture");
         assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(current)), qualified, "current capture");
         assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(historical)), qualified, "historical capture");
@@ -173,7 +175,9 @@ class BouncyCastleRuntimeCorpusTest {
         var historical = mapper.readTree(sdk.resolve("qualification-0.5.3.json").toFile());
         var previous = mapper.readTree(sdk.resolve("qualification-2026-11-26-guarded-field.json").toFile());
         var parity = mapper.readTree(sdk.resolve("qualification-2026-11-27-parity-observations.json").toFile());
-        return List.of(SdkIdentity.fromQualification(currentQualification), SdkIdentity.fromQualification(parity),
+        var byteTable = mapper.readTree(sdk.resolve("qualification-2026-11-28-byte-table.json").toFile());
+        return List.of(SdkIdentity.fromQualification(currentQualification), SdkIdentity.fromQualification(byteTable),
+                SdkIdentity.fromQualification(parity),
                 SdkIdentity.fromQualification(previous), SdkIdentity.fromQualification(historical));
     }
 
