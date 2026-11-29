@@ -171,13 +171,11 @@ public final class GuardExpressionParser {
 			if (matchKeyword(state, "instanceof")) { //$NON-NLS-1$
 				skipWhitespace(state);
 				String typeName = readToken(state);
-				// Handle array types: Type[]
-				skipWhitespace(state);
-				if (state.pos + 1 < state.input.length() && state.input.charAt(state.pos) == '[' && state.input.charAt(state.pos + 1) == ']') {
-					typeName = typeName + "[]"; //$NON-NLS-1$
-					state.pos += 2;
+				int dimensions = 0;
+				while (matchToken(state, "[]")) { //$NON-NLS-1$
+					dimensions++;
 				}
-				return new GuardExpression.FunctionCall("instanceof", List.of(placeholder, typeName)); //$NON-NLS-1$
+				return new GuardExpression.FunctionCall("instanceof", List.of(placeholder, typeName + "[]".repeat(dimensions))); //$NON-NLS-1$ //$NON-NLS-2$
 			}
 			
 			// Standalone placeholder treated as matchesAny($placeholder)

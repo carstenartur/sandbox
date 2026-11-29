@@ -58,6 +58,10 @@ public final class BatchTransformationProcessor {
 		return patternIndex;
 	}
 
+	boolean requiresBindings(SemanticRewritePlan plan) {
+		return bindingPolicy == HintBindingPolicy.REQUIRED || !plan.isEmpty();
+	}
+
 	public List<TransformationResult> process(CompilationUnit cu) {
 		return process(cu, SemanticRewritePlanContext.currentCompilerOptions(),
 				SemanticRewritePlanContext.current());
@@ -80,7 +84,7 @@ public final class BatchTransformationProcessor {
 		}
 
 		SemanticRewritePlan effectivePlan= semanticPlan == null ? SemanticRewritePlan.empty() : semanticPlan;
-		boolean requiredBindings= bindingPolicy == HintBindingPolicy.REQUIRED || !effectivePlan.isEmpty();
+		boolean requiredBindings= requiresBindings(effectivePlan);
 		List<TransformationResult> results= new ArrayList<>();
 		for (Map.Entry<TransformationRule, List<Match>> entry : allMatches.entrySet()) {
 			SemanticRewritePlanContext.checkCanceled();
