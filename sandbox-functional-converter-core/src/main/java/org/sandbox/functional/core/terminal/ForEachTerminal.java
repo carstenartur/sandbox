@@ -13,17 +13,26 @@
  *******************************************************************************/
 package org.sandbox.functional.core.terminal;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.sandbox.functional.core.model.FunctionalExpression;
 
 /**
  * Represents a forEach or forEachOrdered terminal operation.
+ * A supplied statement list is copied at construction. The accessor returns the
+ * terminal's editable list, or {@code null} when no statement list was supplied.
  */
 public record ForEachTerminal(
     List<String> bodyStatements,
     boolean ordered,
     FunctionalExpression function
 ) implements TerminalOperation {
+
+    public ForEachTerminal {
+        if (bodyStatements != null) {
+            bodyStatements = new ArrayList<>(bodyStatements);
+        }
+    }
 
     public ForEachTerminal(List<String> bodyStatements, boolean ordered) {
         this(bodyStatements, ordered, null);

@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.ast.api.info;
 
+import java.util.HashSet;
 import java.util.Set;
 
 /**
@@ -166,7 +167,7 @@ public record VariableInfo(
 		 * @return this builder
 		 */
 		public Builder modifiers(Set<Modifier> modifiers) {
-			this.modifiers = modifiers;
+			this.modifiers = modifiers == null ? Set.of() : new HashSet<>(modifiers);
 			return this;
 		}
 		

@@ -14,6 +14,7 @@
 package org.sandbox.ast.api.expr;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.info.TypeInfo;
@@ -68,7 +69,7 @@ public record InfixExpr(
 			throw new IllegalArgumentException("Operator cannot be null");
 		}
 		extendedOperands = extendedOperands == null ? List.of() : List.copyOf(extendedOperands);
-		type = type == null ? Optional.empty() : type;
+		type = Objects.requireNonNullElse(type, Optional.empty());
 	}
 	
 	/**
@@ -114,8 +115,8 @@ public record InfixExpr(
 	 * @return true if numeric
 	 */
 	public boolean isNumeric() {
-		return leftOperand.type().map(TypeInfo::isNumeric).orElse(false) &&
-		       rightOperand.type().map(TypeInfo::isNumeric).orElse(false);
+		return leftOperand.type().filter(TypeInfo::isNumeric).isPresent() &&
+		       rightOperand.type().filter(TypeInfo::isNumeric).isPresent();
 	}
 	
 	/**
