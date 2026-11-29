@@ -37,11 +37,11 @@ class StatementDispatcherTest {
 				.thenReturn((node, enabled) -> node.getIdentifier())
 				.otherwiseReturn((node, enabled) -> "fallback");
 
-		assertEquals(Optional.of("az"), dispatcher.dispatch(ast.newSimpleName("az"), true));
-		assertEquals(Optional.of("fallback"), dispatcher.dispatch(ast.newSimpleName("bz"), true));
-		assertEquals(Optional.of("fallback"), dispatcher.dispatch(ast.newSimpleName("ab"), true));
-		assertEquals(Optional.of("fallback"), dispatcher.dispatch(ast.newSimpleName("az"), false));
-		assertEquals(Optional.of("fallback"), dispatcher.dispatch(ast.newNumberLiteral("1"), true));
+		assertEquals(Optional.of("az"), dispatcher.dispatch(ast.newSimpleName("az"), Boolean.TRUE));
+		assertEquals(Optional.of("fallback"), dispatcher.dispatch(ast.newSimpleName("bz"), Boolean.TRUE));
+		assertEquals(Optional.of("fallback"), dispatcher.dispatch(ast.newSimpleName("ab"), Boolean.TRUE));
+		assertEquals(Optional.of("fallback"), dispatcher.dispatch(ast.newSimpleName("az"), Boolean.FALSE));
+		assertEquals(Optional.of("fallback"), dispatcher.dispatch(ast.newNumberLiteral("1"), Boolean.TRUE));
 	}
 
 	@Test

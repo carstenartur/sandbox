@@ -249,6 +249,60 @@ public class MathematicalWorkbenchSWTBotTest {
   change.initializeValidationData(MONITOR);assertFalse(change.isValid(MONITOR).hasFatalError());Change undo=performAndCheck(change, MONITOR, first, second);
   assertNotEquals(beforeFirst,first.getSource());assertNotEquals(beforeSecond,second.getSource());
   undo.perform(MONITOR);assertEquals(beforeFirst,first.getSource());assertEquals(beforeSecond,second.getSource());
+  verifyPrivateKernelChangeGroup();
+ }
+
+ private void verifyPrivateKernelChangeGroup() throws Exception {
+  String source = """
+    package example;
+    public class TableExample {
+      static byte[][] lookup;
+      void encode(byte[][] coefficients, byte[][] inputs, byte[][] outputs, int rows, int inputsUsed, int from, int count) {
+        byte[][] table = lookup;
+        for (int output = 0; output < rows; output++) {
+          byte[] dest = outputs[output];
+          byte[] coeff = coefficients[output];
+          for (int pos = from; pos < from + count; pos++) {
+            int value = 0;
+            for (int input = 0; input < inputsUsed; input++) {
+              byte[] data = inputs[input];
+              byte[] products = table[coeff[input] & 255];
+              value ^= products[data[pos] & 255];
+            }
+            dest[pos] = (byte) value;
+          }
+        }
+      }
+    }
+    """;
+  var unit = unit("TableExample.java", source);
+  var options = enabledOptions();
+  options.put(MathCleanUpOptions.KINDS, "BYTE,INT");
+  options.put(MathCleanUpOptions.WORK_BUDGET, "1000000");
+  options.put(MathCleanUpOptions.TIMEOUT_SECONDS, "30");
+  options.put(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE, "true");
+  persist(project, options);
+  var cleanup = new MathematicalCleanUpCore(options);
+  assertFalse(cleanup.checkPreConditions(project, new ICompilationUnit[]{unit}, MONITOR).hasFatalError());
+  var change = CleanUpRefactoring.calculateChange(new CleanUpContext(unit, parse(unit)),
+    new ICleanUp[]{cleanup}, new ArrayList<>(), new HashSet<>());
+  assertNotNull(change);
+  var groups = change.getTextEditChangeGroups();
+  assertEquals(1, groups.length);
+  groups[0].setEnabled(false);
+  assertEquals(source, change.getPreviewContent(MONITOR));
+  groups[0].setEnabled(true);
+  String preview = change.getPreviewContent(MONITOR);
+  assertTrue(preview.contains("private static void interchangeKernel("));
+  assertTrue(preview.contains("interchangeKernel(table, coefficients, inputs, inputsUsed, outputs, rows, from, tableEnd)"));
+  var undo = performAndCheck(change, MONITOR, unit);
+  assertEquals(preview, unit.getSource());
+  var repeated = new MathematicalCleanUpCore(options);
+  assertFalse(repeated.checkPreConditions(project, new ICompilationUnit[]{unit}, MONITOR).hasFatalError());
+  assertNull(repeated.createFix(new CleanUpContext(unit, parse(unit))));
+  assertNotNull(undo);
+  undo.perform(MONITOR);
+  assertEquals(source, unit.getSource());
  }
 
  @Test @Order(4) void aggregateGroupSelectionRetainsGuardsAndChangedPhasesAreSkipped() throws Exception {
