@@ -88,6 +88,13 @@ public final class FqnAwarePlaceholderAstMatcher extends PlaceholderAstMatcher {
 				&& pattern.subtreeMatch(new FqnAwarePlaceholderAstMatcher(true, null, null), source);
 	}
 
+	/** Starts a new match with fresh bindings and semantic diagnostics. */
+	@Override
+	public void clearBindings() {
+		super.clearBindings();
+		unknownRequirements.clear();
+	}
+
 	@Override
 	public List<UnknownSemanticRequirement> getUnknownSemanticRequirements() {
 		return List.copyOf(unknownRequirements);
