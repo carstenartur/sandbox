@@ -57,6 +57,11 @@ public record TypeInfo(
 		"java.util.stream.DoubleStream"
 	);
 	
+	private static final Set<String> NUMERIC_REFERENCE_TYPES = Set.of(
+		"java.lang.Integer", "java.lang.Long", "java.lang.Double", "java.lang.Float",
+		"java.lang.Short", "java.lang.Byte", "java.math.BigInteger", "java.math.BigDecimal"
+	);
+
 	private static final Set<String> OPTIONAL_TYPES = Set.of(
 		"java.util.Optional",
 		"java.util.OptionalInt",
@@ -155,12 +160,10 @@ public record TypeInfo(
 	 * @return true if numeric type
 	 */
 	public boolean isNumeric() {
-		return switch (qualifiedName) {
-			case "int", "long", "double", "float", "short", "byte" -> isPrimitive;
-			case "java.lang.Integer", "java.lang.Long", "java.lang.Double", "java.lang.Float",
-					"java.lang.Short", "java.lang.Byte", "java.math.BigInteger", "java.math.BigDecimal" -> true;
-			default -> false;
-		};
+		return isPrimitive && ("int".equals(qualifiedName) || "long".equals(qualifiedName)
+				|| "double".equals(qualifiedName) || "float".equals(qualifiedName)
+				|| "short".equals(qualifiedName) || "byte".equals(qualifiedName))
+				|| NUMERIC_REFERENCE_TYPES.contains(qualifiedName);
 	}
 	
 	/**
