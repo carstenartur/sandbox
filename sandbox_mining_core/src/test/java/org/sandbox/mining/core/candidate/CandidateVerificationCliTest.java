@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.mining.core.candidate;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -32,6 +33,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import com.google.gson.JsonParser;
 
 /** Tests end-to-end candidate verification, migration, and duplicate policy. */
 class CandidateVerificationCliTest {
@@ -239,6 +242,77 @@ class CandidateVerificationCliTest {
 				"<!-- mining-candidate-id: " + candidate.getCandidateId() + " -->\n| Revision | `" + candidate.getRevision() + "` |",
 				"number", number, "state", state, "state_reason", reason == null ? "" : reason,
 				"user", java.util.Map.of("id", 41898282, "login", "github-actions[bot]", "type", "Bot"))) + "\n";
+	}
+
+	@Test
+	void publishesOnlyThePublicRepositoryWhileRetainingStagedProvenance() throws IOException {
+		Path candidateDir = tempDir.resolve("staged");
+		Path reportDir = tempDir.resolve("report");
+		String origin = "https://marker-user:marker-password@example.test:8443/org/encoded%2Frepo.git?marker-query#marker-fragment";
+		String publicRepo = "https://example.test:8443/org/encoded%2Frepo.git";
+		MiningCandidate candidate = readyCandidate("test-commit", "2026-01-01T00:00:00Z");
+		candidate.setSourceRepo(origin);
+		candidate.setRevision(3);
+		new CandidateStore(candidateDir).save(candidate);
+		String fileName = candidate.toFileName();
+
+		assertEquals(0, CandidateVerificationCli.run(new String[] {
+				"--candidate-dir", candidateDir.toString(), "--report-dir", reportDir.toString() }));
+		var staged = JsonParser.parseString(Files.readString(candidateDir.resolve(fileName))).getAsJsonObject();
+		assertEquals(origin, staged.get("sourceRepo").getAsString());
+		assertEquals(candidate.getCandidateId(), staged.get("candidateId").getAsString());
+		assertEquals(3, staged.get("revision").getAsInt());
+		staged.addProperty("sourceRepo", publicRepo);
+		var index = JsonParser.parseString(Files.readString(reportDir.resolve("candidates.json"))).getAsJsonArray();
+		var individual = JsonParser.parseString(Files.readString(reportDir.resolve("candidates").resolve(fileName)));
+		String html = Files.readString(reportDir.resolve("candidates.html"));
+		assertAll(
+				() -> assertEquals(staged, index.get(0)),
+				() -> assertEquals(staged, individual),
+				() -> assertTrue(html.contains("href=\"https://example.test:8443/org/encoded%2Frepo/commit/test-commit\"")),
+				() -> assertFalse(html.contains("marker-")));
+	}
+
+	@Test
+	void rerunningVerificationRemovesOnlyObsoleteCandidateReports() throws IOException {
+		Path stagedDir = tempDir.resolve("staged");
+		Path reportDir = tempDir.resolve("report");
+		CandidateStore store = new CandidateStore(stagedDir);
+		MiningCandidate retained = readyCandidate("retained", "2026-01-01T00:00:00Z");
+		MiningCandidate removed = readyCandidate("removed", "2026-01-02T00:00:00Z");
+		store.save(retained);
+		store.save(removed);
+		String[] args = { "--candidate-dir", stagedDir.toString(), "--report-dir", reportDir.toString() };
+		assertEquals(0, CandidateVerificationCli.run(args));
+		Path exports = reportDir.resolve("candidates");
+		Path obsolete = exports.resolve(removed.toFileName());
+		assertTrue(Files.isRegularFile(obsolete));
+		Files.writeString(obsolete, "{\"sourceRepo\":\"https://example.test/repo?legacy-marker\"}");
+		Files.delete(stagedDir.resolve(removed.toFileName()));
+		Path note = exports.resolve("notes-candidate.json");
+		Files.writeString(note, "keep");
+		Path directory = Files.createDirectory(exports.resolve("a".repeat(64) + "-candidate.json"));
+
+		assertEquals(0, CandidateVerificationCli.run(args));
+		assertTrue(Files.notExists(obsolete));
+		assertTrue(Files.isRegularFile(exports.resolve(retained.toFileName())));
+		assertTrue(store.findById(retained.getCandidateId()).isPresent());
+		assertEquals("keep", Files.readString(note));
+		assertTrue(Files.isDirectory(directory));
+	}
+
+	@Test
+	void reportDirectoryCannotReplaceTheStagedRecords() throws IOException {
+		Path stagedDir = tempDir.resolve("candidates");
+		MiningCandidate candidate = readyCandidate("staging", "2026-01-01T00:00:00Z");
+		String origin = "https://example.test/repo?marker-query";
+		candidate.setSourceRepo(origin);
+		CandidateStore store = new CandidateStore(stagedDir);
+		store.save(candidate);
+
+		assertThrows(IOException.class, () -> CandidateVerificationCli.run(new String[] {
+				"--candidate-dir", stagedDir.toString(), "--report-dir", tempDir.toString() }));
+		assertEquals(origin, store.findById(candidate.getCandidateId()).orElseThrow().getSourceRepo());
 	}
 
 	@Test

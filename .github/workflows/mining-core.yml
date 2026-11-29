@@ -192,34 +192,25 @@ jobs:
               marker = '`' * max(4, longest + 1)
               return f'{marker}{language}\n{text}\n{marker}'
 
-          candidate_dir = pathlib.Path('mining-candidates')
-          if not candidate_dir.exists():
-              print('No candidate directory; nothing to review.')
-              raise SystemExit(0)
-
-          ready = []
-          for path in sorted(candidate_dir.glob('*-candidate.json')):
-              try:
-                  candidate = json.loads(path.read_text(encoding='utf-8'))
-              except Exception as exc:
-                  print(f'Ignoring unreadable candidate {path}: {exc}')
-                  continue
-              if candidate.get('status') == 'READY_FOR_REVIEW':
-                  ready.append((path, candidate))
+          report = pathlib.Path('docs/mining-report/candidates.json')
+          candidates = json.loads(report.read_text(encoding='utf-8'))
+          ready = sorted((candidate for candidate in candidates if candidate.get('status') == 'READY_FOR_REVIEW'),
+                         key=lambda candidate: candidate['candidateId'])
 
           created_count = 0
           review_issues = json.loads(pathlib.Path(os.environ['RUNNER_TEMP'], 'mining-review-issue-index.json').read_text(encoding='utf-8'))
-          for path, candidate in ready:
+          for candidate in ready:
               if created_count >= 5:
                   break
-              candidate_id = candidate.get('candidateId') or path.name.removesuffix('-candidate.json')
+              candidate_id = candidate['candidateId']
               existing = review_issues.get(candidate_id)
               if existing:
                   print(f'Candidate {candidate_id} already has issue #{existing}')
                   continue
 
-              source = str(candidate.get('sourceRepo') or '').removesuffix('.git')
+              source = str(candidate.get('sourceRepo') or '').rstrip('/').removesuffix('.git')
               commit = str(candidate.get('sourceCommit') or '')
+              source_link = f'{source}/commit/{commit}' if source and commit else inline(commit or 'unknown')
               verification = candidate.get('verification') or {}
               summary = inline(candidate.get('summary') or 'Mined cleanup candidate')
               title = f'🧪 Review DSL candidate: {summary}'[:220]
@@ -237,7 +228,7 @@ jobs:
           | Status | `{inline(candidate.get("status"))}` |
           | Rule fingerprint | `{inline(candidate.get("ruleFingerprint"))}` |
           | Behavior fingerprint | `{inline(candidate.get("behaviorFingerprint"))}` |
-          | Source | {source}/commit/{commit} |
+          | Source | {source_link} |
           | Source file | `{inline((candidate.get("sourceEvidence") or {}).get("path") or "not retained")}` |
           | Target hint file | `{inline(candidate.get("targetHintFile"))}` |
           | Verifier | `{inline(verification.get("verifierVersion"))}` |
@@ -327,7 +318,7 @@ jobs:
           publish_dir: docs/mining-report
           publish_branch: gh-pages
           destination_dir: mining-report
-          keep_files: true
+          keep_files: false
           user_name: github-actions[bot]
           user_email: github-actions[bot]@users.noreply.github.com
           commit_message: 'mining: publish verified candidate report ${{ github.run_number }}'
@@ -340,7 +331,6 @@ jobs:
           include-hidden-files: true
           path: |
             docs/mining-report/
-            mining-candidates/
             .github/refactoring-mining/state.json
           if-no-files-found: ignore
 

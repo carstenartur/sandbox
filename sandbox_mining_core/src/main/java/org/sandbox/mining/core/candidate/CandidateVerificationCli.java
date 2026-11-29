@@ -13,21 +13,27 @@
  *******************************************************************************/
 package org.sandbox.mining.core.candidate;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 
 /** Post-processes staged candidate JSON after discovery. */
 public final class CandidateVerificationCli {
@@ -309,20 +315,27 @@ public final class CandidateVerificationCli {
 
 	private static void writeReport(List<MiningCandidate> candidates, Path candidateDir,
 			Path reportDir) throws IOException {
-		Files.createDirectories(reportDir);
-		Files.writeString(reportDir.resolve("candidates.json"), //$NON-NLS-1$
-				GSON.toJson(candidates) + System.lineSeparator(), StandardCharsets.UTF_8);
-
 		Path reportCandidates = reportDir.resolve("candidates"); //$NON-NLS-1$
 		Files.createDirectories(reportCandidates);
-		for (MiningCandidate candidate : candidates) {
-			String fileName = candidate.toFileName();
-			Path source = candidateDir.resolve(fileName);
-			if (Files.isRegularFile(source)) {
-				Files.copy(source, reportCandidates.resolve(fileName),
-						StandardCopyOption.REPLACE_EXISTING);
-			}
+		if (Files.isDirectory(candidateDir) && Files.isSameFile(candidateDir, reportCandidates)) {
+			throw new IOException("Candidate reports must be separate from the staged candidates"); //$NON-NLS-1$
 		}
+		JsonArray index = new JsonArray();
+		Set<String> currentIds = new HashSet<>();
+		for (MiningCandidate candidate : candidates) {
+			JsonObject entry = GSON.toJsonTree(candidate).getAsJsonObject();
+			if (entry.has("sourceRepo")) { //$NON-NLS-1$
+				entry.addProperty("sourceRepo", publicRepositoryUrl(candidate.getSourceRepo())); //$NON-NLS-1$
+			}
+			index.add(entry);
+			currentIds.add(candidate.getCandidateId());
+			byte[] json = (GSON.toJson(entry) + System.lineSeparator()).getBytes(StandardCharsets.UTF_8);
+			Files.copy(new ByteArrayInputStream(json), reportCandidates.resolve(candidate.toFileName()),
+					StandardCopyOption.REPLACE_EXISTING);
+		}
+		removeObsoleteCandidateReports(reportCandidates, currentIds);
+		Files.writeString(reportDir.resolve("candidates.json"), //$NON-NLS-1$
+				GSON.toJson(index) + System.lineSeparator(), StandardCharsets.UTF_8);
 		Files.writeString(reportDir.resolve("candidates.html"), buildHtml(candidates), //$NON-NLS-1$
 				StandardCharsets.UTF_8);
 		String summary = "- Candidates ready for review: " + count(candidates, CandidateStatus.READY_FOR_REVIEW)
@@ -339,6 +352,20 @@ public final class CandidateVerificationCli {
 								&& candidate.getTransitions().stream().anyMatch(transition ->
 										"CandidateReviewIssues".equals(transition.actor()))).count() + "\n";
 		Files.writeString(reportDir.resolve("candidate-summary.md"), summary, StandardCharsets.UTF_8);
+	}
+
+	private static void removeObsoleteCandidateReports(Path directory, Set<String> currentIds) throws IOException {
+		String suffix = MiningCandidate.FILE_SUFFIX;
+		try (var entries = Files.newDirectoryStream(directory, "*" + suffix)) { //$NON-NLS-1$
+			for (Path entry : entries) {
+				String name = entry.getFileName().toString();
+				String id = name.substring(0, name.length() - suffix.length());
+				if (MiningCandidate.isValidCandidateId(id) && !currentIds.contains(id)
+						&& Files.isRegularFile(entry, LinkOption.NOFOLLOW_LINKS)) {
+					Files.delete(entry);
+				}
+			}
+		}
 	}
 
 	private static long count(List<MiningCandidate> candidates, CandidateStatus status) {
@@ -391,19 +418,31 @@ public final class CandidateVerificationCli {
 		return html.append("</tbody></table></body></html>\n").toString(); //$NON-NLS-1$
 	}
 
-	private static String commitUrl(MiningCandidate candidate) {
-		String repo = candidate.getSourceRepo();
-		if (repo == null || candidate.getSourceCommit() == null) {
-			return null;
+	private static String publicRepositoryUrl(String repository) {
+		if (repository == null) {
+			return ""; //$NON-NLS-1$
 		}
 		try {
-			URI uri = new URI(repo);
-			if (uri.getHost() == null || !("https".equalsIgnoreCase(uri.getScheme()) //$NON-NLS-1$
+			URI uri = new URI(repository);
+			if (uri.getHost() != null && ("https".equalsIgnoreCase(uri.getScheme()) //$NON-NLS-1$
 					|| "http".equalsIgnoreCase(uri.getScheme()))) { //$NON-NLS-1$
-				return null;
+				// The raw path preserves encoded repository names without exposing transport credentials.
+				String port = uri.getPort() < 0 ? "" : ":" + uri.getPort(); //$NON-NLS-1$ //$NON-NLS-2$
+				return uri.getScheme() + "://" + uri.getHost() + port + uri.getRawPath(); //$NON-NLS-1$
 			}
 		} catch (URISyntaxException e) {
+			// An unparseable origin cannot be projected to a public web URL.
+		}
+		return ""; //$NON-NLS-1$
+	}
+
+	private static String commitUrl(MiningCandidate candidate) {
+		String repo = publicRepositoryUrl(candidate.getSourceRepo());
+		if (repo.isEmpty() || candidate.getSourceCommit() == null) {
 			return null;
+		}
+		while (repo.endsWith("/")) { //$NON-NLS-1$
+			repo = repo.substring(0, repo.length() - 1);
 		}
 		if (repo.endsWith(".git")) { //$NON-NLS-1$
 			repo = repo.substring(0, repo.length() - 4);
