@@ -1,19 +1,19 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-29T14:46:51.749107+00:00",
+  "generated_at": "2026-11-29T15:44:57.104039+00:00",
   "repository": "carstenartur/sandbox",
-  "commit_sha": "334d25d7dd93358314035e4ae8d6dc3140987452",
-  "commit_url": "https://github.com/carstenartur/sandbox/commit/334d25d7dd93358314035e4ae8d6dc3140987452",
+  "commit_sha": "70c45139ac03fcc34107898f52c2ef4426870335",
+  "commit_url": "https://github.com/carstenartur/sandbox/commit/70c45139ac03fcc34107898f52c2ef4426870335",
   "ref": "refs/heads/main",
   "event_name": "workflow_run",
   "provenance_workflow": {
     "name": "Deploy Snapshot to GitHub Pages",
-    "run_id": "46270166506",
-    "run_number": "1044",
+    "run_id": "46276027099",
+    "run_number": "1047",
     "run_attempt": "1",
-    "run_url": "https://github.com/carstenartur/sandbox/actions/runs/46270166506",
-    "source_java_ci_run_id": "46265653212",
-    "source_java_ci_run_url": "https://github.com/carstenartur/sandbox/actions/runs/46265653212"
+    "run_url": "https://github.com/carstenartur/sandbox/actions/runs/46276027099",
+    "source_java_ci_run_id": "46273306774",
+    "source_java_ci_run_url": "https://github.com/carstenartur/sandbox/actions/runs/46273306774"
   },
   "toolchain": {
     "project_version": "1.3.11-SNAPSHOT",
@@ -51,11 +51,11 @@
       "disabled_tests": 30
     },
     "executed": {
-      "tests": 8565,
+      "tests": 8603,
       "failures": 0,
       "errors": 0,
       "skipped": 11,
-      "report_files": 843
+      "report_files": 846
     }
   },
   "artifacts": {
@@ -252,42 +252,42 @@
       },
       {
         "path": "sandbox_product/target/products/sandbox.bundle.producteclipse-linux.gtk.x86_64.tar.gz",
-        "size_bytes": 332934682,
-        "sha256": "63fccb2ef2c16e03c0a1bfbcc6b83a879bd7246bfdfc5f00ff0878a7cb4b823a"
+        "size_bytes": 332915248,
+        "sha256": "d6b14d592e6e19607d210ee074e3cabc8d05d533cb9bbd51d920779d11bf09f1"
       },
       {
         "path": "sandbox_product/target/products/sandbox.bundle.producteclipse-macosx.cocoa.x86_64.tar.gz",
-        "size_bytes": 278788406,
-        "sha256": "ab7d9ab1c9dacd0dc3584fd785f0f8a203f9a998104660f7f11e51eb7bc6c00b"
+        "size_bytes": 278785557,
+        "sha256": "a83e15cb664724e8dd3ff69a6dd95721e67253cfe6e4a46ba3237200a80110b3"
       },
       {
         "path": "sandbox_product/target/products/sandbox.bundle.producteclipse-win32.win32.x86_64.zip",
-        "size_bytes": 330708586,
-        "sha256": "33c5b479f052a4fd7f88ac9fe380b99d6bec16ce658fed0ca21adfc6dda12bc2"
+        "size_bytes": 330708347,
+        "sha256": "44f444098562cc224c46d89896b17a504670f0d6e13aeda4bedc012a44279a0b"
       }
     ],
     "product_tree": {
       "path": "sandbox_product/target/products",
       "file_count": 4812,
-      "total_bytes": 2122654092,
-      "sha256_tree": "170008a53d2806c467e18c15d962e08f811484ac8d1d077ff7d418b990937ba8"
+      "total_bytes": 2122630657,
+      "sha256_tree": "ceb19175c6c48920aadcbb7492488a459c8bb1d2a0904515b3275ea7851bc8f1"
     },
     "product_status": "built",
     "update_site": {
       "path": "sandbox_updatesite/target/repository",
       "file_count": 60,
-      "total_bytes": 17141067,
-      "sha256_tree": "993caef633e672b09bfc94e0f972a2f500a45ce1109940febb245dd5822bdf51",
+      "total_bytes": 17144536,
+      "sha256_tree": "ea4d79e87d4d40f4b9c5e4e1e5e9eb1e717359c1a928f8be84fc6d739fe06fb1",
       "metadata": [
         {
           "path": "sandbox_updatesite/target/repository/artifacts.jar",
-          "size_bytes": 9435,
-          "sha256": "a267e3e949546ef97a95bb297fdab44c73bfd2e8e4d530a666387e83003ed736"
+          "size_bytes": 9447,
+          "sha256": "254d6991e413653e3ad0e52bd8ab14023da640e2c18e880bf2a4d801b7ba390f"
         },
         {
           "path": "sandbox_updatesite/target/repository/content.jar",
-          "size_bytes": 34847,
-          "sha256": "a544f31de2d7280f7a7d4d79ab26348a19148fc71a1847b7a6e1bed46dba855f"
+          "size_bytes": 38290,
+          "sha256": "187e9dc52ef8554788d9b134758457578cfa3295c35697578210bd443523ad94"
         }
       ]
     },
