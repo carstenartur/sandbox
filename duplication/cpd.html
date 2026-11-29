@@ -1633,6 +1633,60 @@
 <th>Project</th>
 <th>Line</th></tr>
 <tr class="b">
+<td>org/sandbox/mining/config/RepoEntry.java</td>
+<td>Sandbox Mining CLI</td>
+<td>23</td></tr>
+<tr class="a">
+<td>org/sandbox/mining/core/config/RepoEntry.java</td>
+<td>Sandbox Mining Core</td>
+<td>23</td></tr>
+<tr class="b">
+<td colspan="3">
+<pre>public class RepoEntry {
+
+	private String url;
+	private String branch = &quot;main&quot;;
+	private List&lt;String&gt; paths = Collections.emptyList();
+
+	public RepoEntry() {
+	}
+
+	public RepoEntry(String url, String branch, List&lt;String&gt; paths) {
+		this.url = url;
+		this.branch = branch;
+		this.paths = paths != null ? new ArrayList&lt;&gt;(paths) : Collections.emptyList();
+	}
+
+	public String getUrl() {
+		return url;
+	}
+
+	public void setUrl(String url) {
+		this.url = url;
+	}
+
+	public String getBranch() {
+		return branch;
+	}
+
+	public void setBranch(String branch) {
+		this.branch = branch;
+	}
+
+	public List&lt;String&gt; getPaths() {
+		return Collections.unmodifiableList(paths);
+	}
+
+	public void setPaths(List&lt;String&gt; paths) {
+		this.paths = paths != null ? new ArrayList&lt;&gt;(paths) : Collections.emptyList();
+	}
+}</pre></td></tr></table>
+<table class="table table-striped">
+<tr class="a">
+<th>File</th>
+<th>Project</th>
+<th>Line</th></tr>
+<tr class="b">
 <td>org/sandbox/jdt/core/cleanupapp/CodeCleanupApplicationWrapper.java</td>
 <td>Sandbox cleanup application</td>
 <td>83</td></tr>
@@ -1892,6 +1946,47 @@
 <th>Project</th>
 <th>Line</th></tr>
 <tr class="b">
+<td>org/sandbox/mining/config/MiningConfig.java</td>
+<td>Sandbox Mining CLI</td>
+<td>85</td></tr>
+<tr class="a">
+<td>org/sandbox/mining/core/config/MiningConfig.java</td>
+<td>Sandbox Mining Core</td>
+<td>164</td></tr>
+<tr class="b">
+<td colspan="3">
+<pre>config.hints = hintsList.stream().map(Object::toString).toList();
+		}
+
+		// Parse repositories
+		Object reposObj = mining.get(&quot;repositories&quot;); //$NON-NLS-1$
+		if (reposObj instanceof List&lt;?&gt; reposList) {
+			config.repositories = reposList.stream().map(obj -&gt; {
+				if (!(obj instanceof Map&lt;?, ?&gt; map)) {
+					return null;
+				}
+				RepoEntry entry = new RepoEntry();
+				entry.setUrl((String) map.get(&quot;url&quot;)); //$NON-NLS-1$
+				Object branchObj = map.get(&quot;branch&quot;); //$NON-NLS-1$
+				if (branchObj != null) {
+					entry.setBranch(branchObj.toString());
+				}
+				Object pathsObj = map.get(&quot;paths&quot;); //$NON-NLS-1$
+				if (pathsObj instanceof List&lt;?&gt; pathsList) {
+					entry.setPaths(pathsList.stream().map(Object::toString).toList());
+				}
+				return entry;
+			}).filter(e -&gt; e != null).toList();
+		}
+
+		// Parse settings
+		Object settingsObj = mining.get(&quot;settings&quot;); //$NON-NLS-1$</pre></td></tr></table>
+<table class="table table-striped">
+<tr class="a">
+<th>File</th>
+<th>Project</th>
+<th>Line</th></tr>
+<tr class="b">
 <td>org/sandbox/jdt/internal/corext/fix/helper/ByteArrayOutputStreamExplicitEncoding.java</td>
 <td>Sandbox encoding quickfix</td>
 <td>114</td></tr>
@@ -2040,47 +2135,6 @@
 <th>Project</th>
 <th>Line</th></tr>
 <tr class="b">
-<td>org/sandbox/mining/config/MiningConfig.java</td>
-<td>Sandbox Mining CLI</td>
-<td>84</td></tr>
-<tr class="a">
-<td>org/sandbox/mining/core/config/MiningConfig.java</td>
-<td>Sandbox Mining Core</td>
-<td>168</td></tr>
-<tr class="b">
-<td colspan="3">
-<pre>config.hints = hintsList.stream().map(Object::toString).toList();
-		}
-
-		// Parse repositories
-		Object reposObj = mining.get(&quot;repositories&quot;); //$NON-NLS-1$
-		if (reposObj instanceof List&lt;?&gt; reposList) {
-			config.repositories = reposList.stream().map(obj -&gt; {
-				if (obj instanceof Map&lt;?, ?&gt; map) {
-					RepoEntry entry = new RepoEntry();
-					entry.setUrl((String) map.get(&quot;url&quot;)); //$NON-NLS-1$
-					Object branchObj = map.get(&quot;branch&quot;); //$NON-NLS-1$
-					if (branchObj != null) {
-						entry.setBranch(branchObj.toString());
-					}
-					Object pathsObj = map.get(&quot;paths&quot;); //$NON-NLS-1$
-					if (pathsObj instanceof List&lt;?&gt; pathsList) {
-						entry.setPaths(pathsList.stream().map(Object::toString).toList());
-					}
-					return entry;
-				}
-				return null;
-			}).filter(e -&gt; e != null).toList();
-		}
-
-		// Parse settings
-		Object settingsObj = mining.get(&quot;settings&quot;); //$NON-NLS-1$</pre></td></tr></table>
-<table class="table table-striped">
-<tr class="a">
-<th>File</th>
-<th>Project</th>
-<th>Line</th></tr>
-<tr class="b">
 <td>org/sandbox/jdt/triggerpattern/api/HintBindingPolicy.java</td>
 <td>Sandbox Common Core</td>
 <td>84</td></tr>
@@ -2120,60 +2174,6 @@
 	}
 
 	private record VisibleLine(String text, boolean inBlockComment) {
-	}
-}</pre></td></tr></table>
-<table class="table table-striped">
-<tr class="a">
-<th>File</th>
-<th>Project</th>
-<th>Line</th></tr>
-<tr class="b">
-<td>org/sandbox/mining/config/RepoEntry.java</td>
-<td>Sandbox Mining CLI</td>
-<td>22</td></tr>
-<tr class="a">
-<td>org/sandbox/mining/core/config/RepoEntry.java</td>
-<td>Sandbox Mining Core</td>
-<td>22</td></tr>
-<tr class="b">
-<td colspan="3">
-<pre>public class RepoEntry {
-
-	private String url;
-	private String branch = &quot;main&quot;;
-	private List&lt;String&gt; paths = Collections.emptyList();
-
-	public RepoEntry() {
-	}
-
-	public RepoEntry(String url, String branch, List&lt;String&gt; paths) {
-		this.url = url;
-		this.branch = branch;
-		this.paths = paths != null ? paths : Collections.emptyList();
-	}
-
-	public String getUrl() {
-		return url;
-	}
-
-	public void setUrl(String url) {
-		this.url = url;
-	}
-
-	public String getBranch() {
-		return branch;
-	}
-
-	public void setBranch(String branch) {
-		this.branch = branch;
-	}
-
-	public List&lt;String&gt; getPaths() {
-		return paths;
-	}
-
-	public void setPaths(List&lt;String&gt; paths) {
-		this.paths = paths != null ? paths : Collections.emptyList();
 	}
 }</pre></td></tr></table>
 <table class="table table-striped">
@@ -2558,6 +2558,45 @@
 <th>Project</th>
 <th>Line</th></tr>
 <tr class="b">
+<td>org/sandbox/jdt/container/analysis/LocalDequeSequenceAnalyzer.java</td>
+<td>Sandbox Common Core</td>
+<td>193</td></tr>
+<tr class="a">
+<td>org/sandbox/jdt/container/analysis/LocalUniqueSequenceAnalyzer.java</td>
+<td>Sandbox Common Core</td>
+<td>173</td></tr>
+<tr class="b">
+<td colspan="3">
+<pre>return expression instanceof NumberLiteral literal &amp;&amp; token.equals(literal.getToken());
+	}
+
+	private static boolean isEmptyArrayList(ClassInstanceCreation creation) {
+		ITypeBinding type= creation.resolveTypeBinding();
+		return type != null &amp;&amp; ARRAY_LIST.equals(type.getErasure().getQualifiedName())
+				&amp;&amp; creation.arguments().isEmpty()
+				&amp;&amp; creation.getAnonymousClassDeclaration() == null;
+	}
+
+	private static boolean isListType(ITypeBinding type) {
+		if (type == null) {
+			return false;
+		}
+		String name= type.getErasure().getQualifiedName();
+		return LIST.equals(name) || ARRAY_LIST.equals(name);
+	}
+
+	private static ITypeBinding elementType(ITypeBinding listType) {
+		return listType != null &amp;&amp; listType.getTypeArguments().length == 1
+				? listType.getTypeArguments()[0] : null;
+	}
+
+	private static boolean crossesExecutableBoundary(ASTNode reference, IVariableBinding declaration) {</pre></td></tr></table>
+<table class="table table-striped">
+<tr class="a">
+<th>File</th>
+<th>Project</th>
+<th>Line</th></tr>
+<tr class="b">
 <td>org/sandbox/jdt/triggerpattern/api/DryRunReporter.java</td>
 <td>Sandbox Common Core</td>
 <td>276</td></tr>
@@ -2650,45 +2689,6 @@
 		sb.append('&quot;');
 		return sb.toString();
 	}</pre></td></tr></table>
-<table class="table table-striped">
-<tr class="a">
-<th>File</th>
-<th>Project</th>
-<th>Line</th></tr>
-<tr class="b">
-<td>org/sandbox/jdt/container/analysis/LocalDequeSequenceAnalyzer.java</td>
-<td>Sandbox Common Core</td>
-<td>193</td></tr>
-<tr class="a">
-<td>org/sandbox/jdt/container/analysis/LocalUniqueSequenceAnalyzer.java</td>
-<td>Sandbox Common Core</td>
-<td>173</td></tr>
-<tr class="b">
-<td colspan="3">
-<pre>return expression instanceof NumberLiteral literal &amp;&amp; token.equals(literal.getToken());
-	}
-
-	private static boolean isEmptyArrayList(ClassInstanceCreation creation) {
-		ITypeBinding type= creation.resolveTypeBinding();
-		return type != null &amp;&amp; ARRAY_LIST.equals(type.getErasure().getQualifiedName())
-				&amp;&amp; creation.arguments().isEmpty()
-				&amp;&amp; creation.getAnonymousClassDeclaration() == null;
-	}
-
-	private static boolean isListType(ITypeBinding type) {
-		if (type == null) {
-			return false;
-		}
-		String name= type.getErasure().getQualifiedName();
-		return LIST.equals(name) || ARRAY_LIST.equals(name);
-	}
-
-	private static ITypeBinding elementType(ITypeBinding listType) {
-		return listType != null &amp;&amp; listType.getTypeArguments().length == 1
-				? listType.getTypeArguments()[0] : null;
-	}
-
-	private static MethodDeclaration enclosingMethod(ASTNode node) {</pre></td></tr></table>
 <table class="table table-striped">
 <tr class="a">
 <th>File</th>
@@ -3074,7 +3074,7 @@
 <tr class="a">
 <td>org/sandbox/mining/core/MiningCli.java</td>
 <td>Sandbox Mining Core</td>
-<td>857</td></tr>
+<td>896</td></tr>
 <tr class="b">
 <td colspan="3">
 <pre>evaluation.evaluatedAt(), evaluation.commitDate(), evaluation.relevant(), evaluation.irrelevantReason(),
@@ -4111,7 +4111,7 @@
 <tr class="a">
 <td>org/sandbox/jdt/triggerpattern/internal/BuiltInGuards.java</td>
 <td>Sandbox Common Core</td>
-<td>1089</td></tr>
+<td>1034</td></tr>
 <tr class="b">
 <td colspan="3">
 <pre>}
@@ -4278,11 +4278,11 @@
 <tr class="b">
 <td>org/sandbox/mining/config/MiningConfig.java</td>
 <td>Sandbox Mining CLI</td>
-<td>63</td></tr>
+<td>64</td></tr>
 <tr class="a">
 <td>org/sandbox/mining/core/config/MiningConfig.java</td>
 <td>Sandbox Mining Core</td>
-<td>107</td></tr>
+<td>112</td></tr>
 <tr class="b">
 <td colspan="3">
 <pre>public static MiningConfig parse(InputStream in) {
@@ -4523,39 +4523,6 @@
 	}
 
 	private static void classify(SimpleName name, Candidate candidate, Observations observations) {</pre></td></tr></table>
-<table class="table table-striped">
-<tr class="a">
-<th>File</th>
-<th>Project</th>
-<th>Line</th></tr>
-<tr class="b">
-<td>org/sandbox/jdt/container/analysis/LocalDequeSequenceAnalyzer.java</td>
-<td>Sandbox Common Core</td>
-<td>214</td></tr>
-<tr class="a">
-<td>org/sandbox/jdt/container/analysis/LocalUniqueSequenceAnalyzer.java</td>
-<td>Sandbox Common Core</td>
-<td>200</td></tr>
-<tr class="b">
-<td colspan="3">
-<pre>}
-
-	private static MethodDeclaration enclosingMethod(ASTNode node) {
-		for (ASTNode current= node.getParent(); current != null; current= current.getParent()) {
-			if (current instanceof MethodDeclaration method) {
-				return method;
-			}
-		}
-		return null;
-	}
-
-	private static boolean crossesExecutableBoundary(ASTNode reference, IVariableBinding declaration) {
-		IMethodBinding declaringMethod= declaration.getDeclaringMethod();
-		if (declaringMethod == null) {
-			return true;
-		}
-		for (ASTNode current= reference.getParent(); current != null; current= current.getParent()) {
-			if (current instanceof LambdaExpression || current instanceof AnonymousClassDeclaration</pre></td></tr></table>
 <table class="table table-striped">
 <tr class="a">
 <th>File</th>

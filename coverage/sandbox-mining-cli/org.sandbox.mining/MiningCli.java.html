@@ -14,11 +14,14 @@
 package org.sandbox.mining;
 
 import java.io.IOException;
+import java.io.PrintStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -41,6 +44,8 @@ import org.sandbox.mining.report.MarkdownReporter;
 import org.sandbox.mining.report.MiningReport;
 import org.sandbox.mining.scanner.SourceScanner;
 import org.sandbox.mining.scanner.StandaloneAstParser;
+import org.yaml.snakeyaml.error.MarkedYAMLException;
+import org.yaml.snakeyaml.error.YAMLException;
 
 /**
  * CLI entry point for the refactoring mining tool.
@@ -56,7 +61,7 @@ import org.sandbox.mining.scanner.StandaloneAstParser;
  *   --dry-run            Only count matches, don't generate candidate files
  * &lt;/pre&gt;
  */
-<span class="nc" id="L59">public class MiningCli {</span>
+<span class="nc" id="L64">public class MiningCli {</span>
 
 	private static final String DEFAULT_OUTPUT = &quot;mining-results&quot;; //$NON-NLS-1$
 	private static final String FORMAT_MARKDOWN = &quot;markdown&quot;; //$NON-NLS-1$
@@ -64,292 +69,311 @@ import org.sandbox.mining.scanner.StandaloneAstParser;
 	private static final String FORMAT_BOTH = &quot;both&quot;; //$NON-NLS-1$
 
 	/** Map of bundled hint names to their classpath resource paths. */
-<span class="fc" id="L67">	private static final Map&lt;String, String&gt; BUNDLED_HINTS = Map.ofEntries(</span>
-<span class="fc" id="L68">			Map.entry(&quot;arrays&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/arrays.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L69">			Map.entry(&quot;collection-performance&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/collection-performance.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L70">			Map.entry(&quot;collections&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/collections.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L71">			Map.entry(&quot;deprecations&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/deprecations.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L72">			Map.entry(&quot;deprecated-api&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/deprecations.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L73">			Map.entry(&quot;io-performance&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/io-performance.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L74">			Map.entry(&quot;modernize-java11&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/modernize-java11.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L75">			Map.entry(&quot;modernize-java9&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/modernize-java9.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L76">			Map.entry(&quot;performance&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/performance.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L77">			Map.entry(&quot;probable-bugs&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/probable-bugs.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L78">			Map.entry(&quot;stream-performance&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/stream-performance.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L79">			Map.entry(&quot;string-equals&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/string-equals.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L80">			Map.entry(&quot;string-isblank&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/string-isblank.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L81">			Map.entry(&quot;try-with-resources&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/try-with-resources.sandbox-hint&quot;)); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L72">	private static final Map&lt;String, String&gt; BUNDLED_HINTS = Map.ofEntries(</span>
+<span class="fc" id="L73">			Map.entry(&quot;arrays&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/arrays.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L74">			Map.entry(&quot;collection-performance&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/collection-performance.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L75">			Map.entry(&quot;collections&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/collections.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L76">			Map.entry(&quot;deprecations&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/deprecations.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L77">			Map.entry(&quot;deprecated-api&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/deprecations.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L78">			Map.entry(&quot;io-performance&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/io-performance.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L79">			Map.entry(&quot;modernize-java11&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/modernize-java11.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L80">			Map.entry(&quot;modernize-java9&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/modernize-java9.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L81">			Map.entry(&quot;performance&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/performance.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L82">			Map.entry(&quot;probable-bugs&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/probable-bugs.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L83">			Map.entry(&quot;stream-performance&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/stream-performance.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L84">			Map.entry(&quot;string-equals&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/string-equals.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L85">			Map.entry(&quot;string-isblank&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/string-isblank.sandbox-hint&quot;), //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L86">			Map.entry(&quot;try-with-resources&quot;, &quot;/org/sandbox/jdt/triggerpattern/internal/try-with-resources.sandbox-hint&quot;)); //$NON-NLS-1$ //$NON-NLS-2$</span>
 
 	public static void main(String[] args) {
+<span class="nc" id="L89">		System.exit(execute(args, System.err));</span>
+<span class="nc" id="L90">	}</span>
+
+	static int execute(String[] args, PrintStream errors) {
 		try {
-<span class="nc" id="L85">			int exitCode = run(args);</span>
-<span class="nc" id="L86">			System.exit(exitCode);</span>
-<span class="nc" id="L87">		} catch (Exception e) {</span>
-<span class="nc" id="L88">			System.err.println(&quot;Error: &quot; + e.getMessage()); //$NON-NLS-1$</span>
-<span class="nc" id="L89">			e.printStackTrace();</span>
-<span class="nc" id="L90">			System.exit(1);</span>
-<span class="nc" id="L91">		}</span>
-<span class="nc" id="L92">	}</span>
+<span class="fc" id="L94">			return run(args, errors);</span>
+<span class="fc" id="L95">		} catch (Exception e) {</span>
+<span class="fc" id="L96">			errors.println(failureMessage(e));</span>
+<span class="fc" id="L97">			return 1;</span>
+		}
+	}
+
+	private static String failureMessage(Exception failure) {
+<span class="pc bpc" id="L102" title="5 of 7 branches missed.">		return switch (failure) {</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">		case MarkedYAMLException yaml when yaml.getProblemMark() != null -&gt;</span>
+<span class="fc" id="L104">		    &quot;Invalid mining YAML in --config at line &quot; + (yaml.getProblemMark().getLine() + 1) + &quot;.&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L105">		case YAMLException ignored -&gt; &quot;Invalid mining configuration. Check the YAML syntax in --config.&quot;; //$NON-NLS-1$</span>
+<span class="fc" id="L106">		case NoSuchFileException ignored -&gt; &quot;Mining input file not found. Check --config and --hints.&quot;; //$NON-NLS-1$</span>
+<span class="nc" id="L107">		case AccessDeniedException ignored -&gt; &quot;Mining file access denied. Check permissions on the input and output directories.&quot;; //$NON-NLS-1$</span>
+<span class="nc" id="L108">		case HintParseException hint -&gt; &quot;Invalid mining hint at line &quot; + hint.getLineNumber() + &quot;. Check the hint syntax.&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L109">		case IOException ignored -&gt; &quot;Mining I/O failed. Check the input files and output directory.&quot;; //$NON-NLS-1$</span>
+<span class="nc" id="L110">		default -&gt; &quot;Mining scan failed (&quot; + failure.getClass().getSimpleName() + &quot;). Check the options and configuration.&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
+		};
+	}
 
 	static int run(String[] args) throws IOException, GitAPIException, HintParseException {
-<span class="fc" id="L95">		String configPath = null;</span>
-<span class="fc" id="L96">		String hintsDir = null;</span>
-<span class="fc" id="L97">		String repoUrl = null;</span>
-<span class="fc" id="L98">		String outputDir = DEFAULT_OUTPUT;</span>
-<span class="fc" id="L99">		String format = FORMAT_BOTH;</span>
-<span class="fc" id="L100">		boolean dryRun = false;</span>
+<span class="fc" id="L115">		return run(args, System.err);</span>
+	}
 
-<span class="pc bpc" id="L102" title="1 of 2 branches missed.">		for (int i = 0; i &lt; args.length; i++) {</span>
-<span class="pc bpc" id="L103" title="7 of 8 branches missed.">			switch (args[i]) {</span>
-			case &quot;--config&quot;: //$NON-NLS-1$
-<span class="nc" id="L105">				configPath = args[++i];</span>
-<span class="nc" id="L106">				break;</span>
-			case &quot;--hints&quot;: //$NON-NLS-1$
-<span class="nc" id="L108">				hintsDir = args[++i];</span>
-<span class="nc" id="L109">				break;</span>
-			case &quot;--repo&quot;: //$NON-NLS-1$
-<span class="nc" id="L111">				repoUrl = args[++i];</span>
-<span class="nc" id="L112">				break;</span>
-			case &quot;--output&quot;: //$NON-NLS-1$
-<span class="nc" id="L114">				outputDir = args[++i];</span>
-<span class="nc" id="L115">				break;</span>
-			case &quot;--format&quot;: //$NON-NLS-1$
-<span class="nc" id="L117">				format = args[++i];</span>
-<span class="nc" id="L118">				break;</span>
-			case &quot;--dry-run&quot;: //$NON-NLS-1$
-<span class="nc" id="L120">				dryRun = true;</span>
-<span class="nc" id="L121">				break;</span>
-			case &quot;--help&quot;: //$NON-NLS-1$
-<span class="fc" id="L123">				printUsage();</span>
-<span class="fc" id="L124">				return 0;</span>
-			default:
-<span class="nc" id="L126">				System.err.println(&quot;Unknown option: &quot; + args[i]); //$NON-NLS-1$</span>
-<span class="nc" id="L127">				printUsage();</span>
-<span class="nc" id="L128">				return 1;</span>
+	private static int run(String[] args, PrintStream errors) throws IOException, GitAPIException, HintParseException {
+<span class="fc" id="L119">		String configPath = null;</span>
+<span class="fc" id="L120">		String hintsDir = null;</span>
+<span class="fc" id="L121">		String repoUrl = null;</span>
+<span class="fc" id="L122">		String outputDir = DEFAULT_OUTPUT;</span>
+<span class="fc" id="L123">		String format = FORMAT_BOTH;</span>
+<span class="fc" id="L124">		boolean dryRun = false;</span>
+
+<span class="fc bfc" id="L126" title="All 2 branches covered.">		for (int i = 0; i &lt; args.length; i++) {</span>
+<span class="fc" id="L127">			String option = args[i];</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">			String value = i + 1 &lt; args.length ? args[i + 1] : null;</span>
+<span class="pc bpc" id="L129" title="6 of 8 branches missed.">			switch (option) {</span>
+<span class="fc" id="L130">			case &quot;--config&quot; -&gt; configPath = value; //$NON-NLS-1$</span>
+<span class="nc" id="L131">			case &quot;--hints&quot; -&gt; hintsDir = value; //$NON-NLS-1$</span>
+<span class="nc" id="L132">			case &quot;--repo&quot; -&gt; repoUrl = value; //$NON-NLS-1$</span>
+<span class="nc" id="L133">			case &quot;--output&quot; -&gt; outputDir = value; //$NON-NLS-1$</span>
+<span class="nc" id="L134">			case &quot;--format&quot; -&gt; format = value; //$NON-NLS-1$</span>
+			case &quot;--dry-run&quot; -&gt; { //$NON-NLS-1$
+<span class="nc" id="L136">				dryRun = true;</span>
+<span class="nc" id="L137">				continue;</span>
 			}
+			case &quot;--help&quot; -&gt; { //$NON-NLS-1$
+<span class="fc" id="L140">				printUsage();</span>
+<span class="fc" id="L141">				return 0;</span>
+			}
+			default -&gt; {
+<span class="nc" id="L144">				errors.println(&quot;Unknown option: &quot; + option); //$NON-NLS-1$</span>
+<span class="nc" id="L145">				printUsage();</span>
+<span class="nc" id="L146">				return 1;</span>
+			}
+			}
+<span class="fc bfc" id="L149" title="All 2 branches covered.">			if (value == null) {</span>
+<span class="fc" id="L150">				errors.println(&quot;Option &quot; + option + &quot; requires a value&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L151">				return 1;</span>
+			}
+<span class="fc" id="L153">			i++;</span>
 		}
 
-<span class="nc" id="L132">		initializeGuards();</span>
+<span class="fc" id="L156">		initializeGuards();</span>
 
 		MiningConfig config;
-<span class="nc bnc" id="L135" title="All 2 branches missed.">		if (configPath != null) {</span>
-<span class="nc" id="L136">			config = MiningConfig.parse(Path.of(configPath));</span>
+<span class="pc bpc" id="L159" title="1 of 2 branches missed.">		if (configPath != null) {</span>
+<span class="nc" id="L160">			config = MiningConfig.parse(Path.of(configPath));</span>
 		} else {
-<span class="nc" id="L138">			config = new MiningConfig();</span>
+<span class="nc" id="L162">			config = new MiningConfig();</span>
 		}
-<span class="nc" id="L140">		Map&lt;String, String&gt; compilerOptions = Map.of(JavaCore.COMPILER_SOURCE, config.getSourceVersion());</span>
+<span class="nc" id="L164">		Map&lt;String, String&gt; compilerOptions = Map.of(JavaCore.COMPILER_SOURCE, config.getSourceVersion());</span>
 
 		List&lt;RepoEntry&gt; repos;
-<span class="nc bnc" id="L143" title="All 2 branches missed.">		if (repoUrl != null) {</span>
-<span class="nc" id="L144">			RepoEntry entry = new RepoEntry(repoUrl, &quot;main&quot;, List.of()); //$NON-NLS-1$</span>
-<span class="nc" id="L145">			repos = List.of(entry);</span>
-<span class="nc" id="L146">		} else {</span>
-<span class="nc" id="L147">			repos = config.getRepositories();</span>
+<span class="nc bnc" id="L167" title="All 2 branches missed.">		if (repoUrl != null) {</span>
+<span class="nc" id="L168">			RepoEntry entry = new RepoEntry(repoUrl, &quot;main&quot;, List.of()); //$NON-NLS-1$</span>
+<span class="nc" id="L169">			repos = List.of(entry);</span>
+<span class="nc" id="L170">		} else {</span>
+<span class="nc" id="L171">			repos = config.getRepositories();</span>
 		}
 
-<span class="nc bnc" id="L150" title="All 2 branches missed.">		if (repos.isEmpty()) {</span>
-<span class="nc" id="L151">			System.err.println(&quot;No repositories to scan. Use --config or --repo.&quot;); //$NON-NLS-1$</span>
-<span class="nc" id="L152">			return 1;</span>
+<span class="nc bnc" id="L174" title="All 2 branches missed.">		if (repos.isEmpty()) {</span>
+<span class="nc" id="L175">			errors.println(&quot;No repositories to scan. Use --config or --repo.&quot;); //$NON-NLS-1$</span>
+<span class="nc" id="L176">			return 1;</span>
 		}
 
-<span class="nc" id="L155">		List&lt;HintFile&gt; hintFiles = loadHintFiles(config, hintsDir);</span>
-<span class="nc bnc" id="L156" title="All 2 branches missed.">		if (hintFiles.isEmpty()) {</span>
-<span class="nc" id="L157">			System.err.println(&quot;No hint files found. Check your configuration.&quot;); //$NON-NLS-1$</span>
-<span class="nc" id="L158">			return 1;</span>
+<span class="nc" id="L179">		List&lt;HintFile&gt; hintFiles = loadHintFiles(config, hintsDir);</span>
+<span class="nc bnc" id="L180" title="All 2 branches missed.">		if (hintFiles.isEmpty()) {</span>
+<span class="nc" id="L181">			errors.println(&quot;No hint files found. Check your configuration.&quot;); //$NON-NLS-1$</span>
+<span class="nc" id="L182">			return 1;</span>
 		}
 
-<span class="nc" id="L161">		System.out.println(&quot;Mining with &quot; + hintFiles.size() + &quot; hint file(s) against &quot; + repos.size() //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L162">				+ &quot; repository(ies), source level &quot; + config.getSourceVersion() + '.'); //$NON-NLS-1$</span>
+<span class="nc" id="L185">		System.out.println(&quot;Mining with &quot; + hintFiles.size() + &quot; hint file(s) against &quot; + repos.size() //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L186">				+ &quot; repository(ies), source level &quot; + config.getSourceVersion() + '.'); //$NON-NLS-1$</span>
 
-<span class="nc" id="L164">		StandaloneAstParser astParser = new StandaloneAstParser();</span>
-<span class="nc" id="L165">		SourceScanner scanner = new SourceScanner(astParser, config.getMaxFilesPerRepo());</span>
-<span class="nc" id="L166">		RepoCloner cloner = new RepoCloner();</span>
-<span class="nc" id="L167">		MiningReport totalReport = new MiningReport();</span>
+<span class="nc" id="L188">		StandaloneAstParser astParser = new StandaloneAstParser();</span>
+<span class="nc" id="L189">		SourceScanner scanner = new SourceScanner(astParser, config.getMaxFilesPerRepo());</span>
+<span class="nc" id="L190">		RepoCloner cloner = new RepoCloner();</span>
+<span class="nc" id="L191">		MiningReport totalReport = new MiningReport();</span>
 
-<span class="nc bnc" id="L169" title="All 2 branches missed.">		for (RepoEntry repo : repos) {</span>
-<span class="nc" id="L170">			String repoName = extractRepoName(repo.getUrl());</span>
-<span class="nc" id="L171">			System.out.println(&quot;Scanning: &quot; + repoName + &quot; ...&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc bnc" id="L193" title="All 2 branches missed.">		for (RepoEntry repo : repos) {</span>
+<span class="nc" id="L194">			String repoName = extractRepoName(repo.getUrl());</span>
+<span class="nc" id="L195">			System.out.println(&quot;Scanning: &quot; + repoName + &quot; ...&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
 
-<span class="nc" id="L173">			Path tempDir = Files.createTempDirectory(&quot;mining-&quot; + repoName); //$NON-NLS-1$</span>
+<span class="nc" id="L197">			Path tempDir = Files.createTempDirectory(&quot;mining-&quot;); //$NON-NLS-1$</span>
 			try {
-<span class="nc" id="L175">				cloner.shallowClone(repo.getUrl(), repo.getBranch(), tempDir);</span>
-<span class="nc" id="L176">				MiningReport repoReport = scanner.scan(repoName, tempDir, repo.getPaths(), hintFiles, compilerOptions);</span>
-<span class="nc" id="L177">				totalReport.merge(repoReport);</span>
+<span class="nc" id="L199">				cloner.shallowClone(repo.getUrl(), repo.getBranch(), tempDir);</span>
+<span class="nc" id="L200">				MiningReport repoReport = scanner.scan(repoName, tempDir, repo.getPaths(), hintFiles, compilerOptions);</span>
+<span class="nc" id="L201">				totalReport.merge(repoReport);</span>
 
-<span class="nc" id="L179">				int matchCount = repoReport.getMatches().size();</span>
-<span class="nc" id="L180">				System.out.println(&quot;  Found &quot; + matchCount + &quot; match(es) in &quot; //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L181">						+ repoReport.getFileCounts().getOrDefault(repoName, 0) + &quot; file(s).&quot;); //$NON-NLS-1$</span>
-<span class="nc" id="L182">			} catch (Exception e) {</span>
-<span class="nc" id="L183">				System.err.println(&quot;  Error scanning &quot; + repoName + &quot;: &quot; + e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L184">				totalReport.addError(repoName, e.getMessage());</span>
-<span class="nc" id="L185">				totalReport.addFileCount(repoName, 0);</span>
+<span class="nc" id="L203">				int matchCount = repoReport.getMatches().size();</span>
+<span class="nc" id="L204">				System.out.println(&quot;  Found &quot; + matchCount + &quot; match(es) in &quot; //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L205">						+ repoReport.getFileCounts().getOrDefault(repoName, 0) + &quot; file(s).&quot;); //$NON-NLS-1$</span>
+<span class="nc" id="L206">			} catch (Exception e) {</span>
+<span class="nc" id="L207">				errors.println(&quot;  Error scanning &quot; + repoName + &quot;: &quot; + e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L208">				totalReport.addError(repoName, e.getMessage());</span>
+<span class="nc" id="L209">				totalReport.addFileCount(repoName, 0);</span>
 			} finally {
-<span class="nc" id="L187">				deleteDirectory(tempDir);</span>
+<span class="nc" id="L211">				deleteDirectory(tempDir);</span>
 			}
-<span class="nc" id="L189">		}</span>
+<span class="nc" id="L213">		}</span>
 
-<span class="nc bnc" id="L191" title="All 2 branches missed.">		if (!dryRun) {</span>
-<span class="nc" id="L192">			Path output = Path.of(outputDir);</span>
-<span class="nc" id="L193">			writeReports(totalReport, output, format);</span>
+<span class="nc bnc" id="L215" title="All 2 branches missed.">		if (!dryRun) {</span>
+<span class="nc" id="L216">			Path output = Path.of(outputDir);</span>
+<span class="nc" id="L217">			writeReports(totalReport, output, format);</span>
 		}
 
-<span class="nc" id="L196">		System.out.println(&quot;\nTotal: &quot; + totalReport.getMatches().size() + &quot; match(es) found.&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L197">		return 0;</span>
+<span class="nc" id="L220">		System.out.println(&quot;\nTotal: &quot; + totalReport.getMatches().size() + &quot; match(es) found.&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L221">		return 0;</span>
 	}
 
 	private static void initializeGuards() {
-<span class="nc" id="L201">		Map&lt;String, GuardFunction&gt; guards = new HashMap&lt;&gt;();</span>
-<span class="nc" id="L202">		BuiltInGuardRegistration.registerAll(guards);</span>
-<span class="nc" id="L203">		GuardFunctionResolverHolder.setResolver(guards::get);</span>
-<span class="nc" id="L204">	}</span>
+<span class="fc" id="L225">		Map&lt;String, GuardFunction&gt; guards = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L226">		BuiltInGuardRegistration.registerAll(guards);</span>
+<span class="fc" id="L227">		GuardFunctionResolverHolder.setResolver(guards::get);</span>
+<span class="fc" id="L228">	}</span>
 
 	private static List&lt;HintFile&gt; loadHintFiles(MiningConfig config, String hintsDirOverride)
 			throws IOException, HintParseException {
-<span class="nc" id="L208">		List&lt;HintFile&gt; hintFiles = new ArrayList&lt;&gt;();</span>
-<span class="nc" id="L209">		HintFileParser parser = new HintFileParser();</span>
+<span class="nc" id="L232">		List&lt;HintFile&gt; hintFiles = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L233">		HintFileParser parser = new HintFileParser();</span>
 
-<span class="nc bnc" id="L211" title="All 2 branches missed.">		if (hintsDirOverride != null) {</span>
-<span class="nc" id="L212">			Path hintsPath = Path.of(hintsDirOverride);</span>
-<span class="nc bnc" id="L213" title="All 2 branches missed.">			if (Files.isDirectory(hintsPath)) {</span>
-<span class="nc" id="L214">				try (var stream = Files.walk(hintsPath)) {</span>
-<span class="nc" id="L215">					List&lt;Path&gt; hintPaths = stream.filter(p -&gt; p.toString().endsWith(&quot;.sandbox-hint&quot;)).toList(); //$NON-NLS-1$</span>
-<span class="nc bnc" id="L216" title="All 2 branches missed.">					for (Path p : hintPaths) {</span>
-<span class="nc" id="L217">						String content = Files.readString(p, StandardCharsets.UTF_8);</span>
-<span class="nc" id="L218">						hintFiles.add(parser.parse(content));</span>
-<span class="nc" id="L219">					}</span>
+<span class="nc bnc" id="L235" title="All 2 branches missed.">		if (hintsDirOverride != null) {</span>
+<span class="nc" id="L236">			Path hintsPath = Path.of(hintsDirOverride);</span>
+<span class="nc bnc" id="L237" title="All 2 branches missed.">			if (Files.isDirectory(hintsPath)) {</span>
+<span class="nc" id="L238">				try (var stream = Files.walk(hintsPath)) {</span>
+<span class="nc" id="L239">					List&lt;Path&gt; hintPaths = stream.filter(p -&gt; p.toString().endsWith(&quot;.sandbox-hint&quot;)).toList(); //$NON-NLS-1$</span>
+<span class="nc bnc" id="L240" title="All 2 branches missed.">					for (Path p : hintPaths) {</span>
+<span class="nc" id="L241">						String content = Files.readString(p, StandardCharsets.UTF_8);</span>
+<span class="nc" id="L242">						hintFiles.add(parser.parse(content));</span>
+<span class="nc" id="L243">					}</span>
 				}
 			}
-<span class="nc" id="L222">			return hintFiles;</span>
+<span class="nc" id="L246">			return hintFiles;</span>
 		}
 
-<span class="nc bnc" id="L225" title="All 2 branches missed.">		for (String hint : config.getHints()) {</span>
-<span class="nc bnc" id="L226" title="All 2 branches missed.">			if (hint.startsWith(&quot;bundled:&quot;)) { //$NON-NLS-1$</span>
-<span class="nc" id="L227">				String name = hint.substring(&quot;bundled:&quot;.length()); //$NON-NLS-1$</span>
-<span class="nc" id="L228">				HintFile hf = loadBundledHint(parser, name);</span>
-<span class="nc bnc" id="L229" title="All 2 branches missed.">				if (hf != null) {</span>
-<span class="nc" id="L230">					hintFiles.add(hf);</span>
+<span class="nc bnc" id="L249" title="All 2 branches missed.">		for (String hint : config.getHints()) {</span>
+<span class="nc bnc" id="L250" title="All 2 branches missed.">			if (hint.startsWith(&quot;bundled:&quot;)) { //$NON-NLS-1$</span>
+<span class="nc" id="L251">				String name = hint.substring(&quot;bundled:&quot;.length()); //$NON-NLS-1$</span>
+<span class="nc" id="L252">				HintFile hf = loadBundledHint(parser, name);</span>
+<span class="nc bnc" id="L253" title="All 2 branches missed.">				if (hf != null) {</span>
+<span class="nc" id="L254">					hintFiles.add(hf);</span>
 				}
-<span class="nc bnc" id="L232" title="All 2 branches missed.">			} else if (hint.startsWith(&quot;path:&quot;)) { //$NON-NLS-1$</span>
-<span class="nc" id="L233">				String path = hint.substring(&quot;path:&quot;.length()); //$NON-NLS-1$</span>
-<span class="nc" id="L234">				Path p = Path.of(path);</span>
-<span class="nc bnc" id="L235" title="All 2 branches missed.">				if (Files.isRegularFile(p)) {</span>
-<span class="nc" id="L236">					String content = Files.readString(p, StandardCharsets.UTF_8);</span>
-<span class="nc" id="L237">					hintFiles.add(parser.parse(content));</span>
-<span class="nc" id="L238">				} else {</span>
-<span class="nc" id="L239">					System.err.println(&quot;Warning: Hint file not found: &quot; + path); //$NON-NLS-1$</span>
+<span class="nc bnc" id="L256" title="All 2 branches missed.">			} else if (hint.startsWith(&quot;path:&quot;)) { //$NON-NLS-1$</span>
+<span class="nc" id="L257">				String path = hint.substring(&quot;path:&quot;.length()); //$NON-NLS-1$</span>
+<span class="nc" id="L258">				Path p = Path.of(path);</span>
+<span class="nc bnc" id="L259" title="All 2 branches missed.">				if (Files.isRegularFile(p)) {</span>
+<span class="nc" id="L260">					String content = Files.readString(p, StandardCharsets.UTF_8);</span>
+<span class="nc" id="L261">					hintFiles.add(parser.parse(content));</span>
+<span class="nc" id="L262">				} else {</span>
+<span class="nc" id="L263">					System.err.println(&quot;Warning: Hint file not found: &quot; + path); //$NON-NLS-1$</span>
 				}
-<span class="nc" id="L241">			} else {</span>
-<span class="nc" id="L242">				HintFile hf = loadBundledHint(parser, hint);</span>
-<span class="nc bnc" id="L243" title="All 2 branches missed.">				if (hf == null) {</span>
-<span class="nc" id="L244">					Path p = Path.of(hint);</span>
-<span class="nc bnc" id="L245" title="All 2 branches missed.">					if (Files.isRegularFile(p)) {</span>
-<span class="nc" id="L246">						String content = Files.readString(p, StandardCharsets.UTF_8);</span>
-<span class="nc" id="L247">						hf = parser.parse(content);</span>
+<span class="nc" id="L265">			} else {</span>
+<span class="nc" id="L266">				HintFile hf = loadBundledHint(parser, hint);</span>
+<span class="nc bnc" id="L267" title="All 2 branches missed.">				if (hf == null) {</span>
+<span class="nc" id="L268">					Path p = Path.of(hint);</span>
+<span class="nc bnc" id="L269" title="All 2 branches missed.">					if (Files.isRegularFile(p)) {</span>
+<span class="nc" id="L270">						String content = Files.readString(p, StandardCharsets.UTF_8);</span>
+<span class="nc" id="L271">						hf = parser.parse(content);</span>
 					}
 				}
-<span class="nc bnc" id="L250" title="All 2 branches missed.">				if (hf != null) {</span>
-<span class="nc" id="L251">					hintFiles.add(hf);</span>
+<span class="nc bnc" id="L274" title="All 2 branches missed.">				if (hf != null) {</span>
+<span class="nc" id="L275">					hintFiles.add(hf);</span>
 				}
 			}
-<span class="nc" id="L254">		}</span>
+<span class="nc" id="L278">		}</span>
 
-<span class="nc bnc" id="L256" title="All 2 branches missed.">		if (hintFiles.isEmpty()) {</span>
-<span class="nc bnc" id="L257" title="All 2 branches missed.">			for (String name : BUNDLED_HINTS.keySet()) {</span>
-<span class="nc" id="L258">				HintFile hf = loadBundledHint(parser, name);</span>
-<span class="nc bnc" id="L259" title="All 2 branches missed.">				if (hf != null) {</span>
-<span class="nc" id="L260">					hintFiles.add(hf);</span>
+<span class="nc bnc" id="L280" title="All 2 branches missed.">		if (hintFiles.isEmpty()) {</span>
+<span class="nc bnc" id="L281" title="All 2 branches missed.">			for (String name : BUNDLED_HINTS.keySet()) {</span>
+<span class="nc" id="L282">				HintFile hf = loadBundledHint(parser, name);</span>
+<span class="nc bnc" id="L283" title="All 2 branches missed.">				if (hf != null) {</span>
+<span class="nc" id="L284">					hintFiles.add(hf);</span>
 				}
-<span class="nc" id="L262">			}</span>
+<span class="nc" id="L286">			}</span>
 		}
 
-<span class="nc" id="L265">		return hintFiles;</span>
+<span class="nc" id="L289">		return hintFiles;</span>
 	}
 
 	private static HintFile loadBundledHint(HintFileParser parser, String name) {
-<span class="nc" id="L269">		String resourcePath = BUNDLED_HINTS.get(name);</span>
-<span class="nc bnc" id="L270" title="All 2 branches missed.">		if (resourcePath == null) {</span>
-<span class="nc" id="L271">			System.err.println(&quot;Warning: Unknown bundled hint: &quot; + name); //$NON-NLS-1$</span>
-<span class="nc" id="L272">			return null;</span>
+<span class="nc" id="L293">		String resourcePath = BUNDLED_HINTS.get(name);</span>
+<span class="nc bnc" id="L294" title="All 2 branches missed.">		if (resourcePath == null) {</span>
+<span class="nc" id="L295">			System.err.println(&quot;Warning: Unknown bundled hint: &quot; + name); //$NON-NLS-1$</span>
+<span class="nc" id="L296">			return null;</span>
 		}
-<span class="nc" id="L274">		try (InputStream is = MiningCli.class.getResourceAsStream(resourcePath)) {</span>
-<span class="nc bnc" id="L275" title="All 2 branches missed.">			if (is == null) {</span>
-<span class="nc" id="L276">				System.err.println(&quot;Warning: Bundled hint resource not found: &quot; + resourcePath); //$NON-NLS-1$</span>
-<span class="nc" id="L277">				return null;</span>
+<span class="nc" id="L298">		try (InputStream is = MiningCli.class.getResourceAsStream(resourcePath)) {</span>
+<span class="nc bnc" id="L299" title="All 2 branches missed.">			if (is == null) {</span>
+<span class="nc" id="L300">				System.err.println(&quot;Warning: Bundled hint resource not found: &quot; + resourcePath); //$NON-NLS-1$</span>
+<span class="nc" id="L301">				return null;</span>
 			}
-<span class="nc" id="L279">			try (Reader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {</span>
-<span class="nc" id="L280">				return parser.parse(reader);</span>
+<span class="nc" id="L303">			try (Reader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {</span>
+<span class="nc" id="L304">				return parser.parse(reader);</span>
 			}
-<span class="nc bnc" id="L282" title="All 2 branches missed.">		} catch (IOException e) {</span>
-<span class="nc" id="L283">			System.err.println(&quot;Warning: Error loading bundled hint &quot; + name + &quot;: &quot; + e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L284">			return null;</span>
-<span class="nc" id="L285">		} catch (HintParseException e) {</span>
-<span class="nc" id="L286">			System.err.println(&quot;Warning: Error parsing bundled hint &quot; + name + &quot;: &quot; + e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L287">			return null;</span>
+<span class="nc bnc" id="L306" title="All 2 branches missed.">		} catch (IOException e) {</span>
+<span class="nc" id="L307">			System.err.println(&quot;Warning: Error loading bundled hint &quot; + name + &quot;: &quot; + e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L308">			return null;</span>
+<span class="nc" id="L309">		} catch (HintParseException e) {</span>
+<span class="nc" id="L310">			System.err.println(&quot;Warning: Error parsing bundled hint &quot; + name + &quot;: &quot; + e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L311">			return null;</span>
 		}
 	}
 
 	static String extractRepoName(String url) {
-<span class="fc bfc" id="L292" title="All 2 branches covered.">		if (url == null) {</span>
-<span class="fc" id="L293">			return &quot;unknown&quot;; //$NON-NLS-1$</span>
+<span class="fc bfc" id="L316" title="All 2 branches covered.">		if (url == null) {</span>
+<span class="fc" id="L317">			return &quot;unknown&quot;; //$NON-NLS-1$</span>
 		}
-<span class="fc" id="L295">		String name = url;</span>
-<span class="fc bfc" id="L296" title="All 2 branches covered.">		if (name.endsWith(&quot;.git&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L297">			name = name.substring(0, name.length() - 4);</span>
+<span class="fc" id="L319">		String name = url;</span>
+<span class="fc bfc" id="L320" title="All 2 branches covered.">		if (name.endsWith(&quot;.git&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L321">			name = name.substring(0, name.length() - 4);</span>
 		}
-<span class="fc" id="L299">		int lastSlash = name.lastIndexOf('/');</span>
-<span class="pc bpc" id="L300" title="1 of 2 branches missed.">		if (lastSlash &gt;= 0) {</span>
-<span class="fc" id="L301">			name = name.substring(lastSlash + 1);</span>
+<span class="fc" id="L323">		int lastSlash = name.lastIndexOf('/');</span>
+<span class="pc bpc" id="L324" title="1 of 2 branches missed.">		if (lastSlash &gt;= 0) {</span>
+<span class="fc" id="L325">			name = name.substring(lastSlash + 1);</span>
 		}
-<span class="fc" id="L303">		return name;</span>
+<span class="fc" id="L327">		return name;</span>
 	}
 
 	private static void writeReports(MiningReport report, Path outputDir, String format) throws IOException {
-<span class="nc bnc" id="L307" title="All 3 branches missed.">		switch (format) {</span>
+<span class="nc bnc" id="L331" title="All 3 branches missed.">		switch (format) {</span>
 		case FORMAT_MARKDOWN:
-<span class="nc" id="L309">			new MarkdownReporter().write(report, outputDir);</span>
-<span class="nc" id="L310">			System.out.println(&quot;Report written to &quot; + outputDir.resolve(&quot;report.md&quot;)); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L311">			break;</span>
+<span class="nc" id="L333">			new MarkdownReporter().write(report, outputDir);</span>
+<span class="nc" id="L334">			System.out.println(&quot;Report written to &quot; + outputDir.resolve(&quot;report.md&quot;)); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L335">			break;</span>
 		case FORMAT_JSON:
-<span class="nc" id="L313">			new JsonReporter().write(report, outputDir);</span>
-<span class="nc" id="L314">			System.out.println(&quot;Report written to &quot; + outputDir.resolve(&quot;report.json&quot;)); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L315">			break;</span>
+<span class="nc" id="L337">			new JsonReporter().write(report, outputDir);</span>
+<span class="nc" id="L338">			System.out.println(&quot;Report written to &quot; + outputDir.resolve(&quot;report.json&quot;)); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L339">			break;</span>
 		case FORMAT_BOTH:
 		default:
-<span class="nc" id="L318">			new MarkdownReporter().write(report, outputDir);</span>
-<span class="nc" id="L319">			new JsonReporter().write(report, outputDir);</span>
-<span class="nc" id="L320">			System.out.println(&quot;Reports written to &quot; + outputDir); //$NON-NLS-1$</span>
+<span class="nc" id="L342">			new MarkdownReporter().write(report, outputDir);</span>
+<span class="nc" id="L343">			new JsonReporter().write(report, outputDir);</span>
+<span class="nc" id="L344">			System.out.println(&quot;Reports written to &quot; + outputDir); //$NON-NLS-1$</span>
 			break;
 		}
-<span class="nc" id="L323">	}</span>
+<span class="nc" id="L347">	}</span>
 
 	private static void deleteDirectory(Path dir) {
-<span class="nc bnc" id="L326" title="All 4 branches missed.">		if (dir == null || !Files.exists(dir)) {</span>
-<span class="nc" id="L327">			return;</span>
+<span class="nc bnc" id="L350" title="All 4 branches missed.">		if (dir == null || !Files.exists(dir)) {</span>
+<span class="nc" id="L351">			return;</span>
 		}
 		try {
-<span class="nc" id="L330">			try (var stream = Files.walk(dir)) {</span>
-<span class="nc" id="L331">				stream.sorted((a, b) -&gt; b.compareTo(a)).forEach(p -&gt; {</span>
+<span class="nc" id="L354">			try (var stream = Files.walk(dir)) {</span>
+<span class="nc" id="L355">				stream.sorted((a, b) -&gt; b.compareTo(a)).forEach(p -&gt; {</span>
 					try {
-<span class="nc" id="L333">						Files.deleteIfExists(p);</span>
-<span class="nc" id="L334">					} catch (IOException e) {</span>
+<span class="nc" id="L357">						Files.deleteIfExists(p);</span>
+<span class="nc" id="L358">					} catch (IOException e) {</span>
 						// ignore cleanup errors
-<span class="nc" id="L336">					}</span>
-<span class="nc" id="L337">				});</span>
+<span class="nc" id="L360">					}</span>
+<span class="nc" id="L361">				});</span>
 			}
-<span class="nc" id="L339">		} catch (IOException e) {</span>
+<span class="nc" id="L363">		} catch (IOException e) {</span>
 			// ignore cleanup errors
-<span class="nc" id="L341">		}</span>
-<span class="nc" id="L342">	}</span>
+<span class="nc" id="L365">		}</span>
+<span class="nc" id="L366">	}</span>
 
 	private static void printUsage() {
-<span class="fc" id="L345">		System.out.println(&quot;Usage: java -jar sandbox-mining-cli.jar [options]&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L346">		System.out.println(&quot;  --config &lt;path&gt;    Path to repos.yml configuration file&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L347">		System.out.println(&quot;  --hints &lt;dir&gt;      Directory with .sandbox-hint files&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L348">		System.out.println(&quot;  --repo &lt;url&gt;       Single repo to scan&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L349">		System.out.println(&quot;  --output &lt;dir&gt;     Output directory (default: mining-results)&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L350">		System.out.println(&quot;  --format &lt;fmt&gt;     markdown|json|both (default: both)&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L351">		System.out.println(&quot;  --dry-run          Only count matches&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L352">		System.out.println(&quot;  --help             Show this help&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L353">	}</span>
+<span class="fc" id="L369">		System.out.println(&quot;Usage: java -jar sandbox-mining-cli.jar [options]&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L370">		System.out.println(&quot;  --config &lt;path&gt;    Path to repos.yml configuration file&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L371">		System.out.println(&quot;  --hints &lt;dir&gt;      Directory with .sandbox-hint files&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L372">		System.out.println(&quot;  --repo &lt;url&gt;       Single repo to scan&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L373">		System.out.println(&quot;  --output &lt;dir&gt;     Output directory (default: mining-results)&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L374">		System.out.println(&quot;  --format &lt;fmt&gt;     markdown|json|both (default: both)&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L375">		System.out.println(&quot;  --dry-run          Only count matches&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L376">		System.out.println(&quot;  --help             Show this help&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L377">	}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

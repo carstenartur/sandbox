@@ -21,6 +21,7 @@ import java.util.Set;
 
 import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.jdt.core.JavaCore;
+import org.eclipse.jdt.core.compiler.IProblem;
 import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.ASTParser;
@@ -59,277 +60,277 @@ public final class RuleExampleVerifier {
 		CompilationUnit parse(String unitName, String source);
 	}
 
-<span class="fc" id="L62">	public enum Outcome { PASS, FAIL, UNKNOWN }</span>
+<span class="fc" id="L63">	public enum Outcome { PASS, FAIL, UNKNOWN }</span>
 
-<span class="fc" id="L64">	public record Result(String name, Outcome outcome, String message, String actualSource) { }</span>
+<span class="fc" id="L65">	public record Result(String name, Outcome outcome, String message, String actualSource) { }</span>
 
 	public record Report(String ruleSha256, String suiteSha256, List&lt;Result&gt; results, String diagnostic) {
-<span class="fc" id="L67">		public Report {</span>
-<span class="fc" id="L68">			results = List.copyOf(results);</span>
-<span class="fc" id="L69">		}</span>
+<span class="fc" id="L68">		public Report {</span>
+<span class="fc" id="L69">			results = List.copyOf(results);</span>
+<span class="fc" id="L70">		}</span>
 
 		/** Passing examples are evidence for this exact input, not a semantic proof. */
 		public boolean passed() {
-<span class="pc bpc" id="L73" title="1 of 4 branches missed.">			return diagnostic.isEmpty() &amp;&amp; !results.isEmpty()</span>
-<span class="fc bfc" id="L74" title="All 4 branches covered.">					&amp;&amp; results.stream().allMatch(result -&gt; result.outcome() == Outcome.PASS);</span>
+<span class="pc bpc" id="L74" title="1 of 4 branches missed.">			return diagnostic.isEmpty() &amp;&amp; !results.isEmpty()</span>
+<span class="fc bfc" id="L75" title="All 4 branches covered.">					&amp;&amp; results.stream().allMatch(result -&gt; result.outcome() == Outcome.PASS);</span>
 		}
 	}
 
 	private final Map&lt;String, String&gt; compilerOptions;
 	private final SourceParser parser;
 
-<span class="fc" id="L81">	public RuleExampleVerifier(Map&lt;String, String&gt; compilerOptions, SourceParser parser) {</span>
-<span class="fc" id="L82">		this.compilerOptions = Map.copyOf(compilerOptions);</span>
-<span class="fc" id="L83">		this.parser = Objects.requireNonNull(parser, &quot;parser&quot;);</span>
-<span class="fc" id="L84">	}</span>
+<span class="fc" id="L82">	public RuleExampleVerifier(Map&lt;String, String&gt; compilerOptions, SourceParser parser) {</span>
+<span class="fc" id="L83">		this.compilerOptions = Map.copyOf(compilerOptions);</span>
+<span class="fc" id="L84">		this.parser = Objects.requireNonNull(parser, &quot;parser&quot;);</span>
+<span class="fc" id="L85">	}</span>
 
 	public Report verify(String dsl, RuleExampleSuite suite) {
-<span class="fc" id="L87">		Objects.requireNonNull(dsl, &quot;dsl&quot;);</span>
-<span class="fc" id="L88">		Objects.requireNonNull(suite, &quot;suite&quot;);</span>
-<span class="fc" id="L89">		checkCanceled();</span>
+<span class="fc" id="L88">		Objects.requireNonNull(dsl, &quot;dsl&quot;);</span>
+<span class="fc" id="L89">		Objects.requireNonNull(suite, &quot;suite&quot;);</span>
+<span class="fc" id="L90">		checkCanceled();</span>
 		HintFile hint;
 		try {
-<span class="fc" id="L92">			hint = new HintProgramParser().parseHintFile(dsl);</span>
-<span class="fc bfc" id="L93" title="All 4 branches covered.">			if (hint.getRules().stream().anyMatch(rule -&gt; !switch (rule.sourcePattern().getKind()) {</span>
-<span class="fc" id="L94">				case EXPRESSION, METHOD_CALL, CONSTRUCTOR, STATEMENT, DECLARATION -&gt; true;</span>
+<span class="fc" id="L93">			hint = new HintProgramParser().parseHintFile(dsl);</span>
+<span class="fc bfc" id="L94" title="All 4 branches covered.">			if (hint.getRules().stream().anyMatch(rule -&gt; !switch (rule.sourcePattern().getKind()) {</span>
+<span class="fc" id="L95">				case EXPRESSION, METHOD_CALL, CONSTRUCTOR, STATEMENT, DECLARATION -&gt; true;</span>
 				default -&gt; false;
 			})) {
-<span class="fc" id="L97">				return unsupported(dsl, suite, &quot;Structural, method, field and type patterns require native project verification&quot;);</span>
+<span class="fc" id="L98">				return unsupported(dsl, suite, &quot;Structural, method, field and type patterns require native project verification&quot;);</span>
 			}
-<span class="pc bpc" id="L99" title="2 of 4 branches missed.">			if (hint.getRules().isEmpty() || new PatternIndex(hint.getRules()).size() != hint.getRules().size()) {</span>
-<span class="nc" id="L100">				return unsupported(dsl, suite, &quot;The complete rule document must contain valid source patterns&quot;);</span>
+<span class="pc bpc" id="L100" title="2 of 4 branches missed.">			if (hint.getRules().isEmpty() || new PatternIndex(hint.getRules()).size() != hint.getRules().size()) {</span>
+<span class="nc" id="L101">				return unsupported(dsl, suite, &quot;The complete rule document must contain valid source patterns&quot;);</span>
 			}
-<span class="fc bfc" id="L102" title="All 4 branches covered.">			if (!hint.getIncludes().isEmpty() || !hint.getEmbeddedJavaBlocks().isEmpty()</span>
-<span class="pc bpc" id="L103" title="1 of 4 branches missed.">					|| !hint.getSuppressWarnings().isEmpty() || !hint.getTreeKindNodeTypes().isEmpty()</span>
-<span class="pc bpc" id="L104" title="1 of 2 branches missed.">					|| HintPlanRequirement.fromContent(dsl).isPresent()</span>
-<span class="pc bpc" id="L105" title="1 of 2 branches missed.">					|| RuleAuthoringDocument.containsJavaTextBlock(dsl)</span>
-<span class="fc bfc" id="L106" title="All 4 branches covered.">					|| hint.getRules().stream().anyMatch(rule -&gt; rule.hasImportDirective()</span>
-<span class="pc bpc" id="L107" title="2 of 4 branches missed.">							|| rule.alternatives().stream().anyMatch(alternative -&gt; alternative.isEmbeddedFix()</span>
-<span class="pc bpc" id="L108" title="2 of 4 branches missed.">									|| alternative.hasStructuredActions() || !alternative.hasTextReplacement()))) {</span>
-<span class="fc" id="L109">				return unsupported(dsl, suite,</span>
+<span class="fc bfc" id="L103" title="All 4 branches covered.">			if (!hint.getIncludes().isEmpty() || !hint.getEmbeddedJavaBlocks().isEmpty()</span>
+<span class="pc bpc" id="L104" title="1 of 4 branches missed.">					|| !hint.getSuppressWarnings().isEmpty() || !hint.getTreeKindNodeTypes().isEmpty()</span>
+<span class="pc bpc" id="L105" title="1 of 2 branches missed.">					|| HintPlanRequirement.fromContent(dsl).isPresent()</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">					|| RuleAuthoringDocument.containsJavaTextBlock(dsl)</span>
+<span class="fc bfc" id="L107" title="All 4 branches covered.">					|| hint.getRules().stream().anyMatch(rule -&gt; rule.hasImportDirective()</span>
+<span class="pc bpc" id="L108" title="2 of 4 branches missed.">							|| rule.alternatives().stream().anyMatch(alternative -&gt; alternative.isEmbeddedFix()</span>
+<span class="pc bpc" id="L109" title="2 of 4 branches missed.">									|| alternative.hasStructuredActions() || !alternative.hasTextReplacement()))) {</span>
+<span class="fc" id="L110">				return unsupported(dsl, suite,</span>
 						&quot;Example replay supports self-contained plain text rules; includes, imports, host filters and other rule kinds require native project verification&quot;);
 			}
-<span class="fc bfc" id="L112" title="All 2 branches covered.">			if (hint.getMinJavaVersion() &gt; 0) {</span>
-<span class="fc" id="L113">				String level = compilerOptions.getOrDefault(JavaCore.COMPILER_SOURCE, &quot;&quot;);</span>
-<span class="pc bpc" id="L114" title="1 of 2 branches missed.">				int sourceVersion = Integer.parseInt(level.startsWith(&quot;1.&quot;) ? level.substring(2) : level);</span>
-<span class="fc bfc" id="L115" title="All 2 branches covered.">				if (sourceVersion &lt; hint.getMinJavaVersion()) {</span>
-<span class="fc" id="L116">					return unsupported(dsl, suite, &quot;The current source version is below this rule's minJavaVersion&quot;);</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">			if (hint.getMinJavaVersion() &gt; 0) {</span>
+<span class="fc" id="L114">				String level = compilerOptions.getOrDefault(JavaCore.COMPILER_SOURCE, &quot;&quot;);</span>
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">				int sourceVersion = Integer.parseInt(level.startsWith(&quot;1.&quot;) ? level.substring(2) : level);</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">				if (sourceVersion &lt; hint.getMinJavaVersion()) {</span>
+<span class="fc" id="L117">					return unsupported(dsl, suite, &quot;The current source version is below this rule's minJavaVersion&quot;);</span>
 				}
 			}
-<span class="nc" id="L119">		} catch (HintParseException | IllegalArgumentException exception) {</span>
-<span class="nc" id="L120">			return unsupported(dsl, suite, &quot;Rule language check failed: &quot; + exception.getMessage());</span>
-<span class="fc" id="L121">		}</span>
-<span class="fc bfc" id="L122" title="All 2 branches covered.">		String diagnostic = suite.examples().stream().anyMatch(Example::expectChange)</span>
-<span class="fc bfc" id="L123" title="All 4 branches covered.">				&amp;&amp; suite.examples().stream().anyMatch(example -&gt; !example.expectChange()) ? &quot;&quot;</span>
-<span class="fc" id="L124">				: &quot;Add at least one positive example and one counterexample before qualifying a rule&quot;;</span>
-<span class="fc" id="L125">		List&lt;Result&gt; results = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L126" title="All 2 branches covered.">		for (Example example : suite.examples()) {</span>
-<span class="fc" id="L127">			checkCanceled();</span>
+<span class="nc" id="L120">		} catch (HintParseException | IllegalArgumentException exception) {</span>
+<span class="nc" id="L121">			return unsupported(dsl, suite, &quot;Rule language check failed: &quot; + exception.getMessage());</span>
+<span class="fc" id="L122">		}</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">		String diagnostic = suite.examples().stream().anyMatch(Example::expectChange)</span>
+<span class="fc bfc" id="L124" title="All 4 branches covered.">				&amp;&amp; suite.examples().stream().anyMatch(example -&gt; !example.expectChange()) ? &quot;&quot;</span>
+<span class="fc" id="L125">				: &quot;Add at least one positive example and one counterexample before qualifying a rule&quot;;</span>
+<span class="fc" id="L126">		List&lt;Result&gt; results = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">		for (Example example : suite.examples()) {</span>
+<span class="fc" id="L128">			checkCanceled();</span>
 			try {
-<span class="fc" id="L129">				results.add(verifyExample(hint, example));</span>
-<span class="nc" id="L130">			} catch (OperationCanceledException exception) {</span>
-<span class="nc" id="L131">				throw exception;</span>
-<span class="nc" id="L132">			} catch (RuntimeException exception) {</span>
-<span class="nc" id="L133">				results.add(new Result(example.name(), Outcome.UNKNOWN,</span>
-<span class="nc" id="L134">						&quot;Example could not be checked: &quot; + exception.getMessage(), example.before()));</span>
-<span class="fc" id="L135">			}</span>
-<span class="fc" id="L136">		}</span>
-<span class="fc" id="L137">		return new Report(hash(dsl), hash(suite.toJson()), results, diagnostic);</span>
+<span class="fc" id="L130">				results.add(verifyExample(hint, example));</span>
+<span class="nc" id="L131">			} catch (OperationCanceledException exception) {</span>
+<span class="nc" id="L132">				throw exception;</span>
+<span class="nc" id="L133">			} catch (RuntimeException exception) {</span>
+<span class="nc" id="L134">				results.add(new Result(example.name(), Outcome.UNKNOWN,</span>
+<span class="nc" id="L135">						&quot;Example could not be checked: &quot; + exception.getMessage(), example.before()));</span>
+<span class="fc" id="L136">			}</span>
+<span class="fc" id="L137">		}</span>
+<span class="fc" id="L138">		return new Report(hash(dsl), hash(suite.toJson()), results, diagnostic);</span>
 	}
 
 	private Result verifyExample(HintFile hint, Example example) {
-<span class="fc" id="L141">		CompilationUnit before = parser.parse(example.unitName(), example.before());</span>
-<span class="fc" id="L142">		String problem = compilationProblem(before);</span>
-<span class="fc bfc" id="L143" title="All 2 branches covered.">		if (!problem.isEmpty()) {</span>
-<span class="fc" id="L144">			return new Result(example.name(), Outcome.UNKNOWN, &quot;Before source: &quot; + problem, example.before());</span>
+<span class="fc" id="L142">		CompilationUnit before = parser.parse(example.unitName(), example.before());</span>
+<span class="fc" id="L143">		String problem = compilationProblem(before);</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">		if (!problem.isEmpty()) {</span>
+<span class="fc" id="L145">			return new Result(example.name(), Outcome.UNKNOWN, &quot;Before source: &quot; + problem, example.before());</span>
 		}
-<span class="fc" id="L146">		Rewrite first = rewrite(hint, before, example.before());</span>
-<span class="fc bfc" id="L147" title="All 2 branches covered.">		if (!first.diagnostic().isEmpty()) {</span>
-<span class="fc" id="L148">			return new Result(example.name(), Outcome.UNKNOWN, first.diagnostic(), first.source());</span>
+<span class="fc" id="L147">		Rewrite first = rewrite(hint, before, example.before());</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">		if (!first.diagnostic().isEmpty()) {</span>
+<span class="fc" id="L149">			return new Result(example.name(), Outcome.UNKNOWN, first.diagnostic(), first.source());</span>
 		}
-<span class="fc bfc" id="L150" title="All 2 branches covered.">		if (!first.source().equals(example.after())) {</span>
-<span class="fc" id="L151">			return new Result(example.name(), Outcome.FAIL,</span>
-<span class="fc bfc" id="L152" title="All 2 branches covered.">					example.expectChange() ? &quot;Actual output differs from the complete expected source&quot;</span>
-<span class="fc" id="L153">						: &quot;Counterexample changed&quot;, first.source());</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">		if (!first.source().equals(example.after())) {</span>
+<span class="fc" id="L152">			return new Result(example.name(), Outcome.FAIL,</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">					example.expectChange() ? &quot;Actual output differs from the complete expected source&quot;</span>
+<span class="fc" id="L154">						: &quot;Counterexample changed&quot;, first.source());</span>
 		}
-<span class="fc" id="L155">		CompilationUnit after = parser.parse(example.unitName(), first.source());</span>
-<span class="fc" id="L156">		problem = compilationProblem(after);</span>
-<span class="pc bpc" id="L157" title="1 of 2 branches missed.">		if (!problem.isEmpty()) {</span>
-<span class="nc" id="L158">			return new Result(example.name(), Outcome.FAIL, &quot;After source: &quot; + problem, first.source());</span>
+<span class="fc" id="L156">		CompilationUnit after = parser.parse(example.unitName(), first.source());</span>
+<span class="fc" id="L157">		problem = compilationProblem(after);</span>
+<span class="pc bpc" id="L158" title="1 of 2 branches missed.">		if (!problem.isEmpty()) {</span>
+<span class="nc" id="L159">			return new Result(example.name(), Outcome.FAIL, &quot;After source: &quot; + problem, first.source());</span>
 		}
-<span class="fc" id="L160">		Rewrite second = rewrite(hint, after, first.source());</span>
-<span class="pc bpc" id="L161" title="1 of 2 branches missed.">		if (!second.diagnostic().isEmpty()) {</span>
-<span class="nc" id="L162">			return new Result(example.name(), Outcome.UNKNOWN, second.diagnostic(), first.source());</span>
+<span class="fc" id="L161">		Rewrite second = rewrite(hint, after, first.source());</span>
+<span class="pc bpc" id="L162" title="1 of 2 branches missed.">		if (!second.diagnostic().isEmpty()) {</span>
+<span class="nc" id="L163">			return new Result(example.name(), Outcome.UNKNOWN, second.diagnostic(), first.source());</span>
 		}
-<span class="fc bfc" id="L164" title="All 2 branches covered.">		if (!second.source().equals(first.source())) {</span>
-<span class="fc" id="L165">			return new Result(example.name(), Outcome.FAIL, &quot;A second application changes the output again&quot;, first.source());</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">		if (!second.source().equals(first.source())) {</span>
+<span class="fc" id="L166">			return new Result(example.name(), Outcome.FAIL, &quot;A second application changes the output again&quot;, first.source());</span>
 		}
-<span class="fc" id="L167">		return new Result(example.name(), Outcome.PASS,</span>
-<span class="fc bfc" id="L168" title="All 2 branches covered.">				example.expectChange() ? &quot;Exact expected change; source compiles; second application unchanged&quot;</span>
-<span class="fc" id="L169">						: &quot;Counterexample compiles and stays unchanged&quot;, first.source());</span>
+<span class="fc" id="L168">		return new Result(example.name(), Outcome.PASS,</span>
+<span class="fc bfc" id="L169" title="All 2 branches covered.">				example.expectChange() ? &quot;Exact expected change; source compiles; second application unchanged&quot;</span>
+<span class="fc" id="L170">						: &quot;Counterexample compiles and stays unchanged&quot;, first.source());</span>
 	}
 
-<span class="fc" id="L172">	private record Rewrite(String source, String diagnostic) { }</span>
+<span class="fc" id="L173">	private record Rewrite(String source, String diagnostic) { }</span>
 
 	private Rewrite rewrite(HintFile hint, CompilationUnit unit, String source) {
-<span class="fc" id="L175">		checkCanceled();</span>
-<span class="fc" id="L176">		List&lt;TransformationResult&gt; results = new BatchTransformationProcessor(hint)</span>
-<span class="fc" id="L177">				.process(unit, compilerOptions, SemanticRewritePlan.empty());</span>
-<span class="pc bpc" id="L178" title="1 of 2 branches missed.">		if (results.stream().anyMatch(TransformationResult::isSemanticUnknown)) {</span>
-<span class="nc" id="L179">			return new Rewrite(source, &quot;A match has unresolved semantic requirements&quot;);</span>
+<span class="fc" id="L176">		checkCanceled();</span>
+<span class="fc" id="L177">		List&lt;TransformationResult&gt; results = new BatchTransformationProcessor(hint)</span>
+<span class="fc" id="L178">				.process(unit, compilerOptions, SemanticRewritePlan.empty());</span>
+<span class="pc bpc" id="L179" title="1 of 2 branches missed.">		if (results.stream().anyMatch(TransformationResult::isSemanticUnknown)) {</span>
+<span class="nc" id="L180">			return new Rewrite(source, &quot;A match has unresolved semantic requirements&quot;);</span>
 		}
-<span class="fc" id="L181">		List&lt;TransformationResult&gt; edits = results.stream().filter(TransformationResult::hasReplacement)</span>
-<span class="pc" id="L182">				.sorted(Comparator.comparingInt((TransformationResult result) -&gt; result.match().getOffset()).reversed())</span>
-<span class="fc" id="L183">				.toList();</span>
-<span class="fc" id="L184">		ASTRewrite rewrite = ASTRewrite.create(unit.getAST());</span>
-<span class="fc" id="L185">		int previousStart = source.length();</span>
-<span class="fc bfc" id="L186" title="All 2 branches covered.">		for (TransformationResult edit : edits) {</span>
-<span class="fc" id="L187">			int start = edit.match().getOffset();</span>
-<span class="fc" id="L188">			int end = start + edit.match().getLength();</span>
-<span class="pc bpc" id="L189" title="3 of 6 branches missed.">			if (start &lt; 0 || end &gt; previousStart || end &lt;= start) {</span>
-<span class="nc" id="L190">				return new Rewrite(source, &quot;Overlapping or invalid edits require the native project preview&quot;);</span>
+<span class="fc" id="L182">		List&lt;TransformationResult&gt; edits = results.stream().filter(TransformationResult::hasReplacement)</span>
+<span class="pc" id="L183">				.sorted(Comparator.comparingInt((TransformationResult result) -&gt; result.match().getOffset()).reversed())</span>
+<span class="fc" id="L184">				.toList();</span>
+<span class="fc" id="L185">		ASTRewrite rewrite = ASTRewrite.create(unit.getAST());</span>
+<span class="fc" id="L186">		int previousStart = source.length();</span>
+<span class="fc bfc" id="L187" title="All 2 branches covered.">		for (TransformationResult edit : edits) {</span>
+<span class="fc" id="L188">			int start = edit.match().getOffset();</span>
+<span class="fc" id="L189">			int end = start + edit.match().getLength();</span>
+<span class="pc bpc" id="L190" title="3 of 6 branches missed.">			if (start &lt; 0 || end &gt; previousStart || end &lt;= start) {</span>
+<span class="nc" id="L191">				return new Rewrite(source, &quot;Overlapping or invalid edits require the native project preview&quot;);</span>
 			}
-<span class="fc bfc" id="L192" title="All 2 branches covered.">			if (unit.getCommentList().stream().anyMatch(value -&gt; {</span>
-<span class="fc" id="L193">				ASTNode comment = (ASTNode) value;</span>
-<span class="pc bpc" id="L194" title="2 of 4 branches missed.">				return comment.getStartPosition() &lt; end &amp;&amp; comment.getStartPosition() + comment.getLength() &gt; start;</span>
+<span class="fc bfc" id="L193" title="All 2 branches covered.">			if (unit.getCommentList().stream().anyMatch(value -&gt; {</span>
+<span class="fc" id="L194">				ASTNode comment = (ASTNode) value;</span>
+<span class="pc bpc" id="L195" title="2 of 4 branches missed.">				return comment.getStartPosition() &lt; end &amp;&amp; comment.getStartPosition() + comment.getLength() &gt; start;</span>
 			})) {
-<span class="fc" id="L196">				return new Rewrite(source, &quot;Comments inside a match require native project verification&quot;);</span>
+<span class="fc" id="L197">				return new Rewrite(source, &quot;Comments inside a match require native project verification&quot;);</span>
 			}
-<span class="fc" id="L198">			ASTNode original = edit.match().getMatchedNode();</span>
-<span class="pc bpc" id="L199" title="1 of 4 branches missed.">			if (original instanceof VariableDeclarationStatement &amp;&amp; edit.replacement().contains(&quot;$widestType&quot;)) {</span>
-<span class="fc" id="L200">				return new Rewrite(source, &quot;Type-widening replacements require native project verification&quot;);</span>
+<span class="fc" id="L199">			ASTNode original = edit.match().getMatchedNode();</span>
+<span class="pc bpc" id="L200" title="1 of 4 branches missed.">			if (original instanceof VariableDeclarationStatement &amp;&amp; edit.replacement().contains(&quot;$widestType&quot;)) {</span>
+<span class="fc" id="L201">				return new Rewrite(source, &quot;Type-widening replacements require native project verification&quot;);</span>
 			}
-<span class="fc" id="L202">			ASTNode replacement = parseReplacement(original, edit.replacement());</span>
-<span class="fc bfc" id="L203" title="All 2 branches covered.">			if (replacement == null) {</span>
-<span class="fc" id="L204">				return new Rewrite(source, &quot;Only complete comment-free expressions and single-statement replacements can be replayed&quot;);</span>
+<span class="fc" id="L203">			ASTNode replacement = parseReplacement(original, edit.replacement());</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">			if (replacement == null) {</span>
+<span class="fc" id="L205">				return new Rewrite(source, &quot;Only complete comment-free expressions and single-statement replacements can be replayed&quot;);</span>
 			}
-<span class="pc bpc" id="L206" title="2 of 6 branches missed.">			if (original.getParent() instanceof Expression &amp;&amp; !(original.getParent() instanceof ParenthesizedExpression)</span>
-<span class="fc bfc" id="L207" title="All 2 branches covered.">					&amp;&amp; replacement instanceof Expression &amp;&amp; !isPrimaryExpression(replacement)) {</span>
-<span class="fc" id="L208">				return new Rewrite(source, &quot;Compound replacements inside expressions need explicit parentheses and native project verification&quot;);</span>
+<span class="pc bpc" id="L207" title="2 of 6 branches missed.">			if (original.getParent() instanceof Expression &amp;&amp; !(original.getParent() instanceof ParenthesizedExpression)</span>
+<span class="fc bfc" id="L208" title="All 2 branches covered.">					&amp;&amp; replacement instanceof Expression &amp;&amp; !isPrimaryExpression(replacement)) {</span>
+<span class="fc" id="L209">				return new Rewrite(source, &quot;Compound replacements inside expressions need explicit parentheses and native project verification&quot;);</span>
 			}
-<span class="fc bfc" id="L210" title="All 2 branches covered.">			if (requiresNativeAdaptation(original, replacement)) {</span>
-<span class="fc" id="L211">				return new Rewrite(source, &quot;String-literal removal and charset cleanup adaptations require native project verification&quot;);</span>
+<span class="fc bfc" id="L211" title="All 2 branches covered.">			if (requiresNativeAdaptation(original, replacement)) {</span>
+<span class="fc" id="L212">				return new Rewrite(source, &quot;String-literal removal and charset cleanup adaptations require native project verification&quot;);</span>
 			}
-<span class="fc" id="L213">			rewrite.replace(original, ASTNode.copySubtree(unit.getAST(), replacement), null);</span>
-<span class="fc" id="L214">			previousStart = start;</span>
-<span class="fc" id="L215">		}</span>
-<span class="fc" id="L216">		Document output = new Document(source);</span>
+<span class="fc" id="L214">			rewrite.replace(original, ASTNode.copySubtree(unit.getAST(), replacement), null);</span>
+<span class="fc" id="L215">			previousStart = start;</span>
+<span class="fc" id="L216">		}</span>
+<span class="fc" id="L217">		Document output = new Document(source);</span>
 		try {
-<span class="fc" id="L218">			rewrite.rewriteAST(output, compilerOptions).apply(output);</span>
-<span class="fc" id="L219">			return new Rewrite(output.get(), &quot;&quot;);</span>
-<span class="nc" id="L220">		} catch (BadLocationException exception) {</span>
-<span class="nc" id="L221">			return new Rewrite(source, &quot;AST edits could not be applied: &quot; + exception.getMessage());</span>
+<span class="fc" id="L219">			rewrite.rewriteAST(output, compilerOptions).apply(output);</span>
+<span class="fc" id="L220">			return new Rewrite(output.get(), &quot;&quot;);</span>
+<span class="nc" id="L221">		} catch (BadLocationException exception) {</span>
+<span class="nc" id="L222">			return new Rewrite(source, &quot;AST edits could not be applied: &quot; + exception.getMessage());</span>
 		}
 	}
 
 	/** Mirrors the native backend's strict syntax boundary without importing its host lifecycle. */
 	private ASTNode parseReplacement(ASTNode original, String replacement) {
-<span class="fc" id="L227">		ASTParser syntax = ASTParser.newParser(AST.getJLSLatest());</span>
-<span class="fc" id="L228">		syntax.setKind(ASTParser.K_COMPILATION_UNIT);</span>
-<span class="fc bfc" id="L229" title="All 2 branches covered.">		String body = original instanceof Expression ? &quot;return &quot; + replacement + &quot;;&quot; : replacement;</span>
-<span class="fc" id="L230">		syntax.setSource((&quot;class __Hint { void __hint() {\n&quot; + body + &quot;\n} }&quot;).toCharArray());</span>
-<span class="fc" id="L231">		syntax.setCompilerOptions(compilerOptions);</span>
-<span class="fc" id="L232">		CompilationUnit parsed = (CompilationUnit) syntax.createAST(null);</span>
-<span class="pc bpc" id="L233" title="3 of 6 branches missed.">		if (!syntaxProblem(parsed).isEmpty() || !parsed.getCommentList().isEmpty() || parsed.types().size() != 1</span>
-<span class="pc bpc" id="L234" title="1 of 2 branches missed.">				|| !(parsed.types().getFirst() instanceof TypeDeclaration type)</span>
-<span class="pc bpc" id="L235" title="2 of 4 branches missed.">				|| type.bodyDeclarations().size() != 1 || type.getMethods().length != 1</span>
-<span class="fc bfc" id="L236" title="All 2 branches covered.">				|| type.getMethods()[0].getBody().statements().size() != 1) {</span>
-<span class="fc" id="L237">			return null;</span>
+<span class="fc" id="L228">		ASTParser syntax = ASTParser.newParser(AST.getJLSLatest());</span>
+<span class="fc" id="L229">		syntax.setKind(ASTParser.K_COMPILATION_UNIT);</span>
+<span class="fc bfc" id="L230" title="All 2 branches covered.">		String body = original instanceof Expression ? &quot;return &quot; + replacement + &quot;;&quot; : replacement;</span>
+<span class="fc" id="L231">		syntax.setSource((&quot;class __Hint { void __hint() {\n&quot; + body + &quot;\n} }&quot;).toCharArray());</span>
+<span class="fc" id="L232">		syntax.setCompilerOptions(compilerOptions);</span>
+<span class="fc" id="L233">		CompilationUnit parsed = (CompilationUnit) syntax.createAST(null);</span>
+<span class="pc bpc" id="L234" title="3 of 6 branches missed.">		if (!syntaxProblem(parsed).isEmpty() || !parsed.getCommentList().isEmpty() || parsed.types().size() != 1</span>
+<span class="pc bpc" id="L235" title="1 of 2 branches missed.">				|| !(parsed.types().getFirst() instanceof TypeDeclaration type)</span>
+<span class="pc bpc" id="L236" title="2 of 4 branches missed.">				|| type.bodyDeclarations().size() != 1 || type.getMethods().length != 1</span>
+<span class="fc bfc" id="L237" title="All 2 branches covered.">				|| type.getMethods()[0].getBody().statements().size() != 1) {</span>
+<span class="fc" id="L238">			return null;</span>
 		}
-<span class="fc" id="L239">		Statement statement = (Statement) type.getMethods()[0].getBody().statements().getFirst();</span>
-<span class="pc bpc" id="L240" title="1 of 2 branches missed.">		if (original instanceof Expression) {</span>
-<span class="pc bpc" id="L241" title="1 of 2 branches missed.">			return statement instanceof ReturnStatement returned ? returned.getExpression() : null;</span>
+<span class="fc" id="L240">		Statement statement = (Statement) type.getMethods()[0].getBody().statements().getFirst();</span>
+<span class="pc bpc" id="L241" title="1 of 2 branches missed.">		if (original instanceof Expression) {</span>
+<span class="pc bpc" id="L242" title="1 of 2 branches missed.">			return statement instanceof ReturnStatement returned ? returned.getExpression() : null;</span>
 		}
-<span class="nc bnc" id="L243" title="All 2 branches missed.">		return original instanceof Statement ? statement : null;</span>
+<span class="nc bnc" id="L244" title="All 2 branches missed.">		return original instanceof Statement ? statement : null;</span>
 	}
 
 	private static boolean isPrimaryExpression(ASTNode node) {
-<span class="fc bfc" id="L247" title="All 2 branches covered.">		return switch (node.getNodeType()) {</span>
+<span class="fc bfc" id="L248" title="All 2 branches covered.">		return switch (node.getNodeType()) {</span>
 			case ASTNode.NUMBER_LITERAL, ASTNode.STRING_LITERAL, ASTNode.BOOLEAN_LITERAL, ASTNode.CHARACTER_LITERAL,
 					ASTNode.NULL_LITERAL, ASTNode.SIMPLE_NAME, ASTNode.QUALIFIED_NAME, ASTNode.FIELD_ACCESS,
 					ASTNode.SUPER_FIELD_ACCESS, ASTNode.METHOD_INVOCATION, ASTNode.SUPER_METHOD_INVOCATION,
 					ASTNode.CLASS_INSTANCE_CREATION, ASTNode.ARRAY_ACCESS, ASTNode.THIS_EXPRESSION,
-<span class="fc" id="L252">					ASTNode.TYPE_LITERAL, ASTNode.PARENTHESIZED_EXPRESSION -&gt; true;</span>
-<span class="fc" id="L253">			default -&gt; false;</span>
+<span class="fc" id="L253">					ASTNode.TYPE_LITERAL, ASTNode.PARENTHESIZED_EXPRESSION -&gt; true;</span>
+<span class="fc" id="L254">			default -&gt; false;</span>
 		};
 	}
 
 	private static boolean requiresNativeAdaptation(ASTNode original, ASTNode replacement) {
-<span class="fc bfc" id="L258" title="All 2 branches covered.">		if (stringLiteralCount(original) &gt; stringLiteralCount(replacement)) {</span>
-<span class="fc" id="L259">			return true;</span>
+<span class="fc bfc" id="L259" title="All 2 branches covered.">		if (stringLiteralCount(original) &gt; stringLiteralCount(replacement)) {</span>
+<span class="fc" id="L260">			return true;</span>
 		}
-<span class="pc bpc" id="L261" title="1 of 4 branches missed.">		if (original instanceof ClassInstanceCreation creation &amp;&amp; creation.resolveConstructorBinding() != null) {</span>
-<span class="fc" id="L262">			String owner = creation.resolveConstructorBinding().getDeclaringClass().getQualifiedName();</span>
-<span class="pc bpc" id="L263" title="1 of 2 branches missed.">			if (Set.of(&quot;java.util.Scanner&quot;, &quot;java.util.Formatter&quot;).contains(owner)) {</span>
-<span class="fc" id="L264">				return true;</span>
+<span class="pc bpc" id="L262" title="1 of 4 branches missed.">		if (original instanceof ClassInstanceCreation creation &amp;&amp; creation.resolveConstructorBinding() != null) {</span>
+<span class="fc" id="L263">			String owner = creation.resolveConstructorBinding().getDeclaringClass().getQualifiedName();</span>
+<span class="pc bpc" id="L264" title="1 of 2 branches missed.">			if (Set.of(&quot;java.util.Scanner&quot;, &quot;java.util.Formatter&quot;).contains(owner)) {</span>
+<span class="fc" id="L265">				return true;</span>
 			}
 		}
-<span class="fc bfc" id="L267" title="All 2 branches covered.">		List&lt;?&gt; arguments = original instanceof MethodInvocation call ? call.arguments()</span>
-<span class="pc bpc" id="L268" title="1 of 2 branches missed.">				: original instanceof SuperMethodInvocation call ? call.arguments()</span>
-<span class="pc bpc" id="L269" title="1 of 2 branches missed.">				: original instanceof ClassInstanceCreation creation ? creation.arguments() : List.of();</span>
-<span class="fc bfc" id="L270" title="All 2 branches covered.">		for (Object value : arguments) {</span>
-<span class="fc" id="L271">			ASTNode argument = (ASTNode) value;</span>
-<span class="pc bpc" id="L272" title="1 of 2 branches missed.">			while (argument instanceof ParenthesizedExpression parentheses) {</span>
-<span class="nc" id="L273">				argument = parentheses.getExpression();</span>
+<span class="fc bfc" id="L268" title="All 2 branches covered.">		List&lt;?&gt; arguments = original instanceof MethodInvocation call ? call.arguments()</span>
+<span class="pc bpc" id="L269" title="1 of 2 branches missed.">				: original instanceof SuperMethodInvocation call ? call.arguments()</span>
+<span class="pc bpc" id="L270" title="1 of 2 branches missed.">				: original instanceof ClassInstanceCreation creation ? creation.arguments() : List.of();</span>
+<span class="fc bfc" id="L271" title="All 2 branches covered.">		for (Object value : arguments) {</span>
+<span class="fc" id="L272">			ASTNode argument = (ASTNode) value;</span>
+<span class="pc bpc" id="L273" title="1 of 2 branches missed.">			while (argument instanceof ParenthesizedExpression parentheses) {</span>
+<span class="nc" id="L274">				argument = parentheses.getExpression();</span>
 			}
-<span class="pc bpc" id="L275" title="1 of 2 branches missed.">			if (argument instanceof StringLiteral literal</span>
-<span class="fc" id="L276">					&amp;&amp; Set.of(&quot;UTF-8&quot;, &quot;UTF-16&quot;, &quot;UTF-16BE&quot;, &quot;UTF-16LE&quot;, &quot;US-ASCII&quot;, &quot;ISO-8859-1&quot;)</span>
-<span class="pc bpc" id="L277" title="1 of 2 branches missed.">							.contains(literal.getLiteralValue().toUpperCase(Locale.ROOT))) {</span>
-<span class="fc" id="L278">				return true;</span>
+<span class="pc bpc" id="L276" title="1 of 2 branches missed.">			if (argument instanceof StringLiteral literal</span>
+<span class="fc" id="L277">					&amp;&amp; Set.of(&quot;UTF-8&quot;, &quot;UTF-16&quot;, &quot;UTF-16BE&quot;, &quot;UTF-16LE&quot;, &quot;US-ASCII&quot;, &quot;ISO-8859-1&quot;)</span>
+<span class="pc bpc" id="L278" title="1 of 2 branches missed.">							.contains(literal.getLiteralValue().toUpperCase(Locale.ROOT))) {</span>
+<span class="fc" id="L279">				return true;</span>
 			}
-<span class="nc" id="L280">		}</span>
-<span class="fc" id="L281">		return false;</span>
+<span class="nc" id="L281">		}</span>
+<span class="fc" id="L282">		return false;</span>
 	}
 
 	private static int stringLiteralCount(ASTNode node) {
-<span class="fc" id="L285">		int[] count = { 0 };</span>
-<span class="fc" id="L286">		node.accept(new ASTVisitor() {</span>
+<span class="fc" id="L286">		int[] count = { 0 };</span>
+<span class="fc" id="L287">		node.accept(new ASTVisitor() {</span>
 			@Override
-<span class="fc" id="L288">			public boolean visit(StringLiteral literal) { count[0]++; return false; }</span>
+<span class="fc" id="L289">			public boolean visit(StringLiteral literal) { count[0]++; return false; }</span>
 		});
-<span class="fc" id="L290">		return count[0];</span>
+<span class="fc" id="L291">		return count[0];</span>
 	}
 
 	private static String compilationProblem(CompilationUnit unit) {
-<span class="pc bpc" id="L294" title="1 of 4 branches missed.">		if (unit == null || !unit.getAST().hasResolvedBindings()) {</span>
-<span class="fc" id="L295">			return &quot;Resolved project or build bindings are required&quot;;</span>
+<span class="pc bpc" id="L295" title="1 of 4 branches missed.">		if (unit == null || !unit.getAST().hasResolvedBindings()) {</span>
+<span class="fc" id="L296">			return &quot;Resolved project or build bindings are required&quot;;</span>
 		}
-<span class="fc" id="L297">		return syntaxProblem(unit);</span>
+<span class="fc" id="L298">		return syntaxProblem(unit);</span>
 	}
 
 	private static String syntaxProblem(CompilationUnit unit) {
-<span class="fc" id="L301">		var error = Arrays.stream(unit.getProblems()).filter(problem -&gt; problem.isError()).findFirst();</span>
-<span class="fc bfc" id="L302" title="All 2 branches covered.">		if (error.isPresent()) {</span>
-<span class="fc" id="L303">			return error.get().getMessage();</span>
+<span class="fc" id="L302">		var error = Arrays.stream(unit.getProblems()).filter(IProblem::isError).findFirst();</span>
+<span class="fc bfc" id="L303" title="All 2 branches covered.">		if (error.isPresent()) {</span>
+<span class="fc" id="L304">			return error.get().getMessage();</span>
 		}
-<span class="fc" id="L305">		boolean[] recovered = { false };</span>
-<span class="fc" id="L306">		unit.accept(new ASTVisitor() {</span>
+<span class="fc" id="L306">		boolean[] recovered = { false };</span>
+<span class="fc" id="L307">		unit.accept(new ASTVisitor() {</span>
 			@Override
 			public void preVisit(ASTNode node) {
-<span class="pc bpc" id="L309" title="1 of 2 branches missed.">				recovered[0] |= (node.getFlags() &amp; (ASTNode.MALFORMED | ASTNode.RECOVERED)) != 0;</span>
-<span class="fc" id="L310">			}</span>
+<span class="pc bpc" id="L310" title="1 of 2 branches missed.">				recovered[0] |= (node.getFlags() &amp; (ASTNode.MALFORMED | ASTNode.RECOVERED)) != 0;</span>
+<span class="fc" id="L311">			}</span>
 		});
-<span class="pc bpc" id="L312" title="1 of 2 branches missed.">		return recovered[0] ? &quot;Recovered or malformed Java syntax cannot qualify an example&quot; : &quot;&quot;;</span>
+<span class="pc bpc" id="L313" title="1 of 2 branches missed.">		return recovered[0] ? &quot;Recovered or malformed Java syntax cannot qualify an example&quot; : &quot;&quot;;</span>
 	}
 
 	private static Report unsupported(String dsl, RuleExampleSuite suite, String diagnostic) {
-<span class="fc" id="L316">		return new Report(hash(dsl), hash(suite.toJson()), suite.examples().stream()</span>
-<span class="fc" id="L317">				.map(example -&gt; new Result(example.name(), Outcome.UNKNOWN, diagnostic, example.before())).toList(), diagnostic);</span>
+<span class="fc" id="L317">		return new Report(hash(dsl), hash(suite.toJson()), suite.examples().stream()</span>
+<span class="fc" id="L318">				.map(example -&gt; new Result(example.name(), Outcome.UNKNOWN, diagnostic, example.before())).toList(), diagnostic);</span>
 	}
 
 	private static String hash(String text) {
 		try {
-<span class="fc" id="L322">			return HexFormat.of().formatHex(MessageDigest.getInstance(&quot;SHA-256&quot;).digest(text.getBytes(StandardCharsets.UTF_8)));</span>
-<span class="nc" id="L323">		} catch (NoSuchAlgorithmException exception) {</span>
-<span class="nc" id="L324">			throw new IllegalStateException(exception);</span>
+<span class="fc" id="L323">			return HexFormat.of().formatHex(MessageDigest.getInstance(&quot;SHA-256&quot;).digest(text.getBytes(StandardCharsets.UTF_8)));</span>
+<span class="nc" id="L324">		} catch (NoSuchAlgorithmException exception) {</span>
+<span class="nc" id="L325">			throw new IllegalStateException(exception);</span>
 		}
 	}
 
 	static void checkCanceled() {
-<span class="pc bpc" id="L329" title="1 of 2 branches missed.">		if (Thread.currentThread().isInterrupted()) {</span>
-<span class="nc" id="L330">			throw new OperationCanceledException();</span>
+<span class="pc bpc" id="L330" title="1 of 2 branches missed.">		if (Thread.currentThread().isInterrupted()) {</span>
+<span class="nc" id="L331">			throw new OperationCanceledException();</span>
 		}
-<span class="fc" id="L332">		SemanticRewritePlanContext.checkCanceled();</span>
-<span class="fc" id="L333">	}</span>
+<span class="fc" id="L333">		SemanticRewritePlanContext.checkCanceled();</span>
+<span class="fc" id="L334">	}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.mining.core.config;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -22,40 +23,40 @@ import java.util.List;
 public class RepoEntry {
 
 	private String url;
-<span class="fc" id="L25">	private String branch = &quot;main&quot;;</span>
-<span class="fc" id="L26">	private List&lt;String&gt; paths = Collections.emptyList();</span>
+<span class="fc" id="L26">	private String branch = &quot;main&quot;;</span>
+<span class="fc" id="L27">	private List&lt;String&gt; paths = Collections.emptyList();</span>
 
-<span class="fc" id="L28">	public RepoEntry() {</span>
-<span class="fc" id="L29">	}</span>
+<span class="fc" id="L29">	public RepoEntry() {</span>
+<span class="fc" id="L30">	}</span>
 
-<span class="fc" id="L31">	public RepoEntry(String url, String branch, List&lt;String&gt; paths) {</span>
-<span class="fc" id="L32">		this.url = url;</span>
-<span class="fc" id="L33">		this.branch = branch;</span>
-<span class="pc bpc" id="L34" title="1 of 2 branches missed.">		this.paths = paths != null ? paths : Collections.emptyList();</span>
-<span class="fc" id="L35">	}</span>
+<span class="fc" id="L32">	public RepoEntry(String url, String branch, List&lt;String&gt; paths) {</span>
+<span class="fc" id="L33">		this.url = url;</span>
+<span class="fc" id="L34">		this.branch = branch;</span>
+<span class="pc bpc" id="L35" title="1 of 2 branches missed.">		this.paths = paths != null ? new ArrayList&lt;&gt;(paths) : Collections.emptyList();</span>
+<span class="fc" id="L36">	}</span>
 
 	public String getUrl() {
-<span class="fc" id="L38">		return url;</span>
+<span class="fc" id="L39">		return url;</span>
 	}
 
 	public void setUrl(String url) {
-<span class="fc" id="L42">		this.url = url;</span>
-<span class="fc" id="L43">	}</span>
+<span class="fc" id="L43">		this.url = url;</span>
+<span class="fc" id="L44">	}</span>
 
 	public String getBranch() {
-<span class="fc" id="L46">		return branch;</span>
+<span class="fc" id="L47">		return branch;</span>
 	}
 
 	public void setBranch(String branch) {
-<span class="fc" id="L50">		this.branch = branch;</span>
-<span class="fc" id="L51">	}</span>
+<span class="fc" id="L51">		this.branch = branch;</span>
+<span class="fc" id="L52">	}</span>
 
 	public List&lt;String&gt; getPaths() {
-<span class="fc" id="L54">		return paths;</span>
+<span class="fc" id="L55">		return Collections.unmodifiableList(paths);</span>
 	}
 
 	public void setPaths(List&lt;String&gt; paths) {
-<span class="nc bnc" id="L58" title="All 2 branches missed.">		this.paths = paths != null ? paths : Collections.emptyList();</span>
-<span class="nc" id="L59">	}</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">		this.paths = paths != null ? new ArrayList&lt;&gt;(paths) : Collections.emptyList();</span>
+<span class="nc" id="L60">	}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

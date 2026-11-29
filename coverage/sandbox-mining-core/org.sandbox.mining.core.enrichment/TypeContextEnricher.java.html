@@ -93,9 +93,9 @@ import java.util.regex.Pattern;
 <span class="fc" id="L93">		sb.append(&quot;The following Eclipse types appear in this diff:\n\n&quot;); //$NON-NLS-1$</span>
 <span class="fc bfc" id="L94" title="All 2 branches covered.">		for (Map.Entry&lt;String, String&gt; entry : found.entrySet()) {</span>
 <span class="fc" id="L95">			sb.append(&quot;- **&quot;).append(entry.getKey()).append(&quot;**: &quot;) //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L96">					.append(entry.getValue()).append(&quot;\n&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L96">					.append(entry.getValue()).append('\n');</span>
 <span class="fc" id="L97">		}</span>
-<span class="fc" id="L98">		sb.append(&quot;\n&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L98">		sb.append('\n');</span>
 <span class="fc" id="L99">		return sb.toString();</span>
 	}
 

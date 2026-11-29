@@ -98,7 +98,7 @@ import org.sandbox.jdt.container.api.UsageEvidence.Kind;
 <span class="pc bpc" id="L98" title="3 of 6 branches missed.">		if (!isListType(declaredType) || elementType == null || elementType.isPrimitive()) {</span>
 <span class="nc" id="L99">			return Optional.empty();</span>
 		}
-<span class="fc" id="L101">		MethodDeclaration method= enclosingMethod(fragment);</span>
+<span class="fc" id="L101">		MethodDeclaration method= ContainerAstFacts.enclosingMethod(fragment);</span>
 <span class="fc" id="L102">		String key= binding.getVariableDeclaration().getKey();</span>
 <span class="pc bpc" id="L103" title="4 of 8 branches missed.">		if (method == null || method.getBody() == null || key == null || key.isBlank()) {</span>
 <span class="nc" id="L104">			return Optional.empty();</span>
@@ -213,134 +213,125 @@ import org.sandbox.jdt.container.api.UsageEvidence.Kind;
 <span class="pc" id="L213">				? listType.getTypeArguments()[0] : null;</span>
 	}
 
-	private static MethodDeclaration enclosingMethod(ASTNode node) {
-<span class="pc bpc" id="L217" title="1 of 2 branches missed.">		for (ASTNode current= node.getParent(); current != null; current= current.getParent()) {</span>
-<span class="fc bfc" id="L218" title="All 2 branches covered.">			if (current instanceof MethodDeclaration method) {</span>
-<span class="fc" id="L219">				return method;</span>
-			}
-		}
-<span class="nc" id="L222">		return null;</span>
-	}
-
 	private static boolean crossesExecutableBoundary(ASTNode reference, IVariableBinding declaration) {
-<span class="fc" id="L226">		IMethodBinding declaringMethod= declaration.getDeclaringMethod();</span>
-<span class="pc bpc" id="L227" title="1 of 2 branches missed.">		if (declaringMethod == null) {</span>
-<span class="nc" id="L228">			return true;</span>
+<span class="fc" id="L217">		IMethodBinding declaringMethod= declaration.getDeclaringMethod();</span>
+<span class="pc bpc" id="L218" title="1 of 2 branches missed.">		if (declaringMethod == null) {</span>
+<span class="nc" id="L219">			return true;</span>
 		}
-<span class="pc bpc" id="L230" title="1 of 2 branches missed.">		for (ASTNode current= reference.getParent(); current != null; current= current.getParent()) {</span>
-<span class="pc bpc" id="L231" title="2 of 6 branches missed.">			if (current instanceof LambdaExpression || current instanceof AnonymousClassDeclaration</span>
+<span class="pc bpc" id="L221" title="1 of 2 branches missed.">		for (ASTNode current= reference.getParent(); current != null; current= current.getParent()) {</span>
+<span class="pc bpc" id="L222" title="2 of 6 branches missed.">			if (current instanceof LambdaExpression || current instanceof AnonymousClassDeclaration</span>
 					|| current instanceof AbstractTypeDeclaration) {
-<span class="fc" id="L233">				return true;</span>
+<span class="fc" id="L224">				return true;</span>
 			}
-<span class="fc bfc" id="L235" title="All 2 branches covered.">			if (current instanceof MethodDeclaration method) {</span>
-<span class="fc" id="L236">				IMethodBinding actual= method.resolveBinding();</span>
-<span class="pc bpc" id="L237" title="2 of 4 branches missed.">				return actual == null || !methodKey(declaringMethod).equals(methodKey(actual));</span>
+<span class="fc bfc" id="L226" title="All 2 branches covered.">			if (current instanceof MethodDeclaration method) {</span>
+<span class="fc" id="L227">				IMethodBinding actual= method.resolveBinding();</span>
+<span class="pc bpc" id="L228" title="2 of 4 branches missed.">				return actual == null || !methodKey(declaringMethod).equals(methodKey(actual));</span>
 			}
 		}
-<span class="nc" id="L240">		return true;</span>
+<span class="nc" id="L231">		return true;</span>
 	}
 
 	private static String methodKey(IMethodBinding binding) {
-<span class="fc" id="L244">		String key= binding.getMethodDeclaration().getKey();</span>
-<span class="pc bpc" id="L245" title="1 of 2 branches missed.">		return key == null ? &quot;&quot; : key; //$NON-NLS-1$</span>
+<span class="fc" id="L235">		String key= binding.getMethodDeclaration().getKey();</span>
+<span class="pc bpc" id="L236" title="1 of 2 branches missed.">		return key == null ? &quot;&quot; : key; //$NON-NLS-1$</span>
 	}
 
 	private static boolean hasBinding(IBinding binding, String key) {
-<span class="fc" id="L249">		return binding instanceof IVariableBinding variable</span>
-<span class="fc bfc" id="L250" title="All 4 branches covered.">				&amp;&amp; key.equals(variable.getVariableDeclaration().getKey());</span>
+<span class="fc" id="L240">		return binding instanceof IVariableBinding variable</span>
+<span class="fc bfc" id="L241" title="All 4 branches covered.">				&amp;&amp; key.equals(variable.getVariableDeclaration().getKey());</span>
 	}
 
 	private static ElementDomain elementDomain(ITypeBinding type) {
-<span class="pc bpc" id="L254" title="1 of 2 branches missed.">		return type.isEnum() ? ElementDomain.ENUM : ElementDomain.REFERENCE;</span>
+<span class="pc bpc" id="L245" title="1 of 2 branches missed.">		return type.isEnum() ? ElementDomain.ENUM : ElementDomain.REFERENCE;</span>
 	}
 
-<span class="fc" id="L257">	private record Candidate(VariableDeclarationFragment fragment,</span>
+<span class="fc" id="L248">	private record Candidate(VariableDeclarationFragment fragment,</span>
 			VariableDeclarationStatement declaration, MethodDeclaration method,
 			IVariableBinding binding, String bindingKey, ITypeBinding elementType) {
 	}
 
 	private static final class Observations {
 		private final Candidate candidate;
-<span class="fc" id="L264">		private final List&lt;UsageEvidence&gt; evidence= new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L255">		private final List&lt;UsageEvidence&gt; evidence= new ArrayList&lt;&gt;();</span>
 		private boolean appendSeen;
 		private boolean headRemovalSeen;
 		private boolean tailRemovalSeen;
 		private boolean rejected;
 		private boolean nullInserted;
 
-<span class="fc" id="L271">		Observations(Candidate candidate) {</span>
-<span class="fc" id="L272">			this.candidate= candidate;</span>
-<span class="fc" id="L273">			add(Kind.REFERENCE_COMPONENT,</span>
-<span class="fc" id="L274">					&quot;The local sequence has a resolved reference element type&quot;, candidate.declaration()); //$NON-NLS-1$</span>
-<span class="fc" id="L275">		}</span>
+<span class="fc" id="L262">		Observations(Candidate candidate) {</span>
+<span class="fc" id="L263">			this.candidate= candidate;</span>
+<span class="fc" id="L264">			add(Kind.REFERENCE_COMPONENT,</span>
+<span class="fc" id="L265">					&quot;The local sequence has a resolved reference element type&quot;, candidate.declaration()); //$NON-NLS-1$</span>
+<span class="fc" id="L266">		}</span>
 
 		void append(ASTNode node) {
-<span class="fc" id="L278">			appendSeen= true;</span>
-<span class="fc" id="L279">			add(Kind.APPEND_WRITE, &quot;Elements are appended at the sequence tail&quot;, node); //$NON-NLS-1$</span>
-<span class="fc" id="L280">		}</span>
+<span class="fc" id="L269">			appendSeen= true;</span>
+<span class="fc" id="L270">			add(Kind.APPEND_WRITE, &quot;Elements are appended at the sequence tail&quot;, node); //$NON-NLS-1$</span>
+<span class="fc" id="L271">		}</span>
 
 		void headRemoval(ASTNode node) {
-<span class="fc" id="L283">			headRemovalSeen= true;</span>
-<span class="fc" id="L284">			add(Kind.HEAD_REMOVAL, &quot;Elements are removed from index 0 in FIFO order&quot;, node); //$NON-NLS-1$</span>
-<span class="fc" id="L285">		}</span>
+<span class="fc" id="L274">			headRemovalSeen= true;</span>
+<span class="fc" id="L275">			add(Kind.HEAD_REMOVAL, &quot;Elements are removed from index 0 in FIFO order&quot;, node); //$NON-NLS-1$</span>
+<span class="fc" id="L276">		}</span>
 
 		void tailRemoval(ASTNode node) {
-<span class="fc" id="L288">			tailRemovalSeen= true;</span>
-<span class="fc" id="L289">			add(Kind.TAIL_REMOVAL, &quot;Elements are removed from size() - 1 in LIFO order&quot;, node); //$NON-NLS-1$</span>
-<span class="fc" id="L290">		}</span>
+<span class="fc" id="L279">			tailRemovalSeen= true;</span>
+<span class="fc" id="L280">			add(Kind.TAIL_REMOVAL, &quot;Elements are removed from size() - 1 in LIFO order&quot;, node); //$NON-NLS-1$</span>
+<span class="fc" id="L281">		}</span>
 
 		void iteration(ASTNode node) {
-<span class="fc" id="L293">			add(Kind.ENCOUNTER_ITERATION, &quot;The sequence is traversed in encounter order&quot;, node); //$NON-NLS-1$</span>
-<span class="fc" id="L294">		}</span>
+<span class="fc" id="L284">			add(Kind.ENCOUNTER_ITERATION, &quot;The sequence is traversed in encounter order&quot;, node); //$NON-NLS-1$</span>
+<span class="fc" id="L285">		}</span>
 
 		void reject(Kind kind, String summary, ASTNode node) {
-<span class="fc" id="L297">			rejected= true;</span>
-<span class="fc" id="L298">			add(kind, summary, node);</span>
-<span class="fc" id="L299">		}</span>
+<span class="fc" id="L288">			rejected= true;</span>
+<span class="fc" id="L289">			add(kind, summary, node);</span>
+<span class="fc" id="L290">		}</span>
 
 		ContainerUsageProfile profile() {
-<span class="fc bfc" id="L302" title="All 2 branches covered.">			if (!appendSeen) {</span>
-<span class="fc" id="L303">				reject(Kind.REJECTION_BOUNDARY,</span>
-<span class="fc" id="L304">						&quot;A deque recommendation requires at least one proven tail append&quot;, candidate.fragment()); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L293" title="All 2 branches covered.">			if (!appendSeen) {</span>
+<span class="fc" id="L294">				reject(Kind.REJECTION_BOUNDARY,</span>
+<span class="fc" id="L295">						&quot;A deque recommendation requires at least one proven tail append&quot;, candidate.fragment()); //$NON-NLS-1$</span>
 			}
-<span class="fc bfc" id="L306" title="All 4 branches covered.">			if (!headRemovalSeen &amp;&amp; !tailRemovalSeen) {</span>
-<span class="fc" id="L307">				reject(Kind.REJECTION_BOUNDARY,</span>
-<span class="fc" id="L308">						&quot;A deque recommendation requires removal from one proven end&quot;, candidate.fragment()); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L297" title="All 4 branches covered.">			if (!headRemovalSeen &amp;&amp; !tailRemovalSeen) {</span>
+<span class="fc" id="L298">				reject(Kind.REJECTION_BOUNDARY,</span>
+<span class="fc" id="L299">						&quot;A deque recommendation requires removal from one proven end&quot;, candidate.fragment()); //$NON-NLS-1$</span>
 			}
-<span class="fc bfc" id="L310" title="All 4 branches covered.">			if (headRemovalSeen &amp;&amp; tailRemovalSeen) {</span>
-<span class="fc" id="L311">				reject(Kind.REJECTION_BOUNDARY,</span>
-<span class="fc" id="L312">						&quot;Mixed head and tail removal is not a single proven FIFO or LIFO protocol&quot;, candidate.fragment()); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L301" title="All 4 branches covered.">			if (headRemovalSeen &amp;&amp; tailRemovalSeen) {</span>
+<span class="fc" id="L302">				reject(Kind.REJECTION_BOUNDARY,</span>
+<span class="fc" id="L303">						&quot;Mixed head and tail removal is not a single proven FIFO or LIFO protocol&quot;, candidate.fragment()); //$NON-NLS-1$</span>
 			}
-<span class="fc bfc" id="L314" title="All 2 branches covered.">			boolean complete= !rejected;</span>
-<span class="fc bfc" id="L315" title="All 2 branches covered.">			if (complete) {</span>
-<span class="fc" id="L316">				add(Kind.LOCAL_USAGE_COMPLETE,</span>
+<span class="fc bfc" id="L305" title="All 2 branches covered.">			boolean complete= !rejected;</span>
+<span class="fc bfc" id="L306" title="All 2 branches covered.">			if (complete) {</span>
+<span class="fc" id="L307">				add(Kind.LOCAL_USAGE_COMPLETE,</span>
 						&quot;Every use of the local sequence binding was classified as one deque protocol&quot;, //$NON-NLS-1$
-<span class="fc" id="L318">						candidate.fragment());</span>
+<span class="fc" id="L309">						candidate.fragment());</span>
 			}
-<span class="fc" id="L320">			evidence.sort(Comparator.comparingInt(UsageEvidence::sourceStart)</span>
-<span class="fc" id="L321">					.thenComparing(item -&gt; item.kind().ordinal()));</span>
-<span class="fc" id="L322">			return new ContainerUsageProfile(</span>
-<span class="fc" id="L323">					new ContainerIdentity(candidate.bindingKey(),</span>
-<span class="fc" id="L324">							candidate.fragment().getName().getIdentifier(),</span>
-<span class="fc" id="L325">							candidate.fragment().getStartPosition(), candidate.fragment().getLength()),</span>
-<span class="fc" id="L326">					ContainerShape.LIST, elementDomain(candidate.elementType()),</span>
+<span class="fc" id="L311">			evidence.sort(Comparator.comparingInt(UsageEvidence::sourceStart)</span>
+<span class="fc" id="L312">					.thenComparing(item -&gt; item.kind().ordinal()));</span>
+<span class="fc" id="L313">			return new ContainerUsageProfile(</span>
+<span class="fc" id="L314">					new ContainerIdentity(candidate.bindingKey(),</span>
+<span class="fc" id="L315">							candidate.fragment().getName().getIdentifier(),</span>
+<span class="fc" id="L316">							candidate.fragment().getStartPosition(), candidate.fragment().getLength()),</span>
+<span class="fc" id="L317">					ContainerShape.LIST, elementDomain(candidate.elementType()),</span>
 					new AccessProfile(false, false, true, false, true, false, false),
 					OrderRequirement.ENCOUNTER, UniquenessRequirement.DUPLICATES_ALLOWED,
 					MutationLifecycle.CONTINUOUSLY_MUTABLE,
-<span class="fc bfc" id="L330" title="All 2 branches covered.">					nullInserted ? NullContract.ALLOWED : NullContract.UNKNOWN,</span>
-<span class="fc bfc" id="L331" title="All 2 branches covered.">					complete ? AliasingContract.NO_OBSERVED_ALIAS : AliasingContract.UNKNOWN,</span>
+<span class="fc bfc" id="L321" title="All 2 branches covered.">					nullInserted ? NullContract.ALLOWED : NullContract.UNKNOWN,</span>
+<span class="fc bfc" id="L322" title="All 2 branches covered.">					complete ? AliasingContract.NO_OBSERVED_ALIAS : AliasingContract.UNKNOWN,</span>
 					EscapeLevel.LOCAL,
-<span class="fc bfc" id="L333" title="All 2 branches covered.">					complete ? new ConcurrencyProfile(ThreadExposure.THREAD_CONFINED,</span>
+<span class="fc bfc" id="L324" title="All 2 branches covered.">					complete ? new ConcurrencyProfile(ThreadExposure.THREAD_CONFINED,</span>
 							SynchronizationKind.NONE, IterationSemantics.LIVE,
 							AtomicityRequirement.INDIVIDUAL_OPERATIONS, WorkloadShape.PRODUCER_CONSUMER)
-<span class="fc" id="L336">							: ConcurrencyProfile.unknown(),</span>
-<span class="fc bfc" id="L337" title="All 2 branches covered.">					complete ? AnalysisCompleteness.LOCAL_USAGE_COMPLETE : AnalysisCompleteness.REJECTED,</span>
+<span class="fc" id="L327">							: ConcurrencyProfile.unknown(),</span>
+<span class="fc bfc" id="L328" title="All 2 branches covered.">					complete ? AnalysisCompleteness.LOCAL_USAGE_COMPLETE : AnalysisCompleteness.REJECTED,</span>
 					evidence);
 		}
 
 		private void add(Kind kind, String summary, ASTNode node) {
-<span class="fc" id="L342">			evidence.add(new UsageEvidence(kind, summary, node.getStartPosition(), node.getLength()));</span>
-<span class="fc" id="L343">		}</span>
+<span class="fc" id="L333">			evidence.add(new UsageEvidence(kind, summary, node.getStartPosition(), node.getLength()));</span>
+<span class="fc" id="L334">		}</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

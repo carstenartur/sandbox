@@ -45,7 +45,7 @@ import org.sandbox.jdt.triggerpattern.llm.CommitEvaluation.TrafficLight;
 	public String format(List&lt;CommitEvaluation&gt; evaluations) {
 <span class="fc" id="L46">		StringBuilder sb = new StringBuilder();</span>
 <span class="fc bfc" id="L47" title="All 2 branches covered.">		for (CommitEvaluation eval : evaluations) {</span>
-<span class="fc" id="L48">			sb.append(formatLine(eval)).append(&quot;\n&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L48">			sb.append(formatLine(eval)).append('\n');</span>
 <span class="fc" id="L49">		}</span>
 <span class="fc" id="L50">		return sb.toString();</span>
 	}

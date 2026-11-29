@@ -109,9 +109,9 @@ import com.google.gson.GsonBuilder;
 <span class="pc bpc" id="L109" title="1 of 2 branches missed.">				if (gap.suggestion() != null) {</span>
 <span class="fc" id="L110">					sb.append(&quot;: &quot;).append(gap.suggestion()); //$NON-NLS-1$</span>
 				}
-<span class="fc" id="L112">				sb.append(&quot;\n&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L112">				sb.append('\n');</span>
 <span class="fc" id="L113">			}</span>
-<span class="fc" id="L114">			sb.append(&quot;\n&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L114">			sb.append('\n');</span>
 <span class="fc" id="L115">		}</span>
 <span class="fc" id="L116">		return sb.toString();</span>
 	}
@@ -141,7 +141,7 @@ import com.google.gson.GsonBuilder;
 <span class="fc" id="L141">					.append(&quot; | &quot;).append(entry.getKey().suggestedAction()) //$NON-NLS-1$</span>
 <span class="fc" id="L142">					.append(&quot; |\n&quot;); //$NON-NLS-1$</span>
 <span class="fc" id="L143">		}</span>
-<span class="fc" id="L144">		sb.append(&quot;\n&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L144">		sb.append('\n');</span>
 
 <span class="fc" id="L146">		sb.append(&quot;## Gap Details\n\n&quot;); //$NON-NLS-1$</span>
 <span class="fc" id="L147">		Map&lt;GapCategory, List&lt;GapEntry&gt;&gt; grouped = groupByCategory();</span>
@@ -162,9 +162,9 @@ import com.google.gson.GsonBuilder;
 <span class="fc" id="L162">					sb.append(&quot; (gemini=`&quot;).append(gemini) //$NON-NLS-1$</span>
 <span class="fc" id="L163">							.append(&quot;` → reference=`&quot;).append(reference).append(&quot;`)&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
 				}
-<span class="fc" id="L165">				sb.append(&quot;\n&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L165">				sb.append('\n');</span>
 <span class="fc" id="L166">			}</span>
-<span class="fc" id="L167">			sb.append(&quot;\n&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L167">			sb.append('\n');</span>
 <span class="fc" id="L168">		}</span>
 
 <span class="fc" id="L170">		return sb.toString();</span>
@@ -212,7 +212,7 @@ import com.google.gson.GsonBuilder;
 <span class="fc" id="L212">		int nl = value.indexOf('\n');</span>
 <span class="fc bfc" id="L213" title="All 2 branches covered.">		String single = nl &gt;= 0 ? value.substring(0, nl) : value;</span>
 		// Escape backticks
-<span class="fc" id="L215">		single = single.replace(&quot;`&quot;, &quot;'&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L215">		single = single.replace('`', '\'');</span>
 		// Truncate
 <span class="fc bfc" id="L217" title="All 2 branches covered.">		if (single.length() &gt; MAX_INLINE_LENGTH) {</span>
 <span class="fc" id="L218">			single = single.substring(0, MAX_INLINE_LENGTH) + &quot;…&quot;; //$NON-NLS-1$</span>

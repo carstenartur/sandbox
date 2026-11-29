@@ -13,223 +13,229 @@
  *******************************************************************************/
 package org.sandbox.mining.core.candidate;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 
 /** Post-processes staged candidate JSON after discovery. */
 public final class CandidateVerificationCli {
 
-<span class="fc" id="L35">	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();</span>
+<span class="fc" id="L41">	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();</span>
 
 	private CandidateVerificationCli() {
 	}
 
 	public static void main(String[] args) {
 		try {
-<span class="nc" id="L42">			int exitCode = run(args);</span>
-<span class="nc bnc" id="L43" title="All 2 branches missed.">			if (exitCode != 0) {</span>
-<span class="nc" id="L44">				System.exit(exitCode);</span>
+<span class="nc" id="L48">			int exitCode = run(args);</span>
+<span class="nc bnc" id="L49" title="All 2 branches missed.">			if (exitCode != 0) {</span>
+<span class="nc" id="L50">				System.exit(exitCode);</span>
 			}
-<span class="nc" id="L46">		} catch (Exception e) {</span>
-<span class="nc" id="L47">			System.err.println(&quot;Candidate verification failed: &quot; + e.getMessage()); //$NON-NLS-1$</span>
-<span class="nc" id="L48">			e.printStackTrace(System.err);</span>
-<span class="nc" id="L49">			System.exit(1);</span>
-<span class="nc" id="L50">		}</span>
-<span class="nc" id="L51">	}</span>
+<span class="nc" id="L52">		} catch (Exception e) {</span>
+<span class="nc" id="L53">			System.err.println(&quot;Candidate verification failed (&quot; + e.getClass().getSimpleName() //$NON-NLS-1$</span>
+					+ &quot;). Check the options, candidate files and report directory.&quot;); //$NON-NLS-1$
+<span class="nc" id="L55">			System.exit(1);</span>
+<span class="nc" id="L56">		}</span>
+<span class="nc" id="L57">	}</span>
 
 	static int run(String[] args) throws IOException {
-<span class="fc" id="L54">		Path candidateDir = Path.of(&quot;mining-candidates&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L55">		Path reportDir = Path.of(&quot;docs/mining-report&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L56">		Path curatedHintDir = null;</span>
-<span class="fc" id="L57">		Path reviewIssues = null;</span>
-<span class="fc" id="L58">		Path reviewIssueIndex = null;</span>
-<span class="fc" id="L59">		String defaultSourceVersion = &quot;21&quot;; //$NON-NLS-1$</span>
+<span class="fc" id="L60">		Path candidateDir = Path.of(&quot;mining-candidates&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L61">		Path reportDir = Path.of(&quot;docs/mining-report&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L62">		Path curatedHintDir = null;</span>
+<span class="fc" id="L63">		Path reviewIssues = null;</span>
+<span class="fc" id="L64">		Path reviewIssueIndex = null;</span>
+<span class="fc" id="L65">		String defaultSourceVersion = &quot;21&quot;; //$NON-NLS-1$</span>
 
-<span class="fc bfc" id="L61" title="All 2 branches covered.">		for (int i = 0; i &lt; args.length; i++) {</span>
-<span class="pc bpc" id="L62" title="1 of 7 branches missed.">			switch (args[i]) {</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">		for (int i = 0; i &lt; args.length; i++) {</span>
+<span class="pc bpc" id="L68" title="1 of 7 branches missed.">			switch (args[i]) {</span>
 			case &quot;--candidate-dir&quot;: //$NON-NLS-1$
-<span class="fc" id="L64">				candidateDir = Path.of(requireValue(args, ++i, &quot;--candidate-dir&quot;)); //$NON-NLS-1$</span>
-<span class="fc" id="L65">				break;</span>
-			case &quot;--report-dir&quot;: //$NON-NLS-1$
-<span class="fc" id="L67">				reportDir = Path.of(requireValue(args, ++i, &quot;--report-dir&quot;)); //$NON-NLS-1$</span>
-<span class="fc" id="L68">				break;</span>
-			case &quot;--curated-hint-dir&quot;: //$NON-NLS-1$
-<span class="fc" id="L70">				curatedHintDir = Path.of(requireValue(args, ++i, &quot;--curated-hint-dir&quot;)); //$NON-NLS-1$</span>
+<span class="fc" id="L70">				candidateDir = Path.of(requireValue(args, ++i, &quot;--candidate-dir&quot;)); //$NON-NLS-1$</span>
 <span class="fc" id="L71">				break;</span>
-			case &quot;--source-version&quot;: //$NON-NLS-1$
-<span class="fc" id="L73">				defaultSourceVersion = requireValue(args, ++i, &quot;--source-version&quot;); //$NON-NLS-1$</span>
+			case &quot;--report-dir&quot;: //$NON-NLS-1$
+<span class="fc" id="L73">				reportDir = Path.of(requireValue(args, ++i, &quot;--report-dir&quot;)); //$NON-NLS-1$</span>
 <span class="fc" id="L74">				break;</span>
-			case &quot;--review-issues&quot;: //$NON-NLS-1$
-<span class="fc" id="L76">				reviewIssues = Path.of(requireValue(args, ++i, &quot;--review-issues&quot;)); //$NON-NLS-1$</span>
+			case &quot;--curated-hint-dir&quot;: //$NON-NLS-1$
+<span class="fc" id="L76">				curatedHintDir = Path.of(requireValue(args, ++i, &quot;--curated-hint-dir&quot;)); //$NON-NLS-1$</span>
 <span class="fc" id="L77">				break;</span>
-			case &quot;--review-issue-index&quot;: //$NON-NLS-1$
-<span class="fc" id="L79">				reviewIssueIndex = Path.of(requireValue(args, ++i, &quot;--review-issue-index&quot;)); //$NON-NLS-1$</span>
+			case &quot;--source-version&quot;: //$NON-NLS-1$
+<span class="fc" id="L79">				defaultSourceVersion = requireValue(args, ++i, &quot;--source-version&quot;); //$NON-NLS-1$</span>
 <span class="fc" id="L80">				break;</span>
+			case &quot;--review-issues&quot;: //$NON-NLS-1$
+<span class="fc" id="L82">				reviewIssues = Path.of(requireValue(args, ++i, &quot;--review-issues&quot;)); //$NON-NLS-1$</span>
+<span class="fc" id="L83">				break;</span>
+			case &quot;--review-issue-index&quot;: //$NON-NLS-1$
+<span class="fc" id="L85">				reviewIssueIndex = Path.of(requireValue(args, ++i, &quot;--review-issue-index&quot;)); //$NON-NLS-1$</span>
+<span class="fc" id="L86">				break;</span>
 			default:
-<span class="nc" id="L82">				throw new IllegalArgumentException(&quot;Unknown option: &quot; + args[i]); //$NON-NLS-1$</span>
+<span class="nc" id="L88">				throw new IllegalArgumentException(&quot;Unknown option: &quot; + args[i]); //$NON-NLS-1$</span>
 			}
 		}
-<span class="fc bfc" id="L85" title="All 4 branches covered.">		if (reviewIssueIndex != null &amp;&amp; reviewIssues == null) {</span>
-<span class="fc" id="L86">			throw new IllegalArgumentException(&quot;--review-issue-index requires --review-issues&quot;);</span>
+<span class="fc bfc" id="L91" title="All 4 branches covered.">		if (reviewIssueIndex != null &amp;&amp; reviewIssues == null) {</span>
+<span class="fc" id="L92">			throw new IllegalArgumentException(&quot;--review-issue-index requires --review-issues&quot;);</span>
 		}
 
-<span class="fc bfc" id="L89" title="All 2 branches covered.">		Map&lt;String, String&gt; curatedRuleIndex = curatedHintDir == null</span>
-<span class="fc" id="L90">				? Map.of() : RuleFingerprintIndex.loadCurated(curatedHintDir);</span>
-<span class="fc bfc" id="L91" title="All 2 branches covered.">		if (!curatedRuleIndex.isEmpty()) {</span>
-<span class="fc" id="L92">			System.out.println(&quot;Loaded &quot; + curatedRuleIndex.size() //$NON-NLS-1$</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">		Map&lt;String, String&gt; curatedRuleIndex = curatedHintDir == null</span>
+<span class="fc" id="L96">				? Map.of() : RuleFingerprintIndex.loadCurated(curatedHintDir);</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">		if (!curatedRuleIndex.isEmpty()) {</span>
+<span class="fc" id="L98">			System.out.println(&quot;Loaded &quot; + curatedRuleIndex.size() //$NON-NLS-1$</span>
 					+ &quot; curated rule fingerprints from &quot; + curatedHintDir); //$NON-NLS-1$
 		}
 
-<span class="fc" id="L96">		CandidateStore store = new CandidateStore(candidateDir);</span>
-<span class="fc" id="L97">		List&lt;MiningCandidate&gt; candidates = new ArrayList&lt;&gt;(store.loadAll());</span>
-<span class="fc bfc" id="L98" title="All 2 branches covered.">		List&lt;CandidateReviewIssues.ReviewIssue&gt; reviews = reviewIssues == null</span>
-<span class="fc" id="L99">				? List.of() : CandidateReviewIssues.reconcile(candidates, reviewIssues);</span>
-<span class="fc" id="L100">		migrateLegacyCandidates(candidates, store);</span>
-<span class="fc bfc" id="L101" title="All 2 branches covered.">		for (MiningCandidate candidate : candidates) {</span>
-<span class="fc bfc" id="L102" title="All 2 branches covered.">			if (!candidate.hasDeclaredSourceVersion()) {</span>
-<span class="fc" id="L103">				candidate.setSourceVersion(defaultSourceVersion);</span>
+<span class="fc" id="L102">		CandidateStore store = new CandidateStore(candidateDir);</span>
+<span class="fc" id="L103">		List&lt;MiningCandidate&gt; candidates = new ArrayList&lt;&gt;(store.loadAll());</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">		List&lt;CandidateReviewIssues.ReviewIssue&gt; reviews = reviewIssues == null</span>
+<span class="fc" id="L105">				? List.of() : CandidateReviewIssues.reconcile(candidates, reviewIssues);</span>
+<span class="fc" id="L106">		migrateLegacyCandidates(candidates, store);</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">		for (MiningCandidate candidate : candidates) {</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">			if (!candidate.hasDeclaredSourceVersion()) {</span>
+<span class="fc" id="L109">				candidate.setSourceVersion(defaultSourceVersion);</span>
 				// A changed fallback may invalidate this revision's review.
 				// Complete that reset before selecting canonical candidates.
-<span class="fc" id="L106">				store.save(candidate);</span>
+<span class="fc" id="L112">				store.save(candidate);</span>
 			}
-<span class="fc" id="L108">		}</span>
-<span class="fc" id="L109">		candidates.sort(candidatePriority());</span>
-<span class="fc" id="L110">		Map&lt;String, String&gt; reviewedRuleIndex = indexReviewedRules(candidates, curatedRuleIndex);</span>
-<span class="fc" id="L111">		CandidateVerifier verifier = new CandidateVerifier();</span>
-<span class="fc" id="L112">		Map&lt;String, String&gt; canonicalByRuleFingerprint = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L114">		}</span>
+<span class="fc" id="L115">		candidates.sort(candidatePriority());</span>
+<span class="fc" id="L116">		Map&lt;String, String&gt; reviewedRuleIndex = indexReviewedRules(candidates, curatedRuleIndex);</span>
+<span class="fc" id="L117">		CandidateVerifier verifier = new CandidateVerifier();</span>
+<span class="fc" id="L118">		Map&lt;String, String&gt; canonicalByRuleFingerprint = new HashMap&lt;&gt;();</span>
 
-<span class="fc" id="L114">		int verified = 0;</span>
-<span class="fc" id="L115">		int failed = 0;</span>
-<span class="fc" id="L116">		int duplicates = 0;</span>
-<span class="fc bfc" id="L117" title="All 2 branches covered.">		for (MiningCandidate candidate : candidates) {</span>
-<span class="fc bfc" id="L118" title="All 2 branches covered.">			if (isDiscarded(candidate.getStatus())) {</span>
-<span class="fc" id="L119">				store.save(candidate);</span>
-<span class="fc" id="L120">				continue;</span>
-			}
-
-<span class="fc bfc" id="L123" title="All 2 branches covered.">			if (candidate.getStatus() == CandidateStatus.PROMOTED</span>
-<span class="fc bfc" id="L124" title="All 2 branches covered.">					|| candidate.getStatus() == CandidateStatus.APPROVED) {</span>
-<span class="fc" id="L125">				canonicalByRuleFingerprint.putIfAbsent(</span>
-<span class="fc" id="L126">						semanticFingerprint(candidate), candidate.getCandidateId());</span>
-<span class="fc" id="L127">				store.save(candidate);</span>
-<span class="fc" id="L128">				continue;</span>
+<span class="fc" id="L120">		int verified = 0;</span>
+<span class="fc" id="L121">		int failed = 0;</span>
+<span class="fc" id="L122">		int duplicates = 0;</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">		for (MiningCandidate candidate : candidates) {</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">			if (isDiscarded(candidate.getStatus())) {</span>
+<span class="fc" id="L125">				store.save(candidate);</span>
+<span class="fc" id="L126">				continue;</span>
 			}
 
-<span class="fc bfc" id="L131" title="All 2 branches covered.">			if (candidate.getStatus() == CandidateStatus.READY_FOR_REVIEW) {</span>
-<span class="fc" id="L132">				String fingerprint = semanticFingerprint(candidate);</span>
-<span class="fc" id="L133">				String reviewedReference = reviewedRuleIndex.get(fingerprint);</span>
-<span class="fc bfc" id="L134" title="All 2 branches covered.">				if (reviewedReference != null) {</span>
-<span class="fc" id="L135">					markDuplicate(candidate, reviewedReference);</span>
-<span class="fc" id="L136">					duplicates++;</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">			if (candidate.getStatus() == CandidateStatus.PROMOTED</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">					|| candidate.getStatus() == CandidateStatus.APPROVED) {</span>
+<span class="fc" id="L131">				canonicalByRuleFingerprint.putIfAbsent(</span>
+<span class="fc" id="L132">						semanticFingerprint(candidate), candidate.getCandidateId());</span>
+<span class="fc" id="L133">				store.save(candidate);</span>
+<span class="fc" id="L134">				continue;</span>
+			}
+
+<span class="fc bfc" id="L137" title="All 2 branches covered.">			if (candidate.getStatus() == CandidateStatus.READY_FOR_REVIEW) {</span>
+<span class="fc" id="L138">				String fingerprint = semanticFingerprint(candidate);</span>
+<span class="fc" id="L139">				String reviewedReference = reviewedRuleIndex.get(fingerprint);</span>
+<span class="fc bfc" id="L140" title="All 2 branches covered.">				if (reviewedReference != null) {</span>
+<span class="fc" id="L141">					markDuplicate(candidate, reviewedReference);</span>
+<span class="fc" id="L142">					duplicates++;</span>
 				} else {
-<span class="fc" id="L138">					String canonicalId = canonicalByRuleFingerprint.putIfAbsent(</span>
-<span class="fc" id="L139">							fingerprint, candidate.getCandidateId());</span>
-<span class="pc bpc" id="L140" title="3 of 4 branches missed.">					if (canonicalId != null &amp;&amp; !canonicalId.equals(candidate.getCandidateId())) {</span>
-<span class="nc" id="L141">						markDuplicate(candidate, &quot;staged candidate &quot; + canonicalId); //$NON-NLS-1$</span>
-<span class="nc" id="L142">						duplicates++;</span>
+<span class="fc" id="L144">					String canonicalId = canonicalByRuleFingerprint.putIfAbsent(</span>
+<span class="fc" id="L145">							fingerprint, candidate.getCandidateId());</span>
+<span class="pc bpc" id="L146" title="1 of 4 branches missed.">					if (canonicalId != null &amp;&amp; !canonicalId.equals(candidate.getCandidateId())) {</span>
+<span class="fc" id="L147">						markDuplicate(candidate, &quot;staged candidate &quot; + canonicalId); //$NON-NLS-1$</span>
+<span class="fc" id="L148">						duplicates++;</span>
 					}
 				}
-<span class="fc" id="L145">				store.save(candidate);</span>
-<span class="fc" id="L146">				continue;</span>
+<span class="fc" id="L151">				store.save(candidate);</span>
+<span class="fc" id="L152">				continue;</span>
 			}
 
-<span class="fc" id="L149">			CandidateVerification verification = verifier.verify(candidate);</span>
-<span class="fc" id="L150">			candidate.setVerification(verification);</span>
-<span class="fc bfc" id="L151" title="All 2 branches covered.">			if (!verification.successful()) {</span>
-<span class="fc" id="L152">				failed++;</span>
-<span class="fc" id="L153">				System.out.println(&quot;Candidate &quot; + candidate.getCandidateId() + &quot; failed at &quot; //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L154">						+ verification.stage() + &quot;: &quot; + verification.message()); //$NON-NLS-1$</span>
-<span class="fc" id="L155">				store.save(candidate);</span>
-<span class="fc" id="L156">				continue;</span>
+<span class="fc" id="L155">			CandidateVerification verification = verifier.verify(candidate);</span>
+<span class="fc" id="L156">			candidate.setVerification(verification);</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">			if (!verification.successful()) {</span>
+<span class="fc" id="L158">				failed++;</span>
+<span class="fc" id="L159">				System.out.println(&quot;Candidate &quot; + candidate.getCandidateId() + &quot; failed at &quot; //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L160">						+ verification.stage() + &quot;: &quot; + verification.message()); //$NON-NLS-1$</span>
+<span class="fc" id="L161">				store.save(candidate);</span>
+<span class="fc" id="L162">				continue;</span>
 			}
 
-<span class="fc" id="L159">			String fingerprint = semanticFingerprint(candidate);</span>
-<span class="fc" id="L160">			String reviewedReference = reviewedRuleIndex.get(fingerprint);</span>
-<span class="fc bfc" id="L161" title="All 2 branches covered.">			if (reviewedReference != null) {</span>
-<span class="fc" id="L162">				markDuplicate(candidate, reviewedReference);</span>
-<span class="fc" id="L163">				duplicates++;</span>
+<span class="fc" id="L165">			String fingerprint = semanticFingerprint(candidate);</span>
+<span class="fc" id="L166">			String reviewedReference = reviewedRuleIndex.get(fingerprint);</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">			if (reviewedReference != null) {</span>
+<span class="fc" id="L168">				markDuplicate(candidate, reviewedReference);</span>
+<span class="fc" id="L169">				duplicates++;</span>
 			} else {
-<span class="fc" id="L165">				String canonicalId = canonicalByRuleFingerprint.putIfAbsent(</span>
-<span class="fc" id="L166">						fingerprint, candidate.getCandidateId());</span>
-<span class="pc bpc" id="L167" title="1 of 4 branches missed.">				if (canonicalId != null &amp;&amp; !canonicalId.equals(candidate.getCandidateId())) {</span>
-<span class="fc" id="L168">					markDuplicate(candidate, &quot;staged candidate &quot; + canonicalId); //$NON-NLS-1$</span>
-<span class="fc" id="L169">					duplicates++;</span>
+<span class="fc" id="L171">				String canonicalId = canonicalByRuleFingerprint.putIfAbsent(</span>
+<span class="fc" id="L172">						fingerprint, candidate.getCandidateId());</span>
+<span class="pc bpc" id="L173" title="1 of 4 branches missed.">				if (canonicalId != null &amp;&amp; !canonicalId.equals(candidate.getCandidateId())) {</span>
+<span class="fc" id="L174">					markDuplicate(candidate, &quot;staged candidate &quot; + canonicalId); //$NON-NLS-1$</span>
+<span class="fc" id="L175">					duplicates++;</span>
 				} else {
-<span class="fc" id="L171">					advanceToReadyForReview(candidate);</span>
-<span class="fc" id="L172">					verified++;</span>
-<span class="fc" id="L173">					System.out.println(&quot;Verified candidate &quot; + candidate.getCandidateId()); //$NON-NLS-1$</span>
+<span class="fc" id="L177">					advanceToReadyForReview(candidate);</span>
+<span class="fc" id="L178">					verified++;</span>
+<span class="fc" id="L179">					System.out.println(&quot;Verified candidate &quot; + candidate.getCandidateId()); //$NON-NLS-1$</span>
 				}
 			}
-<span class="fc" id="L176">			store.save(candidate);</span>
-<span class="fc" id="L177">		}</span>
+<span class="fc" id="L182">			store.save(candidate);</span>
+<span class="fc" id="L183">		}</span>
 
-<span class="fc" id="L179">		List&lt;MiningCandidate&gt; updated = store.loadAll().stream()</span>
-<span class="fc" id="L180">				.sorted(Comparator.comparing(MiningCandidate::getCandidateId))</span>
-<span class="fc" id="L181">				.toList();</span>
-<span class="fc" id="L182">		ReportSummary summary = writeReport(updated, candidateDir, reportDir);</span>
-<span class="fc bfc" id="L183" title="All 2 branches covered.">		if (reviewIssueIndex != null) {</span>
-<span class="fc" id="L184">			Files.writeString(reviewIssueIndex, GSON.toJson(CandidateReviewIssues.index(updated, reviews)), StandardCharsets.UTF_8);</span>
+<span class="fc" id="L185">		List&lt;MiningCandidate&gt; updated = store.loadAll().stream()</span>
+<span class="fc" id="L186">				.sorted(Comparator.comparing(MiningCandidate::getCandidateId))</span>
+<span class="fc" id="L187">				.toList();</span>
+<span class="fc" id="L188">		ReportSummary summary = writeReport(updated, candidateDir, reportDir);</span>
+<span class="fc bfc" id="L189" title="All 2 branches covered.">		if (reviewIssueIndex != null) {</span>
+<span class="fc" id="L190">			Files.writeString(reviewIssueIndex, GSON.toJson(CandidateReviewIssues.index(updated, reviews)), StandardCharsets.UTF_8);</span>
 		}
-<span class="fc" id="L186">		System.out.println(&quot;Candidate verification summary: &quot; + verified + &quot; verified, &quot; //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L192">		System.out.println(&quot;Candidate verification summary: &quot; + verified + &quot; verified, &quot; //$NON-NLS-1$ //$NON-NLS-2$</span>
 				+ failed + &quot; failed, &quot; + duplicates + &quot; duplicates, &quot; //$NON-NLS-1$ //$NON-NLS-2$
-<span class="fc" id="L188">				+ summary.readyForReview() + &quot; ready for review&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L189">		return 0;</span>
+<span class="fc" id="L194">				+ summary.readyForReview() + &quot; ready for review&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L195">		return 0;</span>
 	}
 
 	private static Map&lt;String, String&gt; indexReviewedRules(List&lt;MiningCandidate&gt; candidates,
 			Map&lt;String, String&gt; curatedRuleIndex) {
-<span class="fc" id="L194">		Map&lt;String, String&gt; reviewed = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L200">		Map&lt;String, String&gt; reviewed = new HashMap&lt;&gt;();</span>
 		// Rejections sort after active candidates. Index them first so another
 		// source commit cannot make the same reviewed rule ready again.
-<span class="fc bfc" id="L197" title="All 2 branches covered.">		for (MiningCandidate candidate : candidates) {</span>
-<span class="fc" id="L198">			CandidateVerification verification = candidate.getVerification();</span>
-<span class="fc bfc" id="L199" title="All 4 branches covered.">			if (candidate.getStatus() != CandidateStatus.REJECTED</span>
-<span class="fc bfc" id="L200" title="All 2 branches covered.">					|| verification == null || !verification.successful()) {</span>
-<span class="fc" id="L201">				continue;</span>
+<span class="fc bfc" id="L203" title="All 2 branches covered.">		for (MiningCandidate candidate : candidates) {</span>
+<span class="fc" id="L204">			CandidateVerification verification = candidate.getVerification();</span>
+<span class="fc bfc" id="L205" title="All 4 branches covered.">			if (candidate.getStatus() != CandidateStatus.REJECTED</span>
+<span class="fc bfc" id="L206" title="All 2 branches covered.">					|| verification == null || !verification.successful()) {</span>
+<span class="fc" id="L207">				continue;</span>
 			}
 			try {
-<span class="fc" id="L204">				String reference = &quot;rejected candidate &quot; + candidate.getCandidateId(); //$NON-NLS-1$</span>
-<span class="fc" id="L205">				String reason = candidate.getRejectionReason();</span>
-<span class="pc bpc" id="L206" title="2 of 4 branches missed.">				if (reason != null &amp;&amp; !reason.isBlank()) {</span>
-<span class="fc" id="L207">					reference += &quot;: &quot; + reason; //$NON-NLS-1$</span>
+<span class="fc" id="L210">				String reference = &quot;rejected candidate &quot; + candidate.getCandidateId(); //$NON-NLS-1$</span>
+<span class="fc" id="L211">				String reason = candidate.getRejectionReason();</span>
+<span class="pc bpc" id="L212" title="2 of 4 branches missed.">				if (reason != null &amp;&amp; !reason.isBlank()) {</span>
+<span class="fc" id="L213">					reference += &quot;: &quot; + reason; //$NON-NLS-1$</span>
 				}
-<span class="fc" id="L209">				reviewed.putIfAbsent(semanticFingerprint(candidate), reference);</span>
-<span class="fc" id="L210">			} catch (IOException e) {</span>
+<span class="fc" id="L215">				reviewed.putIfAbsent(semanticFingerprint(candidate), reference);</span>
+<span class="fc" id="L216">			} catch (IOException e) {</span>
 				// A malformed legacy rejection must not block unrelated candidates.
-<span class="fc" id="L212">				System.err.println(&quot;Cannot index rejected candidate &quot; + candidate.getCandidateId() //$NON-NLS-1$</span>
-<span class="fc" id="L213">						+ &quot;: &quot; + e.getMessage()); //$NON-NLS-1$</span>
-<span class="fc" id="L214">			}</span>
-<span class="fc" id="L215">		}</span>
-<span class="fc" id="L216">		curatedRuleIndex.forEach((fingerprint, reference) -&gt;</span>
-<span class="fc" id="L217">				reviewed.putIfAbsent(fingerprint, &quot;curated rule &quot; + reference)); //$NON-NLS-1$</span>
-<span class="fc" id="L218">		return reviewed;</span>
+<span class="fc" id="L218">				System.err.println(&quot;Cannot index rejected candidate &quot; + candidate.getCandidateId() //$NON-NLS-1$</span>
+<span class="fc" id="L219">						+ &quot;: &quot; + e.getMessage()); //$NON-NLS-1$</span>
+<span class="fc" id="L220">			}</span>
+<span class="fc" id="L221">		}</span>
+<span class="fc" id="L222">		curatedRuleIndex.forEach((fingerprint, reference) -&gt;</span>
+<span class="fc" id="L223">				reviewed.putIfAbsent(fingerprint, &quot;curated rule &quot; + reference)); //$NON-NLS-1$</span>
+<span class="fc" id="L224">		return reviewed;</span>
 	}
 
 	private static String semanticFingerprint(MiningCandidate candidate) throws IOException {
-<span class="fc" id="L222">		return RuleFingerprintIndex.fingerprintDsl(candidate.getDslRule());</span>
+<span class="fc" id="L228">		return RuleFingerprintIndex.fingerprintDsl(candidate.getDslRule());</span>
 	}
 
 	private static void markDuplicate(MiningCandidate candidate, String duplicateOf) {
-<span class="fc" id="L226">		String message = &quot;Normalized DSL duplicates &quot; + duplicateOf; //$NON-NLS-1$</span>
-<span class="fc" id="L227">		candidate.setVerification(CandidateVerification.failure(</span>
+<span class="fc" id="L232">		String message = &quot;Normalized DSL duplicates &quot; + duplicateOf; //$NON-NLS-1$</span>
+<span class="fc" id="L233">		candidate.setVerification(CandidateVerification.failure(</span>
 				CandidateVerification.Stage.DUPLICATE, message,
 				CandidateVerifier.VERSION, 0, 0));
-<span class="fc" id="L230">		candidate.transitionTo(CandidateStatus.DUPLICATE,</span>
+<span class="fc" id="L236">		candidate.transitionTo(CandidateStatus.DUPLICATE,</span>
 				&quot;CandidateVerificationCli&quot;, message); //$NON-NLS-1$
-<span class="fc" id="L232">	}</span>
+<span class="fc" id="L238">	}</span>
 
 	/**
 	 * Assigns deterministic ordinals before schema-v1 candidates are renamed.
@@ -238,104 +244,103 @@ public final class CandidateVerificationCli {
 	 */
 	private static void migrateLegacyCandidates(List&lt;MiningCandidate&gt; candidates,
 			CandidateStore store) throws IOException {
-<span class="fc" id="L241">		Map&lt;String, Integer&gt; nextOrdinalByOrigin = new HashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L242" title="All 2 branches covered.">		for (MiningCandidate candidate : candidates) {</span>
-<span class="fc bfc" id="L243" title="All 2 branches covered.">			if (candidate.getSchemaVersion() &gt;= 2) {</span>
-<span class="fc" id="L244">				nextOrdinalByOrigin.merge(originKey(candidate),</span>
-<span class="fc" id="L245">						candidate.getCandidateOrdinal() + 1, Math::max);</span>
-			}
-<span class="fc" id="L247">		}</span>
+<span class="fc" id="L247">		Map&lt;String, Integer&gt; nextOrdinalByOrigin = new HashMap&lt;&gt;();</span>
 <span class="fc bfc" id="L248" title="All 2 branches covered.">		for (MiningCandidate candidate : candidates) {</span>
 <span class="fc bfc" id="L249" title="All 2 branches covered.">			if (candidate.getSchemaVersion() &gt;= 2) {</span>
-<span class="fc" id="L250">				continue;</span>
+<span class="fc" id="L250">				nextOrdinalByOrigin.merge(originKey(candidate),</span>
+<span class="fc" id="L251">						candidate.getCandidateOrdinal() + 1, Math::max);</span>
 			}
-<span class="fc" id="L252">			String origin = originKey(candidate);</span>
-<span class="fc" id="L253">			int ordinal = nextOrdinalByOrigin.getOrDefault(origin, 0);</span>
-<span class="fc" id="L254">			nextOrdinalByOrigin.put(origin, ordinal + 1);</span>
-<span class="fc" id="L255">			candidate.setCandidateId(null);</span>
-<span class="fc" id="L256">			candidate.setCandidateOrdinal(ordinal);</span>
-<span class="fc" id="L257">			candidate.setRevision(candidate.getRevision());</span>
-<span class="fc" id="L258">			candidate.setSchemaVersion(2);</span>
+<span class="fc" id="L253">		}</span>
+<span class="fc bfc" id="L254" title="All 2 branches covered.">		for (MiningCandidate candidate : candidates) {</span>
+<span class="fc bfc" id="L255" title="All 2 branches covered.">			if (candidate.getSchemaVersion() &gt;= 2) {</span>
+<span class="fc" id="L256">				continue;</span>
+			}
+<span class="fc" id="L258">			String origin = originKey(candidate);</span>
+<span class="fc" id="L259">			int ordinal = nextOrdinalByOrigin.getOrDefault(origin, 0);</span>
+<span class="fc" id="L260">			nextOrdinalByOrigin.put(origin, ordinal + 1);</span>
+<span class="fc" id="L261">			candidate.setCandidateId(null);</span>
+<span class="fc" id="L262">			candidate.setCandidateOrdinal(ordinal);</span>
+<span class="fc" id="L263">			candidate.setSchemaVersion(2);</span>
 			// Preserve the old source version under the canonical ID so a later
 			// fallback change can invalidate its verification and review revision.
-<span class="fc" id="L261">			store.save(candidate);</span>
-<span class="fc" id="L262">		}</span>
-<span class="fc" id="L263">	}</span>
+<span class="fc" id="L266">			store.save(candidate);</span>
+<span class="fc" id="L267">		}</span>
+<span class="fc" id="L268">	}</span>
 
 	private static String originKey(MiningCandidate candidate) {
-<span class="fc" id="L266">		return String.join(&quot;\n&quot;, //$NON-NLS-1$</span>
-<span class="fc" id="L267">				nullToEmpty(candidate.getSourceRepo()),</span>
-<span class="fc" id="L268">				nullToEmpty(candidate.getSourceCommit()),</span>
-<span class="fc" id="L269">				nullToEmpty(candidate.getCategory()),</span>
-<span class="fc" id="L270">				nullToEmpty(candidate.getTargetHintFile()));</span>
+<span class="fc" id="L271">		return String.join(&quot;\n&quot;, //$NON-NLS-1$</span>
+<span class="fc" id="L272">				nullToEmpty(candidate.getSourceRepo()),</span>
+<span class="fc" id="L273">				nullToEmpty(candidate.getSourceCommit()),</span>
+<span class="fc" id="L274">				nullToEmpty(candidate.getCategory()),</span>
+<span class="fc" id="L275">				nullToEmpty(candidate.getTargetHintFile()));</span>
 	}
 
 	private static Comparator&lt;MiningCandidate&gt; candidatePriority() {
-<span class="pc bpc" id="L274" title="1 of 7 branches missed.">		return Comparator.comparingInt((MiningCandidate candidate) -&gt; switch (candidate.getStatus()) {</span>
-<span class="fc" id="L275">		case PROMOTED -&gt; 0;</span>
-<span class="fc" id="L276">		case APPROVED -&gt; 1;</span>
-<span class="fc" id="L277">		case READY_FOR_REVIEW -&gt; 2;</span>
-<span class="nc" id="L278">		case BEHAVIOR_VALID -&gt; 3;</span>
-<span class="fc" id="L279">		case DSL_VALID -&gt; 4;</span>
-<span class="fc" id="L280">		case DISCOVERED -&gt; 5;</span>
-<span class="fc" id="L281">		case REJECTED, DUPLICATE, SUPERSEDED -&gt; 9;</span>
-<span class="pc bpc" id="L282" title="1 of 2 branches missed.">		}).thenComparing(candidate -&gt; candidate.getDiscoveredAt() == null</span>
-<span class="pc" id="L283">				? &quot;9999&quot; : candidate.getDiscoveredAt()) //$NON-NLS-1$</span>
-<span class="fc" id="L284">				.thenComparing(MiningCandidate::getCandidateId);</span>
+<span class="pc bpc" id="L279" title="1 of 7 branches missed.">		return Comparator.comparingInt((MiningCandidate candidate) -&gt; switch (candidate.getStatus()) {</span>
+<span class="fc" id="L280">		case PROMOTED -&gt; 0;</span>
+<span class="fc" id="L281">		case APPROVED -&gt; 1;</span>
+<span class="fc" id="L282">		case READY_FOR_REVIEW -&gt; 2;</span>
+<span class="nc" id="L283">		case BEHAVIOR_VALID -&gt; 3;</span>
+<span class="fc" id="L284">		case DSL_VALID -&gt; 4;</span>
+<span class="fc" id="L285">		case DISCOVERED -&gt; 5;</span>
+<span class="fc" id="L286">		case REJECTED, DUPLICATE, SUPERSEDED -&gt; 9;</span>
+<span class="pc bpc" id="L287" title="1 of 2 branches missed.">		}).thenComparing(candidate -&gt; candidate.getDiscoveredAt() == null</span>
+<span class="pc" id="L288">				? &quot;9999&quot; : candidate.getDiscoveredAt()) //$NON-NLS-1$</span>
+<span class="fc" id="L289">				.thenComparing(MiningCandidate::getCandidateId);</span>
 	}
 
 	private static void advanceToReadyForReview(MiningCandidate candidate) {
-<span class="fc bfc" id="L288" title="All 2 branches covered.">		if (candidate.getStatus() == CandidateStatus.DISCOVERED) {</span>
-<span class="fc" id="L289">			candidate.transitionTo(CandidateStatus.DSL_VALID,</span>
+<span class="fc bfc" id="L293" title="All 2 branches covered.">		if (candidate.getStatus() == CandidateStatus.DISCOVERED) {</span>
+<span class="fc" id="L294">			candidate.transitionTo(CandidateStatus.DSL_VALID,</span>
 					&quot;CandidateVerifier&quot;, &quot;DSL parser and validator passed&quot;); //$NON-NLS-1$ //$NON-NLS-2$
 		}
-<span class="pc bpc" id="L292" title="1 of 2 branches missed.">		if (candidate.getStatus() == CandidateStatus.DSL_VALID) {</span>
-<span class="fc" id="L293">			candidate.transitionTo(CandidateStatus.BEHAVIOR_VALID,</span>
+<span class="pc bpc" id="L297" title="1 of 2 branches missed.">		if (candidate.getStatus() == CandidateStatus.DSL_VALID) {</span>
+<span class="fc" id="L298">			candidate.transitionTo(CandidateStatus.BEHAVIOR_VALID,</span>
 					&quot;CandidateVerifier&quot;, &quot;Positive and negative behavior examples passed&quot;); //$NON-NLS-1$ //$NON-NLS-2$
 		}
-<span class="pc bpc" id="L296" title="1 of 2 branches missed.">		if (candidate.getStatus() == CandidateStatus.BEHAVIOR_VALID) {</span>
-<span class="fc" id="L297">			candidate.transitionTo(CandidateStatus.READY_FOR_REVIEW,</span>
+<span class="pc bpc" id="L301" title="1 of 2 branches missed.">		if (candidate.getStatus() == CandidateStatus.BEHAVIOR_VALID) {</span>
+<span class="fc" id="L302">			candidate.transitionTo(CandidateStatus.READY_FOR_REVIEW,</span>
 					&quot;CandidateVerificationCli&quot;, &quot;All deterministic candidate gates passed&quot;); //$NON-NLS-1$ //$NON-NLS-2$
 		}
-<span class="fc" id="L300">	}</span>
+<span class="fc" id="L305">	}</span>
 
-<span class="fc" id="L302">	record ReportSummary(long readyForReview, long otherFailures, long unresolvedImports,</span>
+<span class="fc" id="L307">	record ReportSummary(long readyForReview, long otherFailures, long unresolvedImports,</span>
 			long rejected, long historicalReviews) {
 
 		static ReportSummary from(Iterable&lt;MiningCandidate&gt; candidates) {
-<span class="fc" id="L306">			long ready = 0;</span>
-<span class="fc" id="L307">			long otherFailures = 0;</span>
-<span class="fc" id="L308">			long unresolvedImports = 0;</span>
-<span class="fc" id="L309">			long rejected = 0;</span>
-<span class="fc" id="L310">			long historicalReviews = 0;</span>
-<span class="fc bfc" id="L311" title="All 2 branches covered.">			for (MiningCandidate candidate : candidates) {</span>
-<span class="fc" id="L312">				CandidateStatus status = candidate.getStatus();</span>
-<span class="fc bfc" id="L313" title="All 2 branches covered.">				if (isDiscarded(status)) {</span>
-<span class="fc bfc" id="L314" title="All 2 branches covered.">					if (status == CandidateStatus.REJECTED) {</span>
-<span class="fc" id="L315">						rejected++;</span>
-<span class="fc bfc" id="L316" title="All 2 branches covered.">					} else if (status == CandidateStatus.SUPERSEDED &amp;&amp; candidate.getTransitions().stream()</span>
-<span class="fc bfc" id="L317" title="All 2 branches covered.">							.anyMatch(transition -&gt; &quot;CandidateReviewIssues&quot;.equals(transition.actor()))) {</span>
-<span class="fc" id="L318">						historicalReviews++;</span>
+<span class="fc" id="L311">			long ready = 0;</span>
+<span class="fc" id="L312">			long otherFailures = 0;</span>
+<span class="fc" id="L313">			long unresolvedImports = 0;</span>
+<span class="fc" id="L314">			long rejected = 0;</span>
+<span class="fc" id="L315">			long historicalReviews = 0;</span>
+<span class="fc bfc" id="L316" title="All 2 branches covered.">			for (MiningCandidate candidate : candidates) {</span>
+<span class="fc" id="L317">				CandidateStatus status = candidate.getStatus();</span>
+<span class="fc bfc" id="L318" title="All 2 branches covered.">				if (isDiscarded(status)) {</span>
+<span class="fc bfc" id="L319" title="All 2 branches covered.">					if (status == CandidateStatus.REJECTED) {</span>
+<span class="fc" id="L320">						rejected++;</span>
+<span class="fc bfc" id="L321" title="All 2 branches covered.">					} else if (status == CandidateStatus.SUPERSEDED &amp;&amp; candidate.getTransitions().stream()</span>
+<span class="fc bfc" id="L322" title="All 2 branches covered.">							.anyMatch(transition -&gt; &quot;CandidateReviewIssues&quot;.equals(transition.actor()))) {</span>
+<span class="fc" id="L323">						historicalReviews++;</span>
 					}
 					continue;
 				}
-<span class="fc bfc" id="L322" title="All 2 branches covered.">				if (status == CandidateStatus.READY_FOR_REVIEW) {</span>
-<span class="fc" id="L323">					ready++;</span>
+<span class="fc bfc" id="L327" title="All 2 branches covered.">				if (status == CandidateStatus.READY_FOR_REVIEW) {</span>
+<span class="fc" id="L328">					ready++;</span>
 				}
-<span class="fc" id="L325">				CandidateVerification verification = candidate.getVerification();</span>
-<span class="fc bfc" id="L326" title="All 2 branches covered.">				if (verification != null) {</span>
-<span class="fc bfc" id="L327" title="All 2 branches covered.">					if (verification.stage() == CandidateVerification.Stage.DEPENDENCY_RESOLUTION) {</span>
-<span class="fc" id="L328">						unresolvedImports++;</span>
-<span class="fc bfc" id="L329" title="All 2 branches covered.">					} else if (!verification.successful()) {</span>
-<span class="fc" id="L330">						otherFailures++;</span>
+<span class="fc" id="L330">				CandidateVerification verification = candidate.getVerification();</span>
+<span class="fc bfc" id="L331" title="All 2 branches covered.">				if (verification != null) {</span>
+<span class="fc bfc" id="L332" title="All 2 branches covered.">					if (verification.stage() == CandidateVerification.Stage.DEPENDENCY_RESOLUTION) {</span>
+<span class="fc" id="L333">						unresolvedImports++;</span>
+<span class="fc bfc" id="L334" title="All 2 branches covered.">					} else if (!verification.successful()) {</span>
+<span class="fc" id="L335">						otherFailures++;</span>
 					}
 				}
-<span class="fc" id="L333">			}</span>
-<span class="fc" id="L334">			return new ReportSummary(ready, otherFailures, unresolvedImports, rejected, historicalReviews);</span>
+<span class="fc" id="L338">			}</span>
+<span class="fc" id="L339">			return new ReportSummary(ready, otherFailures, unresolvedImports, rejected, historicalReviews);</span>
 		}
 
 		String toMarkdown() {
-<span class="fc" id="L338">			return &quot;- Candidates ready for review: &quot; + readyForReview</span>
+<span class="fc" id="L343">			return &quot;- Candidates ready for review: &quot; + readyForReview</span>
 					+ &quot;\n- Other deterministic verification failures: &quot; + otherFailures
 					+ &quot;\n- Candidates with unresolved imports (invalid source or unavailable dependencies): &quot; + unresolvedImports
 					+ &quot;\n- Rejected candidates: &quot; + rejected
@@ -344,123 +349,157 @@ public final class CandidateVerificationCli {
 	}
 
 	private static boolean isDiscarded(CandidateStatus status) {
-<span class="fc bfc" id="L347" title="All 6 branches covered.">		return status == CandidateStatus.REJECTED</span>
+<span class="fc bfc" id="L352" title="All 6 branches covered.">		return status == CandidateStatus.REJECTED</span>
 				|| status == CandidateStatus.DUPLICATE
 				|| status == CandidateStatus.SUPERSEDED;
 	}
 
 	private static ReportSummary writeReport(List&lt;MiningCandidate&gt; candidates, Path candidateDir,
 			Path reportDir) throws IOException {
-<span class="fc" id="L354">		Files.createDirectories(reportDir);</span>
-<span class="fc" id="L355">		Files.writeString(reportDir.resolve(&quot;candidates.json&quot;), //$NON-NLS-1$</span>
-<span class="fc" id="L356">				GSON.toJson(candidates) + System.lineSeparator(), StandardCharsets.UTF_8);</span>
-
-<span class="fc" id="L358">		Path reportCandidates = reportDir.resolve(&quot;candidates&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L359">		Files.createDirectories(reportCandidates);</span>
-<span class="fc bfc" id="L360" title="All 2 branches covered.">		for (MiningCandidate candidate : candidates) {</span>
-<span class="fc" id="L361">			String fileName = candidate.toFileName();</span>
-<span class="fc" id="L362">			Path source = candidateDir.resolve(fileName);</span>
-<span class="pc bpc" id="L363" title="1 of 2 branches missed.">			if (Files.isRegularFile(source)) {</span>
-<span class="fc" id="L364">				Files.copy(source, reportCandidates.resolve(fileName),</span>
-						StandardCopyOption.REPLACE_EXISTING);
+<span class="fc" id="L359">		Path reportCandidates = reportDir.resolve(&quot;candidates&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L360">		Files.createDirectories(reportCandidates);</span>
+<span class="pc bpc" id="L361" title="1 of 4 branches missed.">		if (Files.isDirectory(candidateDir) &amp;&amp; Files.isSameFile(candidateDir, reportCandidates)) {</span>
+<span class="fc" id="L362">			throw new IOException(&quot;Candidate reports must be separate from the staged candidates&quot;); //$NON-NLS-1$</span>
+		}
+<span class="fc" id="L364">		int candidateCount = candidates.size();</span>
+<span class="fc" id="L365">		JsonArray index = new JsonArray(candidateCount);</span>
+<span class="fc" id="L366">		Set&lt;String&gt; currentIds = HashSet.newHashSet(candidateCount);</span>
+<span class="fc bfc" id="L367" title="All 2 branches covered.">		for (MiningCandidate candidate : candidates) {</span>
+<span class="fc" id="L368">			JsonObject entry = GSON.toJsonTree(candidate).getAsJsonObject();</span>
+<span class="pc bpc" id="L369" title="1 of 2 branches missed.">			if (entry.has(&quot;sourceRepo&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L370">				entry.addProperty(&quot;sourceRepo&quot;, publicRepositoryUrl(candidate.getSourceRepo())); //$NON-NLS-1$</span>
 			}
-<span class="fc" id="L367">		}</span>
-<span class="fc" id="L368">		Files.writeString(reportDir.resolve(&quot;candidates.html&quot;), buildHtml(candidates), //$NON-NLS-1$</span>
+<span class="fc" id="L372">			index.add(entry);</span>
+<span class="fc" id="L373">			currentIds.add(candidate.getCandidateId());</span>
+<span class="fc" id="L374">			byte[] json = (GSON.toJson(entry) + System.lineSeparator()).getBytes(StandardCharsets.UTF_8);</span>
+<span class="fc" id="L375">			Files.copy(new ByteArrayInputStream(json), reportCandidates.resolve(candidate.toFileName()),</span>
+					StandardCopyOption.REPLACE_EXISTING);
+<span class="fc" id="L377">		}</span>
+<span class="fc" id="L378">		removeObsoleteCandidateReports(reportCandidates, currentIds);</span>
+<span class="fc" id="L379">		Files.writeString(reportDir.resolve(&quot;candidates.json&quot;), //$NON-NLS-1$</span>
+<span class="fc" id="L380">				GSON.toJson(index) + System.lineSeparator(), StandardCharsets.UTF_8);</span>
+<span class="fc" id="L381">		Files.writeString(reportDir.resolve(&quot;candidates.html&quot;), buildHtml(candidates), //$NON-NLS-1$</span>
 				StandardCharsets.UTF_8);
-<span class="fc" id="L370">		ReportSummary summary = ReportSummary.from(candidates);</span>
-<span class="fc" id="L371">		Files.writeString(reportDir.resolve(&quot;candidate-summary.md&quot;), summary.toMarkdown(), StandardCharsets.UTF_8);</span>
-<span class="fc" id="L372">		return summary;</span>
+<span class="fc" id="L383">		ReportSummary summary = ReportSummary.from(candidates);</span>
+<span class="fc" id="L384">		Files.writeString(reportDir.resolve(&quot;candidate-summary.md&quot;), summary.toMarkdown(), StandardCharsets.UTF_8);</span>
+<span class="fc" id="L385">		return summary;</span>
 	}
 
+	private static void removeObsoleteCandidateReports(Path directory, Set&lt;String&gt; currentIds) throws IOException {
+<span class="fc" id="L389">		String suffix = MiningCandidate.FILE_SUFFIX;</span>
+<span class="fc" id="L390">		try (var entries = Files.newDirectoryStream(directory, &quot;*&quot; + suffix)) { //$NON-NLS-1$</span>
+<span class="fc bfc" id="L391" title="All 2 branches covered.">			for (Path entry : entries) {</span>
+<span class="fc" id="L392">				String name = directory.relativize(entry).toString();</span>
+<span class="fc" id="L393">				String id = name.substring(0, name.length() - suffix.length());</span>
+<span class="fc bfc" id="L394" title="All 4 branches covered.">				if (MiningCandidate.isValidCandidateId(id) &amp;&amp; !currentIds.contains(id)</span>
+<span class="fc bfc" id="L395" title="All 2 branches covered.">						&amp;&amp; Files.isRegularFile(entry, LinkOption.NOFOLLOW_LINKS)) {</span>
+<span class="fc" id="L396">					Files.delete(entry);</span>
+				}
+<span class="fc" id="L398">			}</span>
+		}
+<span class="fc" id="L400">	}</span>
+
 	private static String buildHtml(List&lt;MiningCandidate&gt; candidates) {
-<span class="fc" id="L376">		StringBuilder html = new StringBuilder();</span>
-<span class="fc" id="L377">		html.append(&quot;&lt;!doctype html&gt;&lt;html lang=\&quot;en\&quot;&gt;&lt;head&gt;&lt;meta charset=\&quot;utf-8\&quot;&gt;&quot;) //$NON-NLS-1$</span>
-<span class="fc" id="L378">				.append(&quot;&lt;meta name=\&quot;viewport\&quot; content=\&quot;width=device-width,initial-scale=1\&quot;&gt;&quot;) //$NON-NLS-1$</span>
-<span class="fc" id="L379">				.append(&quot;&lt;title&gt;Mining candidates&lt;/title&gt;&quot;) //$NON-NLS-1$</span>
-<span class="fc" id="L380">				.append(&quot;&lt;style&gt;body{font-family:system-ui,sans-serif;max-width:1200px;margin:2rem auto;padding:0 1rem}&quot;) //$NON-NLS-1$</span>
-<span class="fc" id="L381">				.append(&quot;table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:.55rem;text-align:left;vertical-align:top}&quot;) //$NON-NLS-1$</span>
-<span class="fc" id="L382">				.append(&quot;th{background:#f4f4f4}code{overflow-wrap:anywhere}.ok{font-weight:600}.fail{font-weight:600}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&quot;) //$NON-NLS-1$</span>
-<span class="fc" id="L383">				.append(&quot;&lt;h1&gt;Staged mining candidates&lt;/h1&gt;&quot;) //$NON-NLS-1$</span>
-<span class="fc" id="L384">				.append(&quot;&lt;p&gt;Closed not_planned reviews are REJECTED. Other closed reviews are historical SUPERSEDED entries; closure does not prove promotion. An unresolved import may identify invalid source or an unavailable dependency. These candidates remain unsuccessful; source validity and semantic equivalence have not been established.&lt;/p&gt;&quot;)</span>
-<span class="fc" id="L385">				.append(&quot;&lt;p&gt;Only candidates marked &lt;strong&gt;READY_FOR_REVIEW&lt;/strong&gt; passed deterministic DSL, duplicate, and behavior checks.&lt;/p&gt;&quot;) //$NON-NLS-1$</span>
-<span class="fc" id="L386">				.append(&quot;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Status&lt;/th&gt;&lt;th&gt;Candidate&lt;/th&gt;&lt;th&gt;Proposal&lt;/th&gt;&lt;th&gt;Source&lt;/th&gt;&lt;th&gt;Verification&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&quot;); //$NON-NLS-1$</span>
-<span class="fc bfc" id="L387" title="All 2 branches covered.">		for (MiningCandidate candidate : candidates) {</span>
-<span class="fc" id="L388">			CandidateVerification verification = candidate.getVerification();</span>
-<span class="fc" id="L389">			html.append(&quot;&lt;tr&gt;&lt;td&gt;&quot;).append(escape(candidate.getStatus().name())); //$NON-NLS-1$</span>
-<span class="fc bfc" id="L390" title="All 2 branches covered.">			if (!candidate.getTransitions().isEmpty()) {</span>
-<span class="fc" id="L391">				html.append(&quot;&lt;br&gt;&quot;).append(escape(candidate.getTransitions().getLast().reason()));</span>
+<span class="fc" id="L403">		StringBuilder html = new StringBuilder();</span>
+<span class="fc" id="L404">		html.append(&quot;&lt;!doctype html&gt;&lt;html lang=\&quot;en\&quot;&gt;&lt;head&gt;&lt;meta charset=\&quot;utf-8\&quot;&gt;&quot;) //$NON-NLS-1$</span>
+<span class="fc" id="L405">				.append(&quot;&lt;meta name=\&quot;viewport\&quot; content=\&quot;width=device-width,initial-scale=1\&quot;&gt;&quot;) //$NON-NLS-1$</span>
+<span class="fc" id="L406">				.append(&quot;&lt;title&gt;Mining candidates&lt;/title&gt;&quot;) //$NON-NLS-1$</span>
+<span class="fc" id="L407">				.append(&quot;&lt;style&gt;body{font-family:system-ui,sans-serif;max-width:1200px;margin:2rem auto;padding:0 1rem}&quot;) //$NON-NLS-1$</span>
+<span class="fc" id="L408">				.append(&quot;table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:.55rem;text-align:left;vertical-align:top}&quot;) //$NON-NLS-1$</span>
+<span class="fc" id="L409">				.append(&quot;th{background:#f4f4f4}code{overflow-wrap:anywhere}.ok{font-weight:600}.fail{font-weight:600}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&quot;) //$NON-NLS-1$</span>
+<span class="fc" id="L410">				.append(&quot;&lt;h1&gt;Staged mining candidates&lt;/h1&gt;&quot;) //$NON-NLS-1$</span>
+<span class="fc" id="L411">				.append(&quot;&lt;p&gt;Closed not_planned reviews are REJECTED. Other closed reviews are historical SUPERSEDED entries; closure does not prove promotion. An unresolved import may identify invalid source or an unavailable dependency. These candidates remain unsuccessful; source validity and semantic equivalence have not been established.&lt;/p&gt;&quot;)</span>
+<span class="fc" id="L412">				.append(&quot;&lt;p&gt;Only candidates marked &lt;strong&gt;READY_FOR_REVIEW&lt;/strong&gt; passed deterministic DSL, duplicate, and behavior checks.&lt;/p&gt;&quot;) //$NON-NLS-1$</span>
+<span class="fc" id="L413">				.append(&quot;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Status&lt;/th&gt;&lt;th&gt;Candidate&lt;/th&gt;&lt;th&gt;Proposal&lt;/th&gt;&lt;th&gt;Source&lt;/th&gt;&lt;th&gt;Verification&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&quot;); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L414" title="All 2 branches covered.">		for (MiningCandidate candidate : candidates) {</span>
+<span class="fc" id="L415">			CandidateVerification verification = candidate.getVerification();</span>
+<span class="fc" id="L416">			html.append(&quot;&lt;tr&gt;&lt;td&gt;&quot;).append(escape(candidate.getStatus().name())); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L417" title="All 2 branches covered.">			if (!candidate.getTransitions().isEmpty()) {</span>
+<span class="fc" id="L418">				html.append(&quot;&lt;br&gt;&quot;).append(escape(candidate.getTransitions().getLast().reason()));</span>
 			}
-<span class="fc" id="L393">			html.append(&quot;&lt;/td&gt;&lt;td&gt;&lt;a href=\&quot;candidates/&quot;) //$NON-NLS-1$</span>
-<span class="fc" id="L394">					.append(escape(candidate.toFileName())).append(&quot;\&quot;&gt;&lt;code&gt;&quot;) //$NON-NLS-1$</span>
-<span class="fc" id="L395">					.append(escape(candidate.getCandidateId())).append(&quot;&lt;/code&gt;&lt;/a&gt;&lt;br&gt;revision &quot;) //$NON-NLS-1$</span>
-<span class="fc" id="L396">					.append(candidate.getRevision()).append(&quot;&lt;/td&gt;&lt;td&gt;&quot;) //$NON-NLS-1$</span>
-<span class="fc" id="L397">					.append(escape(candidate.getSummary())).append(&quot;&lt;br&gt;&lt;code&gt;&quot;) //$NON-NLS-1$</span>
-<span class="fc" id="L398">					.append(escape(candidate.getTargetHintFile())).append(&quot;&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L399">			String sourceUrl = commitUrl(candidate);</span>
-<span class="fc bfc" id="L400" title="All 2 branches covered.">			if (sourceUrl != null) {</span>
-<span class="fc" id="L401">				html.append(&quot;&lt;a href=\&quot;&quot;).append(escape(sourceUrl)).append(&quot;\&quot;&gt;&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L420">			html.append(&quot;&lt;/td&gt;&lt;td&gt;&lt;a href=\&quot;candidates/&quot;) //$NON-NLS-1$</span>
+<span class="fc" id="L421">					.append(escape(candidate.toFileName())).append(&quot;\&quot;&gt;&lt;code&gt;&quot;) //$NON-NLS-1$</span>
+<span class="fc" id="L422">					.append(escape(candidate.getCandidateId())).append(&quot;&lt;/code&gt;&lt;/a&gt;&lt;br&gt;revision &quot;) //$NON-NLS-1$</span>
+<span class="fc" id="L423">					.append(candidate.getRevision()).append(&quot;&lt;/td&gt;&lt;td&gt;&quot;) //$NON-NLS-1$</span>
+<span class="fc" id="L424">					.append(escape(candidate.getSummary())).append(&quot;&lt;br&gt;&lt;code&gt;&quot;) //$NON-NLS-1$</span>
+<span class="fc" id="L425">					.append(escape(candidate.getTargetHintFile())).append(&quot;&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L426">			String sourceUrl = commitUrl(candidate);</span>
+<span class="fc bfc" id="L427" title="All 2 branches covered.">			if (sourceUrl != null) {</span>
+<span class="fc" id="L428">				html.append(&quot;&lt;a href=\&quot;&quot;).append(escape(sourceUrl)).append(&quot;\&quot;&gt;&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
 			}
-<span class="fc" id="L403">			html.append(&quot;&lt;code&gt;&quot;).append(escape(shortCommit(candidate.getSourceCommit()))).append(&quot;&lt;/code&gt;&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc bfc" id="L404" title="All 2 branches covered.">			if (sourceUrl != null) {</span>
-<span class="fc" id="L405">				html.append(&quot;&lt;/a&gt;&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L430">			html.append(&quot;&lt;code&gt;&quot;).append(escape(shortCommit(candidate.getSourceCommit()))).append(&quot;&lt;/code&gt;&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc bfc" id="L431" title="All 2 branches covered.">			if (sourceUrl != null) {</span>
+<span class="fc" id="L432">				html.append(&quot;&lt;/a&gt;&quot;); //$NON-NLS-1$</span>
 			}
-<span class="fc" id="L407">			html.append(&quot;&lt;/td&gt;&lt;td&gt;&quot;); //$NON-NLS-1$</span>
-<span class="fc bfc" id="L408" title="All 2 branches covered.">			if (verification == null) {</span>
-<span class="fc" id="L409">				html.append(&quot;not run&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L434">			html.append(&quot;&lt;/td&gt;&lt;td&gt;&quot;); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L435" title="All 2 branches covered.">			if (verification == null) {</span>
+<span class="fc" id="L436">				html.append(&quot;not run&quot;); //$NON-NLS-1$</span>
 			} else {
-<span class="fc" id="L411">				html.append(&quot;&lt;span class=\&quot;&quot;) //$NON-NLS-1$</span>
-<span class="fc bfc" id="L412" title="All 2 branches covered.">						.append(verification.successful() ? &quot;ok&quot; : &quot;fail&quot;) //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L413">						.append(&quot;\&quot;&gt;&quot;).append(escape(verification.stage().name())).append(&quot;&lt;/span&gt;&lt;br&gt;&quot;) //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L414">						.append(escape(verification.message()));</span>
+<span class="fc" id="L438">				html.append(&quot;&lt;span class=\&quot;&quot;) //$NON-NLS-1$</span>
+<span class="fc bfc" id="L439" title="All 2 branches covered.">						.append(verification.successful() ? &quot;ok&quot; : &quot;fail&quot;) //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L440">						.append(&quot;\&quot;&gt;&quot;).append(escape(verification.stage().name())).append(&quot;&lt;/span&gt;&lt;br&gt;&quot;) //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L441">						.append(escape(verification.message()));</span>
 			}
-<span class="fc" id="L416">			html.append(&quot;&lt;/td&gt;&lt;/tr&gt;&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L417">		}</span>
-<span class="fc" id="L418">		return html.append(&quot;&lt;/tbody&gt;&lt;/table&gt;&lt;/body&gt;&lt;/html&gt;\n&quot;).toString(); //$NON-NLS-1$</span>
+<span class="fc" id="L443">			html.append(&quot;&lt;/td&gt;&lt;/tr&gt;&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L444">		}</span>
+<span class="fc" id="L445">		return html.append(&quot;&lt;/tbody&gt;&lt;/table&gt;&lt;/body&gt;&lt;/html&gt;\n&quot;).toString(); //$NON-NLS-1$</span>
+	}
+
+	private static String publicRepositoryUrl(String repository) {
+<span class="pc bpc" id="L449" title="1 of 2 branches missed.">		if (repository == null) {</span>
+<span class="nc" id="L450">			return &quot;&quot;; //$NON-NLS-1$</span>
+		}
+		try {
+<span class="fc" id="L453">			URI uri = new URI(repository);</span>
+<span class="pc bpc" id="L454" title="1 of 4 branches missed.">			if (uri.getHost() != null &amp;&amp; (&quot;https&quot;.equalsIgnoreCase(uri.getScheme()) //$NON-NLS-1$</span>
+<span class="nc bnc" id="L455" title="All 2 branches missed.">					|| &quot;http&quot;.equalsIgnoreCase(uri.getScheme()))) { //$NON-NLS-1$</span>
+				// The raw path preserves encoded repository names without exposing transport credentials.
+<span class="fc bfc" id="L457" title="All 2 branches covered.">				String port = uri.getPort() &lt; 0 ? &quot;&quot; : &quot;:&quot; + uri.getPort(); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L458">				return uri.getScheme() + &quot;://&quot; + uri.getHost() + port + uri.getRawPath(); //$NON-NLS-1$</span>
+			}
+<span class="nc" id="L460">		} catch (URISyntaxException e) {</span>
+			// An unparseable origin cannot be projected to a public web URL.
+<span class="fc" id="L462">		}</span>
+<span class="fc" id="L463">		return &quot;&quot;; //$NON-NLS-1$</span>
 	}
 
 	private static String commitUrl(MiningCandidate candidate) {
-<span class="fc" id="L422">		String repo = candidate.getSourceRepo();</span>
-<span class="pc bpc" id="L423" title="2 of 4 branches missed.">		if (repo == null || candidate.getSourceCommit() == null) {</span>
-<span class="nc" id="L424">			return null;</span>
+<span class="fc" id="L467">		String repo = publicRepositoryUrl(candidate.getSourceRepo());</span>
+<span class="pc bpc" id="L468" title="1 of 4 branches missed.">		if (repo.isEmpty() || candidate.getSourceCommit() == null) {</span>
+<span class="fc" id="L469">			return null;</span>
 		}
-		try {
-<span class="fc" id="L427">			URI uri = new URI(repo);</span>
-<span class="pc bpc" id="L428" title="1 of 4 branches missed.">			if (uri.getHost() == null || !(&quot;https&quot;.equalsIgnoreCase(uri.getScheme()) //$NON-NLS-1$</span>
-<span class="nc bnc" id="L429" title="All 2 branches missed.">					|| &quot;http&quot;.equalsIgnoreCase(uri.getScheme()))) { //$NON-NLS-1$</span>
-<span class="fc" id="L430">				return null;</span>
-			}
-<span class="nc" id="L432">		} catch (URISyntaxException e) {</span>
-<span class="nc" id="L433">			return null;</span>
-<span class="fc" id="L434">		}</span>
-<span class="pc bpc" id="L435" title="1 of 2 branches missed.">		if (repo.endsWith(&quot;.git&quot;)) { //$NON-NLS-1$</span>
-<span class="nc" id="L436">			repo = repo.substring(0, repo.length() - 4);</span>
+<span class="pc bpc" id="L471" title="1 of 2 branches missed.">		while (repo.endsWith(&quot;/&quot;)) { //$NON-NLS-1$</span>
+<span class="nc" id="L472">			repo = repo.substring(0, repo.length() - 1);</span>
 		}
-<span class="fc" id="L438">		return repo + &quot;/commit/&quot; + candidate.getSourceCommit(); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L474" title="All 2 branches covered.">		if (repo.endsWith(&quot;.git&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L475">			repo = repo.substring(0, repo.length() - 4);</span>
+		}
+<span class="fc" id="L477">		return repo + &quot;/commit/&quot; + candidate.getSourceCommit(); //$NON-NLS-1$</span>
 	}
 
 	private static String shortCommit(String commit) {
-<span class="pc bpc" id="L442" title="1 of 2 branches missed.">		return commit == null ? &quot;unknown&quot; : commit.substring(0, Math.min(12, commit.length())); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L481" title="1 of 2 branches missed.">		return commit == null ? &quot;unknown&quot; : commit.substring(0, Math.min(12, commit.length())); //$NON-NLS-1$</span>
 	}
 
 	private static String escape(String value) {
-<span class="pc bpc" id="L446" title="1 of 2 branches missed.">		if (value == null) {</span>
-<span class="nc" id="L447">			return &quot;&quot;; //$NON-NLS-1$</span>
+<span class="pc bpc" id="L485" title="1 of 2 branches missed.">		if (value == null) {</span>
+<span class="nc" id="L486">			return &quot;&quot;; //$NON-NLS-1$</span>
 		}
-<span class="fc" id="L449">		return value.replace(&quot;&amp;&quot;, &quot;&amp;amp;&quot;) //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L450">				.replace(&quot;&lt;&quot;, &quot;&amp;lt;&quot;) //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L451">				.replace(&quot;&gt;&quot;, &quot;&amp;gt;&quot;) //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L452">				.replace(&quot;\&quot;&quot;, &quot;&amp;quot;&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L488">		return value.replace(&quot;&amp;&quot;, &quot;&amp;amp;&quot;) //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L489">				.replace(&quot;&lt;&quot;, &quot;&amp;lt;&quot;) //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L490">				.replace(&quot;&gt;&quot;, &quot;&amp;gt;&quot;) //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L491">				.replace(&quot;\&quot;&quot;, &quot;&amp;quot;&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
 	}
 
 	private static String nullToEmpty(String value) {
-<span class="pc bpc" id="L456" title="1 of 2 branches missed.">		return value == null ? &quot;&quot; : value; //$NON-NLS-1$</span>
+<span class="pc bpc" id="L495" title="1 of 2 branches missed.">		return value == null ? &quot;&quot; : value; //$NON-NLS-1$</span>
 	}
 
 	private static String requireValue(String[] args, int index, String option) {
-<span class="pc bpc" id="L460" title="1 of 2 branches missed.">		if (index &gt;= args.length) {</span>
-<span class="nc" id="L461">			throw new IllegalArgumentException(option + &quot; requires a value&quot;); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L499" title="1 of 2 branches missed.">		if (index &gt;= args.length) {</span>
+<span class="nc" id="L500">			throw new IllegalArgumentException(option + &quot; requires a value&quot;); //$NON-NLS-1$</span>
 		}
-<span class="fc" id="L463">		return args[index];</span>
+<span class="fc" id="L502">		return args[index];</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

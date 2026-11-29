@@ -21,9 +21,11 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -36,122 +38,126 @@ import com.google.gson.JsonSerializer;
  * &lt;p&gt;Tracks per-repository progress (last processed commit, date, count)
  * and global statistics. State is persisted as JSON.&lt;/p&gt;
  */
-<span class="fc" id="L39">public class MiningState {</span>
+<span class="fc" id="L41">public class MiningState {</span>
 
-<span class="fc" id="L41">	private Map&lt;String, RepoState&gt; repositories = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L43">	private Map&lt;String, RepoState&gt; repositories = new LinkedHashMap&lt;&gt;();</span>
 	private int globalTotalProcessed;
 
-<span class="fc" id="L44">	private static final Gson GSON = new GsonBuilder()</span>
-<span class="fc" id="L45">			.setPrettyPrinting()</span>
-<span class="fc" id="L46">			.registerTypeAdapter(Instant.class, (JsonSerializer&lt;Instant&gt;) (src, typeOfSrc, context) -&gt;</span>
-<span class="nc" id="L47">					new JsonPrimitive(src.toString()))</span>
-<span class="fc" id="L48">			.create();</span>
+<span class="fc" id="L46">	private static final Gson GSON = new GsonBuilder()</span>
+<span class="fc" id="L47">			.setPrettyPrinting()</span>
+<span class="fc" id="L48">			.registerTypeAdapter(Instant.class, (JsonSerializer&lt;Instant&gt;) (src, typeOfSrc, context) -&gt;</span>
+<span class="nc" id="L49">					new JsonPrimitive(src.toString()))</span>
+<span class="fc" id="L50">			.create();</span>
 
 	/**
 	 * Per-repository state tracking.
 	 */
-<span class="fc" id="L53">	public static class RepoState {</span>
+<span class="fc" id="L55">	public static class RepoState {</span>
 		private String lastProcessedCommit;
 		private String lastProcessedDate;
 		private int totalProcessed;
-<span class="fc" id="L57">		private String status = &quot;CATCHING_UP&quot;;</span>
-<span class="fc" id="L58">		private List&lt;DeferredCommit&gt; deferredCommits = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L59">		private List&lt;String&gt; permanentlySkipped = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L60">		private int learnedMaxDiffLines = -1;</span>
+<span class="fc" id="L59">		private String status = &quot;CATCHING_UP&quot;;</span>
+<span class="fc" id="L60">		private List&lt;DeferredCommit&gt; deferredCommits = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L61">		private List&lt;String&gt; permanentlySkipped = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L62">		private int learnedMaxDiffLines = -1;</span>
 		private String lastModelUsed;
 		private int currentEpoch;
-<span class="fc" id="L63">		private List&lt;String&gt; completedEpochs = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L64">		private Map&lt;String, Integer&gt; categoryHitCounts = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L65">		private List&lt;String&gt; exhaustedCategories = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L65">		private List&lt;String&gt; completedEpochs = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L66">		private Map&lt;String, Integer&gt; categoryHitCounts = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L67">		private List&lt;String&gt; exhaustedCategories = new ArrayList&lt;&gt;();</span>
 		private String focusCategory;
 
 		public String getLastProcessedCommit() {
-<span class="fc" id="L69">			return lastProcessedCommit;</span>
+<span class="fc" id="L71">			return lastProcessedCommit;</span>
 		}
 
 		public void setLastProcessedCommit(String lastProcessedCommit) {
-<span class="fc" id="L73">			this.lastProcessedCommit = lastProcessedCommit;</span>
-<span class="fc" id="L74">		}</span>
+<span class="fc" id="L75">			this.lastProcessedCommit = lastProcessedCommit;</span>
+<span class="fc" id="L76">		}</span>
 
 		public String getLastProcessedDate() {
-<span class="nc" id="L77">			return lastProcessedDate;</span>
+<span class="nc" id="L79">			return lastProcessedDate;</span>
 		}
 
 		public void setLastProcessedDate(String lastProcessedDate) {
-<span class="fc" id="L81">			this.lastProcessedDate = lastProcessedDate;</span>
-<span class="fc" id="L82">		}</span>
+<span class="fc" id="L83">			this.lastProcessedDate = lastProcessedDate;</span>
+<span class="fc" id="L84">		}</span>
 
 		public int getTotalProcessed() {
-<span class="fc" id="L85">			return totalProcessed;</span>
+<span class="fc" id="L87">			return totalProcessed;</span>
 		}
 
 		public void setTotalProcessed(int totalProcessed) {
-<span class="fc" id="L89">			this.totalProcessed = totalProcessed;</span>
-<span class="fc" id="L90">		}</span>
+<span class="fc" id="L91">			this.totalProcessed = totalProcessed;</span>
+<span class="fc" id="L92">		}</span>
 
 		public String getStatus() {
-<span class="fc" id="L93">			return status;</span>
+<span class="fc" id="L95">			return status;</span>
 		}
 
 		public void setStatus(String status) {
-<span class="fc" id="L97">			this.status = status;</span>
-<span class="fc" id="L98">		}</span>
+<span class="fc" id="L99">			this.status = status;</span>
+<span class="fc" id="L100">		}</span>
 
 		public List&lt;DeferredCommit&gt; getDeferredCommits() {
-<span class="fc" id="L101">			return deferredCommits;</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">			return deferredCommits == null ? null : Collections.unmodifiableList(deferredCommits);</span>
 		}
 
 		public void setDeferredCommits(List&lt;DeferredCommit&gt; deferredCommits) {
-<span class="nc bnc" id="L105" title="All 2 branches missed.">			this.deferredCommits = deferredCommits != null ? deferredCommits : new ArrayList&lt;&gt;();</span>
-<span class="nc" id="L106">		}</span>
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">			this.deferredCommits = deferredCommits != null ? new ArrayList&lt;&gt;(deferredCommits) : new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L108">		}</span>
 
 		public List&lt;String&gt; getPermanentlySkipped() {
-<span class="fc" id="L109">			return permanentlySkipped;</span>
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">			return permanentlySkipped == null ? null : Collections.unmodifiableList(permanentlySkipped);</span>
 		}
 
 		public void setPermanentlySkipped(List&lt;String&gt; permanentlySkipped) {
-<span class="nc bnc" id="L113" title="All 2 branches missed.">			this.permanentlySkipped = permanentlySkipped != null ? permanentlySkipped : new ArrayList&lt;&gt;();</span>
-<span class="nc" id="L114">		}</span>
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">			this.permanentlySkipped = permanentlySkipped != null ? new ArrayList&lt;&gt;(permanentlySkipped) : new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L116">		}</span>
 
 		public int getLearnedMaxDiffLines() {
-<span class="fc" id="L117">			return learnedMaxDiffLines;</span>
+<span class="fc" id="L119">			return learnedMaxDiffLines;</span>
 		}
 
 		public void setLearnedMaxDiffLines(int learnedMaxDiffLines) {
-<span class="fc" id="L121">			this.learnedMaxDiffLines = learnedMaxDiffLines;</span>
-<span class="fc" id="L122">		}</span>
+<span class="fc" id="L123">			this.learnedMaxDiffLines = learnedMaxDiffLines;</span>
+<span class="fc" id="L124">		}</span>
 
 		public String getLastModelUsed() {
-<span class="fc" id="L125">			return lastModelUsed;</span>
+<span class="fc" id="L127">			return lastModelUsed;</span>
 		}
 
 		public void setLastModelUsed(String lastModelUsed) {
-<span class="fc" id="L129">			this.lastModelUsed = lastModelUsed;</span>
-<span class="fc" id="L130">		}</span>
+<span class="fc" id="L131">			this.lastModelUsed = lastModelUsed;</span>
+<span class="fc" id="L132">		}</span>
 
 		public int getCurrentEpoch() {
-<span class="fc" id="L133">			return currentEpoch;</span>
+<span class="fc" id="L135">			return currentEpoch;</span>
 		}
 
 		public void setCurrentEpoch(int currentEpoch) {
-<span class="fc" id="L137">			this.currentEpoch = currentEpoch;</span>
-<span class="fc" id="L138">		}</span>
+<span class="fc" id="L139">			this.currentEpoch = currentEpoch;</span>
+<span class="fc" id="L140">		}</span>
 
+		/** Returns the live list used to record completed mining epochs. */
 		public List&lt;String&gt; getCompletedEpochs() {
-<span class="fc" id="L141">			return completedEpochs;</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">			if (completedEpochs == null) {</span>
+<span class="fc" id="L145">				completedEpochs = new ArrayList&lt;&gt;();</span>
+			}
+<span class="fc" id="L147">			return completedEpochs;</span>
 		}
 
 		public void setCompletedEpochs(List&lt;String&gt; completedEpochs) {
-<span class="nc bnc" id="L145" title="All 2 branches missed.">			this.completedEpochs = completedEpochs != null ? completedEpochs : new ArrayList&lt;&gt;();</span>
-<span class="nc" id="L146">		}</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">			this.completedEpochs = completedEpochs != null ? new ArrayList&lt;&gt;(completedEpochs) : new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L152">		}</span>
 
 		public Map&lt;String, Integer&gt; getCategoryHitCounts() {
-<span class="fc" id="L149">			return categoryHitCounts;</span>
+<span class="pc bpc" id="L155" title="1 of 2 branches missed.">			return categoryHitCounts == null ? null : Collections.unmodifiableMap(categoryHitCounts);</span>
 		}
 
 		public void setCategoryHitCounts(Map&lt;String, Integer&gt; categoryHitCounts) {
-<span class="nc bnc" id="L153" title="All 2 branches missed.">			this.categoryHitCounts = categoryHitCounts != null ? categoryHitCounts : new LinkedHashMap&lt;&gt;();</span>
-<span class="nc" id="L154">		}</span>
+<span class="pc bpc" id="L159" title="1 of 2 branches missed.">			this.categoryHitCounts = categoryHitCounts != null ? new LinkedHashMap&lt;&gt;(categoryHitCounts) : new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L160">		}</span>
 
 		/**
 		 * Increments the hit count for a category.
@@ -159,24 +165,28 @@ import com.google.gson.JsonSerializer;
 		 * @param category the category name
 		 */
 		public void incrementCategoryHitCount(String category) {
-<span class="fc" id="L162">			categoryHitCounts.merge(category, 1, Integer::sum);</span>
-<span class="fc" id="L163">		}</span>
+<span class="fc" id="L168">			categoryHitCounts.merge(category, 1, Integer::sum);</span>
+<span class="fc" id="L169">		}</span>
 
+		/** Returns the live list used to mark exhausted mining categories. */
 		public List&lt;String&gt; getExhaustedCategories() {
-<span class="fc" id="L166">			return exhaustedCategories;</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">			if (exhaustedCategories == null) {</span>
+<span class="fc" id="L174">				exhaustedCategories = new ArrayList&lt;&gt;();</span>
+			}
+<span class="fc" id="L176">			return exhaustedCategories;</span>
 		}
 
 		public void setExhaustedCategories(List&lt;String&gt; exhaustedCategories) {
-<span class="nc bnc" id="L170" title="All 2 branches missed.">			this.exhaustedCategories = exhaustedCategories != null ? exhaustedCategories : new ArrayList&lt;&gt;();</span>
-<span class="nc" id="L171">		}</span>
+<span class="fc bfc" id="L180" title="All 2 branches covered.">			this.exhaustedCategories = exhaustedCategories != null ? new ArrayList&lt;&gt;(exhaustedCategories) : new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L181">		}</span>
 
 		public String getFocusCategory() {
-<span class="fc" id="L174">			return focusCategory;</span>
+<span class="fc" id="L184">			return focusCategory;</span>
 		}
 
 		public void setFocusCategory(String focusCategory) {
-<span class="fc" id="L178">			this.focusCategory = focusCategory;</span>
-<span class="fc" id="L179">		}</span>
+<span class="fc" id="L188">			this.focusCategory = focusCategory;</span>
+<span class="fc" id="L189">		}</span>
 
 		/**
 		 * Adds a deferred commit to this repository state.
@@ -184,12 +194,12 @@ import com.google.gson.JsonSerializer;
 		 * @param deferred the deferred commit to add
 		 */
 		public void addDeferredCommit(DeferredCommit deferred) {
-<span class="fc" id="L187">			boolean alreadyDeferred = deferredCommits.stream()</span>
-<span class="fc" id="L188">					.anyMatch(d -&gt; d.getHash().equals(deferred.getHash()));</span>
-<span class="fc bfc" id="L189" title="All 4 branches covered.">			if (!alreadyDeferred &amp;&amp; !permanentlySkipped.contains(deferred.getHash())) {</span>
-<span class="fc" id="L190">				deferredCommits.add(deferred);</span>
+<span class="fc" id="L197">			boolean alreadyDeferred = deferredCommits.stream()</span>
+<span class="fc" id="L198">					.anyMatch(d -&gt; d.getHash().equals(deferred.getHash()));</span>
+<span class="fc bfc" id="L199" title="All 4 branches covered.">			if (!alreadyDeferred &amp;&amp; !permanentlySkipped.contains(deferred.getHash())) {</span>
+<span class="fc" id="L200">				deferredCommits.add(deferred);</span>
 			}
-<span class="fc" id="L192">		}</span>
+<span class="fc" id="L202">		}</span>
 
 		/**
 		 * Removes a deferred commit by hash (e.g. when it has been successfully evaluated).
@@ -197,8 +207,8 @@ import com.google.gson.JsonSerializer;
 		 * @param hash the commit hash to remove
 		 */
 		public void removeDeferredCommit(String hash) {
-<span class="fc" id="L200">			deferredCommits.removeIf(d -&gt; d.getHash().equals(hash));</span>
-<span class="fc" id="L201">		}</span>
+<span class="fc" id="L210">			deferredCommits.removeIf(d -&gt; d.getHash().equals(hash));</span>
+<span class="fc" id="L211">		}</span>
 
 		/**
 		 * Moves a deferred commit to the permanently skipped list.
@@ -206,11 +216,11 @@ import com.google.gson.JsonSerializer;
 		 * @param hash the commit hash to move
 		 */
 		public void moveToPermanentlySkipped(String hash) {
-<span class="fc" id="L209">			deferredCommits.removeIf(d -&gt; d.getHash().equals(hash));</span>
-<span class="pc bpc" id="L210" title="1 of 2 branches missed.">			if (!permanentlySkipped.contains(hash)) {</span>
-<span class="fc" id="L211">				permanentlySkipped.add(hash);</span>
+<span class="fc" id="L219">			deferredCommits.removeIf(d -&gt; d.getHash().equals(hash));</span>
+<span class="pc bpc" id="L220" title="1 of 2 branches missed.">			if (!permanentlySkipped.contains(hash)) {</span>
+<span class="fc" id="L221">				permanentlySkipped.add(hash);</span>
 			}
-<span class="fc" id="L213">		}</span>
+<span class="fc" id="L223">		}</span>
 	}
 
 	/**
@@ -223,36 +233,36 @@ import com.google.gson.JsonSerializer;
 		private String reason;
 		private String deferredAt;
 		private int retryCount;
-<span class="fc" id="L226">		private int maxRetries = 3;</span>
+<span class="fc" id="L236">		private int maxRetries = 3;</span>
 
-<span class="fc" id="L228">		public DeferredCommit() {</span>
-<span class="fc" id="L229">		}</span>
+<span class="fc" id="L238">		public DeferredCommit() {</span>
+<span class="fc" id="L239">		}</span>
 
 		public DeferredCommit(String hash, String message, int diffLines,
-<span class="fc" id="L232">				String reason, String deferredAt, int retryCount, int maxRetries) {</span>
-<span class="fc" id="L233">			this.hash = hash;</span>
-<span class="fc" id="L234">			this.message = message;</span>
-<span class="fc" id="L235">			this.diffLines = diffLines;</span>
-<span class="fc" id="L236">			this.reason = reason;</span>
-<span class="fc" id="L237">			this.deferredAt = deferredAt;</span>
-<span class="fc" id="L238">			this.retryCount = retryCount;</span>
-<span class="fc" id="L239">			this.maxRetries = maxRetries;</span>
-<span class="fc" id="L240">		}</span>
+<span class="fc" id="L242">				String reason, String deferredAt, int retryCount, int maxRetries) {</span>
+<span class="fc" id="L243">			this.hash = hash;</span>
+<span class="fc" id="L244">			this.message = message;</span>
+<span class="fc" id="L245">			this.diffLines = diffLines;</span>
+<span class="fc" id="L246">			this.reason = reason;</span>
+<span class="fc" id="L247">			this.deferredAt = deferredAt;</span>
+<span class="fc" id="L248">			this.retryCount = retryCount;</span>
+<span class="fc" id="L249">			this.maxRetries = maxRetries;</span>
+<span class="fc" id="L250">		}</span>
 
-<span class="fc" id="L242">		public String getHash() { return hash; }</span>
-<span class="nc" id="L243">		public void setHash(String hash) { this.hash = hash; }</span>
-<span class="fc" id="L244">		public String getMessage() { return message; }</span>
-<span class="nc" id="L245">		public void setMessage(String message) { this.message = message; }</span>
-<span class="fc" id="L246">		public int getDiffLines() { return diffLines; }</span>
-<span class="nc" id="L247">		public void setDiffLines(int diffLines) { this.diffLines = diffLines; }</span>
-<span class="fc" id="L248">		public String getReason() { return reason; }</span>
-<span class="nc" id="L249">		public void setReason(String reason) { this.reason = reason; }</span>
-<span class="fc" id="L250">		public String getDeferredAt() { return deferredAt; }</span>
-<span class="nc" id="L251">		public void setDeferredAt(String deferredAt) { this.deferredAt = deferredAt; }</span>
-<span class="fc" id="L252">		public int getRetryCount() { return retryCount; }</span>
-<span class="nc" id="L253">		public void setRetryCount(int retryCount) { this.retryCount = retryCount; }</span>
-<span class="fc" id="L254">		public int getMaxRetries() { return maxRetries; }</span>
-<span class="nc" id="L255">		public void setMaxRetries(int maxRetries) { this.maxRetries = maxRetries; }</span>
+<span class="fc" id="L252">		public String getHash() { return hash; }</span>
+<span class="nc" id="L253">		public void setHash(String hash) { this.hash = hash; }</span>
+<span class="fc" id="L254">		public String getMessage() { return message; }</span>
+<span class="nc" id="L255">		public void setMessage(String message) { this.message = message; }</span>
+<span class="fc" id="L256">		public int getDiffLines() { return diffLines; }</span>
+<span class="nc" id="L257">		public void setDiffLines(int diffLines) { this.diffLines = diffLines; }</span>
+<span class="fc" id="L258">		public String getReason() { return reason; }</span>
+<span class="nc" id="L259">		public void setReason(String reason) { this.reason = reason; }</span>
+<span class="fc" id="L260">		public String getDeferredAt() { return deferredAt; }</span>
+<span class="nc" id="L261">		public void setDeferredAt(String deferredAt) { this.deferredAt = deferredAt; }</span>
+<span class="fc" id="L262">		public int getRetryCount() { return retryCount; }</span>
+<span class="nc" id="L263">		public void setRetryCount(int retryCount) { this.retryCount = retryCount; }</span>
+<span class="fc" id="L264">		public int getMaxRetries() { return maxRetries; }</span>
+<span class="nc" id="L265">		public void setMaxRetries(int maxRetries) { this.maxRetries = maxRetries; }</span>
 	}
 
 	/**
@@ -264,12 +274,27 @@ import com.google.gson.JsonSerializer;
 	 * @throws IOException if the file cannot be read
 	 */
 	public static MiningState load(Path path) throws IOException {
-<span class="fc bfc" id="L267" title="All 2 branches covered.">		if (!Files.exists(path)) {</span>
-<span class="fc" id="L268">			return new MiningState();</span>
+<span class="fc bfc" id="L277" title="All 2 branches covered.">		if (!Files.exists(path)) {</span>
+<span class="fc" id="L278">			return new MiningState();</span>
 		}
-<span class="fc" id="L270">		String json = Files.readString(path, StandardCharsets.UTF_8);</span>
-<span class="fc" id="L271">		MiningState state = GSON.fromJson(json, MiningState.class);</span>
-<span class="pc bpc" id="L272" title="1 of 2 branches missed.">		return state != null ? state : new MiningState();</span>
+<span class="fc" id="L280">		String json = Files.readString(path, StandardCharsets.UTF_8);</span>
+<span class="fc" id="L281">		MiningState state = GSON.fromJson(json, MiningState.class);</span>
+<span class="pc bpc" id="L282" title="1 of 2 branches missed.">		if (state == null) {</span>
+<span class="nc" id="L283">			return new MiningState();</span>
+		}
+		// Gson assigns explicit JSON nulls directly to fields, bypassing the collection setters.
+<span class="fc" id="L286">		state.repositories = Objects.requireNonNullElseGet(state.repositories, LinkedHashMap::new);</span>
+<span class="fc bfc" id="L287" title="All 2 branches covered.">		for (var entry : state.repositories.entrySet()) {</span>
+<span class="fc" id="L288">			RepoState repo = entry.getValue();</span>
+<span class="fc bfc" id="L289" title="All 2 branches covered.">			if (repo == null) {</span>
+<span class="fc" id="L290">				entry.setValue(new RepoState());</span>
+<span class="fc" id="L291">				continue;</span>
+			}
+<span class="fc" id="L293">			repo.deferredCommits = Objects.requireNonNullElseGet(repo.deferredCommits, ArrayList::new);</span>
+<span class="fc" id="L294">			repo.permanentlySkipped = Objects.requireNonNullElseGet(repo.permanentlySkipped, ArrayList::new);</span>
+<span class="fc" id="L295">			repo.categoryHitCounts = Objects.requireNonNullElseGet(repo.categoryHitCounts, LinkedHashMap::new);</span>
+<span class="fc" id="L296">		}</span>
+<span class="fc" id="L297">		return state;</span>
 	}
 
 	/**
@@ -282,18 +307,18 @@ import com.google.gson.JsonSerializer;
 	 * @throws IOException if the file cannot be written
 	 */
 	public void save(Path path) throws IOException {
-<span class="fc" id="L285">		Path parent = path.getParent();</span>
-<span class="pc bpc" id="L286" title="1 of 2 branches missed.">		if (parent != null) {</span>
-<span class="fc" id="L287">			Files.createDirectories(parent);</span>
+<span class="fc" id="L310">		Path parent = path.getParent();</span>
+<span class="pc bpc" id="L311" title="1 of 2 branches missed.">		if (parent != null) {</span>
+<span class="fc" id="L312">			Files.createDirectories(parent);</span>
 		}
-<span class="fc" id="L289">		Path temp = path.resolveSibling(path.getFileName() + &quot;.tmp&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L290">		Files.writeString(temp, GSON.toJson(this), StandardCharsets.UTF_8);</span>
+<span class="fc" id="L314">		Path temp = path.resolveSibling(path.getFileName() + &quot;.tmp&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L315">		Files.writeString(temp, GSON.toJson(this), StandardCharsets.UTF_8);</span>
 		try {
-<span class="fc" id="L292">			Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);</span>
-<span class="nc" id="L293">		} catch (AtomicMoveNotSupportedException e) {</span>
-<span class="nc" id="L294">			Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);</span>
-<span class="fc" id="L295">		}</span>
-<span class="fc" id="L296">	}</span>
+<span class="fc" id="L317">			Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="nc" id="L318">		} catch (AtomicMoveNotSupportedException e) {</span>
+<span class="nc" id="L319">			Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="fc" id="L320">		}</span>
+<span class="fc" id="L321">	}</span>
 
 	/**
 	 * Creates a backup of the state file if it exists.
@@ -302,11 +327,11 @@ import com.google.gson.JsonSerializer;
 	 * @throws IOException if the file cannot be copied
 	 */
 	public static void backup(Path path) throws IOException {
-<span class="fc bfc" id="L305" title="All 2 branches covered.">		if (Files.exists(path)) {</span>
-<span class="fc" id="L306">			Path backupPath = path.resolveSibling(path.getFileName() + &quot;.bak&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L307">			Files.copy(path, backupPath, StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="fc bfc" id="L330" title="All 2 branches covered.">		if (Files.exists(path)) {</span>
+<span class="fc" id="L331">			Path backupPath = path.resolveSibling(path.getFileName() + &quot;.bak&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L332">			Files.copy(path, backupPath, StandardCopyOption.REPLACE_EXISTING);</span>
 		}
-<span class="fc" id="L309">	}</span>
+<span class="fc" id="L334">	}</span>
 
 	/**
 	 * Gets the last processed commit hash for a repository.
@@ -315,8 +340,8 @@ import com.google.gson.JsonSerializer;
 	 * @return the commit hash, or null if not yet processed
 	 */
 	public String getLastProcessedCommit(String repoUrl) {
-<span class="fc" id="L318">		RepoState repoState = repositories.get(repoUrl);</span>
-<span class="fc bfc" id="L319" title="All 2 branches covered.">		return repoState != null ? repoState.getLastProcessedCommit() : null;</span>
+<span class="fc" id="L343">		RepoState repoState = repositories.get(repoUrl);</span>
+<span class="fc bfc" id="L344" title="All 2 branches covered.">		return repoState != null ? repoState.getLastProcessedCommit() : null;</span>
 	}
 
 	/**
@@ -326,12 +351,12 @@ import com.google.gson.JsonSerializer;
 	 * @param commitHash the last processed commit hash
 	 */
 	public void updateLastProcessedCommit(String repoUrl, String commitHash) {
-<span class="fc" id="L329">		RepoState repoState = repositories.computeIfAbsent(repoUrl, k -&gt; new RepoState());</span>
-<span class="fc" id="L330">		repoState.setLastProcessedCommit(commitHash);</span>
-<span class="fc" id="L331">		repoState.setLastProcessedDate(Instant.now().toString());</span>
-<span class="fc" id="L332">		repoState.setTotalProcessed(repoState.getTotalProcessed() + 1);</span>
-<span class="fc" id="L333">		globalTotalProcessed++;</span>
-<span class="fc" id="L334">	}</span>
+<span class="fc" id="L354">		RepoState repoState = repositories.computeIfAbsent(repoUrl, k -&gt; new RepoState());</span>
+<span class="fc" id="L355">		repoState.setLastProcessedCommit(commitHash);</span>
+<span class="fc" id="L356">		repoState.setLastProcessedDate(Instant.now().toString());</span>
+<span class="fc" id="L357">		repoState.setTotalProcessed(repoState.getTotalProcessed() + 1);</span>
+<span class="fc" id="L358">		globalTotalProcessed++;</span>
+<span class="fc" id="L359">	}</span>
 
 	/**
 	 * Gets or creates the RepoState for a repository URL.
@@ -340,15 +365,15 @@ import com.google.gson.JsonSerializer;
 	 * @return the repo state
 	 */
 	public RepoState getRepoState(String repoUrl) {
-<span class="fc" id="L343">		return repositories.computeIfAbsent(repoUrl, k -&gt; new RepoState());</span>
+<span class="fc" id="L368">		return repositories.computeIfAbsent(repoUrl, k -&gt; new RepoState());</span>
 	}
 
 	public Map&lt;String, RepoState&gt; getRepositories() {
-<span class="nc" id="L347">		return repositories;</span>
+<span class="pc bpc" id="L372" title="1 of 2 branches missed.">		return repositories == null ? null : Collections.unmodifiableMap(repositories);</span>
 	}
 
 	public int getGlobalTotalProcessed() {
-<span class="fc" id="L351">		return globalTotalProcessed;</span>
+<span class="fc" id="L376">		return globalTotalProcessed;</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

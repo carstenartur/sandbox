@@ -48,12 +48,12 @@ import org.sandbox.mining.report.MiningReport.MatchEntry;
 <span class="fc" id="L48">			sb.append(&quot;        \&quot;files\&quot;: &quot;).append(entry.getValue()).append(&quot;,\n&quot;);</span>
 <span class="fc" id="L49">			var repoMatches = report.getMatchesByRepo().getOrDefault(entry.getKey(), List.of());</span>
 <span class="fc" id="L50">			sb.append(&quot;        \&quot;matches\&quot;: &quot;).append(repoMatches.size()).append(&quot;,\n&quot;);</span>
-<span class="fc" id="L51">			sb.append(&quot;        \&quot;rules\&quot;: &quot;).append(report.getDistinctRuleCount(entry.getKey())).append(&quot;\n&quot;);</span>
+<span class="fc" id="L51">			sb.append(&quot;        \&quot;rules\&quot;: &quot;).append(report.getDistinctRuleCount(entry.getKey())).append('\n');</span>
 <span class="fc" id="L52">			sb.append(&quot;      }&quot;);</span>
 <span class="fc bfc" id="L53" title="All 2 branches covered.">			if (++repoIndex &lt; fileCounts.size()) {</span>
-<span class="fc" id="L54">				sb.append(&quot;,&quot;);</span>
+<span class="fc" id="L54">				sb.append(',');</span>
 			}
-<span class="fc" id="L56">			sb.append(&quot;\n&quot;);</span>
+<span class="fc" id="L56">			sb.append('\n');</span>
 <span class="fc" id="L57">		}</span>
 <span class="fc" id="L58">		sb.append(&quot;    }\n&quot;);</span>
 <span class="fc" id="L59">		sb.append(&quot;  },\n&quot;);</span>
@@ -75,9 +75,9 @@ import org.sandbox.mining.report.MiningReport.MatchEntry;
 			}
 <span class="fc" id="L76">			sb.append(&quot;\n    }&quot;);</span>
 <span class="pc bpc" id="L77" title="1 of 2 branches missed.">			if (i &lt; matches.size() - 1) {</span>
-<span class="nc" id="L78">				sb.append(&quot;,&quot;);</span>
+<span class="nc" id="L78">				sb.append(',');</span>
 			}
-<span class="fc" id="L80">			sb.append(&quot;\n&quot;);</span>
+<span class="fc" id="L80">			sb.append('\n');</span>
 		}
 <span class="fc" id="L82">		sb.append(&quot;  ],\n&quot;);</span>
 
@@ -89,9 +89,9 @@ import org.sandbox.mining.report.MiningReport.MatchEntry;
 <span class="fc" id="L89">			sb.append(&quot;    &quot;).append(jsonString(errorEntry.getKey())).append(&quot;: &quot;)</span>
 <span class="fc" id="L90">					.append(jsonString(errorEntry.getValue()));</span>
 <span class="pc bpc" id="L91" title="1 of 2 branches missed.">			if (++errorIndex &lt; errors.size()) {</span>
-<span class="nc" id="L92">				sb.append(&quot;,&quot;);</span>
+<span class="nc" id="L92">				sb.append(',');</span>
 			}
-<span class="fc" id="L94">			sb.append(&quot;\n&quot;);</span>
+<span class="fc" id="L94">			sb.append('\n');</span>
 <span class="fc" id="L95">		}</span>
 <span class="fc" id="L96">		sb.append(&quot;  }\n&quot;);</span>
 <span class="fc" id="L97">		sb.append(&quot;}\n&quot;);</span>

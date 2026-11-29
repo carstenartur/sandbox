@@ -103,7 +103,7 @@ import org.sandbox.mining.report.MiningReport.MatchEntry;
 <span class="fc bfc" id="L103" title="All 2 branches covered.">			if (displayMatches.isEmpty()) {</span>
 <span class="fc" id="L104">				continue;</span>
 			}
-<span class="fc" id="L106">			sb.append(&quot;### &quot;).append(repoEntry.getKey()).append(&quot;\n&quot;);</span>
+<span class="fc" id="L106">			sb.append(&quot;### &quot;).append(repoEntry.getKey()).append('\n');</span>
 
 			// Group by hint file and rule
 <span class="fc" id="L109">			Map&lt;String, Map&lt;String, List&lt;MatchEntry&gt;&gt;&gt; byHintAndRule = new java.util.LinkedHashMap&lt;&gt;();</span>
@@ -117,14 +117,14 @@ import org.sandbox.mining.report.MiningReport.MatchEntry;
 <span class="fc" id="L117">					sb.append(&quot;#### Rule: `&quot;).append(hintEntry.getKey()).append(&quot;` → `&quot;).append(ruleEntry.getKey())</span>
 <span class="fc" id="L118">							.append(&quot;`\n&quot;);</span>
 <span class="fc bfc" id="L119" title="All 2 branches covered.">					for (MatchEntry match : ruleEntry.getValue()) {</span>
-<span class="fc" id="L120">						sb.append(&quot;- `&quot;).append(match.filePath()).append(&quot;:&quot;).append(match.line()).append(&quot;` — `&quot;)</span>
-<span class="fc" id="L121">								.append(truncate(match.matchedCode(), 80)).append(&quot;`&quot;);</span>
+<span class="fc" id="L120">						sb.append(&quot;- `&quot;).append(match.filePath()).append(':').append(match.line()).append(&quot;` — `&quot;)</span>
+<span class="fc" id="L121">								.append(truncate(match.matchedCode(), 80)).append('`');</span>
 <span class="pc bpc" id="L122" title="1 of 2 branches missed.">						if (match.suggestedReplacement() != null) {</span>
-<span class="fc" id="L123">							sb.append(&quot; → `&quot;).append(truncate(match.suggestedReplacement(), 80)).append(&quot;`&quot;);</span>
+<span class="fc" id="L123">							sb.append(&quot; → `&quot;).append(truncate(match.suggestedReplacement(), 80)).append('`');</span>
 						}
-<span class="fc" id="L125">						sb.append(&quot;\n&quot;);</span>
+<span class="fc" id="L125">						sb.append('\n');</span>
 <span class="fc" id="L126">					}</span>
-<span class="fc" id="L127">					sb.append(&quot;\n&quot;);</span>
+<span class="fc" id="L127">					sb.append('\n');</span>
 <span class="fc" id="L128">				}</span>
 <span class="fc" id="L129">			}</span>
 <span class="fc" id="L130">		}</span>
@@ -163,7 +163,7 @@ import org.sandbox.mining.report.MiningReport.MatchEntry;
 <span class="pc bpc" id="L163" title="1 of 2 branches missed.">		if (s == null) {</span>
 <span class="nc" id="L164">			return &quot;&quot;;</span>
 		}
-<span class="fc" id="L166">		String cleaned = s.replace(&quot;\n&quot;, &quot; &quot;).replace(&quot;\r&quot;, &quot;&quot;);</span>
+<span class="fc" id="L166">		String cleaned = s.replace('\n', ' ').replace(&quot;\r&quot;, &quot;&quot;);</span>
 <span class="pc bpc" id="L167" title="1 of 2 branches missed.">		if (cleaned.length() &lt;= maxLen) {</span>
 <span class="fc" id="L168">			return cleaned;</span>
 		}
@@ -174,18 +174,19 @@ import org.sandbox.mining.report.MiningReport.MatchEntry;
 	 * Builds a set of match keys from a report for delta comparison.
 	 */
 	private static Set&lt;String&gt; buildMatchKeys(MiningReport report) {
-<span class="fc" id="L177">		Set&lt;String&gt; keys = new HashSet&lt;&gt;();</span>
-<span class="fc bfc" id="L178" title="All 2 branches covered.">		for (MatchEntry m : report.getMatches()) {</span>
-<span class="fc" id="L179">			keys.add(matchKey(m));</span>
-<span class="fc" id="L180">		}</span>
-<span class="fc" id="L181">		return keys;</span>
+<span class="fc" id="L177">		List&lt;MatchEntry&gt; matches = report.getMatches();</span>
+<span class="fc" id="L178">		Set&lt;String&gt; keys = HashSet.newHashSet(matches.size());</span>
+<span class="fc bfc" id="L179" title="All 2 branches covered.">		for (MatchEntry m : matches) {</span>
+<span class="fc" id="L180">			keys.add(matchKey(m));</span>
+<span class="fc" id="L181">		}</span>
+<span class="fc" id="L182">		return keys;</span>
 	}
 
 	/**
 	 * Creates a unique key for a match entry based on repo, file, line, and rule.
 	 */
 	private static String matchKey(MatchEntry m) {
-<span class="fc" id="L188">		return m.repoName() + &quot;\0&quot; + m.hintFile() + &quot;\0&quot; + m.ruleName() + &quot;\0&quot; + m.filePath() + &quot;:&quot; + m.line();</span>
+<span class="fc" id="L189">		return m.repoName() + &quot;\0&quot; + m.hintFile() + &quot;\0&quot; + m.ruleName() + &quot;\0&quot; + m.filePath() + &quot;:&quot; + m.line();</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

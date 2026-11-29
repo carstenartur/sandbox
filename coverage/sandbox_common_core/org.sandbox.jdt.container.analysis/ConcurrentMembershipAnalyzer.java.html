@@ -62,7 +62,7 @@ public final class ConcurrentMembershipAnalyzer {
 <span class="fc" id="L62">				return true;</span>
 			}
 		});
-<span class="fc" id="L65">		Map&lt;String, Field&gt; results= new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L65">		Map&lt;String, Field&gt; results= LinkedHashMap.newLinkedHashMap(seeds.size());</span>
 <span class="fc bfc" id="L66" title="All 2 branches covered.">		for (var entry : seeds.entrySet()) {</span>
 <span class="fc" id="L67">			var uses= new ArrayList&lt;Use&gt;();</span>
 <span class="fc" id="L68">			String[] rejection= { &quot;&quot; }; //$NON-NLS-1$</span>

@@ -65,187 +65,190 @@ public class CandidateStore {
 <span class="pc bpc" id="L65" title="1 of 2 branches missed.">		if (candidate.getSchemaVersion() &lt; 2) {</span>
 <span class="nc" id="L66">			candidate.setSchemaVersion(2);</span>
 		}
-<span class="fc" id="L68">		candidate.setRevision(candidate.getRevision());</span>
+		// Gson can populate a legacy revision without calling its setter.
+<span class="fc bfc" id="L69" title="All 2 branches covered.">		if (candidate.getRevision() &lt; 1) {</span>
+<span class="fc" id="L70">			candidate.setRevision(1);</span>
+		}
 
-<span class="fc" id="L70">		Optional&lt;MiningCandidate&gt; existing = load(target);</span>
-<span class="fc bfc" id="L71" title="All 2 branches covered.">		if (existing.isPresent()) {</span>
-<span class="fc" id="L72">			MiningCandidate previous = existing.get();</span>
-<span class="fc" id="L73">			boolean contentChanged = semanticContentChanged(previous, candidate);</span>
-<span class="fc bfc" id="L74" title="All 2 branches covered.">			if (contentChanged) {</span>
-<span class="fc" id="L75">				startNewRevision(previous, candidate);</span>
-<span class="pc bpc" id="L76" title="1 of 2 branches missed.">			} else if (candidate.getRevision() &lt; previous.getRevision()) {</span>
-<span class="nc" id="L77">				candidate.setRevision(previous.getRevision());</span>
+<span class="fc" id="L73">		Optional&lt;MiningCandidate&gt; existing = load(target);</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">		if (existing.isPresent()) {</span>
+<span class="fc" id="L75">			MiningCandidate previous = existing.get();</span>
+<span class="fc" id="L76">			boolean contentChanged = semanticContentChanged(previous, candidate);</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">			if (contentChanged) {</span>
+<span class="fc" id="L78">				startNewRevision(previous, candidate);</span>
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">			} else if (candidate.getRevision() &lt; previous.getRevision()) {</span>
+<span class="nc" id="L80">				candidate.setRevision(previous.getRevision());</span>
 			}
 		}
 
-<span class="fc" id="L81">		Path tmpFile = Files.createTempFile(storeDir, &quot;candidate-&quot;, &quot;.tmp&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L84">		Path tmpFile = Files.createTempFile(storeDir, &quot;candidate-&quot;, &quot;.tmp&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
 		try {
-<span class="fc" id="L83">			Files.writeString(tmpFile, GSON.toJson(candidate) + System.lineSeparator(), StandardCharsets.UTF_8,</span>
+<span class="fc" id="L86">			Files.writeString(tmpFile, GSON.toJson(candidate) + System.lineSeparator(), StandardCharsets.UTF_8,</span>
 					StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
 			try {
-<span class="fc" id="L86">				Files.move(tmpFile, target, StandardCopyOption.REPLACE_EXISTING,</span>
+<span class="fc" id="L89">				Files.move(tmpFile, target, StandardCopyOption.REPLACE_EXISTING,</span>
 						StandardCopyOption.ATOMIC_MOVE);
-<span class="nc" id="L88">			} catch (AtomicMoveNotSupportedException e) {</span>
-<span class="nc" id="L89">				Files.move(tmpFile, target, StandardCopyOption.REPLACE_EXISTING);</span>
-<span class="fc" id="L90">			}</span>
+<span class="nc" id="L91">			} catch (AtomicMoveNotSupportedException e) {</span>
+<span class="nc" id="L92">				Files.move(tmpFile, target, StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="fc" id="L93">			}</span>
 		} finally {
-<span class="fc" id="L92">			Files.deleteIfExists(tmpFile);</span>
+<span class="fc" id="L95">			Files.deleteIfExists(tmpFile);</span>
 		}
-<span class="fc" id="L94">		deleteLegacyAliases(candidate, target);</span>
-<span class="fc" id="L95">	}</span>
+<span class="fc" id="L97">		deleteLegacyAliases(candidate, target);</span>
+<span class="fc" id="L98">	}</span>
 
 	/** Loads all candidate files in deterministic filename order. */
 	public List&lt;MiningCandidate&gt; loadAll() throws IOException {
-<span class="fc bfc" id="L99" title="All 2 branches covered.">		if (!Files.exists(storeDir)) {</span>
-<span class="fc" id="L100">			return List.of();</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">		if (!Files.exists(storeDir)) {</span>
+<span class="fc" id="L103">			return List.of();</span>
 		}
-<span class="fc" id="L102">		List&lt;MiningCandidate&gt; candidates = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L103">		try (Stream&lt;Path&gt; paths = Files.list(storeDir)) {</span>
-<span class="fc" id="L104">			paths.filter(CandidateStore::isCandidateFile)</span>
-<span class="fc" id="L105">					.sorted()</span>
-<span class="fc" id="L106">					.forEach(path -&gt; load(path).ifPresent(candidates::add));</span>
+<span class="fc" id="L105">		List&lt;MiningCandidate&gt; candidates = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L106">		try (Stream&lt;Path&gt; paths = Files.list(storeDir)) {</span>
+<span class="fc" id="L107">			paths.filter(CandidateStore::isCandidateFile)</span>
+<span class="fc" id="L108">					.sorted()</span>
+<span class="fc" id="L109">					.forEach(path -&gt; load(path).ifPresent(candidates::add));</span>
 		}
-<span class="fc" id="L108">		return candidates;</span>
+<span class="fc" id="L111">		return candidates;</span>
 	}
 
 	/** Loads candidates filtered by lifecycle status. */
 	public List&lt;MiningCandidate&gt; loadByStatus(CandidateStatus status) throws IOException {
-<span class="pc bpc" id="L113" title="1 of 2 branches missed.">		if (status == null) {</span>
-<span class="nc" id="L114">			return List.of();</span>
+<span class="pc bpc" id="L116" title="1 of 2 branches missed.">		if (status == null) {</span>
+<span class="nc" id="L117">			return List.of();</span>
 		}
-<span class="fc bfc" id="L116" title="All 2 branches covered.">		return loadAll().stream().filter(candidate -&gt; status == candidate.getStatus()).toList();</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">		return loadAll().stream().filter(candidate -&gt; status == candidate.getStatus()).toList();</span>
 	}
 
 	/** Loads a candidate by stable candidate ID. */
 	public Optional&lt;MiningCandidate&gt; findById(String candidateId) {
-<span class="fc bfc" id="L121" title="All 2 branches covered.">		if (!MiningCandidate.isValidCandidateId(candidateId)) {</span>
-<span class="fc" id="L122">			return Optional.empty();</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">		if (!MiningCandidate.isValidCandidateId(candidateId)) {</span>
+<span class="fc" id="L125">			return Optional.empty();</span>
 		}
-<span class="fc" id="L124">		return load(storeDir.resolve(candidateId + MiningCandidate.FILE_SUFFIX))</span>
-<span class="fc" id="L125">				.filter(candidate -&gt; candidateId.equals(candidate.getCandidateId()));</span>
+<span class="fc" id="L127">		return load(storeDir.resolve(candidateId + MiningCandidate.FILE_SUFFIX))</span>
+<span class="fc" id="L128">				.filter(candidate -&gt; candidateId.equals(candidate.getCandidateId()));</span>
 	}
 
 	/** Returns whether the same candidate revision content is already stored. */
 	public boolean containsCandidate(MiningCandidate candidate) {
-<span class="fc bfc" id="L130" title="All 2 branches covered.">		if (candidate == null) {</span>
-<span class="fc" id="L131">			return false;</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">		if (candidate == null) {</span>
+<span class="fc" id="L134">			return false;</span>
 		}
-<span class="fc" id="L133">		Optional&lt;MiningCandidate&gt; stored = findById(candidate.getCandidateId());</span>
-<span class="fc bfc" id="L134" title="All 2 branches covered.">		return stored.filter(existing -&gt; !semanticContentChanged(existing, candidate)).isPresent();</span>
+<span class="fc" id="L136">		Optional&lt;MiningCandidate&gt; stored = findById(candidate.getCandidateId());</span>
+<span class="fc bfc" id="L137" title="All 2 branches covered.">		return stored.filter(existing -&gt; !semanticContentChanged(existing, candidate)).isPresent();</span>
 	}
 
 	public Path getStoreDir() {
-<span class="fc" id="L138">		return storeDir;</span>
+<span class="fc" id="L141">		return storeDir;</span>
 	}
 
 	private static boolean semanticContentChanged(MiningCandidate previous,
 			MiningCandidate candidate) {
-<span class="fc bfc" id="L143" title="All 2 branches covered.">		return !previous.getRuleFingerprint().equals(candidate.getRuleFingerprint())</span>
-<span class="fc bfc" id="L144" title="All 2 branches covered.">				|| !previous.getBehaviorFingerprint().equals(candidate.getBehaviorFingerprint())</span>
-<span class="fc bfc" id="L145" title="All 2 branches covered.">				|| !Objects.equals(previous.getSourceVersion(), candidate.getSourceVersion());</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">		return !previous.getRuleFingerprint().equals(candidate.getRuleFingerprint())</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">				|| !previous.getBehaviorFingerprint().equals(candidate.getBehaviorFingerprint())</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">				|| !Objects.equals(previous.getSourceVersion(), candidate.getSourceVersion());</span>
 	}
 
 	private static void startNewRevision(MiningCandidate previous,
 			MiningCandidate candidate) {
-<span class="fc bfc" id="L150" title="All 2 branches covered.">		if (previous.getStatus() == CandidateStatus.PROMOTED) {</span>
-<span class="fc" id="L151">			throw new IllegalStateException(</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">		if (previous.getStatus() == CandidateStatus.PROMOTED) {</span>
+<span class="fc" id="L154">			throw new IllegalStateException(</span>
 					&quot;Promoted candidate content is immutable; create a new candidate origin&quot;); //$NON-NLS-1$
 		}
 
-<span class="fc" id="L155">		int newRevision = Math.max(previous.getRevision() + 1, candidate.getRevision());</span>
-<span class="fc" id="L156">		List&lt;CandidateTransition&gt; history = new ArrayList&lt;&gt;(previous.getTransitions());</span>
-<span class="fc" id="L157">		history.add(new CandidateTransition(</span>
-<span class="fc" id="L158">				previous.getStatus(), CandidateStatus.DISCOVERED,</span>
+<span class="fc" id="L158">		int newRevision = Math.max(previous.getRevision() + 1, candidate.getRevision());</span>
+<span class="fc" id="L159">		List&lt;CandidateTransition&gt; history = new ArrayList&lt;&gt;(previous.getTransitions());</span>
+<span class="fc" id="L160">		history.add(new CandidateTransition(</span>
+<span class="fc" id="L161">				previous.getStatus(), CandidateStatus.DISCOVERED,</span>
 				&quot;CandidateStore&quot;, //$NON-NLS-1$
 				&quot;Semantic content changed; revision &quot; + newRevision //$NON-NLS-1$
 						+ &quot; requires deterministic verification and review&quot;, //$NON-NLS-1$
-<span class="fc" id="L162">				Instant.now().toString()));</span>
+<span class="fc" id="L165">				Instant.now().toString()));</span>
 
-<span class="fc" id="L164">		candidate.setCandidateId(previous.getCandidateId());</span>
-<span class="fc" id="L165">		candidate.setRevision(newRevision);</span>
-<span class="fc" id="L166">		candidate.setStatus(CandidateStatus.DISCOVERED);</span>
-<span class="fc" id="L167">		candidate.setVerification(null);</span>
-<span class="fc" id="L168">		candidate.setRejectionReason(null);</span>
-<span class="fc" id="L169">		candidate.setTransitions(history);</span>
-<span class="fc" id="L170">	}</span>
+<span class="fc" id="L167">		candidate.setCandidateId(previous.getCandidateId());</span>
+<span class="fc" id="L168">		candidate.setRevision(newRevision);</span>
+<span class="fc" id="L169">		candidate.setStatus(CandidateStatus.DISCOVERED);</span>
+<span class="fc" id="L170">		candidate.setVerification(null);</span>
+<span class="fc" id="L171">		candidate.setRejectionReason(null);</span>
+<span class="fc" id="L172">		candidate.setTransitions(history);</span>
+<span class="fc" id="L173">	}</span>
 
 	private void deleteLegacyAliases(MiningCandidate candidate, Path canonicalPath)
 			throws IOException {
-<span class="fc" id="L174">		try (Stream&lt;Path&gt; paths = Files.list(storeDir)) {</span>
-<span class="fc" id="L175">			List&lt;Path&gt; aliases = paths.filter(CandidateStore::isCandidateFile)</span>
-<span class="fc bfc" id="L176" title="All 2 branches covered.">					.filter(path -&gt; !path.equals(canonicalPath))</span>
-<span class="fc" id="L177">					.filter(path -&gt; load(path)</span>
-<span class="fc bfc" id="L178" title="All 2 branches covered.">							.filter(existing -&gt; existing.getSchemaVersion() &lt; 2)</span>
-<span class="fc" id="L179">							.filter(existing -&gt; sameProposal(existing, candidate))</span>
-<span class="fc" id="L180">							.isPresent())</span>
-<span class="fc" id="L181">					.toList();</span>
-<span class="fc bfc" id="L182" title="All 2 branches covered.">			for (Path alias : aliases) {</span>
-<span class="fc" id="L183">				Files.deleteIfExists(alias);</span>
-<span class="fc" id="L184">			}</span>
+<span class="fc" id="L177">		try (Stream&lt;Path&gt; paths = Files.list(storeDir)) {</span>
+<span class="fc" id="L178">			List&lt;Path&gt; aliases = paths.filter(CandidateStore::isCandidateFile)</span>
+<span class="fc bfc" id="L179" title="All 2 branches covered.">					.filter(path -&gt; !path.equals(canonicalPath))</span>
+<span class="fc" id="L180">					.filter(path -&gt; load(path)</span>
+<span class="fc bfc" id="L181" title="All 2 branches covered.">							.filter(existing -&gt; existing.getSchemaVersion() &lt; 2)</span>
+<span class="fc" id="L182">							.filter(existing -&gt; sameProposal(existing, candidate))</span>
+<span class="fc" id="L183">							.isPresent())</span>
+<span class="fc" id="L184">					.toList();</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">			for (Path alias : aliases) {</span>
+<span class="fc" id="L186">				Files.deleteIfExists(alias);</span>
+<span class="fc" id="L187">			}</span>
 		}
-<span class="fc" id="L186">	}</span>
+<span class="fc" id="L189">	}</span>
 
 	private static boolean sameProposal(MiningCandidate first, MiningCandidate second) {
-<span class="pc bpc" id="L189" title="1 of 2 branches missed.">		return Objects.equals(first.getSourceRepo(), second.getSourceRepo())</span>
-<span class="fc bfc" id="L190" title="All 2 branches covered.">				&amp;&amp; Objects.equals(first.getSourceCommit(), second.getSourceCommit())</span>
-<span class="pc bpc" id="L191" title="1 of 2 branches missed.">				&amp;&amp; Objects.equals(first.getCategory(), second.getCategory())</span>
-<span class="pc bpc" id="L192" title="1 of 2 branches missed.">				&amp;&amp; Objects.equals(first.getTargetHintFile(), second.getTargetHintFile())</span>
-<span class="fc bfc" id="L193" title="All 2 branches covered.">				&amp;&amp; first.getRuleFingerprint().equals(second.getRuleFingerprint())</span>
-<span class="pc bpc" id="L194" title="1 of 2 branches missed.">				&amp;&amp; first.getBehaviorFingerprint().equals(second.getBehaviorFingerprint());</span>
+<span class="pc bpc" id="L192" title="1 of 2 branches missed.">		return Objects.equals(first.getSourceRepo(), second.getSourceRepo())</span>
+<span class="fc bfc" id="L193" title="All 2 branches covered.">				&amp;&amp; Objects.equals(first.getSourceCommit(), second.getSourceCommit())</span>
+<span class="pc bpc" id="L194" title="1 of 2 branches missed.">				&amp;&amp; Objects.equals(first.getCategory(), second.getCategory())</span>
+<span class="pc bpc" id="L195" title="1 of 2 branches missed.">				&amp;&amp; Objects.equals(first.getTargetHintFile(), second.getTargetHintFile())</span>
+<span class="fc bfc" id="L196" title="All 2 branches covered.">				&amp;&amp; first.getRuleFingerprint().equals(second.getRuleFingerprint())</span>
+<span class="pc bpc" id="L197" title="1 of 2 branches missed.">				&amp;&amp; first.getBehaviorFingerprint().equals(second.getBehaviorFingerprint());</span>
 	}
 
 	private Optional&lt;MiningCandidate&gt; load(Path path) {
-<span class="fc bfc" id="L198" title="All 2 branches covered.">		if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {</span>
-<span class="fc" id="L199">			return Optional.empty();</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">		if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {</span>
+<span class="fc" id="L202">			return Optional.empty();</span>
 		}
 		try {
-<span class="fc" id="L202">			return Optional.of(readCandidate(path));</span>
-<span class="fc" id="L203">		} catch (Exception e) {</span>
-<span class="fc" id="L204">			System.err.println(&quot;Warning: could not load candidate &quot; + path + &quot;: &quot; + e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L205">			return Optional.empty();</span>
+<span class="fc" id="L205">			return Optional.of(readCandidate(path));</span>
+<span class="fc" id="L206">		} catch (Exception e) {</span>
+<span class="fc" id="L207">			System.err.println(&quot;Warning: could not load candidate &quot; + path + &quot;: &quot; + e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L208">			return Optional.empty();</span>
 		}
 	}
 
 	/** Reads a staged record, including legacy schema defaults and the v2 filename binding. */
 	static MiningCandidate readCandidate(Path path) throws IOException {
-<span class="fc" id="L211">		Path fileName = path.getFileName();</span>
-<span class="fc bfc" id="L212" title="All 2 branches covered.">		if (fileName == null) {</span>
-<span class="fc" id="L213">			throw new IllegalArgumentException(&quot;Candidate path must name a file&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L214">		Path fileName = path.getFileName();</span>
+<span class="fc bfc" id="L215" title="All 2 branches covered.">		if (fileName == null) {</span>
+<span class="fc" id="L216">			throw new IllegalArgumentException(&quot;Candidate path must name a file&quot;); //$NON-NLS-1$</span>
 		}
-<span class="fc" id="L215">		try (var reader = new InputStreamReader(Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS),</span>
-<span class="fc" id="L216">				StandardCharsets.UTF_8.newDecoder())) {</span>
-<span class="fc" id="L217">			var json = JsonParser.parseReader(reader);</span>
-<span class="pc bpc" id="L218" title="1 of 2 branches missed.">			if (!json.isJsonObject()) {</span>
-<span class="nc" id="L219">				throw new IllegalArgumentException(&quot;Candidate file must contain a JSON object&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L218">		try (var reader = new InputStreamReader(Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS),</span>
+<span class="fc" id="L219">				StandardCharsets.UTF_8.newDecoder())) {</span>
+<span class="fc" id="L220">			var json = JsonParser.parseReader(reader);</span>
+<span class="pc bpc" id="L221" title="1 of 2 branches missed.">			if (!json.isJsonObject()) {</span>
+<span class="nc" id="L222">				throw new IllegalArgumentException(&quot;Candidate file must contain a JSON object&quot;); //$NON-NLS-1$</span>
 			}
-<span class="fc" id="L221">			JsonObject object = json.getAsJsonObject();</span>
-<span class="fc" id="L222">			MiningCandidate candidate = GSON.fromJson(object, MiningCandidate.class);</span>
-<span class="fc bfc" id="L223" title="All 2 branches covered.">			if (!object.has(&quot;schemaVersion&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L224">				candidate.setSchemaVersion(1);</span>
+<span class="fc" id="L224">			JsonObject object = json.getAsJsonObject();</span>
+<span class="fc" id="L225">			MiningCandidate candidate = GSON.fromJson(object, MiningCandidate.class);</span>
+<span class="fc bfc" id="L226" title="All 2 branches covered.">			if (!object.has(&quot;schemaVersion&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L227">				candidate.setSchemaVersion(1);</span>
 			}
-<span class="fc bfc" id="L226" title="All 2 branches covered.">			if (!object.has(&quot;revision&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L227">				candidate.setRevision(1);</span>
+<span class="fc bfc" id="L229" title="All 2 branches covered.">			if (!object.has(&quot;revision&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L230">				candidate.setRevision(1);</span>
 			}
-<span class="fc bfc" id="L229" title="All 2 branches covered.">			if (!object.has(&quot;sourceVersion&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L230">				candidate.setSourceVersion(null);</span>
+<span class="fc bfc" id="L232" title="All 2 branches covered.">			if (!object.has(&quot;sourceVersion&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L233">				candidate.setSourceVersion(null);</span>
 			}
-<span class="fc" id="L232">			String canonicalName = candidate.toFileName();</span>
-<span class="fc" id="L233">			String name = fileName.toString();</span>
+<span class="fc" id="L235">			String canonicalName = candidate.toFileName();</span>
+<span class="fc" id="L236">			String name = fileName.toString();</span>
 			// Schema v1 had no persisted ID and used a different content hash for its filenames.
-<span class="fc" id="L235">			var storedId = object.get(&quot;candidateId&quot;); //$NON-NLS-1$</span>
-<span class="pc bpc" id="L236" title="3 of 6 branches missed.">			if ((candidate.getSchemaVersion() &gt;= 2 || storedId != null &amp;&amp; !storedId.isJsonNull())</span>
-<span class="pc bpc" id="L237" title="1 of 4 branches missed.">					&amp;&amp; name.endsWith(MiningCandidate.FILE_SUFFIX) &amp;&amp; !canonicalName.equals(name)) {</span>
-<span class="fc" id="L238">				throw new IllegalArgumentException(&quot;Stored candidate ID does not match its filename&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L238">			var storedId = object.get(&quot;candidateId&quot;); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L239" title="3 of 6 branches missed.">			if ((candidate.getSchemaVersion() &gt;= 2 || storedId != null &amp;&amp; !storedId.isJsonNull())</span>
+<span class="pc bpc" id="L240" title="1 of 4 branches missed.">					&amp;&amp; name.endsWith(MiningCandidate.FILE_SUFFIX) &amp;&amp; !canonicalName.equals(name)) {</span>
+<span class="fc" id="L241">				throw new IllegalArgumentException(&quot;Stored candidate ID does not match its filename&quot;); //$NON-NLS-1$</span>
 			}
-<span class="fc" id="L240">			return candidate;</span>
+<span class="fc" id="L243">			return candidate;</span>
 		}
 	}
 
 	private static boolean isCandidateFile(Path path) {
-<span class="fc" id="L245">		Path fileName = path.getFileName();</span>
-<span class="pc bpc" id="L246" title="1 of 4 branches missed.">		return Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)</span>
+<span class="fc" id="L248">		Path fileName = path.getFileName();</span>
+<span class="pc bpc" id="L249" title="1 of 4 branches missed.">		return Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)</span>
 				&amp;&amp; fileName != null
-<span class="fc bfc" id="L248" title="All 2 branches covered.">				&amp;&amp; fileName.toString().endsWith(MiningCandidate.FILE_SUFFIX);</span>
+<span class="fc bfc" id="L251" title="All 2 branches covered.">				&amp;&amp; fileName.toString().endsWith(MiningCandidate.FILE_SUFFIX);</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

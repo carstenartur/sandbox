@@ -14,6 +14,7 @@
 package org.sandbox.mining.report;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,81 +22,81 @@ import java.util.Map;
 /**
  * Aggregates mining results from scanning repositories.
  */
-<span class="fc" id="L24">public class MiningReport {</span>
+<span class="fc" id="L25">public class MiningReport {</span>
 
 	/**
 	 * A single match found during scanning.
 	 */
-<span class="fc" id="L29">	public record MatchEntry(String repoName, String hintFile, String ruleName, String filePath, int line,</span>
+<span class="fc" id="L30">	public record MatchEntry(String repoName, String hintFile, String ruleName, String filePath, int line,</span>
 								String matchedCode, String suggestedReplacement) {
 	}
 
-<span class="fc" id="L33">	private final List&lt;MatchEntry&gt; matches = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L34">	private final Map&lt;String, Integer&gt; fileCounts = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L35">	private final Map&lt;String, String&gt; errors = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L34">	private final List&lt;MatchEntry&gt; matches = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L35">	private final Map&lt;String, Integer&gt; fileCounts = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L36">	private final Map&lt;String, String&gt; errors = new LinkedHashMap&lt;&gt;();</span>
 
 	/**
 	 * Adds a match entry to the report.
 	 */
 	public void addMatch(String repoName, String hintFile, String ruleName, String filePath, int line,
 							String matchedCode, String suggestedReplacement) {
-<span class="fc" id="L42">		matches.add(new MatchEntry(repoName, hintFile, ruleName, filePath, line, matchedCode, suggestedReplacement));</span>
-<span class="fc" id="L43">	}</span>
+<span class="fc" id="L43">		matches.add(new MatchEntry(repoName, hintFile, ruleName, filePath, line, matchedCode, suggestedReplacement));</span>
+<span class="fc" id="L44">	}</span>
 
 	/**
 	 * Records the number of files scanned for a repository.
 	 */
 	public void addFileCount(String repoName, int count) {
-<span class="fc" id="L49">		fileCounts.merge(repoName, count, Integer::sum);</span>
-<span class="fc" id="L50">	}</span>
+<span class="fc" id="L50">		fileCounts.merge(repoName, count, Integer::sum);</span>
+<span class="fc" id="L51">	}</span>
 
 	/**
 	 * Records an error that occurred while processing a repository.
 	 */
 	public void addError(String repoName, String errorMessage) {
-<span class="fc" id="L56">		errors.put(repoName, errorMessage);</span>
-<span class="fc" id="L57">	}</span>
+<span class="fc" id="L57">		errors.put(repoName, errorMessage);</span>
+<span class="fc" id="L58">	}</span>
 
 	/**
 	 * Merges another report into this one.
 	 */
 	public void merge(MiningReport other) {
-<span class="fc" id="L63">		matches.addAll(other.matches);</span>
-<span class="fc" id="L64">		other.fileCounts.forEach((k, v) -&gt; fileCounts.merge(k, v, Integer::sum));</span>
-<span class="fc" id="L65">		other.errors.forEach(errors::putIfAbsent);</span>
-<span class="fc" id="L66">	}</span>
+<span class="fc" id="L64">		matches.addAll(other.matches);</span>
+<span class="fc" id="L65">		other.fileCounts.forEach((k, v) -&gt; fileCounts.merge(k, v, Integer::sum));</span>
+<span class="fc" id="L66">		other.errors.forEach(errors::putIfAbsent);</span>
+<span class="fc" id="L67">	}</span>
 
 	public List&lt;MatchEntry&gt; getMatches() {
-<span class="fc" id="L69">		return matches;</span>
+<span class="fc" id="L70">		return Collections.unmodifiableList(matches);</span>
 	}
 
 	public Map&lt;String, Integer&gt; getFileCounts() {
-<span class="fc" id="L73">		return fileCounts;</span>
+<span class="fc" id="L74">		return Collections.unmodifiableMap(fileCounts);</span>
 	}
 
 	/**
 	 * Returns errors recorded during scanning.
 	 */
 	public Map&lt;String, String&gt; getErrors() {
-<span class="fc" id="L80">		return errors;</span>
+<span class="fc" id="L81">		return Collections.unmodifiableMap(errors);</span>
 	}
 
 	/**
 	 * Returns true if any errors were recorded.
 	 */
 	public boolean hasErrors() {
-<span class="fc bfc" id="L87" title="All 2 branches covered.">		return !errors.isEmpty();</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">		return !errors.isEmpty();</span>
 	}
 
 	/**
 	 * Returns matches grouped by repository name.
 	 */
 	public Map&lt;String, List&lt;MatchEntry&gt;&gt; getMatchesByRepo() {
-<span class="fc" id="L94">		Map&lt;String, List&lt;MatchEntry&gt;&gt; byRepo = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L95" title="All 2 branches covered.">		for (MatchEntry entry : matches) {</span>
-<span class="fc" id="L96">			byRepo.computeIfAbsent(entry.repoName(), k -&gt; new ArrayList&lt;&gt;()).add(entry);</span>
-<span class="fc" id="L97">		}</span>
-<span class="fc" id="L98">		return byRepo;</span>
+<span class="fc" id="L95">		Map&lt;String, List&lt;MatchEntry&gt;&gt; byRepo = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">		for (MatchEntry entry : matches) {</span>
+<span class="fc" id="L97">			byRepo.computeIfAbsent(entry.repoName(), k -&gt; new ArrayList&lt;&gt;()).add(entry);</span>
+<span class="fc" id="L98">		}</span>
+<span class="fc" id="L99">		return byRepo;</span>
 	}
 
 	/**
@@ -105,15 +106,15 @@ import java.util.Map;
 	 * they share the same description.
 	 */
 	public long getDistinctRuleCount(String repoName) {
-<span class="fc" id="L108">		return matches.stream().filter(m -&gt; m.repoName().equals(repoName))</span>
-<span class="fc" id="L109">				.map(m -&gt; m.hintFile() + &quot;\0&quot; + m.ruleName()).distinct().count();</span>
+<span class="fc" id="L109">		return matches.stream().filter(m -&gt; m.repoName().equals(repoName))</span>
+<span class="fc" id="L110">				.map(m -&gt; m.hintFile() + &quot;\0&quot; + m.ruleName()).distinct().count();</span>
 	}
 
 	/**
 	 * Returns true if the report has any matches.
 	 */
 	public boolean hasMatches() {
-<span class="fc bfc" id="L116" title="All 2 branches covered.">		return !matches.isEmpty();</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">		return !matches.isEmpty();</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -119,7 +119,7 @@ import org.sandbox.mining.core.config.KnownRulesStore.RuleStatus;
 	 */
 	public List&lt;IssueDescriptor&gt; generateIssueDescriptors(KnownRulesStore store) {
 <span class="fc" id="L121">		List&lt;DslLimitationGroup&gt; groups = groupByLimitation(store);</span>
-<span class="fc" id="L122">		List&lt;IssueDescriptor&gt; issues = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L122">		List&lt;IssueDescriptor&gt; issues = new ArrayList&lt;&gt;(groups.size());</span>
 <span class="fc bfc" id="L123" title="All 2 branches covered.">		for (DslLimitationGroup group : groups) {</span>
 <span class="fc" id="L124">			String title = &quot;\uD83D\uDD27 DSL Enhancement: &quot; + group.getLimitation() //$NON-NLS-1$</span>
 <span class="fc" id="L125">					+ &quot; (&quot; + group.getCount() + &quot; rules blocked)&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>

@@ -102,7 +102,7 @@ import org.sandbox.jdt.container.api.UsageEvidence.Kind;
 <span class="pc bpc" id="L102" title="1 of 2 branches missed.">		if (!isListType(declaredType)) {</span>
 <span class="nc" id="L103">			return Optional.empty();</span>
 		}
-<span class="fc" id="L105">		MethodDeclaration method= enclosingMethod(fragment);</span>
+<span class="fc" id="L105">		MethodDeclaration method= ContainerAstFacts.enclosingMethod(fragment);</span>
 <span class="fc" id="L106">		String key= binding.getVariableDeclaration().getKey();</span>
 <span class="pc bpc" id="L107" title="4 of 8 branches missed.">		if (method == null || method.getBody() == null || key == null || key.isBlank()) {</span>
 <span class="nc" id="L108">			return Optional.empty();</span>
@@ -199,36 +199,27 @@ import org.sandbox.jdt.container.api.UsageEvidence.Kind;
 <span class="fc bfc" id="L199" title="All 2 branches covered.">						|| STRING.equals(elementType.getErasure().getQualifiedName()));</span>
 	}
 
-	private static MethodDeclaration enclosingMethod(ASTNode node) {
-<span class="pc bpc" id="L203" title="1 of 2 branches missed.">		for (ASTNode current= node.getParent(); current != null; current= current.getParent()) {</span>
-<span class="fc bfc" id="L204" title="All 2 branches covered.">			if (current instanceof MethodDeclaration method) {</span>
-<span class="fc" id="L205">				return method;</span>
-			}
-		}
-<span class="nc" id="L208">		return null;</span>
-	}
-
 	private static boolean crossesExecutableBoundary(
 			ASTNode reference,
 			IVariableBinding declaration) {
-<span class="fc" id="L214">		IMethodBinding declaringMethod= declaration.getDeclaringMethod();</span>
-<span class="pc bpc" id="L215" title="1 of 2 branches missed.">		if (declaringMethod == null) {</span>
-<span class="nc" id="L216">			return true;</span>
+<span class="fc" id="L205">		IMethodBinding declaringMethod= declaration.getDeclaringMethod();</span>
+<span class="pc bpc" id="L206" title="1 of 2 branches missed.">		if (declaringMethod == null) {</span>
+<span class="nc" id="L207">			return true;</span>
 		}
-<span class="pc bpc" id="L218" title="1 of 2 branches missed.">		for (ASTNode current= reference.getParent(); current != null;</span>
-<span class="fc" id="L219">				current= current.getParent()) {</span>
-<span class="pc bpc" id="L220" title="1 of 2 branches missed.">			if (isNestedExecutableBoundary(current)) {</span>
-<span class="nc" id="L221">				return true;</span>
+<span class="pc bpc" id="L209" title="1 of 2 branches missed.">		for (ASTNode current= reference.getParent(); current != null;</span>
+<span class="fc" id="L210">				current= current.getParent()) {</span>
+<span class="pc bpc" id="L211" title="1 of 2 branches missed.">			if (isNestedExecutableBoundary(current)) {</span>
+<span class="nc" id="L212">				return true;</span>
 			}
-<span class="fc bfc" id="L223" title="All 2 branches covered.">			if (current instanceof MethodDeclaration method) {</span>
-<span class="pc bpc" id="L224" title="1 of 2 branches missed.">				return !sameDeclaringMethod(declaringMethod, method.resolveBinding());</span>
+<span class="fc bfc" id="L214" title="All 2 branches covered.">			if (current instanceof MethodDeclaration method) {</span>
+<span class="pc bpc" id="L215" title="1 of 2 branches missed.">				return !sameDeclaringMethod(declaringMethod, method.resolveBinding());</span>
 			}
 		}
-<span class="nc" id="L227">		return true;</span>
+<span class="nc" id="L218">		return true;</span>
 	}
 
 	private static boolean isNestedExecutableBoundary(ASTNode node) {
-<span class="pc bpc" id="L231" title="3 of 6 branches missed.">		return node instanceof LambdaExpression</span>
+<span class="pc bpc" id="L222" title="3 of 6 branches missed.">		return node instanceof LambdaExpression</span>
 				|| node instanceof AnonymousClassDeclaration
 				|| node instanceof AbstractTypeDeclaration;
 	}
@@ -236,27 +227,27 @@ import org.sandbox.jdt.container.api.UsageEvidence.Kind;
 	private static boolean sameDeclaringMethod(
 			IMethodBinding expected,
 			IMethodBinding actual) {
-<span class="pc bpc" id="L239" title="2 of 4 branches missed.">		return actual != null &amp;&amp; methodKey(expected).equals(methodKey(actual));</span>
+<span class="pc bpc" id="L230" title="2 of 4 branches missed.">		return actual != null &amp;&amp; methodKey(expected).equals(methodKey(actual));</span>
 	}
 
 	private static String methodKey(IMethodBinding binding) {
-<span class="fc" id="L243">		String key= binding.getMethodDeclaration().getKey();</span>
-<span class="pc bpc" id="L244" title="1 of 2 branches missed.">		return key == null ? &quot;&quot; : key; //$NON-NLS-1$</span>
+<span class="fc" id="L234">		String key= binding.getMethodDeclaration().getKey();</span>
+<span class="pc bpc" id="L235" title="1 of 2 branches missed.">		return key == null ? &quot;&quot; : key; //$NON-NLS-1$</span>
 	}
 
 	private static boolean hasBinding(IBinding binding, String key) {
-<span class="fc" id="L248">		return binding instanceof IVariableBinding variable</span>
-<span class="fc bfc" id="L249" title="All 4 branches covered.">				&amp;&amp; key.equals(variable.getVariableDeclaration().getKey());</span>
+<span class="fc" id="L239">		return binding instanceof IVariableBinding variable</span>
+<span class="fc bfc" id="L240" title="All 4 branches covered.">				&amp;&amp; key.equals(variable.getVariableDeclaration().getKey());</span>
 	}
 
 	private static ElementDomain elementDomain(ITypeBinding elementType) {
-<span class="pc bpc" id="L253" title="1 of 2 branches missed.">		if (elementType == null) {</span>
-<span class="nc" id="L254">			return ElementDomain.UNKNOWN;</span>
+<span class="pc bpc" id="L244" title="1 of 2 branches missed.">		if (elementType == null) {</span>
+<span class="nc" id="L245">			return ElementDomain.UNKNOWN;</span>
 		}
-<span class="fc bfc" id="L256" title="All 2 branches covered.">		return elementType.isEnum() ? ElementDomain.ENUM : ElementDomain.REFERENCE;</span>
+<span class="fc bfc" id="L247" title="All 2 branches covered.">		return elementType.isEnum() ? ElementDomain.ENUM : ElementDomain.REFERENCE;</span>
 	}
 
-<span class="fc" id="L259">	private record Candidate(</span>
+<span class="fc" id="L250">	private record Candidate(</span>
 			VariableDeclarationFragment fragment,
 			VariableDeclarationStatement declaration,
 			MethodDeclaration method,
@@ -267,94 +258,94 @@ import org.sandbox.jdt.container.api.UsageEvidence.Kind;
 
 	private static final class Observations {
 		private final Candidate candidate;
-<span class="fc" id="L270">		private final List&lt;UsageEvidence&gt; evidence= new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L271">		private final Set&lt;org.eclipse.jdt.core.dom.IfStatement&gt; guards=</span>
-<span class="fc" id="L272">				java.util.Collections.newSetFromMap(new IdentityHashMap&lt;&gt;());</span>
+<span class="fc" id="L261">		private final List&lt;UsageEvidence&gt; evidence= new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L262">		private final Set&lt;org.eclipse.jdt.core.dom.IfStatement&gt; guards=</span>
+<span class="fc" id="L263">				java.util.Collections.newSetFromMap(new IdentityHashMap&lt;&gt;());</span>
 		private boolean rejected;
 		private boolean bindingSeen;
 		private boolean encounterOrderObserved;
 
-<span class="fc" id="L277">		Observations(Candidate candidate) {</span>
-<span class="fc" id="L278">			this.candidate= candidate;</span>
-<span class="fc" id="L279">			add(Kind.REFERENCE_COMPONENT,</span>
+<span class="fc" id="L268">		Observations(Candidate candidate) {</span>
+<span class="fc" id="L269">			this.candidate= candidate;</span>
+<span class="fc" id="L270">			add(Kind.REFERENCE_COMPONENT,</span>
 					&quot;The local sequence has a reference element type&quot;, //$NON-NLS-1$
-<span class="fc" id="L281">					candidate.declaration());</span>
-<span class="fc bfc" id="L282" title="All 2 branches covered.">			if (hasStableHash(candidate.elementType())) {</span>
-<span class="fc" id="L283">				add(Kind.HASH_STABLE_COMPONENT,</span>
+<span class="fc" id="L272">					candidate.declaration());</span>
+<span class="fc bfc" id="L273" title="All 2 branches covered.">			if (hasStableHash(candidate.elementType())) {</span>
+<span class="fc" id="L274">				add(Kind.HASH_STABLE_COMPONENT,</span>
 						&quot;The element type has stable equality and hash semantics&quot;, //$NON-NLS-1$
-<span class="fc" id="L285">						candidate.declaration());</span>
+<span class="fc" id="L276">						candidate.declaration());</span>
 			} else {
-<span class="fc" id="L287">				reject(Kind.REJECTION_BOUNDARY,</span>
+<span class="fc" id="L278">				reject(Kind.REJECTION_BOUNDARY,</span>
 						&quot;Automatic set migration requires a proven hash-stable element type&quot;, //$NON-NLS-1$
-<span class="fc" id="L289">						candidate.declaration());</span>
+<span class="fc" id="L280">						candidate.declaration());</span>
 			}
-<span class="fc" id="L291">		}</span>
+<span class="fc" id="L282">		}</span>
 
 		void guard(GuardedAdd guard) {
-<span class="fc bfc" id="L294" title="All 2 branches covered.">			if (guards.add(guard.statement())) {</span>
-<span class="fc" id="L295">				add(Kind.DUPLICATE_SUPPRESSION,</span>
+<span class="fc bfc" id="L285" title="All 2 branches covered.">			if (guards.add(guard.statement())) {</span>
+<span class="fc" id="L286">				add(Kind.DUPLICATE_SUPPRESSION,</span>
 						&quot;Membership is tested before the same stable value is inserted&quot;, //$NON-NLS-1$
-<span class="fc" id="L297">						guard.statement());</span>
+<span class="fc" id="L288">						guard.statement());</span>
 			}
-<span class="fc" id="L299">		}</span>
+<span class="fc" id="L290">		}</span>
 
 		void iteration(ASTNode node) {
-<span class="fc" id="L302">			encounterOrderObserved= true;</span>
-<span class="fc" id="L303">			add(Kind.ENCOUNTER_ITERATION,</span>
+<span class="fc" id="L293">			encounterOrderObserved= true;</span>
+<span class="fc" id="L294">			add(Kind.ENCOUNTER_ITERATION,</span>
 					&quot;The collection is traversed in encounter order&quot;, node); //$NON-NLS-1$
-<span class="fc" id="L305">		}</span>
+<span class="fc" id="L296">		}</span>
 
 		void reject(Kind kind, String summary, ASTNode node) {
-<span class="fc" id="L308">			rejected= true;</span>
-<span class="fc" id="L309">			add(kind, summary, node);</span>
-<span class="fc" id="L310">		}</span>
+<span class="fc" id="L299">			rejected= true;</span>
+<span class="fc" id="L300">			add(kind, summary, node);</span>
+<span class="fc" id="L301">		}</span>
 
 		ContainerUsageProfile profile() {
-<span class="pc bpc" id="L313" title="1 of 6 branches missed.">			boolean complete= bindingSeen &amp;&amp; !guards.isEmpty() &amp;&amp; !rejected;</span>
-<span class="fc bfc" id="L314" title="All 2 branches covered.">			if (complete) {</span>
-<span class="fc" id="L315">				add(Kind.LOCAL_USAGE_COMPLETE,</span>
+<span class="pc bpc" id="L304" title="1 of 6 branches missed.">			boolean complete= bindingSeen &amp;&amp; !guards.isEmpty() &amp;&amp; !rejected;</span>
+<span class="fc bfc" id="L305" title="All 2 branches covered.">			if (complete) {</span>
+<span class="fc" id="L306">				add(Kind.LOCAL_USAGE_COMPLETE,</span>
 						&quot;Every use of the local collection binding was classified&quot;, //$NON-NLS-1$
-<span class="fc" id="L317">						candidate.fragment());</span>
-<span class="fc bfc" id="L318" title="All 2 branches covered.">			} else if (guards.isEmpty()) {</span>
-<span class="fc" id="L319">				reject(Kind.REJECTION_BOUNDARY,</span>
+<span class="fc" id="L308">						candidate.fragment());</span>
+<span class="fc bfc" id="L309" title="All 2 branches covered.">			} else if (guards.isEmpty()) {</span>
+<span class="fc" id="L310">				reject(Kind.REJECTION_BOUNDARY,</span>
 						&quot;No complete contains-before-add insertion was found&quot;, //$NON-NLS-1$
-<span class="fc" id="L321">						candidate.fragment());</span>
+<span class="fc" id="L312">						candidate.fragment());</span>
 			}
-<span class="fc" id="L323">			evidence.sort(Comparator.comparingInt(UsageEvidence::sourceStart)</span>
-<span class="fc" id="L324">					.thenComparing(item -&gt; item.kind().ordinal()));</span>
-<span class="fc" id="L325">			return new ContainerUsageProfile(</span>
-<span class="fc" id="L326">					identity(candidate), ContainerShape.LIST,</span>
-<span class="fc" id="L327">					elementDomain(candidate.elementType()),</span>
+<span class="fc" id="L314">			evidence.sort(Comparator.comparingInt(UsageEvidence::sourceStart)</span>
+<span class="fc" id="L315">					.thenComparing(item -&gt; item.kind().ordinal()));</span>
+<span class="fc" id="L316">			return new ContainerUsageProfile(</span>
+<span class="fc" id="L317">					identity(candidate), ContainerShape.LIST,</span>
+<span class="fc" id="L318">					elementDomain(candidate.elementType()),</span>
 					new AccessProfile(false, false, true, false, false, true, false),
-<span class="fc bfc" id="L329" title="All 2 branches covered.">					encounterOrderObserved ? OrderRequirement.ENCOUNTER : OrderRequirement.NONE,</span>
+<span class="fc bfc" id="L320" title="All 2 branches covered.">					encounterOrderObserved ? OrderRequirement.ENCOUNTER : OrderRequirement.NONE,</span>
 					UniquenessRequirement.REQUIRED,
 					MutationLifecycle.CONTINUOUSLY_MUTABLE, NullContract.UNKNOWN,
-<span class="fc bfc" id="L332" title="All 2 branches covered.">					complete ? AliasingContract.NO_OBSERVED_ALIAS : AliasingContract.UNKNOWN,</span>
-<span class="fc" id="L333">					EscapeLevel.LOCAL, concurrency(complete),</span>
-<span class="fc bfc" id="L334" title="All 2 branches covered.">					complete ? AnalysisCompleteness.LOCAL_USAGE_COMPLETE</span>
-<span class="fc" id="L335">							: AnalysisCompleteness.REJECTED,</span>
+<span class="fc bfc" id="L323" title="All 2 branches covered.">					complete ? AliasingContract.NO_OBSERVED_ALIAS : AliasingContract.UNKNOWN,</span>
+<span class="fc" id="L324">					EscapeLevel.LOCAL, concurrency(complete),</span>
+<span class="fc bfc" id="L325" title="All 2 branches covered.">					complete ? AnalysisCompleteness.LOCAL_USAGE_COMPLETE</span>
+<span class="fc" id="L326">							: AnalysisCompleteness.REJECTED,</span>
 					evidence);
 		}
 
 		private void add(Kind kind, String summary, ASTNode node) {
-<span class="fc" id="L340">			evidence.add(new UsageEvidence(</span>
-<span class="fc" id="L341">					kind, summary, node.getStartPosition(), node.getLength()));</span>
-<span class="fc" id="L342">		}</span>
+<span class="fc" id="L331">			evidence.add(new UsageEvidence(</span>
+<span class="fc" id="L332">					kind, summary, node.getStartPosition(), node.getLength()));</span>
+<span class="fc" id="L333">		}</span>
 	}
 
 	private static ContainerIdentity identity(Candidate candidate) {
-<span class="fc" id="L346">		return new ContainerIdentity(</span>
-<span class="fc" id="L347">				candidate.bindingKey(), candidate.fragment().getName().getIdentifier(),</span>
-<span class="fc" id="L348">				candidate.fragment().getStartPosition(), candidate.fragment().getLength());</span>
+<span class="fc" id="L337">		return new ContainerIdentity(</span>
+<span class="fc" id="L338">				candidate.bindingKey(), candidate.fragment().getName().getIdentifier(),</span>
+<span class="fc" id="L339">				candidate.fragment().getStartPosition(), candidate.fragment().getLength());</span>
 	}
 
 	private static ConcurrencyProfile concurrency(boolean complete) {
-<span class="fc bfc" id="L352" title="All 2 branches covered.">		return complete</span>
-<span class="fc" id="L353">				? new ConcurrencyProfile(</span>
+<span class="fc bfc" id="L343" title="All 2 branches covered.">		return complete</span>
+<span class="fc" id="L344">				? new ConcurrencyProfile(</span>
 						ThreadExposure.THREAD_CONFINED, SynchronizationKind.NONE,
 						IterationSemantics.LIVE, AtomicityRequirement.INDIVIDUAL_OPERATIONS,
 						WorkloadShape.BALANCED)
-<span class="fc" id="L357">				: ConcurrencyProfile.unknown();</span>
+<span class="fc" id="L348">				: ConcurrencyProfile.unknown();</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

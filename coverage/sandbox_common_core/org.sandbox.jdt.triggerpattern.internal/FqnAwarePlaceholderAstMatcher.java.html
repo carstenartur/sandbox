@@ -485,22 +485,15 @@ public final class FqnAwarePlaceholderAstMatcher extends PlaceholderAstMatcher {
 	}
 
 	private CompilationUnit findCompilationUnit(ASTNode node) {
-<span class="fc" id="L488">		ASTNode current = node;</span>
-<span class="pc bpc" id="L489" title="1 of 2 branches missed.">		while (current != null) {</span>
-<span class="fc bfc" id="L490" title="All 2 branches covered.">			if (current instanceof CompilationUnit cu) {</span>
-<span class="fc" id="L491">				return cu;</span>
-			}
-<span class="fc" id="L493">			current = current.getParent();</span>
-		}
-<span class="nc" id="L495">		return null;</span>
+<span class="pc bpc" id="L488" title="2 of 4 branches missed.">		return node != null &amp;&amp; node.getRoot() instanceof CompilationUnit unit ? unit : null;</span>
 	}
 
 	private boolean isFullyQualified(String name) {
-<span class="pc bpc" id="L499" title="1 of 4 branches missed.">		return name != null &amp;&amp; name.indexOf('.') &gt; 0;</span>
+<span class="pc bpc" id="L492" title="1 of 4 branches missed.">		return name != null &amp;&amp; name.indexOf('.') &gt; 0;</span>
 	}
 
 	private void markUnknown(String detail) {
-<span class="fc" id="L503">		unknownRequirements.add(new UnknownSemanticRequirement(&quot;source-pattern&quot;, detail)); //$NON-NLS-1$</span>
-<span class="fc" id="L504">	}</span>
+<span class="fc" id="L496">		unknownRequirements.add(new UnknownSemanticRequirement(&quot;source-pattern&quot;, detail)); //$NON-NLS-1$</span>
+<span class="fc" id="L497">	}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
