@@ -157,7 +157,9 @@ void resumesNullDeferredQueuesAndHitCountsWithoutLosingRepositoryProgress() thro
 	Path file = tempDir.resolve("state.json");
 	Files.writeString(file, """
 			{"repositories":{"repo":{"totalProcessed":4,"deferredCommits":null,
-			 "permanentlySkipped":null,"categoryHitCounts":null},"unknown":null}}
+			 "permanentlySkipped":null,"categoryHitCounts":null},"unknown":null,
+			 "retained":{"deferredCommits":[{"hash":"pending"}],"permanentlySkipped":["old"],
+			 "categoryHitCounts":{"Streams":2}}}}
 			""");
 	MiningState state = MiningState.load(file);
 	RepoState repo = state.getRepoState("repo");
@@ -170,7 +172,13 @@ void resumesNullDeferredQueuesAndHitCountsWithoutLosingRepositoryProgress() thro
 	repo.incrementCategoryHitCount("Collections");
 	state.save(file);
 
-	RepoState reloaded = MiningState.load(file).getRepoState("repo");
+	MiningState restored = MiningState.load(file);
+	assertEquals(List.of("repo", "unknown", "retained"), new ArrayList<>(restored.getRepositories().keySet()));
+	RepoState retained = restored.getRepoState("retained");
+	assertEquals("pending", retained.getDeferredCommits().getFirst().getHash());
+	assertEquals(List.of("old"), retained.getPermanentlySkipped());
+	assertEquals(2, retained.getCategoryHitCounts().get("Streams"));
+	RepoState reloaded = restored.getRepoState("repo");
 	assertEquals(4, reloaded.getTotalProcessed());
 	assertTrue(reloaded.getDeferredCommits().isEmpty());
 	assertEquals(List.of("abc"), reloaded.getPermanentlySkipped());

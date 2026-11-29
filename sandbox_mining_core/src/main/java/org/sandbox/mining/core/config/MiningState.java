@@ -284,15 +284,16 @@ public class MiningState {
 		}
 		// Gson assigns explicit JSON nulls directly to fields, bypassing the collection setters.
 		state.repositories = Objects.requireNonNullElseGet(state.repositories, LinkedHashMap::new);
-		state.repositories.replaceAll((url, repo) -> {
+		for (var entry : state.repositories.entrySet()) {
+			RepoState repo = entry.getValue();
 			if (repo == null) {
-				return new RepoState();
+				entry.setValue(new RepoState());
+				continue;
 			}
 			repo.deferredCommits = Objects.requireNonNullElseGet(repo.deferredCommits, ArrayList::new);
 			repo.permanentlySkipped = Objects.requireNonNullElseGet(repo.permanentlySkipped, ArrayList::new);
 			repo.categoryHitCounts = Objects.requireNonNullElseGet(repo.categoryHitCounts, LinkedHashMap::new);
-			return repo;
-		});
+		}
 		return state;
 	}
 
