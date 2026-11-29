@@ -19,16 +19,21 @@ import org.eclipse.jdt.core.dom.*;
  * effects. Diagnostic source/bytecode positions and external inspection of those positions are
  * outside that contract; a propagated exception can expose a relocated caller line. */
 final class JavaGuardedFieldEffects {
-    private enum Value { PRIMITIVE, BIG, OWNED_ARRAY, READ_ARRAY, PRODUCT, STRING, NIL, VOID }
+    private enum Value { PRIMITIVE, BIG, OWNED_ARRAY, READ_ARRAY, PRODUCT, BORROWED_PRODUCT, STRING, NIL, VOID }
     private record Call(String binding, List<Value> arguments) {}
     private final JavaGuardedFieldSource site;
+    private final JavaFieldObserverEffects observer;
     private final Map<Call,Value> summaries = new HashMap<>();
     private final Set<Call> active = new HashSet<>();
     private final Set<String> initialized;
     private final Map<String,Optional<Object>> primitiveFields = new HashMap<>();
 
     JavaGuardedFieldEffects(JavaGuardedFieldSource site) {
+        this(site, null);
+    }
+    JavaGuardedFieldEffects(JavaGuardedFieldSource site, JavaFieldObserverEffects observer) {
         this.site = site;
+        this.observer = observer;
         // Non-null pinned constants have completed their admitted initializer/alias chains.
         initialized = new HashSet<>(site.constantOwners);
         initialized.add(key(site.method.resolveBinding().getDeclaringClass()));
@@ -36,11 +41,37 @@ final class JavaGuardedFieldEffects {
 
     void check(IMethodBinding factory) { invoke(factory, List.of(Value.BIG, Value.BIG)); }
 
+    JavaFieldObserverEffects.Result observer(IMethodBinding binding, boolean factory) {
+        observer.target(binding);
+        var args = new ArrayList<Value>();
+        for (var type : binding.getParameterTypes()) {
+            if (type.isPrimitive()) args.add(Value.PRIMITIVE);
+            else if (big(type) && factory) args.add(Value.BIG);
+            else if (primitiveArray(type) && !factory) args.add(Value.READ_ARRAY);
+            else {
+                check(!factory, "guarded factory input type");
+                observer.fields(type);
+                args.add(Value.BORROWED_PRODUCT);
+            }
+        }
+        var output = invoke(binding, args);
+        if (output == Value.PRIMITIVE && binding.getReturnType().isPrimitive() && !factory)
+            return new JavaFieldObserverEffects.Result(JavaFieldObserverEffects.ResultKind.PRIMITIVE, List.of());
+        check(output == Value.PRODUCT, "observer result is not fresh");
+        return new JavaFieldObserverEffects.Result(JavaFieldObserverEffects.ResultKind.FRESH_PRODUCT, observer.fields(binding.getReturnType()));
+    }
+
+    void requirePrivateAllocation(VariableDeclarationFragment field) {
+        check(field.getInitializer() != null && new Scope(null, null).expression(field.getInitializer()) == Value.OWNED_ARRAY,
+            "static array is not a fresh allocation");
+    }
+
     private Value invoke(IMethodBinding target, List<Value> arguments) {
         check(target != null && !target.isRecovered() && !target.isVarargs(), "unresolved call");
         var method = target.getMethodDeclaration();
         var owner = method.getDeclaringClass();
-        check(owner.isFromSource() && (method.isConstructor() || Modifier.isStatic(method.getModifiers()))
+        if (observer != null) observer.target(method);
+        check(owner.isFromSource() && (method.isConstructor() || Modifier.isStatic(method.getModifiers()) || observer != null && Modifier.isFinal(owner.getModifiers()))
                 && !Modifier.isSynchronized(method.getModifiers()), "unverified dispatch");
         initialize(owner);
         var call = new Call(key(method), List.copyOf(arguments));
@@ -48,12 +79,13 @@ final class JavaGuardedFieldEffects {
         check(active.size() < 16 && summaries.size() < 96 && active.add(call), "call graph bound");
         var declaration = declaration(method, MethodDeclaration.class);
         check(declaration.getBody() != null && declaration.parameters().size() == arguments.size(), "missing body");
-        var scope = new Scope(method.isConstructor() ? owner : null);
+        var scope = new Scope(method.isConstructor() ? owner : null, Modifier.isStatic(method.getModifiers()) ? null : owner);
         for (int i = 0; i < arguments.size(); i++) {
             var parameter = (SingleVariableDeclaration)declaration.parameters().get(i);
             scope.locals.put(key(parameter.resolveBinding()), arguments.get(i));
         }
         if (method.isConstructor()) {
+            if (observer != null) observer.fields(owner);
             var type = declaration(owner, TypeDeclaration.class);
             check(Modifier.isFinal(owner.getModifiers()) && plainClass(owner), "unverified product type");
             for (Object member : type.bodyDeclarations()) {
@@ -70,17 +102,18 @@ final class JavaGuardedFieldEffects {
         return result;
     }
 
-    private static boolean plainClass(ITypeBinding owner) {
+    static boolean plainClass(ITypeBinding owner) {
         return owner.isClass() && (!owner.isNested() || Modifier.isStatic(owner.getModifiers()))
                 && owner.getSuperclass() != null && owner.getSuperclass().getQualifiedName().equals("java.lang.Object")
                 && owner.getInterfaces().length == 0;
     }
 
     private void initialize(ITypeBinding owner) {
+        if (observer != null) observer.initialization.requireSafeInitialization(owner);
         if (!initialized.add(key(owner))) return;
         check(initialized.size() < 64 && plainClass(owner), "unverified class initializer");
         var type = declaration(owner, TypeDeclaration.class);
-        var scope = new Scope(null);
+        var scope = new Scope(null, null);
         for (Object member : type.bodyDeclarations()) {
             if (member instanceof Initializer init && Modifier.isStatic(init.getModifiers())) scope.statement(init.getBody());
             if (member instanceof FieldDeclaration field && Modifier.isStatic(field.getModifiers())) {
@@ -143,7 +176,8 @@ final class JavaGuardedFieldEffects {
         final ITypeBinding constructor;
         Value result;
         int depth;
-        Scope(ITypeBinding constructor) { this.constructor = constructor; }
+        final ITypeBinding receiver;
+        Scope(ITypeBinding constructor, ITypeBinding receiver) { this.constructor = constructor; this.receiver = receiver; }
 
         void statement(Statement statement) {
             enter();
@@ -168,6 +202,7 @@ final class JavaGuardedFieldEffects {
                 statement(choice.getThenStatement());
                 if (choice.getElseStatement() != null) statement(choice.getElseStatement());
             } else if (statement instanceof ForStatement loop) {
+                if (observer != null) observer.finite(loop);
                 for (Object init : loop.initializers()) expression((Expression)init);
                 primitive(loop.getExpression());
                 statement(loop.getBody());
@@ -178,7 +213,8 @@ final class JavaGuardedFieldEffects {
                 var error = requireType(thrown.getExpression(), ClassInstanceCreation.class);
                 check(error.getAnonymousClassDeclaration() == null && (!site.normalized || JavaSourceTypeNames.closedType(error.getType(), site.work::charge))
                         && error.resolveTypeBinding() != null
-                        && !error.resolveTypeBinding().isFromSource() && error.resolveTypeBinding().getQualifiedName().equals("java.lang.IllegalArgumentException")
+                        && !error.resolveTypeBinding().isFromSource() && (error.resolveTypeBinding().getQualifiedName().equals("java.lang.IllegalArgumentException")
+                            || observer != null && error.resolveTypeBinding().getQualifiedName().equals("java.lang.IllegalStateException"))
                         && (error.arguments().isEmpty() || error.arguments().size() == 1 && error.arguments().getFirst() instanceof StringLiteral), "unverified throw");
             } else throw unsupported("statement " + statement.getClass().getSimpleName());
         }
@@ -205,6 +241,9 @@ final class JavaGuardedFieldEffects {
                 array(n.getQualifier());
                 return Value.PRIMITIVE;
             }
+            if (observer != null && e instanceof ThisExpression self && self.getQualifier() == null && receiver != null)
+                return Value.BORROWED_PRODUCT;
+            if (observer != null && e instanceof FieldAccess f) return productField(f.resolveFieldBinding(), f.getExpression());
             if (e instanceof Name name) return read(name);
             if (e instanceof ArrayAccess access) {
                 array(access.getArray()); primitive(access.getIndex()); return Value.PRIMITIVE;
@@ -228,7 +267,8 @@ final class JavaGuardedFieldEffects {
                     check(args.equals(List.of(Value.STRING, Value.PRIMITIVE)) || args.equals(List.of(Value.STRING)), "integer constructor");
                     return Value.BIG;
                 }
-                if (site.normalized) site.checkSourceMethod(creation.resolveConstructorBinding());
+                if (observer != null) observer.target(creation.resolveConstructorBinding());
+                else if (site.normalized) site.checkSourceMethod(creation.resolveConstructorBinding());
                 return invoke(creation.resolveConstructorBinding(), args);
             }
             if (e instanceof InfixExpression binary) {
@@ -267,7 +307,24 @@ final class JavaGuardedFieldEffects {
             throw unsupported("expression " + (e == null ? "null" : e.getClass().getSimpleName()));
         }
 
+        private Value productField(IVariableBinding field, Expression base) {
+            check(field != null && !field.isRecovered() && !Modifier.isStatic(field.getModifiers()), "unbound instance field");
+            var owner = field.getDeclaringClass();
+            if (base == null) check(receiver != null && owner.isEqualTo(receiver), "implicit field receiver");
+            else {
+                var value = expression(base);
+                check((value == Value.PRODUCT || value == Value.BORROWED_PRODUCT) && owner.isEqualTo(base.resolveTypeBinding()), "unproven field receiver");
+            }
+            check(observer.fields(owner).stream().anyMatch(member -> key(member).equals(key(field))
+                    && member.getModifiers() == field.getModifiers()), "field not in verified representation");
+            return field.getType().isPrimitive() ? Value.PRIMITIVE : Value.READ_ARRAY;
+        }
+
         private Value read(Name name) {
+            if (observer != null && name.resolveBinding() instanceof IVariableBinding field && field.isField()
+                    && !Modifier.isStatic(field.getModifiers())) {
+                return productField(field, name instanceof QualifiedName q ? q.getQualifier() : null);
+            }
             var binding = site.checkedVariable(name);
             var value = locals.get(key(binding));
             if (value != null) return value;
@@ -281,6 +338,11 @@ final class JavaGuardedFieldEffects {
             if (binding.getType().isPrimitive()) return Value.PRIMITIVE;
             if (big(binding.getType())) { site.constant(binding, 0); return Value.BIG; }
             check(primitiveArray(binding.getType()) && Modifier.isPrivate(binding.getModifiers()), "unverified array field");
+            if (observer != null) {
+                check(site.directOwner(name, name instanceof QualifiedName q ? q.getQualifier() : null, binding.getDeclaringClass(), true),
+                        "indirect static array lookup");
+                observer.privateArray(binding);
+            }
             return Value.READ_ARRAY;
         }
         private void array(Expression expression) {
@@ -311,7 +373,7 @@ final class JavaGuardedFieldEffects {
             var method = call.resolveMethodBinding();
             check(method != null && !method.isRecovered(), "unresolved call");
             if (Modifier.isStatic(method.getModifiers())) {
-                check(site.checkedStaticCall(call), "effectful qualifier");
+                check(observer == null ? site.checkedStaticCall(call) : observer.staticCallBound(call), "effectful qualifier for " + method.getDeclaringClass().getQualifiedName() + "." + method.getName());
                 var args = arguments(call.arguments());
                 if (method.getDeclaringClass().isFromSource()) return invoke(method, args);
                 String name = method.getDeclaringClass().getQualifiedName() + "." + method.getName();
@@ -322,6 +384,13 @@ final class JavaGuardedFieldEffects {
                 if (name.equals("java.util.Arrays.fill") && args.equals(List.of(Value.OWNED_ARRAY, Value.PRIMITIVE))
                         && primitiveArray(method.getParameterTypes()[0])) return Value.VOID;
             } else {
+                if (observer != null && method.getDeclaringClass().isFromSource()) {
+                    var r = call.getExpression() == null && receiver != null ? Value.BORROWED_PRODUCT : expression(call.getExpression());
+                    check(r == Value.PRODUCT || r == Value.BORROWED_PRODUCT, "unstable invocation receiver");
+                    var staticType = call.getExpression() == null ? receiver : call.getExpression().resolveTypeBinding();
+                    check(method.getDeclaringClass().isEqualTo(staticType), "receiver type");
+                    return invoke(method, arguments(call.arguments()));
+                }
                 check(expression(call.getExpression()) == Value.BIG, "unverified receiver");
                 var args = arguments(call.arguments());
                 if (jdk(call, "toByteArray")) return Value.OWNED_ARRAY;
@@ -334,7 +403,7 @@ final class JavaGuardedFieldEffects {
             throw unsupported("call " + method.getName());
         }
     }
-    private static boolean primitiveArray(ITypeBinding type) {
+    static boolean primitiveArray(ITypeBinding type) {
         return type != null && type.isArray() && type.getComponentType().isPrimitive();
     }
     private static void check(boolean condition, String reason) { if (!condition) throw unsupported(reason); }

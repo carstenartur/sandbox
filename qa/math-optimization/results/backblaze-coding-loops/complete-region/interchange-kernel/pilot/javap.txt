@@ -1,0 +1,122 @@
+original InputOutputByte (selected caller instructions)
+  public void codeSomeShards(byte[][], byte[][], int, byte[][], int, int, int);
+       194: return
+
+inline ByteOutputInput (selected caller instructions)
+  public void codeSomeShards(byte[][], byte[][], int, byte[][], int, int, int);
+       649: return
+
+helper ByteOutputInput (selected caller instructions)
+  public void codeSomeShards(byte[][], byte[][], int, byte[][], int, int, int);
+       384: invokestatic  #19                 // Method interchangeKernel:([[B[[B[[BI[[BIII)V
+       490: return
+
+inline OutputInputByte (selected caller instructions)
+  public void codeSomeShards(byte[][], byte[][], int, byte[][], int, int, int);
+       709: return
+
+helper OutputInputByte (selected caller instructions)
+  public void codeSomeShards(byte[][], byte[][], int, byte[][], int, int, int);
+       384: invokestatic  #19                 // Method interchangeKernel:([[B[[B[[BI[[BIII)V
+       550: return
+
+ByteOutputInput experimental private method (complete disassembly)
+  private static void interchangeKernel(byte[][], byte[][], byte[][], int, byte[][], int, int, int);
+    Code:
+         0: aload_2
+         1: iconst_0
+         2: aaload
+         3: astore        8
+         5: iconst_0
+         6: istore        9
+         8: iload         9
+        10: iload         5
+        12: if_icmpge     76
+        15: aload         4
+        17: iload         9
+        19: aaload
+        20: astore        10
+        22: aload_0
+        23: aload_1
+        24: iload         9
+        26: aaload
+        27: iconst_0
+        28: baload
+        29: sipush        255
+        32: iand
+        33: aaload
+        34: astore        11
+        36: iload         6
+        38: istore        12
+        40: iload         12
+        42: iload         7
+        44: if_icmpge     70
+        47: aload         10
+        49: iload         12
+        51: aload         11
+        53: aload         8
+        55: iload         12
+        57: baload
+        58: sipush        255
+        61: iand
+        62: baload
+        63: bastore
+        64: iinc          12, 1
+        67: goto          40
+        70: iinc          9, 1
+        73: goto          8
+        76: iconst_1
+        77: istore        9
+        79: iload         9
+        81: iload_3
+        82: if_icmpge     173
+        85: aload_2
+        86: iload         9
+        88: aaload
+        89: astore        10
+        91: iconst_0
+        92: istore        11
+        94: iload         11
+        96: iload         5
+        98: if_icmpge     167
+       101: aload         4
+       103: iload         11
+       105: aaload
+       106: astore        12
+       108: aload_0
+       109: aload_1
+       110: iload         11
+       112: aaload
+       113: iload         9
+       115: baload
+       116: sipush        255
+       119: iand
+       120: aaload
+       121: astore        13
+       123: iload         6
+       125: istore        14
+       127: iload         14
+       129: iload         7
+       131: if_icmpge     161
+       134: aload         12
+       136: iload         14
+       138: dup2
+       139: baload
+       140: aload         13
+       142: aload         10
+       144: iload         14
+       146: baload
+       147: sipush        255
+       150: iand
+       151: baload
+       152: ixor
+       153: i2b
+       154: bastore
+       155: iinc          14, 1
+       158: goto          127
+       161: iinc          11, 1
+       164: goto          94
+       167: iinc          9, 1
+       170: goto          79
+       173: return
+}
