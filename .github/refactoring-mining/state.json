@@ -187,9 +187,9 @@
       "exhaustedCategories": []
     },
     "https://github.com/carstenartur/sandbox": {
-      "lastProcessedCommit": "bb2b8b342859f2555cea12e79b54aee6318d225f",
-      "lastProcessedDate": "2026-11-28T02:20:53.280273595Z",
-      "totalProcessed": 288,
+      "lastProcessedCommit": "02299bdce1361e92ee4aaa1aaefeb53089a4fc63",
+      "lastProcessedDate": "2026-11-29T02:23:56.367594237Z",
+      "totalProcessed": 360,
       "status": "CATCHING_UP",
       "deferredCommits": [
         {
@@ -371,6 +371,96 @@
           "deferredAt": "2026-11-27T02:53:00.757646020Z",
           "retryCount": 0,
           "maxRetries": 3
+        },
+        {
+          "hash": "8d60049728e6cf8a3bd04eb66e508d1018dac4a6",
+          "message": "make use of text blocks",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-11-29T02:16:38.616763180Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "9a50c80ca6ffa658003f13f7fcaad1f7e4f5483b",
+          "message": "Support replacing given String literal parameter setting encoding",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-11-29T02:17:03.784938158Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "a0b9c88662a84e5d5fad10e89de18a28c1ae17f8",
+          "message": "fix some pmd warnings",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-11-29T02:17:44.810265406Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "351dc9b98d1f1a6584c323a8e7fea017f9208fd2",
+          "message": "fix code to run tests through",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-11-29T02:20:00.286433578Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "a5d512fceb86c28486f0f8e8480e69edcf5aa0c9",
+          "message": "add Scanner, String, URLDecoder, URLEncoder",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-11-29T02:20:27.114603601Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "40d5180611d103215eeb211c468cd3a67a37ddaa",
+          "message": "formatting tests",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-11-29T02:21:18.851328055Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "88c7fb7d3f4eeeb0b00db00ffefa14861ae0896c",
+          "message": "add tests for Java 8",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-11-29T02:21:44.048907347Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "47b11cdc22f716790c96b31c718dee3661a96062",
+          "message": "update to 2024-06 (#106)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-11-29T02:21:44.056315905Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "8ac29969d613bbc527ef1214a2cfd5d43cb72cf7",
+          "message": "extract test classes and improve test coverage (#118)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-11-29T02:22:57.625159474Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "5486926b0e8686dde9c6ef522a016873247de091",
+          "message": "preliminary fix (#121)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-11-29T02:23:12.871359580Z",
+          "retryCount": 0,
+          "maxRetries": 3
         }
       ],
       "permanentlySkipped": [],
@@ -382,7 +472,10 @@
         "API Modernization": 1,
         "Encapsulation": 1,
         "Modernization": 2,
-        "Generics Simplification": 2
+        "Generics Simplification": 2,
+        "Code Style": 1,
+        "Charset Modernization": 1,
+        "JUnit Migration": 1
       },
       "exhaustedCategories": []
     },
@@ -6595,5 +6688,5 @@
       "exhaustedCategories": []
     }
   },
-  "globalTotalProcessed": 55377
+  "globalTotalProcessed": 55449
 }
