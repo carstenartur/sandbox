@@ -4,8 +4,8 @@
 - Platform: **linux/gtk/x86_64**
 - Eclipse release: **2026-09**
 - Published Sandbox features: **18**
-- p2 metadata units: **78**
-- p2 artifact files checked: **59**
+- p2 metadata units: **77**
+- p2 artifact files checked: **58**
 - Product plug-ins: **372**
 - Default standalone IDE workbench launch: **PASS**
 - Fresh p2 installation and startup: **PASS**

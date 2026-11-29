@@ -4,146 +4,146 @@
   "platform": "linux/gtk/x86_64",
   "eclipseRelease": "2026-09",
   "orbitRelease": "2026-09",
-  "bouncyCastleVersion": "1.85 family (bcprov 1.85.2)",
+  "bouncyCastleVersion": "1.87",
   "publishedFeatureCount": 18,
-  "p2MetadataUnits": 78,
-  "p2ArtifactKeys": 59,
-  "p2ArtifactFilesChecked": 59,
-  "p2ChecksumsChecked": 59,
+  "p2MetadataUnits": 77,
+  "p2ArtifactKeys": 58,
+  "p2ArtifactFilesChecked": 58,
+  "p2ChecksumsChecked": 58,
   "productPluginCount": 372,
   "productSingletonBundleCount": 211,
   "productRoot": "/home/runner/work/sandbox/sandbox/sandbox_product/target/products/sandbox.bundle.producteclipse/linux/gtk/x86_64",
   "repository": {
-    "metadataUnits": 78,
-    "artifactKeys": 59,
-    "artifactFilesChecked": 59,
-    "checksumsChecked": 59,
+    "metadataUnits": 77,
+    "artifactKeys": 58,
+    "artifactFilesChecked": 58,
+    "checksumsChecked": 58,
     "publishedFeatures": [
 {
   "id": "sandbox_feature",
   "iu": "sandbox_feature.feature.group",
-  "version": "1.3.11.202611281252",
-  "artifactSize": 1977,
-  "artifactSha256": "32307f584a4555f1d815fa3fac68638a8ab9410b0c9a1e905a52041039e622b2"
+  "version": "1.3.11.202611282353",
+  "artifactSize": 1978,
+  "artifactSha256": "1e9c3366acd13859cb81345320a5578ec8eedc57134c3a8e68c42d440281379d"
 },
 {
   "id": "sandbox_encoding_quickfix_feature",
   "iu": "sandbox_encoding_quickfix_feature.feature.group",
-  "version": "1.3.11.202611281252",
+  "version": "1.3.11.202611282353",
   "artifactSize": 7905,
-  "artifactSha256": "5387f7c05069dc699e496bcefe8191d0c2d02ba6341405edbaf8a1b8aa2b3526"
+  "artifactSha256": "53c980883de0cfa2e9560f5d16cdfbb87ac49b0f39ac23326d880d86ad876419"
 },
 {
   "id": "sandbox_platform_helper_feature",
   "iu": "sandbox_platform_helper_feature.feature.group",
-  "version": "1.3.11.202611281252",
+  "version": "1.3.11.202611282353",
   "artifactSize": 8142,
-  "artifactSha256": "38df1015638b9412f472dcdd647d0aca584c3e4aa2c486c589b9129d4dd35f61"
+  "artifactSha256": "173fff7a5e82599e30d8407c8060f71bf9f4f85f9083a22265bed138d5b3372b"
 },
 {
   "id": "sandbox_functional_converter_feature",
   "iu": "sandbox_functional_converter_feature.feature.group",
-  "version": "1.3.11.202611281252",
-  "artifactSize": 8016,
-  "artifactSha256": "194cda587888942296f88a7ba7082d03b563a359f08b081b9e659711ca689889"
+  "version": "1.3.11.202611282353",
+  "artifactSize": 8017,
+  "artifactSha256": "99860cad8c7d4414cb690a24a4dd4f99fd5e956c6b963d7b283c2bf834bee881"
 },
 {
   "id": "sandbox_tools_feature",
   "iu": "sandbox_tools_feature.feature.group",
-  "version": "1.3.11.202611281252",
+  "version": "1.3.11.202611282353",
   "artifactSize": 7843,
-  "artifactSha256": "d8243717d7dda0f36b7e8ac0649990915f358285f683f28c676c28b4432cb0ff"
+  "artifactSha256": "206c4ca91b4402c6528185bd4ca3f6ac507d6e5570b5cbd7076c4ff49b9ddbba"
 },
 {
   "id": "sandbox_triggerpattern_feature",
   "iu": "sandbox_triggerpattern_feature.feature.group",
-  "version": "1.3.11.202611281252",
+  "version": "1.3.11.202611282353",
   "artifactSize": 7972,
-  "artifactSha256": "d51d342c251df37ecb48a03d6fdb59e66d8d98d1865d54c6bd5a2600a51faa7b"
+  "artifactSha256": "c0210ce8742a6dfb5929ba5e2d976eaa329e2cd1ecb4d8e8cf5aa1bc5ee58653"
 },
 {
   "id": "sandbox_xml_cleanup_feature",
   "iu": "sandbox_xml_cleanup_feature.feature.group",
-  "version": "1.3.11.202611281252",
-  "artifactSize": 8096,
-  "artifactSha256": "0250f74db2e235a3b28ccb105414b82869315323f4886e2ba84b8777fe185618"
+  "version": "1.3.11.202611282353",
+  "artifactSize": 8097,
+  "artifactSha256": "3c0061b9f77302ad089532ae9b2af8aac49926619463ae7c7c96a846721b6e76"
 },
 {
   "id": "sandbox_jface_cleanup_feature",
   "iu": "sandbox_jface_cleanup_feature.feature.group",
-  "version": "1.3.11.202611281252",
-  "artifactSize": 7881,
-  "artifactSha256": "4c0084d8fdeba44b1027cc500bb8c45168e031c212b2cc8840c13c225bdfd71b"
+  "version": "1.3.11.202611282353",
+  "artifactSize": 7882,
+  "artifactSha256": "db2d073a60c34f687d340c032852642e704e406db3ba57856f80f98c8eabef4d"
 },
 {
   "id": "sandbox_junit_cleanup_feature",
   "iu": "sandbox_junit_cleanup_feature.feature.group",
-  "version": "1.3.11.202611281252",
-  "artifactSize": 7975,
-  "artifactSha256": "5f27ea26ecdff48748f17b10b10ece7cdd828a46c064a201a450583aeb1e2742"
+  "version": "1.3.11.202611282353",
+  "artifactSize": 7978,
+  "artifactSha256": "1e4a3cbb2447340e15f7292c1d019b77d9cb796fd8d03af192504c2b62022161"
 },
 {
   "id": "sandbox_method_reuse_feature",
   "iu": "sandbox_method_reuse_feature.feature.group",
-  "version": "1.3.11.202611281252",
-  "artifactSize": 2710,
-  "artifactSha256": "da0c0670811878d7c752be5ff1825f42af805c83960ec1b67fd42b70edd4f5da"
+  "version": "1.3.11.202611282353",
+  "artifactSize": 2711,
+  "artifactSha256": "74d529525322151400995ec378dcaed88c97bd2120b0d1429be92497c1b357a4"
 },
 {
   "id": "sandbox_usage_view_feature",
   "iu": "sandbox_usage_view_feature.feature.group",
-  "version": "1.3.11.202611281252",
+  "version": "1.3.11.202611282353",
   "artifactSize": 2854,
-  "artifactSha256": "81fddcabae5b93fd90e3ab35d98aeca8656b5f68db255f9bd3debdde04194b3d"
+  "artifactSha256": "46b07af526ec744afce2445318f9dca2cf4860905d129e85f0afb7e070ea1431"
 },
 {
   "id": "sandbox_cleanup_application_feature",
   "iu": "sandbox_cleanup_application_feature.feature.group",
-  "version": "1.3.11.202611281252",
-  "artifactSize": 7890,
-  "artifactSha256": "29388402eae96f3589049e1f1dc1da71354dcb82e08c97d4930e07dbc9a0125e"
+  "version": "1.3.11.202611282353",
+  "artifactSize": 7891,
+  "artifactSha256": "f208f191c654771bf755b1f3f1e9224a9732074df3a1cc765f250af8b2062f91"
 },
 {
   "id": "sandbox_css_cleanup_feature",
   "iu": "sandbox_css_cleanup_feature.feature.group",
-  "version": "1.3.11.202611281252",
-  "artifactSize": 2736,
-  "artifactSha256": "4d9ecb03541664850e30f7b9cb6e812016b6e4a8109886c165c417713b6045c3"
+  "version": "1.3.11.202611282353",
+  "artifactSize": 2737,
+  "artifactSha256": "2ae199e37caa411e545cbb6c294ecd89d5c43a940b326694e23340efd6657259"
 },
 {
   "id": "sandbox_extra_search_feature",
   "iu": "sandbox_extra_search_feature.feature.group",
-  "version": "1.3.11.202611281252",
-  "artifactSize": 8391,
-  "artifactSha256": "4e4979c6be90b4ba179babf55201735163256746c3e934032e08cfbb2ac6d305"
+  "version": "1.3.11.202611282353",
+  "artifactSize": 8392,
+  "artifactSha256": "8aefeb62d77e8f5f799b3b7d1114ba9be7c3fe36fac01b803171e926cd192058"
 },
 {
   "id": "sandbox_int_to_enum_feature",
   "iu": "sandbox_int_to_enum_feature.feature.group",
-  "version": "1.3.11.202611281252",
-  "artifactSize": 12108,
-  "artifactSha256": "9ad25f16af801795749f0bd70cd531634aa16dd6ab1c09394476c84b6e49204f"
+  "version": "1.3.11.202611282353",
+  "artifactSize": 12109,
+  "artifactSha256": "0272a89b3f8b2c2689ef2a99aa9b06f9412c76eba315cfcf9dfc195a547a8a9a"
 },
 {
   "id": "sandbox_container_cleanup_feature",
   "iu": "sandbox_container_cleanup_feature.feature.group",
-  "version": "1.3.11.202611281252",
+  "version": "1.3.11.202611282353",
   "artifactSize": 1435,
-  "artifactSha256": "8b447fc01ec7958743a12bc4c4c2f60b924a35fe45a59afdf0a156668df83c64"
+  "artifactSha256": "02777ce2886cfb5cbd59592eb2eb382f5662ab7aac43b2ade91c6a44f9a8fb0b"
 },
 {
   "id": "sandbox_use_general_type_feature",
   "iu": "sandbox_use_general_type_feature.feature.group",
-  "version": "1.3.11.202611281252",
-  "artifactSize": 8167,
-  "artifactSha256": "a517d3c7cc86336b967e1c6c1e5c8461b3425b298af559a95cea2cef55c7ebc7"
+  "version": "1.3.11.202611282353",
+  "artifactSize": 8168,
+  "artifactSha256": "88e7757f361b555de542815dbbd674e4e520d5091c04931a91d577f8b5db7eac"
 },
 {
   "id": "sandbox_math_cleanup_feature",
   "iu": "sandbox_math_cleanup_feature.feature.group",
-  "version": "1.3.11.202611281252",
+  "version": "1.3.11.202611282353",
   "artifactSize": 6622,
-  "artifactSha256": "bdd481f8bbf67602fe9d7acbdf52e357df052c83b99f15253f940f47930ea738"
+  "artifactSha256": "a6b81aed747ee6d40d30e0cb3592692d450eb1f69024be40a840d4bbcc45e2b1"
 }
     ]
   }
