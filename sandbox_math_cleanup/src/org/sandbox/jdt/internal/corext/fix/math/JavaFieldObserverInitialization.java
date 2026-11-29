@@ -13,22 +13,54 @@ import org.eclipse.jdt.core.dom.*;
 final class JavaFieldObserverInitialization {
     private final JavaFieldObserverEffects audit;
     private final Set<String> proved = new HashSet<>();
+    private boolean speculativePathChecked;
 
     JavaFieldObserverInitialization(JavaFieldObserverEffects audit) {
         this.audit = audit;
+    }
+
+    /** The prefix has evaluated the modulus. Until its nonnull guard succeeds, a foreign alias can
+     * still be null on reentry and is credited only if its own read precedes possible callback code. */
+    Set<String> modulusOwners(boolean guardedNonnull) {
         var site = audit.site;
-        proved.add(key(site.method.resolveBinding().getDeclaringClass()));
-        // The scalar starts by reading the modulus. Its direct, nonconstant field aliases are active uses.
         var prime = fragment(site.method.getBody().statements().getFirst());
-        IVariableBinding alias = site.checkedVariable(prime.getInitializer());
-        while (alias.getDeclaringClass().isFromSource() && proved.size() < 16) {
-            proved.add(key(alias.getDeclaringClass()));
-            var def = audit.definition(alias, VariableDeclarationFragment.class);
-            if (!(unwrap(def.getInitializer()) instanceof Name name) || !(name.resolveBinding() instanceof IVariableBinding next)
-                    || !next.isField() || !Modifier.isStatic(next.getModifiers()) || !big(next.getType())) break;
-            if (proved.contains(key(next.getDeclaringClass()))) break;
+        var alias = site.checkedVariable(prime.getInitializer());
+        Set<String> owners = new HashSet<>(), fields = new HashSet<>();
+        while (alias.getDeclaringClass().isFromSource() && fields.size() < 16 && fields.add(key(alias))) {
+            owners.add(key(alias.getDeclaringClass()));
+            var declaration = audit.definition(alias, VariableDeclarationFragment.class);
+            if (!(unwrap(declaration.getInitializer()) instanceof Name name)
+                    || !(name.resolveBinding() instanceof IVariableBinding next) || !next.isField()
+                    || !Modifier.isStatic(next.getModifiers()) || !big(next.getType()) || (!guardedNonnull && !firstActiveRead(declaration))) break;
             alias = next;
         }
+        return owners;
+    }
+
+    private boolean firstActiveRead(VariableDeclarationFragment declaration) {
+        if (!(declaration.getParent().getParent() instanceof TypeDeclaration type)) return false;
+        var owner = type.resolveBinding();
+        if (owner == null || !JavaGuardedFieldEffects.plainClass(owner)) return false;
+        for (Object member : type.bodyDeclarations()) {
+            audit.site.work.charge(1);
+            if (member instanceof Initializer init && Modifier.isStatic(init.getModifiers()) && !init.getBody().statements().isEmpty()) return false;
+            if (member instanceof FieldDeclaration field && Modifier.isStatic(field.getModifiers())) {
+                for (Object item : field.fragments()) {
+                    var part = (VariableDeclarationFragment)item;
+                    audit.site.work.charge(1);
+                    if (part == declaration) return true;
+                    var binding = part.resolveBinding();
+                    if (part.getInitializer() != null && (binding == null || binding.getConstantValue() == null)) return false;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void checkSpeculativePath() {
+        var site = audit.site;
+        proved.add(key(site.method.resolveBinding().getDeclaringClass()));
+        proved.addAll(modulusOwners(true));
         // The guarded caller proves that every original return uses this same factory. Its first
         // unconditional static call is reached regardless of the chosen representative, provided all
         // preceding expressions are total local reads, constants or constant-sized allocations.
@@ -48,6 +80,10 @@ final class JavaFieldObserverInitialization {
     }
 
     void requireSafeInitialization(ITypeBinding owner) {
+        if (!speculativePathChecked) {
+            speculativePathChecked = true;
+            checkSpeculativePath();
+        }
         if (!proved.add(key(owner))) return;
         check(proved.size() <= 64, "class initialization bound");
         var declaration = audit.definition(owner, TypeDeclaration.class);
