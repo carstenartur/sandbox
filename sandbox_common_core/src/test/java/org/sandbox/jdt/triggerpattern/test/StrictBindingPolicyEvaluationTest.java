@@ -12,13 +12,17 @@ package org.sandbox.jdt.triggerpattern.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.function.Function;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTParser;
@@ -28,6 +32,7 @@ import org.sandbox.jdt.triggerpattern.api.BatchTransformationProcessor;
 import org.sandbox.jdt.triggerpattern.api.BatchTransformationProcessor.TransformationResult;
 import org.sandbox.jdt.triggerpattern.api.GuardFunction;
 import org.sandbox.jdt.triggerpattern.api.GuardFunctionResolverHolder;
+import org.sandbox.jdt.triggerpattern.api.HintBindingPolicy;
 import org.sandbox.jdt.triggerpattern.api.HintFile;
 import org.sandbox.jdt.triggerpattern.internal.BuiltInGuardRegistration;
 import org.sandbox.jdt.triggerpattern.internal.HintProgramParser;
@@ -72,6 +77,18 @@ class StrictBindingPolicyEvaluationTest {
 		assertEquals(1, results.size());
 		assertFalse(results.getFirst().hasRewrite());
 		assertFalse(results.getFirst().isSemanticUnknown());
+	}
+
+	@ParameterizedTest
+	@EnumSource(HintBindingPolicy.class)
+	void hintFileRulesKeepTheirConstructionBindingPolicy(HintBindingPolicy initialPolicy) throws Exception {
+		assertConstructionBindingPolicy(initialPolicy, BatchTransformationProcessor::new);
+	}
+
+	@ParameterizedTest
+	@EnumSource(HintBindingPolicy.class)
+	void resolvedRulesKeepTheirConstructionBindingPolicy(HintBindingPolicy initialPolicy) throws Exception {
+		assertConstructionBindingPolicy(initialPolicy, hints -> new BatchTransformationProcessor(hints, hints.getRules()));
 	}
 
 	@Test
@@ -152,6 +169,25 @@ class StrictBindingPolicyEvaluationTest {
 		assertEquals(1, results.size());
 		assertTrue(results.get(0).isSemanticUnknown());
 		assertFalse(results.get(0).hasRewrite());
+	}
+
+	private static void assertConstructionBindingPolicy(HintBindingPolicy initialPolicy,
+			Function<HintFile, BatchTransformationProcessor> newProcessor) throws Exception {
+		HintFile hints= parse("""
+				Assert.assertEquals($message, $expected, $actual)
+				    :: $message instanceof java.lang.String
+				;;
+				""");
+		hints.setBindingPolicy(initialPolicy);
+		BatchTransformationProcessor original= newProcessor.apply(hints);
+		CompilationUnit source= unresolvedSource();
+		boolean requiresBindings= initialPolicy == HintBindingPolicy.REQUIRED;
+		assertEquals(requiresBindings, original.process(source).getFirst().isSemanticUnknown());
+
+		assertSame(hints, original.getHintFile());
+		hints.setBindingPolicy(requiresBindings ? HintBindingPolicy.OPTIONAL : HintBindingPolicy.REQUIRED);
+		assertEquals(requiresBindings, original.process(source).getFirst().isSemanticUnknown());
+		assertEquals(!requiresBindings, newProcessor.apply(hints).process(source).getFirst().isSemanticUnknown());
 	}
 
 	private static HintFile parse(String source) throws Exception {
