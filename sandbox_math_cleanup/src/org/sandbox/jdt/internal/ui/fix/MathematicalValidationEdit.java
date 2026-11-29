@@ -12,11 +12,21 @@ import org.eclipse.text.edits.MalformedTreeException;
 import org.eclipse.text.edits.MultiTextEdit;
 import org.eclipse.text.edits.TextEdit;
 
-/** A child of each selectable replacement; copied by the standard JDT/LTK path. */
+/** Validates a selectable edit before mutation, including when JDT/LTK copies the edit. */
 final class MathematicalValidationEdit extends MultiTextEdit {
  private final BooleanSupplier current;
  MathematicalValidationEdit(int offset, BooleanSupplier current) {
   super(offset,0); this.current=Objects.requireNonNull(current);
+ }
+ static TextEdit guard(TextEdit replacement, BooleanSupplier current) {
+  var validation=new MathematicalValidationEdit(replacement.getOffset(),current);
+  if (replacement.getLength()==0) {
+   // Eclipse insertion leaves cannot contain children. Keep the insertion and its guard selectable together.
+   validation.addChild(replacement);
+   return validation;
+  }
+  replacement.addChild(validation);
+  return replacement;
  }
  private MathematicalValidationEdit(MathematicalValidationEdit original) {
   super(original); current=original.current;
