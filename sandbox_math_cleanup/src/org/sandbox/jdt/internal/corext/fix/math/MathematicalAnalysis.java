@@ -288,9 +288,21 @@ public final class MathematicalAnalysis {
       // Remove reservations before any final source/binding replay or public result.
       replacements.addAll(protectedReservations);
       var byteTables = byteTableCandidates.find(ast, sourceDigest, selectionOffset, selectionLength, mergedProtection, valueWork);
+      var splitTables = byteTableCandidates.findSplit(ast, sourceDigest, selectionOffset, selectionLength, mergedProtection, valueWork);
+      var allTables = new ArrayList<>(byteTables);
+      for (var split : splitTables) {
+         var region = split.evidence();
+         allTables.add(region);
+         diagnostics.add(new Diagnostic("BYTE_TABLE_XOR_REDUCTION", //$NON-NLS-1$
+               "Recognized a byte-table store for input zero followed by XOR updates", region.sourceStart(), region.sourceLength(), Stage.SOURCE)); //$NON-NLS-1$
+      }
       for (var region : byteTables) diagnostics.add(new Diagnostic("BYTE_TABLE_XOR_REDUCTION", //$NON-NLS-1$
             "Recognized byte-table XOR reduction with ordered array accesses and a final byte store", //$NON-NLS-1$
             region.sourceStart(), region.sourceLength(), Stage.SOURCE));
+      if (options.tableLoopInterchange()) {
+         JavaTableLoopInterchange.optimize(ast, source, options, monitor, selectionOffset, selectionLength, compilerOptions,
+               environment, allTables, replacements, evidence, diagnostics, valueWork);
+      }
       JavaOrderedInputPrefix.optimize(ast, source, options, monitor, selectionOffset, selectionLength, compilerOptions,
             environment, byteTables, replacements, evidence, diagnostics, valueWork);
       MathematicalJavadoc documentation = new MathematicalJavadoc();
@@ -914,7 +926,7 @@ public final class MathematicalAnalysis {
 
       replacements.removeAll(protectedReservations);
       MathematicalAnalysis.Analysis analysis = new MathematicalAnalysis.Analysis(replacements, diagnostics, sourceDigest, compilerOptions, evidence, documentation.edits(source),
-            JavaSourceContext.Checkpoint.EMPTY, List.of(), byteTables);
+            JavaSourceContext.Checkpoint.EMPTY, List.of(), allTables);
       if (replacements.size() > 1 || !analysis.documentation().isEmpty()) {
          try {
             Document combined = new Document(source);
@@ -978,17 +990,19 @@ public final class MathematicalAnalysis {
                }
                remainingWork -= valueWork.used - beforeDenominatorReplay;
             }
-            if (evidence.stream().anyMatch(region -> region.orderedInputPrefix() != null)) {
+            if (evidence.stream().anyMatch(region -> region.orderedInputPrefix() != null || region.tableLoopInterchange() != null)) {
                valueWork.charge(Math.max(0, valueWork.remaining() - Math.max(0, remainingWork)));
                long previous = valueWork.used;
                var edits = new ArrayList<>(replacements);
                edits.addAll(analysis.documentation());
-               for (var region : evidence) if (region.orderedInputPrefix() != null) {
+               for (var region : evidence) if (region.orderedInputPrefix() != null || region.tableLoopInterchange() != null) {
                   int start = region.offset();
                   for (var edit : edits) if (edit.offset() + edit.length() <= region.offset()) {
                      start += edit.replacement().length() - edit.length();
                   }
-                  JavaOrderedInputPrefix.replay(ast, combinedAst, region.orderedInputPrefix(), start, region.replacement().length(), valueWork);
+                  if (region.tableLoopInterchange() != null)
+                     JavaTableLoopInterchange.replay(ast, combinedAst, region.tableLoopInterchange(), start, region.replacement().length(), valueWork);
+                  else JavaOrderedInputPrefix.replay(ast, combinedAst, region.orderedInputPrefix(), start, region.replacement().length(), valueWork);
                }
                remainingWork -= valueWork.used - previous;
             }
@@ -1535,7 +1549,16 @@ public final class MathematicalAnalysis {
       LoopSchedulingEvidence scheduling, FiniteSumEvidence finiteSum, RuntimeIterationEvidence runtimeIteration,
       SourceNumericBranchEvidence sourceNumericBranch, FixedPowerEvidence fixedPower, ValueInverseEvidence valueInverse,
       FieldInversionEvidence fieldInversion, ConstructorGuardEvidence constructorGuard, FieldRootEvidence fieldRoot,
-      JavaOrderedInputPrefix.Evidence orderedInputPrefix) {
+      JavaOrderedInputPrefix.Evidence orderedInputPrefix, JavaTableLoopInterchange.Evidence tableLoopInterchange) {
+      public VerifiedRegion(int offset, int length, VerificationEvidence proof, CostAssessment cost,
+            String original, String replacement, ComputationExplanation explanation, JavaSourceRewritePlan sourcePlan,
+            LoopSchedulingEvidence scheduling, FiniteSumEvidence finiteSum, RuntimeIterationEvidence runtimeIteration,
+            SourceNumericBranchEvidence sourceNumericBranch, FixedPowerEvidence fixedPower, ValueInverseEvidence valueInverse,
+            FieldInversionEvidence fieldInversion, ConstructorGuardEvidence constructorGuard, FieldRootEvidence fieldRoot,
+            JavaOrderedInputPrefix.Evidence orderedInputPrefix) {
+         this(offset, length, proof, cost, original, replacement, explanation, sourcePlan, scheduling, finiteSum, runtimeIteration,
+               sourceNumericBranch, fixedPower, valueInverse, fieldInversion, constructorGuard, fieldRoot, orderedInputPrefix, null);
+      }
       public VerifiedRegion(int offset, int length, VerificationEvidence proof, CostAssessment cost,
             String original, String replacement, ComputationExplanation explanation, JavaSourceRewritePlan sourcePlan,
             LoopSchedulingEvidence scheduling, FiniteSumEvidence finiteSum, RuntimeIterationEvidence runtimeIteration,
@@ -1553,6 +1576,12 @@ public final class MathematicalAnalysis {
                runtimeIteration, sourceNumericBranch, fixedPower, valueInverse, fieldInversion, constructorGuard, null);
       }
       public VerifiedRegion {
+         if (tableLoopInterchange != null) {
+            var region = tableLoopInterchange.source();
+            if (sourcePlan == null || !sourcePlan.sourceSha256().equals(region.sourceSha256())
+                  || offset != region.sourceStart() || length != region.sourceLength())
+               throw new IllegalArgumentException("TABLE_LOOP_INTERCHANGE_SOURCE_DIFFERS"); //$NON-NLS-1$
+         }
          if (orderedInputPrefix != null) {
             var inner = orderedInputPrefix.source().loops().getLast();
             if (sourcePlan == null || !sourcePlan.sourceSha256().equals(orderedInputPrefix.source().sourceSha256())

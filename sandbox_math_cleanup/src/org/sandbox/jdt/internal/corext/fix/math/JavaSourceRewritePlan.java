@@ -169,6 +169,29 @@ public record JavaSourceRewritePlan(String unitName, String sourceSha256, int so
         return plan;
     }
 
+    /** One edit spanning consecutive statements, retaining the source coordinates of each statement. */
+    static JavaSourceRewritePlan replaceStatementRange(CompilationUnit ast, String source, List<Statement> statements, String replacement) {
+        var first = statements.getFirst();
+        if (statements.size() > 1) {
+            if (!(first.getParent() instanceof org.eclipse.jdt.core.dom.Block parent))
+                throw new IllegalArgumentException("NONCONTIGUOUS_SOURCE_STATEMENTS"); //$NON-NLS-1$
+            var siblings = parent.statements();
+            int index = siblings.indexOf(first);
+            if (index < 0 || statements.size() > siblings.size() - index
+                    || !statements.equals(siblings.subList(index, index + statements.size())))
+                throw new IllegalArgumentException("NONCONTIGUOUS_SOURCE_STATEMENTS"); //$NON-NLS-1$
+        }
+        int start = first.getStartPosition();
+        var last = statements.getLast();
+        int length = last.getStartPosition() + last.getLength() - start;
+        var anchors = statements.stream().map(statement -> captureNode(statement, source)).toList();
+        var change = new Change(start, length, hash(source.substring(start, start + length)), replacement);
+        var plan = new JavaSourceRewritePlan(ast.getJavaElement() == null ? "Source.java" : ast.getJavaElement().getElementName(), //$NON-NLS-1$
+                hash(source), source.length(), start, length, anchors, List.of(), Map.of(), List.of(change));
+        plan.resolve(ast, source);
+        return plan;
+    }
+
     /** Replace specific statements within an otherwise untouched source envelope. */
     static JavaSourceRewritePlan replaceStatements(CompilationUnit ast, String source, List<? extends Statement> statements,
             List<String> replacements) {

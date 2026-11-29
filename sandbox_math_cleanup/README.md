@@ -404,9 +404,33 @@ Run the opt-in upstream comparison with `mvn -f qa/math-optimization/pom.xml -Dt
 
 ### Review byte-table XOR reductions
 
-With `BYTE` and `INT` enabled, the cleanup recognizes two loop orders that sum table lookups with XOR. Each output byte has its own zero-initialized accumulator. The input shard is the innermost loop. The source report records the three loop bounds, the four array bindings and each array access in execution order. Mutable rows may overlap, and the table can contain arbitrary bytes.
+With `BYTE` and `INT` enabled, the cleanup recognizes XOR reductions built from byte-table lookups.
+It checks both a zero-initialized accumulator with a final store and a store for input zero followed
+by XOR updates in later iterations. The Backblaze source corpus contains six table implementations
+across these forms. The source report records the iteration bounds, four array bindings, lookup
+orientation, and the ordered array reads and writes. The lookup table may contain arbitrary bytes.
 
 For a checked candidate, select **Expand the first four inputs in byte-table loops** under **Preserve Java behavior** and **Lower estimated runtime**, or set `cleanup.mathematics.orderedInputPrefix=true` in a profile. This option defaults to off. Ordinary Apply expands four input iterations when the count is at least four and keeps the residual loop. The generated program reads the arrays in their original order. Counts below four still run the original body and pay for two additional comparisons.
+
+To select a contiguous position loop, enable **Reorder byte-table loops** or set
+`cleanup.mathematics.tableLoopInterchange=true` under **Preserve Java behavior** and
+**Lower estimated runtime**. Enable this option only when the input, coefficients and
+lookup arrays remain stable throughout the call and the caller has exclusive access
+to the output matrix and its rows. The cleanup records this requirement in the generated
+Java and in the evidence. The setting defaults to off.
+
+The SDK chooses input, output, position as the target order. Four of the six detected source
+implementations qualify. One already has that order and storage strategy. Another indexes the table
+with the input byte first and retains this orientation even for asymmetric tables. Each input row can be reused
+for all outputs, and the innermost loop reads and writes adjacent byte positions.
+The first input initializes each output byte, then later inputs accumulate with XOR.
+The Java guard verifies bounds and rules out overlap between output rows or with any
+array row read by the fast path. Short position ranges, empty dimensions, aliased rows
+and invalid accesses take the original source path, preserving partial writes and exceptions.
+A fresh workbench Apply rechecks the bindings, fixed guard and kernel, and original fallback.
+The [qualification protocol](../qa/math-optimization/results/backblaze-coding-loops/complete-region/interchange/PROTOCOL.md)
+compares each generated encoder to its original and to the fastest existing encoder.
+
 
 On the pinned Backblaze source the two generated encoders showed higher median throughput than their respective originals in all six comparisons. Three fork ranges were disjoint. The upstream default was faster on all three workloads. The qualification includes the exact patches and complete-call measurements. [Backblaze source and timing qualification](../qa/math-optimization/results/backblaze-coding-loops/complete-region/README.md)
 

@@ -54,6 +54,38 @@ public class CharsetModernizationTest {
         JavaPlugin.getDefault().getCodeTemplateStore().load();
     }
 
+    @org.junit.jupiter.api.Test
+    void unresolvedValueTypeInAnUnrelatedConstructorDoesNotInterruptEncodingCleanup() throws Exception {
+        String before= """
+                package test1;
+                import java.util.EnumMap;
+                class E1 {
+                    enum Key { ENTRY }
+                    void read() {
+                        var map = new EnumMap<Key, UnresolvedValueType>(Key.class);
+                    }
+                    byte[] encode(String text) throws java.io.UnsupportedEncodingException {
+                        return text.getBytes("UTF-8");
+                    }
+                }
+                """;
+        var unit= context.getSourceFolder().createPackageFragment("test1", false, null) //$NON-NLS-1$
+                .createCompilationUnit("E1.java", before, false, null); //$NON-NLS-1$
+        var root= parse(unit);
+        var cleanup= new UseExplicitEncodingCleanUpCore(CharsetScopeTest.options(ChangeBehavior.KEEP_BEHAVIOR));
+        var fix= cleanup.createFix(new CleanUpContext(unit, root));
+        assertNotNull(fix);
+        var change= fix.createChange(null);
+        try {
+            String after= change.getPreviewContent(null);
+            assertTrue(after.contains("new EnumMap<Key, UnresolvedValueType>(Key.class)"), after); //$NON-NLS-1$
+            assertTrue(after.contains("text.getBytes(StandardCharsets.UTF_8)"), after); //$NON-NLS-1$
+            assertEquals(before, unit.getSource());
+        } finally {
+            change.dispose();
+        }
+    }
+
     @ParameterizedTest
     @EnumSource(ChangeBehavior.class)
     void scannerNarrowThrows(ChangeBehavior mode) throws Exception {
