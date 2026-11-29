@@ -63,7 +63,9 @@ import org.sandbox.ast.api.stmt.WhileLoopStmt;
 @DisplayName("JDTConverter")
 class JDTConverterTest {
 
-	private final AST ast = AST.newAST(AST.JLS21, false);
+	private static AST newTestAst() {
+		return AST.newAST(AST.JLS21, false);
+	}
 
 	// -------------------------------------------------------------------
 	// Expression conversion tests
@@ -72,6 +74,8 @@ class JDTConverterTest {
 	@Nested
 	@DisplayName("Expression Conversion")
 	class ExpressionConversion {
+
+		private final AST ast = newTestAst();
 
 		@Test
 		@DisplayName("convertExpression returns empty for null")
@@ -289,6 +293,8 @@ class JDTConverterTest {
 	@Nested
 	@DisplayName("Statement Conversion")
 	class StatementConversion {
+
+		private final AST ast = newTestAst();
 
 		@Test
 		@DisplayName("convertStatement returns empty for null")
@@ -756,6 +762,8 @@ class JDTConverterTest {
 	@DisplayName("Generic Node Conversion")
 	class GenericNodeConversion {
 
+		private final AST ast = newTestAst();
+
 		@Test
 		@DisplayName("convertNode returns empty for null")
 		void convertNodeNull() {
@@ -788,6 +796,8 @@ class JDTConverterTest {
 	@Nested
 	@DisplayName("Fluent API Integration")
 	class FluentAPIIntegration {
+
+		private final AST ast = newTestAst();
 
 		@Test
 		@DisplayName("converted MethodInvocation works with fluent API")

@@ -142,9 +142,13 @@ class LoopModelPipelineTest {
     @Test
     void equivalentPipelinesAreInterchangeableHashKeys() {
         Set<LoopModel> pipelines = new HashSet<>();
-        pipelines.add(filteredForEach("x > 0", "print(x)"));
+        LoopModel stored = filteredForEach("x > 0", "print(x)");
+        pipelines.add(stored);
 
-        assertThat(pipelines.contains(filteredForEach("x > 0", "print(x)"))).isTrue();
+        LoopModel equivalent = new LoopModel().withTerminal(new ForEachTerminal(List.of("print(x)")))
+            .addOperation(new FilterOp("x > 0"));
+        assertThat(equivalent).isNotSameAs(stored);
+        assertThat(pipelines).contains(equivalent);
         assertThat(pipelines.contains(filteredForEach("x < 0", "print(x)"))).isFalse();
         assertThat(pipelines.contains(filteredForEach("x > 0", "log(x)"))).isFalse();
     }
