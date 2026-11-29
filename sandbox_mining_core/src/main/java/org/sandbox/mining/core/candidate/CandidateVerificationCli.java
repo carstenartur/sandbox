@@ -44,8 +44,8 @@ public final class CandidateVerificationCli {
 				System.exit(exitCode);
 			}
 		} catch (Exception e) {
-			System.err.println("Candidate verification failed: " + e.getMessage()); //$NON-NLS-1$
-			e.printStackTrace(System.err);
+			System.err.println("Candidate verification failed (" + e.getClass().getSimpleName() //$NON-NLS-1$
+					+ "). Check the options, candidate files and report directory."); //$NON-NLS-1$
 			System.exit(1);
 		}
 	}
@@ -257,7 +257,6 @@ public final class CandidateVerificationCli {
 			nextOrdinalByOrigin.put(origin, ordinal + 1);
 			candidate.setCandidateId(null);
 			candidate.setCandidateOrdinal(ordinal);
-			candidate.setRevision(candidate.getRevision());
 			candidate.setSchemaVersion(2);
 			// Preserve the old source version under the canonical ID so a later
 			// fallback change can invalidate its verification and review revision.

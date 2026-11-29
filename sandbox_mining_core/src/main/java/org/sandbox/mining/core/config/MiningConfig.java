@@ -172,20 +172,20 @@ public class MiningConfig {
 		Object reposObj = mining.get("repositories");
 		if (reposObj instanceof List<?> reposList) {
 			config.repositories = reposList.stream().map(obj -> {
-				if (obj instanceof Map<?, ?> map) {
-					RepoEntry entry = new RepoEntry();
-					entry.setUrl((String) map.get("url"));
-					Object branchObj = map.get("branch");
-					if (branchObj != null) {
-						entry.setBranch(branchObj.toString());
-					}
-					Object pathsObj = map.get("paths");
-					if (pathsObj instanceof List<?> pathsList) {
-						entry.setPaths(pathsList.stream().map(Object::toString).toList());
-					}
-					return entry;
+				if (!(obj instanceof Map<?, ?> map)) {
+					return null;
 				}
-				return null;
+				RepoEntry entry = new RepoEntry();
+				entry.setUrl((String) map.get("url"));
+				Object branchObj = map.get("branch");
+				if (branchObj != null) {
+					entry.setBranch(branchObj.toString());
+				}
+				Object pathsObj = map.get("paths");
+				if (pathsObj instanceof List<?> pathsList) {
+					entry.setPaths(pathsList.stream().map(Object::toString).toList());
+				}
+				return entry;
 			}).filter(e -> e != null).toList();
 		}
 
@@ -193,15 +193,15 @@ public class MiningConfig {
 		Object epochsObj = source.get("epochs");
 		if (epochsObj instanceof List<?> epochsList) {
 			config.epochs = epochsList.stream().map(obj -> {
-				if (obj instanceof Map<?, ?> map) {
-					EpochEntry entry = new EpochEntry();
-					Object s = map.get("start");
-					if (s != null) entry.setStart(s.toString());
-					Object e = map.get("end");
-					if (e != null) entry.setEnd(e.toString());
-					return entry;
+				if (!(obj instanceof Map<?, ?> map)) {
+					return null;
 				}
-				return null;
+				EpochEntry entry = new EpochEntry();
+				Object s = map.get("start");
+				if (s != null) entry.setStart(s.toString());
+				Object e = map.get("end");
+				if (e != null) entry.setEnd(e.toString());
+				return entry;
 			}).filter(e -> e != null).toList();
 		}
 
@@ -213,7 +213,7 @@ public class MiningConfig {
 	}
 
 	public void setRepositories(List<RepoEntry> repositories) {
-		this.repositories = repositories != null ? repositories : Collections.emptyList();
+		this.repositories = repositories != null ? repositories.stream().toList() : Collections.emptyList();
 	}
 
 	public String getStartDate() {
@@ -237,7 +237,7 @@ public class MiningConfig {
 	}
 
 	public void setEpochs(List<EpochEntry> epochs) {
-		this.epochs = epochs != null ? epochs : Collections.emptyList();
+		this.epochs = epochs != null ? epochs.stream().toList() : Collections.emptyList();
 	}
 
 	public int getBatchSize() {

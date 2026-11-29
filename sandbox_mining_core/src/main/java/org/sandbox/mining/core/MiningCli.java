@@ -356,8 +356,7 @@ outputDir, sandboxRoot);
 budgetStop = exhausted;
 }
 // Always process deferred commits at end of each run
-retryDeferredCommits(state, statePath, workDir, llmClient, promptBuilder,
-dslContext, categoryManager, validator, stats, aggregator, config, retryDeferred);
+retryDeferredCommits(state, statePath, config, retryDeferred);
 } catch (IOException | GitAPIException e) {
 // Write the results that did complete, then propagate the original failure.
 miningFailure = e;
@@ -1021,18 +1020,14 @@ Files.deleteIfExists(p);
 }
 }
 
-private void retryDeferredCommits(MiningState state, Path statePath, Path workDir,
-LlmClient llmClient, PromptBuilder promptBuilder, String dslContext,
-CategoryManager categoryManager, DslValidator validator,
-StatisticsCollector stats, ReportAggregator aggregator,
-MiningConfig config, boolean forceRetry) throws IOException {
+private void retryDeferredCommits(MiningState state, Path statePath, MiningConfig config, boolean forceRetry) throws IOException {
 for (RepoEntry repo : config.getRepositories()) {
 RepoState repoState = state.getRepoState(repo.getUrl());
 List<DeferredCommit> toRetry = new ArrayList<>(repoState.getDeferredCommits());
 if (toRetry.isEmpty()) continue;
 
 miningLog.println("Processing " + toRetry.size() + " deferred commits for " + repo.getUrl()); //$NON-NLS-1$ //$NON-NLS-2$
-List<DeferredCommit> remaining = new ArrayList<>();
+List<DeferredCommit> remaining = new ArrayList<>(toRetry.size());
 for (DeferredCommit dc : toRetry) {
 if (!forceRetry && dc.getRetryCount() >= dc.getMaxRetries()) {
 repoState.moveToPermanentlySkipped(dc.getHash());

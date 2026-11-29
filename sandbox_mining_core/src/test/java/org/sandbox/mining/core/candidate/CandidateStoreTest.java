@@ -126,6 +126,19 @@ class CandidateStoreTest {
 	}
 
 	@Test
+	void savingALegacyCandidateNormalizesAnInvalidRevision() throws IOException {
+		CandidateStore store = new CandidateStore(tempDir);
+		MiningCandidate candidate = createCandidate("first", 0); //$NON-NLS-1$
+		Gson gson = new Gson();
+		var record = gson.toJsonTree(candidate).getAsJsonObject();
+		record.addProperty("revision", 0); //$NON-NLS-1$
+
+		store.save(gson.fromJson(record, MiningCandidate.class));
+
+		assertEquals(1, store.findById(candidate.getCandidateId()).orElseThrow().getRevision());
+	}
+
+	@Test
 	void statusOnlyUpdateDoesNotIncrementRevision() throws IOException {
 		CandidateStore store = new CandidateStore(tempDir);
 		MiningCandidate candidate = createCandidate("abc1234567890", 0); //$NON-NLS-1$

@@ -119,7 +119,7 @@ public class DslEnhancementReporter {
 	 */
 	public List<IssueDescriptor> generateIssueDescriptors(KnownRulesStore store) {
 		List<DslLimitationGroup> groups = groupByLimitation(store);
-		List<IssueDescriptor> issues = new ArrayList<>();
+		List<IssueDescriptor> issues = new ArrayList<>(groups.size());
 		for (DslLimitationGroup group : groups) {
 			String title = "\uD83D\uDD27 DSL Enhancement: " + group.getLimitation() //$NON-NLS-1$
 					+ " (" + group.getCount() + " rules blocked)"; //$NON-NLS-1$ //$NON-NLS-2$

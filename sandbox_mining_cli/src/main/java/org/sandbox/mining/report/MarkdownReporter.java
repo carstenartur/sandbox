@@ -103,7 +103,7 @@ public class MarkdownReporter {
 			if (displayMatches.isEmpty()) {
 				continue;
 			}
-			sb.append("### ").append(repoEntry.getKey()).append("\n");
+			sb.append("### ").append(repoEntry.getKey()).append('\n');
 
 			// Group by hint file and rule
 			Map<String, Map<String, List<MatchEntry>>> byHintAndRule = new java.util.LinkedHashMap<>();
@@ -117,14 +117,14 @@ public class MarkdownReporter {
 					sb.append("#### Rule: `").append(hintEntry.getKey()).append("` → `").append(ruleEntry.getKey())
 							.append("`\n");
 					for (MatchEntry match : ruleEntry.getValue()) {
-						sb.append("- `").append(match.filePath()).append(":").append(match.line()).append("` — `")
-								.append(truncate(match.matchedCode(), 80)).append("`");
+						sb.append("- `").append(match.filePath()).append(':').append(match.line()).append("` — `")
+								.append(truncate(match.matchedCode(), 80)).append('`');
 						if (match.suggestedReplacement() != null) {
-							sb.append(" → `").append(truncate(match.suggestedReplacement(), 80)).append("`");
+							sb.append(" → `").append(truncate(match.suggestedReplacement(), 80)).append('`');
 						}
-						sb.append("\n");
+						sb.append('\n');
 					}
-					sb.append("\n");
+					sb.append('\n');
 				}
 			}
 		}
@@ -163,7 +163,7 @@ public class MarkdownReporter {
 		if (s == null) {
 			return "";
 		}
-		String cleaned = s.replace("\n", " ").replace("\r", "");
+		String cleaned = s.replace('\n', ' ').replace("\r", "");
 		if (cleaned.length() <= maxLen) {
 			return cleaned;
 		}
@@ -174,8 +174,9 @@ public class MarkdownReporter {
 	 * Builds a set of match keys from a report for delta comparison.
 	 */
 	private static Set<String> buildMatchKeys(MiningReport report) {
-		Set<String> keys = new HashSet<>();
-		for (MatchEntry m : report.getMatches()) {
+		List<MatchEntry> matches = report.getMatches();
+		Set<String> keys = HashSet.newHashSet(matches.size());
+		for (MatchEntry m : matches) {
 			keys.add(matchKey(m));
 		}
 		return keys;

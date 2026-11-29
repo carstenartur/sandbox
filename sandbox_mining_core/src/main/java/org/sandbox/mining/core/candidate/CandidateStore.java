@@ -65,7 +65,10 @@ public class CandidateStore {
 		if (candidate.getSchemaVersion() < 2) {
 			candidate.setSchemaVersion(2);
 		}
-		candidate.setRevision(candidate.getRevision());
+		// Gson can populate a legacy revision without calling its setter.
+		if (candidate.getRevision() < 1) {
+			candidate.setRevision(1);
+		}
 
 		Optional<MiningCandidate> existing = load(target);
 		if (existing.isPresent()) {

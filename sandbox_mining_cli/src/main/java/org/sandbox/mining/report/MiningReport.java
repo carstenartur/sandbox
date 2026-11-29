@@ -14,6 +14,7 @@
 package org.sandbox.mining.report;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,18 +67,18 @@ public class MiningReport {
 	}
 
 	public List<MatchEntry> getMatches() {
-		return matches;
+		return Collections.unmodifiableList(matches);
 	}
 
 	public Map<String, Integer> getFileCounts() {
-		return fileCounts;
+		return Collections.unmodifiableMap(fileCounts);
 	}
 
 	/**
 	 * Returns errors recorded during scanning.
 	 */
 	public Map<String, String> getErrors() {
-		return errors;
+		return Collections.unmodifiableMap(errors);
 	}
 
 	/**

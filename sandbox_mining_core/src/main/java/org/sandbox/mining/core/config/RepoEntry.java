@@ -31,7 +31,7 @@ public class RepoEntry {
 	public RepoEntry(String url, String branch, List<String> paths) {
 		this.url = url;
 		this.branch = branch;
-		this.paths = paths != null ? paths : Collections.emptyList();
+		this.paths = paths != null ? paths.stream().toList() : Collections.emptyList();
 	}
 
 	public String getUrl() {
@@ -55,6 +55,6 @@ public class RepoEntry {
 	}
 
 	public void setPaths(List<String> paths) {
-		this.paths = paths != null ? paths : Collections.emptyList();
+		this.paths = paths != null ? paths.stream().toList() : Collections.emptyList();
 	}
 }

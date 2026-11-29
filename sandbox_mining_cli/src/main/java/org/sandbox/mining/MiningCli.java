@@ -170,7 +170,7 @@ public class MiningCli {
 			String repoName = extractRepoName(repo.getUrl());
 			System.out.println("Scanning: " + repoName + " ..."); //$NON-NLS-1$ //$NON-NLS-2$
 
-			Path tempDir = Files.createTempDirectory("mining-" + repoName); //$NON-NLS-1$
+			Path tempDir = Files.createTempDirectory("mining-"); //$NON-NLS-1$
 			try {
 				cloner.shallowClone(repo.getUrl(), repo.getBranch(), tempDir);
 				MiningReport repoReport = scanner.scan(repoName, tempDir, repo.getPaths(), hintFiles, compilerOptions);

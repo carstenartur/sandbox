@@ -122,7 +122,7 @@ public class JsonReporter {
 	static List<CommitEvaluation> mergeEvaluations(List<CommitEvaluation> existing,
 			List<CommitEvaluation> newEvals) {
 		record EvaluationKey(String repoUrl, String commitHash) { }
-		Map<EvaluationKey, CommitEvaluation> byCommit = new LinkedHashMap<>();
+		Map<EvaluationKey, CommitEvaluation> byCommit = LinkedHashMap.newLinkedHashMap(existing.size());
 		for (CommitEvaluation e : existing) {
 			byCommit.put(new EvaluationKey(e.repoUrl(), e.commitHash()), e);
 		}

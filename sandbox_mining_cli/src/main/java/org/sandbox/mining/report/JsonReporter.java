@@ -48,12 +48,12 @@ public class JsonReporter {
 			sb.append("        \"files\": ").append(entry.getValue()).append(",\n");
 			var repoMatches = report.getMatchesByRepo().getOrDefault(entry.getKey(), List.of());
 			sb.append("        \"matches\": ").append(repoMatches.size()).append(",\n");
-			sb.append("        \"rules\": ").append(report.getDistinctRuleCount(entry.getKey())).append("\n");
+			sb.append("        \"rules\": ").append(report.getDistinctRuleCount(entry.getKey())).append('\n');
 			sb.append("      }");
 			if (++repoIndex < fileCounts.size()) {
-				sb.append(",");
+				sb.append(',');
 			}
-			sb.append("\n");
+			sb.append('\n');
 		}
 		sb.append("    }\n");
 		sb.append("  },\n");
@@ -75,9 +75,9 @@ public class JsonReporter {
 			}
 			sb.append("\n    }");
 			if (i < matches.size() - 1) {
-				sb.append(",");
+				sb.append(',');
 			}
-			sb.append("\n");
+			sb.append('\n');
 		}
 		sb.append("  ],\n");
 
@@ -89,9 +89,9 @@ public class JsonReporter {
 			sb.append("    ").append(jsonString(errorEntry.getKey())).append(": ")
 					.append(jsonString(errorEntry.getValue()));
 			if (++errorIndex < errors.size()) {
-				sb.append(",");
+				sb.append(',');
 			}
-			sb.append("\n");
+			sb.append('\n');
 		}
 		sb.append("  }\n");
 		sb.append("}\n");

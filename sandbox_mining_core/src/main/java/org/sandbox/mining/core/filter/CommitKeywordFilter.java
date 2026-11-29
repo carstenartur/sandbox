@@ -81,14 +81,18 @@ public class CommitKeywordFilter {
 	 * @throws IOException if the file cannot be read
 	 */
 	public CommitKeywordFilter(Path keywordFile) throws IOException {
-		this.keywords = new ArrayList<>();
+		List<String> loadedKeywords = new ArrayList<>();
 		for (String line : Files.readAllLines(keywordFile, StandardCharsets.UTF_8)) {
 			String trimmed = line.trim();
 			if (!trimmed.isEmpty() && !trimmed.startsWith("#")) { //$NON-NLS-1$
-				keywords.add(trimmed.toLowerCase(Locale.ROOT));
+				loadedKeywords.add(trimmed.toLowerCase(Locale.ROOT));
 			}
 		}
-		this.patterns = compilePatterns(this.keywords);
+		List<Pattern> compiledPatterns = compilePatterns(loadedKeywords);
+		// Finish fallible work before initializing an instance that a subclass could finalize.
+		super();
+		this.keywords = loadedKeywords;
+		this.patterns = compiledPatterns;
 	}
 
 	/**

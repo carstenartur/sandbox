@@ -15,6 +15,7 @@ package org.sandbox.mining.report;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -35,6 +36,24 @@ class MiningReportTest {
 		// Error repo with zero file count should appear in fileCounts
 		report.addFileCount("failedRepo", 0);
 		assertEquals(0, report.getFileCounts().get("failedRepo"));
+	}
+
+	@Test
+	void reportViewsFollowUpdatesAndProtectRecordedResults() {
+		var report = new MiningReport();
+		var counts = report.getFileCounts();
+		var errors = report.getErrors();
+		var matches = report.getMatches();
+		report.addFileCount("repo", 2);
+		report.addError("repo", "offline");
+		report.addMatch("repo", "hints", "rule", "A.java", 1, "before", "after");
+
+		assertEquals(2, counts.get("repo"));
+		assertEquals("offline", errors.get("repo"));
+		assertEquals(1, matches.size());
+		assertThrows(UnsupportedOperationException.class, counts::clear);
+		assertThrows(UnsupportedOperationException.class, errors::clear);
+		assertThrows(UnsupportedOperationException.class, matches::clear);
 	}
 
 	@Test

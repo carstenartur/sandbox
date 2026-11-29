@@ -93,9 +93,9 @@ public class TypeContextEnricher {
 		sb.append("The following Eclipse types appear in this diff:\n\n"); //$NON-NLS-1$
 		for (Map.Entry<String, String> entry : found.entrySet()) {
 			sb.append("- **").append(entry.getKey()).append("**: ") //$NON-NLS-1$ //$NON-NLS-2$
-					.append(entry.getValue()).append("\n"); //$NON-NLS-1$
+					.append(entry.getValue()).append('\n');
 		}
-		sb.append("\n"); //$NON-NLS-1$
+		sb.append('\n');
 		return sb.toString();
 	}
 
