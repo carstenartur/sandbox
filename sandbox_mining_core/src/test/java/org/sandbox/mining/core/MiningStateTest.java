@@ -31,6 +31,8 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.sandbox.mining.core.config.MiningState;
 import org.sandbox.mining.core.config.MiningState.DeferredCommit;
 import org.sandbox.mining.core.config.MiningState.RepoState;
@@ -81,6 +83,58 @@ void stateOwnsCollectionsPassedToQueueAndCategorySetters() {
 	assertTrue(state.getDeferredCommits().isEmpty());
 	assertTrue(state.getPermanentlySkipped().isEmpty());
 	assertTrue(state.getCategoryHitCounts().isEmpty());
+}
+
+@Test
+void mutableEpochAndCategoryListsAreCopiedBeforeUse() {
+	RepoState state = new RepoState();
+	var epochs = new ArrayList<>(List.of("first"));
+	var categories = new ArrayList<>(List.of("Collections"));
+	state.setCompletedEpochs(epochs);
+	state.setExhaustedCategories(categories);
+
+	epochs.clear();
+	categories.clear();
+	state.getCompletedEpochs().add("next");
+	state.getExhaustedCategories().add("Performance");
+	assertEquals(List.of("first", "next"), state.getCompletedEpochs());
+	assertEquals(List.of("Collections", "Performance"), state.getExhaustedCategories());
+	assertTrue(epochs.isEmpty());
+	assertTrue(categories.isEmpty());
+}
+
+@Test
+void immutableOrNullSetterInputsStillAllowTrackingProgress() {
+	RepoState state = new RepoState();
+	state.setCompletedEpochs(List.of("first"));
+	state.setExhaustedCategories(List.of("Collections"));
+	state.getCompletedEpochs().add("next");
+	state.getExhaustedCategories().add("Performance");
+	assertEquals(List.of("first", "next"), state.getCompletedEpochs());
+	assertEquals(List.of("Collections", "Performance"), state.getExhaustedCategories());
+
+	state.setCompletedEpochs(null);
+	state.setExhaustedCategories(null);
+	state.getCompletedEpochs().add("new");
+	state.getExhaustedCategories().add("Streams");
+	assertEquals(List.of("new"), state.getCompletedEpochs());
+	assertEquals(List.of("Streams"), state.getExhaustedCategories());
+}
+
+@ParameterizedTest
+@ValueSource(strings = {"{}", "{\"completedEpochs\":null,\"exhaustedCategories\":null}"})
+void resumesLegacyTrackingListsAndPersistsProgress(String repositoryJson) throws IOException {
+	Path file = tempDir.resolve("state.json");
+	Files.writeString(file, "{\"repositories\":{\"repo\":" + repositoryJson + "}}");
+	MiningState mining = MiningState.load(file);
+	RepoState state = mining.getRepoState("repo");
+	state.getCompletedEpochs().add("first");
+	state.getExhaustedCategories().add("Collections");
+	mining.save(file);
+
+	RepoState reloaded = MiningState.load(file).getRepoState("repo");
+	assertEquals(List.of("first"), reloaded.getCompletedEpochs());
+	assertEquals(List.of("Collections"), reloaded.getExhaustedCategories());
 }
 
 @Test

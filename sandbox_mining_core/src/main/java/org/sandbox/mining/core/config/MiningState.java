@@ -140,11 +140,14 @@ public class MiningState {
 
 		/** Returns the live list used to record completed mining epochs. */
 		public List<String> getCompletedEpochs() {
+			if (completedEpochs == null) {
+				completedEpochs = new ArrayList<>();
+			}
 			return completedEpochs;
 		}
 
 		public void setCompletedEpochs(List<String> completedEpochs) {
-			this.completedEpochs = completedEpochs != null ? completedEpochs : new ArrayList<>();
+			this.completedEpochs = completedEpochs != null ? new ArrayList<>(completedEpochs) : new ArrayList<>();
 		}
 
 		public Map<String, Integer> getCategoryHitCounts() {
@@ -166,11 +169,14 @@ public class MiningState {
 
 		/** Returns the live list used to mark exhausted mining categories. */
 		public List<String> getExhaustedCategories() {
+			if (exhaustedCategories == null) {
+				exhaustedCategories = new ArrayList<>();
+			}
 			return exhaustedCategories;
 		}
 
 		public void setExhaustedCategories(List<String> exhaustedCategories) {
-			this.exhaustedCategories = exhaustedCategories != null ? exhaustedCategories : new ArrayList<>();
+			this.exhaustedCategories = exhaustedCategories != null ? new ArrayList<>(exhaustedCategories) : new ArrayList<>();
 		}
 
 		public String getFocusCategory() {
