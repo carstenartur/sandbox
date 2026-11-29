@@ -15,6 +15,7 @@ package org.sandbox.jdt.triggerpattern.nullability;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -122,8 +123,10 @@ class NullabilityGuardSystemTest {
 
 		@Test
 		void testEvidenceIsImmutable() {
-			List<String> evidence = List.of("evidence1");
+			List<String> evidence = new ArrayList<>(List.of("evidence1"));
 			MatchScore score = new MatchScore(5, NullStatus.UNKNOWN, MatchSeverity.INFO, "test", evidence);
+			evidence.clear();
+			assertEquals(List.of("evidence1"), score.evidence());
 			assertThrows(UnsupportedOperationException.class, () -> score.evidence().add("new"));
 		}
 	}
@@ -470,11 +473,13 @@ class NullabilityGuardSystemTest {
 	class NullabilityResultTest {
 		@Test
 		void testResultFields() {
-			List<String> evidence = List.of("evidence1");
+			List<String> evidence = new ArrayList<>(List.of("evidence1"));
 			NullabilityResult result = new NullabilityResult(NullStatus.NULLABLE, "nullable", evidence);
 			assertEquals(NullStatus.NULLABLE, result.status());
 			assertEquals("nullable", result.reason());
-			assertEquals(1, result.evidence().size());
+			evidence.clear();
+			assertEquals(List.of("evidence1"), result.evidence());
+			assertThrows(UnsupportedOperationException.class, () -> result.evidence().clear());
 		}
 
 		@Test

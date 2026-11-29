@@ -228,7 +228,7 @@ public final class DryRunReporter {
 							: "null") //$NON-NLS-1$
 					.append(",\n"); //$NON-NLS-1$
 			sb.append("    \"severity\": ").append(escapeJson(entry.severity())).append(",\n"); //$NON-NLS-1$ //$NON-NLS-2$
-			sb.append("    \"pattern\": ").append(escapeJson(entry.sourcePattern())).append("\n"); //$NON-NLS-1$ //$NON-NLS-2$
+			sb.append("    \"pattern\": ").append(escapeJson(entry.sourcePattern())).append('\n'); //$NON-NLS-1$
 			sb.append("  }"); //$NON-NLS-1$
 			if (i < entries.size() - 1) {
 				sb.append(',');
@@ -236,7 +236,7 @@ public final class DryRunReporter {
 			sb.append('\n');
 		}
 
-		sb.append("]"); //$NON-NLS-1$
+		sb.append(']');
 		return sb.toString();
 	}
 

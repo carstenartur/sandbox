@@ -25,6 +25,11 @@ import java.util.List;
  */
 public record NullabilityResult(NullStatus status, String reason, List<String> evidence) {
 
+	/** Takes a snapshot of the evidence collected during analysis. */
+	public NullabilityResult {
+		evidence = List.copyOf(evidence);
+	}
+
 	/** Convenience constant for an unknown result. */
 	static final NullabilityResult UNKNOWN = new NullabilityResult(
 			NullStatus.UNKNOWN, "unknown", List.of()); //$NON-NLS-1$

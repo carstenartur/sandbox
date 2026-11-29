@@ -328,8 +328,7 @@ public final class GuardExpressionParser {
 	 */
 	private boolean matchToken(ParseState state, String token) {
 		skipWhitespace(state);
-		if (state.pos + token.length() <= state.input.length()
-				&& state.input.substring(state.pos, state.pos + token.length()).equals(token)) {
+		if (state.input.startsWith(token, state.pos)) {
 			state.pos += token.length();
 			return true;
 		}
@@ -341,8 +340,7 @@ public final class GuardExpressionParser {
 	 */
 	private boolean matchKeyword(ParseState state, String keyword) {
 		int savedPos = state.pos;
-		if (state.pos + keyword.length() <= state.input.length()
-				&& state.input.substring(state.pos, state.pos + keyword.length()).equals(keyword)) {
+		if (state.input.startsWith(keyword, state.pos)) {
 			int afterKeyword = state.pos + keyword.length();
 			if (afterKeyword >= state.input.length() || !isIdentifierPart(state.input.charAt(afterKeyword))) {
 				state.pos += keyword.length();

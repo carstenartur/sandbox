@@ -81,7 +81,7 @@ public class ScoredMarkdownReporter {
 						.append(" | ").append(group.size()).append(" |\n"); //$NON-NLS-1$ //$NON-NLS-2$
 			}
 		}
-		sb.append("\n"); //$NON-NLS-1$
+		sb.append('\n');
 
 		// Reverse order: WARNING first (highest severity), IGNORE last
 		MatchSeverity[] displayOrder = {
@@ -108,16 +108,16 @@ public class ScoredMarkdownReporter {
 						(ScoredMatchEntry e) -> e.score().trivialChange()).reversed());
 
 				for (ScoredMatchEntry entry : sorted) {
-					sb.append("- `").append(entry.file()).append(":").append(entry.line()) //$NON-NLS-1$ //$NON-NLS-2$
+					sb.append("- `").append(entry.file()).append(':').append(entry.line()) //$NON-NLS-1$
 							.append("` \u2014 `").append(truncate(entry.matchedCode(), 80)) //$NON-NLS-1$
 							.append("` \u2014 ").append(entry.score().reason()); //$NON-NLS-1$
 					if (entry.suggestedReplacement() != null) {
-						sb.append(" \u2192 `").append(truncate(entry.suggestedReplacement(), 60)).append("`"); //$NON-NLS-1$ //$NON-NLS-2$
+						sb.append(" \u2192 `").append(truncate(entry.suggestedReplacement(), 60)).append('`'); //$NON-NLS-1$
 					}
-					sb.append("\n"); //$NON-NLS-1$
+					sb.append('\n');
 				}
 			}
-			sb.append("\n"); //$NON-NLS-1$
+			sb.append('\n');
 		}
 
 		return sb.toString();

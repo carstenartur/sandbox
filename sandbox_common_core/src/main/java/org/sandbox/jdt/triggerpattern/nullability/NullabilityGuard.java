@@ -312,7 +312,7 @@ public class NullabilityGuard {
 			return NullabilityResult.UNKNOWN;
 		}
 
-		List<String> evidence = new ArrayList<>();
+		List<String> evidence = new ArrayList<>(finder.nullCheckLocations.size());
 		boolean hasCheckBefore = false;
 		boolean hasCheckAfter = false;
 		boolean isInsideGuard = false;

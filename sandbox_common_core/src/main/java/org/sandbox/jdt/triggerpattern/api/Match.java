@@ -51,7 +51,11 @@ public final class Match {
 		/**
 		 * A binding to a list of AST nodes (for variadic/multi-placeholders like $args$).
 		 */
-		record NodeList(List<ASTNode> nodes) implements Binding {}
+		record NodeList(List<ASTNode> nodes) implements Binding {
+			public NodeList {
+				nodes = List.copyOf(nodes);
+			}
+		}
 	}
 
 	private final ASTNode matchedNode;
@@ -153,7 +157,7 @@ public final class Match {
 			} else if (value instanceof List<?> list) {
 				@SuppressWarnings("unchecked")
 				List<ASTNode> nodeList = (List<ASTNode>) list;
-				typed.put(entry.getKey(), new Binding.NodeList(Collections.unmodifiableList(nodeList)));
+				typed.put(entry.getKey(), new Binding.NodeList(nodeList));
 			}
 		}
 		return Collections.unmodifiableMap(typed);

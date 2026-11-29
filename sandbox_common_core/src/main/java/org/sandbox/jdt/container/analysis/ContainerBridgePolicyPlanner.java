@@ -123,7 +123,7 @@ public final class ContainerBridgePolicyPlanner {
 		if (signatureGroup.positionKind() == PositionKind.PARAMETER
 				&& signatureGroup.bridgeFeasibility()
 						== BridgeFeasibility.OVERLOAD_POSSIBLE_POLICY_REQUIRED) {
-			List<SemanticRequirement> requirements= new ArrayList<>();
+			List<SemanticRequirement> requirements= new ArrayList<>(BRIDGE_PROPERTIES.size());
 			for (ContractProperty property : BRIDGE_PROPERTIES) {
 				requirements.add(requirement(property, assessments.assessment(property)));
 			}

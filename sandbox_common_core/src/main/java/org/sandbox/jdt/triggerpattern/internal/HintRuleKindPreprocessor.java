@@ -81,7 +81,7 @@ final class HintRuleKindPreprocessor {
 				try {
 					ruleKind= PatternKind.valueOf(value);
 				} catch (IllegalArgumentException exception) {
-					throw new HintParseException("Unknown pattern kind " + value, index + 1); //$NON-NLS-1$
+					throw new HintParseException("Unknown pattern kind " + value, index + 1, exception); //$NON-NLS-1$
 				}
 				kindLine= index + 1;
 				stripLine= true;

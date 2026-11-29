@@ -57,7 +57,7 @@ public final class ContainerFlowComponentAssembler {
 			ContainerFlowGraph fragment= Objects.requireNonNull(
 					fragments.get(fragmentIndex), "fragment"); //$NON-NLS-1$
 			String fragmentUnit= compilationUnitHandle(fragment);
-			Map<String, String> remappedIds= new LinkedHashMap<>();
+			Map<String, String> remappedIds= LinkedHashMap.newLinkedHashMap(fragment.nodes().size());
 
 			for (FlowNode node : fragment.nodes()) {
 				String canonicalId= canonicalId(node);

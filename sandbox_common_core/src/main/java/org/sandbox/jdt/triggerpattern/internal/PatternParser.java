@@ -149,9 +149,8 @@ public class PatternParser {
 		java.util.Set<String> declared = new java.util.HashSet<>();
 		while (m.find()) {
 			String placeholder = m.group();
-			if (!declared.contains(placeholder)) {
+			if (declared.add(placeholder)) {
 				declarations.append("Object ").append(placeholder).append("; "); //$NON-NLS-1$ //$NON-NLS-2$
-				declared.add(placeholder);
 			}
 		}
 		
@@ -438,9 +437,8 @@ public class PatternParser {
 		java.util.Set<String> declared = new java.util.HashSet<>();
 		while (m.find()) {
 			String placeholder = m.group();
-			if (!declared.contains(placeholder)) {
+			if (declared.add(placeholder)) {
 				declarations.append("Object ").append(placeholder).append("; "); //$NON-NLS-1$ //$NON-NLS-2$
-				declared.add(placeholder);
 			}
 		}
 		
