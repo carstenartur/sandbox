@@ -11,18 +11,30 @@
 package org.sandbox.jdt.container.analysis;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.eclipse.jdt.core.dom.ASTVisitor;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.Expression;
 import org.eclipse.jdt.core.dom.IMethodBinding;
+import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.MethodInvocation;
 
 import org.sandbox.jdt.container.api.UsageEvidence;
 
 /** Identifies direct byte-array boundaries of resolved JDK binary I/O contracts. */
 public final class BinaryArrayBoundaryAnalyzer {
+	private static final Map<String, Set<String>> CONTRACTS= Map.of(
+			"write", Set.of("java.io.DataOutput", "java.io.OutputStream"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			"read", Set.of("java.io.InputStream"), //$NON-NLS-1$ //$NON-NLS-2$
+			"readFully", Set.of("java.io.DataInput")); //$NON-NLS-1$ //$NON-NLS-2$
+	private static final List<String> BUFFER= List.of("byte[]"); //$NON-NLS-1$
+	private static final List<String> SLICE= List.of("byte[]", "int", "int"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+
 	private BinaryArrayBoundaryAnalyzer() {
 	}
 
@@ -44,7 +56,7 @@ public final class BinaryArrayBoundaryAnalyzer {
 					return true;
 				}
 				var method= call.resolveMethodBinding();
-				if (method == null || method.isRecovered() || !isBinaryApi(method.getMethodDeclaration())) {
+				if (method == null || method.isRecovered() || !isBinaryApi(call, method.getMethodDeclaration())) {
 					return true;
 				}
 				result.add(new Boundary(variable.get().getName(), new UsageEvidence(UsageEvidence.Kind.REJECTION_BOUNDARY,
@@ -56,21 +68,37 @@ public final class BinaryArrayBoundaryAnalyzer {
 		return List.copyOf(result);
 	}
 
-	private static boolean isBinaryApi(IMethodBinding method) {
-		var parameters= method.getParameterTypes();
-		if ((parameters.length != 1 && parameters.length != 3) || !parameters[0].isArray()
-				|| !"byte".equals(parameters[0].getComponentType().getName())) { //$NON-NLS-1$
+	private static boolean isBinaryApi(MethodInvocation call, IMethodBinding method) {
+		Set<String> contracts= CONTRACTS.get(method.getName());
+		if (contracts == null) {
 			return false;
 		}
-		if (parameters.length == 3 && (!"int".equals(parameters[1].getName()) || !"int".equals(parameters[2].getName()))) { //$NON-NLS-1$ //$NON-NLS-2$
+		List<String> parameters= Arrays.stream(method.getParameterTypes()).map(ITypeBinding::getQualifiedName).toList();
+		if (!BUFFER.equals(parameters) && !SLICE.equals(parameters)) {
 			return false;
 		}
-		String owner= method.getDeclaringClass().getErasure().getQualifiedName();
-		return switch (method.getName()) {
-			case "write" -> "java.io.DataOutput".equals(owner) || "java.io.OutputStream".equals(owner); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-			case "read" -> "java.io.InputStream".equals(owner); //$NON-NLS-1$ //$NON-NLS-2$
-			case "readFully" -> "java.io.DataInput".equals(owner); //$NON-NLS-1$ //$NON-NLS-2$
-			default -> false;
-		};
+		Set<String> visited= new HashSet<>();
+		if (hasContract(method.getDeclaringClass(), contracts, visited)) {
+			return true;
+		}
+		// A class can implement a DataInput/DataOutput method inherited from an unrelated base.
+		ITypeBinding receiver= call.getExpression() == null ? ContainerAstFacts.enclosingType(call)
+				: call.getExpression().resolveTypeBinding();
+		return hasContract(receiver, contracts, visited);
+	}
+
+	private static boolean hasContract(ITypeBinding type, Set<String> contracts, Set<String> visited) {
+		if (type == null || type.isRecovered() || !visited.add(type.getKey())) {
+			return false;
+		}
+		if (!type.isFromSource() && contracts.contains(type.getQualifiedName())) {
+			return true;
+		}
+		for (ITypeBinding iface : type.getInterfaces()) {
+			if (hasContract(iface, contracts, visited)) {
+				return true;
+			}
+		}
+		return hasContract(type.getSuperclass(), contracts, visited);
 	}
 }
