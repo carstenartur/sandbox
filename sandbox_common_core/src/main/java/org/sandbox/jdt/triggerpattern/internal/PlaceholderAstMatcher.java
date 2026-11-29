@@ -28,6 +28,7 @@ import org.eclipse.jdt.core.dom.Expression;
 import org.eclipse.jdt.core.dom.ExpressionStatement;
 import org.eclipse.jdt.core.dom.FieldDeclaration;
 import org.eclipse.jdt.core.dom.IExtendedModifier;
+import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.ImportDeclaration;
 import org.eclipse.jdt.core.dom.InfixExpression;
 import org.eclipse.jdt.core.dom.MarkerAnnotation;
@@ -493,7 +494,7 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 *         no matching import is found
 	 * @since 1.3.8
 	 */
-	private String resolveSimpleNameViaImports(SimpleName simpleName) {
+	final String resolveSimpleNameViaImports(SimpleName simpleName) {
 		CompilationUnit cu = findCompilationUnit(simpleName);
 		if (cu == null) {
 			return null;
@@ -549,11 +550,10 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 * 
 	 * @param patternType the pattern constructor type
 	 * @param sourceType the source constructor type
-	 * @param sourceNode the source AST node (used to find the CompilationUnit for imports)
 	 * @return {@code true} if the types match
 	 * @since 1.3.8
 	 */
-	private boolean matchConstructorTypes(Type patternType, Type sourceType, ASTNode sourceNode) {
+	private boolean matchConstructorTypes(Type patternType, Type sourceType) {
 		// Try structural match first
 		if (patternType.subtreeMatch(this, sourceType)) {
 			return true;
@@ -571,17 +571,13 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 		if (patternName instanceof QualifiedName patternQN && sourceName instanceof SimpleName sourceSN) {
 			String patternFqn = patternQN.getFullyQualifiedName();
 			
-			// Check java.lang.* types (implicitly imported)
-			if (patternFqn.startsWith("java.lang.")) { //$NON-NLS-1$
-				String patternSimple = patternQN.getName().getIdentifier();
-				if (patternSimple.equals(sourceSN.getIdentifier())) {
-					return true;
-				}
+			ITypeBinding binding = sourceType.resolveBinding();
+			if (binding != null && !binding.isRecovered()) {
+				return patternFqn.equals(binding.getErasure().getQualifiedName());
 			}
-			
-			// Resolve via explicit imports
 			String resolvedFqn = resolveSimpleNameViaImports(sourceSN);
-			return patternFqn.equals(resolvedFqn);
+			return resolvedFqn != null ? patternFqn.equals(resolvedFqn)
+					: patternFqn.equals("java.lang." + sourceSN.getIdentifier()); //$NON-NLS-1$
 		}
 		
 		return false;
@@ -666,7 +662,7 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 		}
 		
 		// Match constructor type with FQN-to-SimpleName support
-		if (!matchConstructorTypes(patternNode.getType(), otherCreation.getType(), otherCreation)) {
+		if (!matchConstructorTypes(patternNode.getType(), otherCreation.getType())) {
 			return false;
 		}
 		

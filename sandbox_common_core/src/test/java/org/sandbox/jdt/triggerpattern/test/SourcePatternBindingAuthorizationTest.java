@@ -14,6 +14,7 @@ import java.util.Map;
 import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTParser;
 import org.eclipse.jdt.core.dom.CompilationUnit;
+import org.eclipse.jdt.core.dom.NodeFinder;
 import org.junit.jupiter.api.Test;
 import org.sandbox.jdt.triggerpattern.api.BatchTransformationProcessor;
 import org.sandbox.jdt.triggerpattern.api.GuardContext;
@@ -26,6 +27,8 @@ import org.sandbox.jdt.triggerpattern.api.RewriteAlternative;
 import org.sandbox.jdt.triggerpattern.api.SemanticRewritePlan;
 import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 import org.sandbox.jdt.triggerpattern.api.TriggerPatternEngine;
+import org.sandbox.jdt.triggerpattern.internal.PatternParser;
+import org.sandbox.jdt.triggerpattern.internal.PlaceholderAstMatcher;
 
 /** Source API identity is a prerequisite independent of rewrite guards. */
 class SourcePatternBindingAuthorizationTest {
@@ -69,6 +72,37 @@ class SourcePatternBindingAuthorizationTest {
 		assertFalse(results.get(0).isSemanticUnknown());
 	}
 
+	@Test
+	void unresolvedConstructorUsesExplicitImportsBeforeJavaLang() {
+		String code = "class Example { Object run() { return new String(); } }";
+		Pattern constructor = Pattern.of("new java.lang.String()", PatternKind.CONSTRUCTOR);
+		TriggerPatternEngine engine = new TriggerPatternEngine();
+		assertTrue(engine.findMatches(parse("import other.String; " + code, false), constructor).isEmpty());
+		CompilationUnit implicit = parse(code, false);
+		assertEquals(1, engine.findMatches(implicit, constructor).size());
+		assertTrue(engine.findExecutableMatches(implicit, constructor).isEmpty());
+	}
+
+	@Test
+	void javaLangSubpackagesRequireAnImport() {
+		String code = "class Example { Object run() { return new ReferenceQueue(); } }";
+		Pattern constructor = Pattern.of("new java.lang.ref.ReferenceQueue()", PatternKind.CONSTRUCTOR);
+		TriggerPatternEngine engine = new TriggerPatternEngine();
+		assertTrue(engine.findMatches(parse(code, false), constructor).isEmpty());
+		assertEquals(1, engine.findMatches(parse("import java.lang.ref.ReferenceQueue; " + code, false), constructor).size());
+	}
+
+	@Test
+	void resolvedShadowedConstructorMatchesOnlyTheQualifiedJdkType() {
+		String code = "class Example { static class String {} void run() { new String(); new java.lang.String(); } }";
+		CompilationUnit unit = parse(code, true);
+		Pattern constructor = Pattern.of("new java.lang.String()", PatternKind.CONSTRUCTOR);
+		List<Match> executable = new TriggerPatternEngine().findExecutableMatches(unit, constructor);
+		assertEquals(List.of(code.indexOf("new java.lang.String()")), executable.stream().map(Match::getOffset).toList());
+		var local = NodeFinder.perform(unit, code.indexOf("new String()"), "new String()".length());
+		assertFalse(new PatternParser().parse(constructor).subtreeMatch(new PlaceholderAstMatcher(), local));
+	}
+
 	private static BatchTransformationProcessor processor() {
 		HintFile file = new HintFile();
 		file.setBindingPolicy(HintBindingPolicy.REQUIRED);
@@ -77,8 +111,12 @@ class SourcePatternBindingAuthorizationTest {
 	}
 
 	private static CompilationUnit parse(boolean bindings) {
+		return parse("import java.util.Collections; class Example { Object run() { return Collections.emptyList(); } }", bindings);
+	}
+
+	private static CompilationUnit parse(String source, boolean bindings) {
 		ASTParser parser = ASTParser.newParser(AST.getJLSLatest());
-		parser.setSource("import java.util.Collections; class Example { Object run() { return Collections.emptyList(); } }".toCharArray());
+		parser.setSource(source.toCharArray());
 		if (bindings) {
 			parser.setResolveBindings(true);
 			parser.setEnvironment(new String[0], new String[0], null, true);

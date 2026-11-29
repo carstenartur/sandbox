@@ -442,10 +442,10 @@ public final class FqnAwarePlaceholderAstMatcher extends PlaceholderAstMatcher {
 			return false;
 		}
 		String resolved = resolveSimpleNameViaImports(simpleName);
-		if (expectedFqn.equals(resolved)) {
-			return true;
+		if (resolved != null) {
+			return expectedFqn.equals(resolved);
 		}
-		if (expectedFqn.startsWith("java.lang.")) { //$NON-NLS-1$
+		if (expectedFqn.equals("java.lang." + identifier)) { //$NON-NLS-1$
 			return true;
 		}
 		CompilationUnit cu = findCompilationUnit(simpleName);
@@ -456,27 +456,6 @@ public final class FqnAwarePlaceholderAstMatcher extends PlaceholderAstMatcher {
 			}
 		}
 		return importOnDemandCanResolve(simpleName, expectedFqn);
-	}
-
-	private String resolveSimpleNameViaImports(SimpleName simpleName) {
-		CompilationUnit cu = findCompilationUnit(simpleName);
-		if (cu == null) {
-			return null;
-		}
-		@SuppressWarnings("unchecked")
-		List<ImportDeclaration> imports = cu.imports();
-		for (ImportDeclaration importDecl : imports) {
-			if (importDecl.isStatic() || importDecl.isOnDemand()) {
-				continue;
-			}
-			String importFqn = importDecl.getName().getFullyQualifiedName();
-			int lastDot = importFqn.lastIndexOf('.');
-			String importSimpleName = lastDot >= 0 ? importFqn.substring(lastDot + 1) : importFqn;
-			if (simpleName.getIdentifier().equals(importSimpleName)) {
-				return importFqn;
-			}
-		}
-		return null;
 	}
 
 	private boolean importOnDemandCanResolve(SimpleName simpleName, String expectedFqn) {
