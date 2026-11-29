@@ -167,14 +167,14 @@ class MiningConfigFilteringTest {
 		exec(repoDir, "git", "init", ".");
 
 		// Create an initial commit
-		Files.writeString(repoDir.resolve("base.txt"), "base");
+		Files.writeString(repoDir.resolve("base.txt"), "base", StandardCharsets.UTF_8);
 		exec(repoDir, "git", "add", ".");
 		exec(repoDir, "git", "-c", "user.name=Test", "-c", "user.email=test@test.com",
 				"commit", "-m", "Initial");
 
 		// Create a second commit that touches 3 files
 		for (int i = 0; i < 3; i++) {
-			Files.writeString(repoDir.resolve("file" + i + ".txt"), "content " + i);
+			Files.writeString(repoDir.resolve("file" + i + ".txt"), ("content " + i), StandardCharsets.UTF_8);
 		}
 		exec(repoDir, "git", "add", ".");
 		exec(repoDir, "git", "-c", "user.name=Test", "-c", "user.email=test@test.com",
@@ -201,14 +201,14 @@ class MiningConfigFilteringTest {
 		exec(repoDir, "git", "init", ".");
 
 		// Initial commit
-		Files.writeString(repoDir.resolve("base.txt"), "base");
+		Files.writeString(repoDir.resolve("base.txt"), "base", StandardCharsets.UTF_8);
 		exec(repoDir, "git", "add", ".");
 		exec(repoDir, "git", "-c", "user.name=Test", "-c", "user.email=test@test.com",
 				"commit", "-m", "Initial");
 
 		// Second commit touches 2 files
-		Files.writeString(repoDir.resolve("a.txt"), "aaa");
-		Files.writeString(repoDir.resolve("b.txt"), "bbb");
+		Files.writeString(repoDir.resolve("a.txt"), "aaa", StandardCharsets.UTF_8);
+		Files.writeString(repoDir.resolve("b.txt"), "bbb", StandardCharsets.UTF_8);
 		exec(repoDir, "git", "add", ".");
 		exec(repoDir, "git", "-c", "user.name=Test", "-c", "user.email=test@test.com",
 				"commit", "-m", "Add two files");

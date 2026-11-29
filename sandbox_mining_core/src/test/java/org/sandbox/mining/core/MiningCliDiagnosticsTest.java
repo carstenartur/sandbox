@@ -34,7 +34,8 @@ class MiningCliDiagnosticsTest {
 	@Test
 	void reportsInvalidConfigurationWithoutQuotingItsContents() throws Exception {
 		Path config = tempDir.resolve("config.yml");
-		Files.writeString(config, "repositories: [https://example.invalid/repo?marker=demo-only\n");
+		Files.writeString(config, "repositories: [https://example.invalid/repo?marker=demo-only\n",
+				StandardCharsets.UTF_8);
 		String error = invoke(1, "--config", config.toString());
 		assertTrue(error.contains("YAML in --config at line"));
 		assertFalse(error.contains("demo-only"));
