@@ -30,6 +30,7 @@ import org.sandbox.jdt.triggerpattern.api.RuleExampleSuite;
 import org.sandbox.jdt.triggerpattern.api.RuleExampleSuite.Example;
 import org.sandbox.jdt.triggerpattern.api.RuleExampleVerifier;
 import org.sandbox.jdt.triggerpattern.api.RuleExampleVerifier.Outcome;
+import org.sandbox.jdt.triggerpattern.api.RuleExampleVerifier.Result;
 import org.sandbox.jdt.triggerpattern.internal.BuiltInGuardRegistration;
 import org.sandbox.jdt.triggerpattern.internal.RuleAuthoringDocument;
 import org.sandbox.jdt.triggerpattern.internal.RuleAuthoringDocument.ChangeExample;
@@ -92,7 +93,7 @@ class RuleExampleVerificationTest {
 	void positiveAndCounterexamplePassExactOutputCompilationAndIdempotence() {
 		var report = verifier.verify(RULE, suite());
 		assertTrue(report.passed(), report.toString());
-		assertEquals(List.of(Outcome.PASS, Outcome.PASS), report.results().stream().map(r -> r.outcome()).toList());
+		assertEquals(List.of(Outcome.PASS, Outcome.PASS), report.results().stream().map(Result::outcome).toList());
 		assertEquals(64, report.ruleSha256().length());
 		assertEquals(64, report.suiteSha256().length());
 	}

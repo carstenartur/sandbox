@@ -26,6 +26,7 @@ import javax.tools.SimpleJavaFileObject;
 import javax.tools.ToolProvider;
 
 import org.eclipse.jdt.core.JavaCore;
+import org.eclipse.jdt.core.compiler.IProblem;
 import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTParser;
 import org.eclipse.jdt.core.dom.CompilationUnit;
@@ -233,7 +234,7 @@ class BindingSubstitutionTest {
 	private void assertStatementReplacement(String sourcePattern, String replacement, String source, String expected)
 			throws Exception {
 		assertReplacement(sourcePattern, replacement, source, expected);
-		assertFalse(Arrays.stream(parse(expected).getProblems()).anyMatch(problem -> problem.isError()),
+		assertFalse(Arrays.stream(parse(expected).getProblems()).anyMatch(IProblem::isError),
 				"The substituted statement must remain valid Java syntax");
 	}
 

@@ -21,6 +21,7 @@ import java.util.Set;
 
 import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.jdt.core.JavaCore;
+import org.eclipse.jdt.core.compiler.IProblem;
 import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.ASTParser;
@@ -298,7 +299,7 @@ public final class RuleExampleVerifier {
 	}
 
 	private static String syntaxProblem(CompilationUnit unit) {
-		var error = Arrays.stream(unit.getProblems()).filter(problem -> problem.isError()).findFirst();
+		var error = Arrays.stream(unit.getProblems()).filter(IProblem::isError).findFirst();
 		if (error.isPresent()) {
 			return error.get().getMessage();
 		}

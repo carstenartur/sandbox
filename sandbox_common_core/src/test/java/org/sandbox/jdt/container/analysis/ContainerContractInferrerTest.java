@@ -26,6 +26,7 @@ import org.sandbox.jdt.container.api.ContainerRecommendation.AutomationLevel;
 import org.sandbox.jdt.container.api.ContainerRecommendation.Confidence;
 import org.sandbox.jdt.container.api.ContainerRecommendation.ContractProperty;
 import org.sandbox.jdt.container.api.ContainerRecommendation.Preservation;
+import org.sandbox.jdt.container.api.ContainerRuleDescriptor;
 import org.sandbox.jdt.container.api.ContainerRuleDescriptor.RuleOwnership;
 import org.sandbox.jdt.container.api.ContainerShape;
 import org.sandbox.jdt.container.api.ContainerUsageProfile;
@@ -160,7 +161,7 @@ class ContainerContractInferrerTest {
 	@Test
 	void registryHasStableUniqueIdentifiers() {
 		List<String> ids= ContainerRuleRegistry.all().stream()
-				.map(rule -> rule.ruleId())
+				.map(ContainerRuleDescriptor::ruleId)
 				.toList();
 
 		assertEquals(ids.size(), ids.stream().distinct().count());

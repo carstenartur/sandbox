@@ -335,7 +335,7 @@ class JdtStringCleanupContractTest {
 	void isBlankSupportsPositiveAndNegativeLengthVariants() {
 		for (String method : List.of("strip", "stripLeading", "stripTrailing")) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 			for (String comparison : List.of("== 0", "<= 0", "< 1", "!= 0", "> 0", ">= 1")) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$
-				boolean positive= comparison.equals("== 0") || comparison.equals("<= 0") || comparison.equals("< 1"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				boolean positive= "== 0".equals(comparison) || "<= 0".equals(comparison) || "< 1".equals(comparison); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 				assertRewrite(isBlank,
 						"class Test { boolean m(String text) { return text." + method + "().length() " + comparison + "; } }", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 						"class Test { boolean m(String text) { return " + (positive ? "" : "!") + "text.isBlank(); } }"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
@@ -423,7 +423,7 @@ class JdtStringCleanupContractTest {
 		assertFalse(results.get(0).hasReplacement());
 		assertTrue(results.get(0).isSemanticUnknown());
 		assertTrue(results.get(0).unknownSemanticRequirements().stream()
-				.anyMatch(requirement -> requirement.guardName().equals("stringIsBlankSafe"))); //$NON-NLS-1$
+				.anyMatch(requirement -> "stringIsBlankSafe".equals(requirement.guardName()))); //$NON-NLS-1$
 	}
 
 	@Test

@@ -514,7 +514,7 @@ public final class BuiltInGuards {
 		}
 
 		// Navigate to the enclosing body declaration to check annotations
-		BodyDeclaration bodyDecl = findEnclosingBodyDeclaration(node);
+		BodyDeclaration bodyDecl = findEnclosing(node, BodyDeclaration.class);
 		if (bodyDecl != null) {
 			for (Object modifier : bodyDecl.modifiers()) {
 				if (modifier instanceof Annotation annotation) {
@@ -936,7 +936,7 @@ public final class BuiltInGuards {
 		if (node == null) {
 			return false;
 		}
-		TypeDeclaration typeDecl = findEnclosingTypeDeclaration(node);
+		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);
 		if (typeDecl == null) {
 			return false;
 		}
@@ -969,7 +969,7 @@ public final class BuiltInGuards {
 		if (node instanceof BodyDeclaration bd) {
 			bodyDecl = bd;
 		} else {
-			bodyDecl = findEnclosingBodyDeclaration(node);
+			bodyDecl = findEnclosing(node, BodyDeclaration.class);
 		}
 		if (bodyDecl != null) {
 			for (Object modifier : bodyDecl.modifiers()) {
@@ -1035,7 +1035,7 @@ public final class BuiltInGuards {
 		if (node == null) {
 			return false;
 		}
-		TypeDeclaration typeDecl = findEnclosingTypeDeclaration(node);
+		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);
 		if (typeDecl == null) {
 			return false;
 		}
@@ -1089,6 +1089,15 @@ public final class BuiltInGuards {
 	}
 
 	// ---- Helper methods ----
+
+	private static <T extends ASTNode> T findEnclosing(ASTNode node, Class<T> type) {
+		for (ASTNode current = node; current != null; current = current.getParent()) {
+			if (type.isInstance(current)) {
+				return type.cast(current);
+			}
+		}
+		return null;
+	}
 
 	/**
 	 * Resolves the type binding for an AST node.
@@ -1278,20 +1287,6 @@ public final class BuiltInGuards {
 	}
 
 	/**
-	 * Finds the nearest enclosing BodyDeclaration for an AST node.
-	 */
-	private static BodyDeclaration findEnclosingBodyDeclaration(ASTNode node) {
-		ASTNode current = node;
-		while (current != null) {
-			if (current instanceof BodyDeclaration bodyDecl) {
-				return bodyDecl;
-			}
-			current = current.getParent();
-		}
-		return null;
-	}
-
-	/**
 	 * Checks if an AST node matches the given element kind string.
 	 */
 	private static boolean matchesElementKind(ASTNode node, String elementKind) {
@@ -1334,20 +1329,6 @@ public final class BuiltInGuards {
 					|| node instanceof RecordDeclaration;
 			default -> false;
 		};
-	}
-
-	/**
-	 * Finds the nearest enclosing TypeDeclaration for an AST node.
-	 */
-	private static TypeDeclaration findEnclosingTypeDeclaration(ASTNode node) {
-		ASTNode current = node;
-		while (current != null) {
-			if (current instanceof TypeDeclaration typeDecl) {
-				return typeDecl;
-			}
-			current = current.getParent();
-		}
-		return null;
 	}
 
 	/**
@@ -1518,7 +1499,7 @@ public final class BuiltInGuards {
 		if (node == null) {
 			return false;
 		}
-		TypeDeclaration typeDecl = findEnclosingTypeDeclaration(node);
+		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);
 		if (typeDecl == null) {
 			return false;
 		}
@@ -1601,7 +1582,7 @@ public final class BuiltInGuards {
 		if (node == null) {
 			return false;
 		}
-		TypeDeclaration typeDecl = findEnclosingTypeDeclaration(node);
+		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);
 		if (typeDecl == null) {
 			return false;
 		}
@@ -1670,7 +1651,7 @@ public final class BuiltInGuards {
 		if (node == null) {
 			return false;
 		}
-		MethodDeclaration methodDecl = findEnclosingMethodDeclaration(node);
+		MethodDeclaration methodDecl = findEnclosing(node, MethodDeclaration.class);
 		if (methodDecl == null) {
 			return false;
 		}
@@ -1695,7 +1676,7 @@ public final class BuiltInGuards {
 		if (node == null) {
 			return false;
 		}
-		MethodDeclaration methodDecl = findEnclosingMethodDeclaration(node);
+		MethodDeclaration methodDecl = findEnclosing(node, MethodDeclaration.class);
 		if (methodDecl == null) {
 			return false;
 		}
@@ -1719,20 +1700,6 @@ public final class BuiltInGuards {
 		}
 		ASTNode node = ctx.getBinding(args[0].toString());
 		return node instanceof StringLiteral;
-	}
-
-	/**
-	 * Finds the nearest enclosing MethodDeclaration for an AST node.
-	 */
-	private static MethodDeclaration findEnclosingMethodDeclaration(ASTNode node) {
-		ASTNode current = node;
-		while (current != null) {
-			if (current instanceof MethodDeclaration methodDecl) {
-				return methodDecl;
-			}
-			current = current.getParent();
-		}
-		return null;
 	}
 
 	/**
@@ -1819,7 +1786,7 @@ public final class BuiltInGuards {
 		if (node == null) {
 			return false;
 		}
-		MethodDeclaration methodDecl = findEnclosingMethodDeclaration(node);
+		MethodDeclaration methodDecl = findEnclosing(node, MethodDeclaration.class);
 		if (methodDecl == null) {
 			return false;
 		}
@@ -1975,7 +1942,7 @@ public final class BuiltInGuards {
 		if (node == null) {
 			return false;
 		}
-		TypeDeclaration typeDecl = findEnclosingTypeDeclaration(node);
+		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);
 		if (typeDecl == null) {
 			return false;
 		}
