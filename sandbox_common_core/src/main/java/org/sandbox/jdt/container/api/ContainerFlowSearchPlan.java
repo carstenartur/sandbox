@@ -63,14 +63,19 @@ public record ContainerFlowSearchPlan(List<SearchSeed> seeds) {
 
 		/** Stable key for deterministic de-duplication. */
 		public String stableKey() {
-			return kind + "|" + bindingKey + '|' + ownerKey + '|'
-					+ javaElementHandle + '|' + signatureIndex; //$NON-NLS-1$
+			return kind.name() + '|' + keyPart(bindingKey) + '|' + keyPart(ownerKey) + '|'
+					+ keyPart(javaElementHandle) + '|' + signatureIndex;
 		}
 
 		/** Returns whether the workspace layer can resolve the exact Java element. */
 		public boolean hasJavaElementHandle() {
 			return !javaElementHandle.isEmpty();
 		}
+	}
+
+	/** Escapes the delimiter and its escape character in opaque JDT identities. */
+	static String keyPart(String value) {
+		return value.replace("\\", "\\\\").replace("|", "\\|"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 	}
 
 	public enum SearchKind {

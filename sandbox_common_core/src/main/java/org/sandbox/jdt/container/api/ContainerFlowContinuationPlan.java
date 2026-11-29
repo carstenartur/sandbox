@@ -77,9 +77,10 @@ public record ContainerFlowContinuationPlan(
 		 * to several members of an override family.
 		 */
 		public String stableKey() {
-			return boundaryNodeId + '|' + kind + '|' + relationship + '|'
-					+ compilationUnitHandle + '|' + exactTargetHandle + '|'
-					+ profile.identity().bindingKey();
+			return ContainerFlowSearchPlan.keyPart(boundaryNodeId) + '|' + kind + '|' + relationship + '|'
+					+ ContainerFlowSearchPlan.keyPart(compilationUnitHandle) + '|'
+					+ ContainerFlowSearchPlan.keyPart(exactTargetHandle) + '|'
+					+ ContainerFlowSearchPlan.keyPart(profile.identity().bindingKey());
 		}
 	}
 
@@ -132,9 +133,10 @@ public record ContainerFlowContinuationPlan(
 	private static void validateUniqueRoots(List<ContinuationRoot> roots) {
 		Set<String> keys= new HashSet<>();
 		for (ContinuationRoot root : roots) {
-			if (!keys.add(root.stableKey())) {
+			String key= root.stableKey();
+			if (!keys.add(key)) {
 				throw new IllegalArgumentException(
-						"Duplicate container flow continuation root: " + root.stableKey()); //$NON-NLS-1$
+						"Duplicate container flow continuation root: " + key); //$NON-NLS-1$
 			}
 		}
 	}

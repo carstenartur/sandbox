@@ -107,6 +107,15 @@ class ContainerFlowContinuationPlanTest {
 	}
 
 	@Test
+	void separatorInUnitOrTargetDoesNotMergeDistinctRoots() {
+		ContinuationRoot first= callRoot("A.java|=B", "member"); //$NON-NLS-1$ //$NON-NLS-2$
+		ContinuationRoot second= callRoot("A.java", "=B|member"); //$NON-NLS-1$ //$NON-NLS-2$
+
+		assertEquals(List.of(first, second),
+				new ContainerFlowContinuationPlan(List.of(first, second), List.of()).roots());
+	}
+
+	@Test
 	void rejectsDuplicateRoots() {
 		ContinuationRoot root= new ContinuationRoot(
 				"field:values", //$NON-NLS-1$
@@ -122,12 +131,16 @@ class ContainerFlowContinuationPlanTest {
 	}
 
 	private static ContinuationRoot callRoot(String targetHandle) {
+		return callRoot("Caller.java", targetHandle); //$NON-NLS-1$
+	}
+
+	private static ContinuationRoot callRoot(String unitHandle, String targetHandle) {
 		return new ContinuationRoot(
 				"parameter:method:0", //$NON-NLS-1$
 				ContinuationKind.CALL_ARGUMENT,
 				Relationship.ROOT_TO_BOUNDARY,
 				EdgeKind.ARGUMENT_TO_PARAMETER,
-				"Caller.java", //$NON-NLS-1$
+				unitHandle,
 				targetHandle,
 				profile("values")); //$NON-NLS-1$
 	}
