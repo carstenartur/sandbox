@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 2,
+  "candidateId": "6552ac153deef60d6af44df237c83eb4b14a5fdc3ffd987a631147805db9d397",
+  "revision": 1,
+  "candidateOrdinal": 0,
+  "dslRule": "$collection.size() \u003e 0 :: instanceof($collection, \"java.util.Collection\")\n\u003d\u003e ! $collection.isEmpty()\n;;",
+  "beforeExample": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class MyClass {\n    public void myMethod(List\u003cString\u003e input) {\n        if (input.size() \u003e 0) {\n            System.out.println(\"Input is not empty.\");\n        }\n        List\u003cInteger\u003e anotherList \u003d new ArrayList\u003c\u003e();\n        if (anotherList.size() \u003e 0) {\n            System.out.println(\"Another list is not empty.\");\n        }\n    }\n}",
+  "afterExample": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class MyClass {\n    public void myMethod(List\u003cString\u003e input) {\n        if (!input.isEmpty()) {\n            System.out.println(\"Input is not empty.\");\n        }\n        List\u003cInteger\u003e anotherList \u003d new ArrayList\u003c\u003e();\n        if (!anotherList.isEmpty()) {\n            System.out.println(\"Another list is not empty.\");\n        }\n    }\n}",
+  "negativeExample": "public class MyClass {\n    public void myMethod(String[] input) {\n        if (input.length \u003e 0) { // Not a collection, should not match\n            System.out.println(\"Array is not empty.\");\n        }\n    }\n}",
+  "targetHintFile": "collections.sandbox-hint",
+  "sourceCommit": "153ee92b90800dbba97046e076a2039646f5eef1",
+  "sourceRepo": "https://github.com/carstenartur/sandbox",
+  "sourceEvidence": {
+    "path": "sandbox_usage_view/src/org/sandbox/jdt/ui/helper/views/JavaHelperView.java",
+    "before": "if (input.size() \u003e 0) {",
+    "after": "if (!input.isEmpty()) {",
+    "diffHunk": "diff --git a/sandbox_usage_view/src/org/sandbox/jdt/ui/helper/views/JavaHelperView.java b/sandbox_usage_view/src/org/sandbox/jdt/ui/helper/views/JavaHelperView.java\nindex ceae8e0..b971eab 100644\n--- a/sandbox_usage_view/src/org/sandbox/jdt/ui/helper/views/JavaHelperView.java\n+++ b/sandbox_usage_view/src/org/sandbox/jdt/ui/helper/views/JavaHelperView.java\n@@ -448,7 +448,7 @@\n \t\t\t\t\t\tinput.add(item);\n \t\t\t\t\t}\n \t\t\t\t}\n-\t\t\t\tif (input.size() \u003e 0) {\n+\t\t\t\tif (!input.isEmpty()) {\n \t\t\t\t\tsetInput(input);\n \t\t\t\t\treturn true;\n \t\t\t\t}\n"
+  },
+  "category": "Code Style",
+  "summary": "Replace Collection.size() \u003e 0 with !Collection.isEmpty().",
+  "sourceVersion": "21",
+  "status": "DSL_VALID",
+  "discoveredAt": "2026-11-29T02:18:48.229306635Z",
+  "ruleFingerprint": "sha256:6c92bb5cdd40121acca606df31ce8abe95c48d3bf3786ef8c405c07dd9f83d32",
+  "behaviorFingerprint": "sha256:c8627120d51a523d0573e0c8b0c38e0467069267726d60efff13ffb545b1813c",
+  "verification": {
+    "successful": false,
+    "stage": "BEFORE_MATCH",
+    "message": "Positive example produced no replacement",
+    "verifiedAt": "2026-11-29T02:24:23.634068768Z",
+    "verifierVersion": "9",
+    "matches": 0,
+    "replacements": 0
+  },
+  "transitions": []
+}

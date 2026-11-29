@@ -1,14 +1,14 @@
 {
-  "totalProcessed": 2345,
-  "relevant": 183,
-  "irrelevant": 2162,
+  "totalProcessed": 2401,
+  "relevant": 186,
+  "irrelevant": 2215,
   "duplicates": 0,
-  "green": 173,
+  "green": 176,
   "yellow": 0,
   "red": 2,
   "irrelevantReasons": {
     "The commit involves the deletion of a configuration file (.api_filters) and does not contain any Java code changes that can be addressed by a local, semantics-preserving cleanup rule.": 1,
-    "Source evidence: Source spans do not occur in the same changed block of the named file": 27,
+    "Source evidence: Source spans do not occur in the same changed block of the named file": 31,
     "The transformation involves inlining a local variable that is immediately returned. The DSL primarily supports expression-level or single-statement rewrites, and does not provide mechanisms to match a sequence of statements (variable declaration followed by a return statement) and collapse them into a single return statement while analyzing variable usage. This falls under \u0027statement restructuring\u0027 which is not supported.": 1,
     "The change is exclusively within a Javadoc comment. The TriggerPattern DSL is designed for transforming Java source code (AST nodes, expressions, statements, declarations, annotations), not for parsing or modifying Javadoc comments.": 1,
     "The commit modifies an XML configuration file (.api_filters) and not a Java source file. The TriggerPattern DSL is strictly for Java code transformations.": 1,
@@ -63,7 +63,7 @@
     "Positive response needs a path and original before/after spans (1..512 characters)": 5,
     "The transformation involves an Eclipse-specific exception type (org.eclipse.core.runtime.CoreException). Providing JDK-only examples for this specific exception type replacement is not possible, as required by the safety policy. Generalizing to JDK types (e.g., from RuntimeException to Exception) would change the semantic intent of the original commit.": 1,
     "The transformation involves restructuring control flow by adding a try-with-resources block and removing a finally block, which is not supported by the current TriggerPattern DSL for statement-level rewrites. The DSL focuses on expression and method-level transformations, not arbitrary code insertion or block-level restructuring.": 1,
-    "Source evidence: Source evidence must identify a changed Java expression or statement": 4,
+    "Source evidence: Source evidence must identify a changed Java expression or statement": 6,
     "The commit modifies `Bundle-Version` in `MANIFEST.MF` files, which are configuration files and not Java source code. The TriggerPattern DSL is designed for Java code transformations.": 1,
     "This commit involves a significant architectural change, including altering data structures (ArrayList to LinkedHashMap), changing control flow (replacing a direct loop with an intermediate collection phase and a second loop), and modifying method arguments. These are complex refactorings that cannot be expressed with the current TriggerPattern DSL, which focuses on local expression, declaration, or annotation transformations. The DSL does not support arbitrary statement insertion, deletion, reordering, or complex control flow modifications.": 1,
     "The cleanup involves replacing an Eclipse-specific API call (`org.eclipse.core.runtime.Platform.getLog`) with another Eclipse-specific API call (`org.eclipse.core.runtime.ILog.of`). The DSL\u0027s requirement for \u0027JDK-only examples\u0027 and to \u0027return noCleanup\u003dtrue when real API bindings are required\u0027 means that a compiling and meaningful example cannot be provided without either creating dependency stubs (which is disallowed) or using non-JDK classes (which is also disallowed for examples). Therefore, this valid transformation cannot be demonstrated within the specified constraints.": 1,
@@ -143,7 +143,7 @@
     "The commit involves complex control flow restructuring (splitting logical OR conditions into nested if-else if blocks with new conditional logic). The DSL is designed for localized expression or declaration rewrites, not for altering the structure of conditional statements.": 1,
     "The commit modifies a pom.xml file, not Java code. The TriggerPattern DSL is designed for Java code transformations.": 1,
     "This commit is a revert that removes a significant block of functionality (control character processing in a document), rather than a semantics-preserving cleanup or refactoring of existing Java code. Such a large-scale deletion of features is not expressible as a simple DSL transformation rule.": 1,
-    "Source evidence: Source evidence requires one textual rewrite alternative": 3,
+    "Source evidence: Source evidence requires one textual rewrite alternative": 6,
     "The proposed change involves non-JDK APIs (Eclipse IWorkbenchWindow and IWorkbenchPage) for which standalone verification and JDK-only examples cannot be provided, violating the specified constraints.": 1,
     "The proposed change involves a non-JDK API (Eclipse SWT StyledText) for which standalone verification and JDK-only examples cannot be provided, violating the specified constraints.": 1,
     "The commit introduces complex control flow (if/else statements, anonymous inner classes with asyncExec calls) and structural modifications that are not supported by the current DSL for expression replacements. The DSL explicitly disallows inserting new statements or control flow blocks.": 1,
@@ -1236,7 +1236,46 @@
     "The commit changes a Maven pom.xml file to update a plugin version, which is not a Java code cleanup.": 3,
     "The commit adds a new Markdown file (CODE_OF_CONDUCT.md), which is not a Java code cleanup.": 1,
     "The commit modifies a Maven pom.xml file to update a dependency version. This is not a Java code cleanup and cannot be expressed with the TriggerPattern DSL.": 2,
-    "The commit modifies a GitHub Actions workflow YAML file to update an action version. This is not a Java code cleanup and cannot be expressed with the TriggerPattern DSL.": 2
+    "The commit modifies a GitHub Actions workflow YAML file to update an action version. This is not a Java code cleanup and cannot be expressed with the TriggerPattern DSL.": 2,
+    "The change is in pom.xml (Maven build configuration), not Java source code. The TriggerPattern DSL is designed for Java code transformations.": 2,
+    "The change is purely stylistic, converting concatenated String literals to Java text blocks. The TriggerPattern DSL does not support such low-level syntactic transformations of string literal representations. It primarily focuses on API usage and structural code changes.": 2,
+    "The transformation from `if (x instanceof Type) { Type var \u003d (Type) x; ... }` to `if (x instanceof Type var) { ... }` involves matching across multiple statement types (IfStatement, Block, VariableDeclarationStatement) and performing a structural rewrite that modifies the if-condition and removes a statement from the body. The current DSL primarily supports expression-level replacements or single-statement modifications (e.g., adding annotations, type widening) and does not provide primitives for such complex multi-statement structural changes or coordinated removal/modification of distinct AST nodes.": 1,
+    "The cleanup involves renaming method identifiers by removing underscores (e.g., `testMethod_name` to `testMethodname`). The TriggerPattern DSL allows matching method declarations and guarding on method names using regex (`methodNameMatches($name, \"regex\")`), but it does not provide string manipulation functions within the replacement part to programmatically transform the matched placeholder\u0027s value (e.g., replace underscores in `$name`). The replacement part can only use the original matched placeholder `$name` directly.": 1,
+    "The commit introduces a new local variable (`ReferenceHolder`), replaces an anonymous `ASTVisitor` with a call to a helper method (`HelperVisitor.callClassInstanceCreationVisitor`) that takes a lambda, and extracts type information for the helper method. This constitutes a significant architectural refactoring, involves multiple statement changes, and relies on an external utility (`HelperVisitor`) which is beyond the scope of local, expression-level cleanups supported by the TriggerPattern DSL. The DSL explicitly disallows architectural refactorings and speculative redesign.": 1,
+    "The commit only removes unused import statements. The DSL is for Java code transformations, not for direct management of import directives, which are typically handled by IDE\u0027s built-in cleanup features.": 1,
+    "The commit renames methods by converting a snake_case suffix to CamelCase (e.g., \u0027_oldway\u0027 to \u0027Oldway\u0027). This requires programmatic string manipulation of the method name identifier within the replacement part of a rule. While the DSL allows defining FixFunctions, their custom Java logic for dynamic string manipulation is not reliably executed due to current limitations (stubs always returning true). The DSL\u0027s direct replacement syntax does not support such dynamic string operations.": 1,
+    "The commit primarily adds cleanup logic to a helper class (`StringGetBytesExplicitEncoding.java`) and modifies a test case (`Java9CleanUpTest.java`) to introduce a code snippet (String.getBytes(\"Utf-8\")) that *will be* subject to the cleanup. However, the commit diffs do not contain a direct \u0027before\u0027 to \u0027after\u0027 code transformation that *applies* this cleanup. Therefore, a concrete `sourceEvidence` of an applied cleanup (removed/added lines of the same diff hunk showing the transformation) cannot be provided, which is a mandatory requirement.": 1,
+    "The commit involves refactoring a lambda body into a new static method and modifying the lambda to call this new method. This is a structural refactoring that requires creating a new method declaration and moving code, which is beyond the current capabilities of the TriggerPattern DSL.": 1,
+    "The primary changes are stylistic: removing redundant parentheses around boolean expressions (e.g., `!(\"UTF-8\".equals(value))`), removing redundant class qualification for static method calls (e.g., `ClassName.staticMethod()` to `staticMethod()`), changing variable declaration style (e.g., `String a, b;` to `String a; String b;`), and renaming an enum. According to the safety policy, \u0027formatting-only changes\u0027 should result in `noCleanup\u003dtrue`.": 1,
+    "The commit primarily involves removing empty, no-argument constructors (e.g., `public MyClass() {}`), simplifying fully qualified inner class names (e.g., `Outer.Inner` when `Outer` is already the enclosing class), and changing variable declaration style (e.g., `String a, b;` to `String a; String b;`). Deleting an entire method declaration (constructor) is a structural change not supported by the current expression-focused DSL. The FQN simplification and declaration style changes are stylistic/formatting and explicitly excluded by the safety policy.": 1,
+    "The changes involve reordering of declarations and simplification of static method calls from an internal Eclipse utility class (org.eclipse.jdt.internal.core.util.Util), which is outside the scope for JDK-only transformations. Removing an empty constructor is also not directly supported by expression-level DSL rules.": 1,
+    "All changes observed are field reordering within classes, which is a structural refactoring not supported by the current DSL for expression-level or simple statement rewrites.": 1,
+    "The change is in a GitHub Actions workflow file (.yml) and not a Java source code cleanup. It\u0027s an infrastructure/CI configuration update.": 1,
+    "This commit moves a \u0027default: break;\u0027 statement within a switch block. This is a stylistic formatting change, not a semantic cleanup or a local code improvement. The DSL is not designed for arbitrary code style enforcement.": 1,
+    "This commit removes an empty line, which is purely a formatting change. The DSL is designed for semantics-preserving code transformations, not for whitespace or empty line adjustments.": 1,
+    "Source evidence: Cannot check source evidence: IllegalArgumentException": 1,
+    "This commit changes a version number in a Maven pom.xml file, which is a build configuration change, not a Java code cleanup. The TriggerPattern DSL is for Java code transformations.": 1,
+    "The commit refactors internal AST traversal logic within the cleanup framework (replacing ASTVisitor with HelperVisitor calls), which is not a user-facing Java code cleanup pattern expressible in the TriggerPattern DSL.": 1,
+    "The commit adds a new cleanup helper file (`FormatterExplicitEncoding.java`) which defines a transformation from `new Formatter(..., String cs)` to `new Formatter(..., Charset cs)`. However, the diff does not contain any removed/added lines applying this transformation to existing code. The strict \u0027sourceEvidence\u0027 requirement, which demands verbatim before/after spans from a diff hunk, cannot be satisfied for a newly introduced helper without application examples in the same commit.": 1,
+    "The commit adds a new cleanup helper file (`PropertiesStoreToXMLExplicitEncoding.java`) which defines a transformation for `Properties.storeToXML(..., String encoding)` to `Properties.storeToXML(..., Charset encoding)`. Similar to the previous commit, the diff only shows the addition of the helper, not its application to existing code. Therefore, the strict \u0027sourceEvidence\u0027 requirement for verbatim before/after spans from a diff hunk cannot be met.": 1,
+    "This commit is a dependency version bump in the pom.xml, which is an architectural change and not a Java code cleanup. It cannot be expressed as a TriggerPattern DSL rule.": 1,
+    "The commit performs an internal refactoring of the cleanup framework\u0027s helper methods, specifically removing a parameter from internal lambda expressions and method signatures. This is not a cleanup for general Java application code that can be expressed by a TriggerPattern DSL rule.": 1,
+    "The commit modifies a README.md file, which is not Java code. No cleanup rule applicable.": 1,
+    "The commit modifies a pom.xml file, which is a build configuration file, not Java code. No cleanup rule applicable.": 2,
+    "This commit only updates the README.md file, which is a documentation change and not a Java code cleanup. No DSL rule can be extracted.": 1,
+    "This commit only updates the README.md file, involving minor formatting changes to documentation. It is not a Java code cleanup. No DSL rule can be extracted.": 1,
+    "This commit updates a plugin version in pom.xml, which is a build configuration change and not a Java code cleanup. No DSL rule can be extracted.": 1,
+    "The commit updates a Maven plugin version in a \u0027pom.xml\u0027 file, which is a build configuration change and not a Java code cleanup.": 1,
+    "The commit updates a \u0027README.md\u0027 file, which is a documentation change and not a Java code cleanup.": 1,
+    "The commit updates a GitHub Actions workflow version in a \u0027.github/workflows/maven.yml\u0027 file, which is a CI/CD configuration change and not a Java code cleanup.": 1,
+    "This commit modifies a GitHub Actions workflow file (YAML) for CI/CD setup, not Java source code. It involves reordering steps in a build pipeline.": 1,
+    "This commit also modifies a GitHub Actions workflow file (YAML) for CI/CD setup, not Java source code. It involves reordering steps in a build pipeline.": 1,
+    "This commit introduces a new cleanup helper class (FixMethodOrderJUnitPlugin.java) and adds new UI checkboxes for cleanup preferences (SandboxCodeTabPage.java, CleanUpMessages.properties). The only Java code change in an existing file (RunWithJUnitPlugin.java) is a modification of a hardcoded string literal within a \u0027getPreview\u0027 method, which is part of a UI preview and not a generalizable code transformation.": 1,
+    "The change involves commenting out multiple lines of code, which is a structural modification (deletion/commenting of statements) not supported by the expression-based TriggerPattern DSL. The DSL focuses on semantics-preserving expression, annotation, or declaration rewrites, not arbitrary statement removal or commenting.": 1,
+    "The change modifies a version number in a pom.xml file. This is a build configuration change, not a Java code transformation. The TriggerPattern DSL is designed for Java source code cleanups.": 2,
+    "Refactoring of internal cleanup logic, not a source code transformation. The diff shows changes to the implementation of cleanup helper methods (e.g., adding parameters, removing redundant calls), rather than a pattern-based transformation of target Java code.": 1,
+    "Fix for a potential NullPointerException in internal utility code, not a source code transformation. The change adds a null check within the sandbox\u0027s AST visitor logic, which does not represent a reusable pattern for client code cleanup.": 1,
+    "The commit modifies an XML configuration file (pom.xml) and not Java source code. The TriggerPattern DSL is designed for Java cleanups only.": 2
   },
   "perRepository": {
     "https://github.com/eclipse-platform/eclipse.platform.text": {
@@ -1254,9 +1293,9 @@
       "red": 0
     },
     "https://github.com/carstenartur/sandbox": {
-      "totalProcessed": 242,
-      "relevant": 6,
-      "green": 6,
+      "totalProcessed": 298,
+      "relevant": 9,
+      "green": 9,
       "yellow": 0,
       "red": 0
     }
@@ -1461,24 +1500,29 @@
       "date": "2026-11-28",
       "processed": 54,
       "relevant": 5
+    },
+    {
+      "date": "2026-11-29",
+      "processed": 56,
+      "relevant": 3
     }
   ],
   "runMetadata": {
-    "startedAt": "2026-11-28T02:11:56.595Z",
-    "completedAt": "2026-11-28T02:21:00.904627752Z",
-    "durationSeconds": 544,
+    "startedAt": "2026-11-29T02:12:14.808Z",
+    "completedAt": "2026-11-29T02:24:04.216027816Z",
+    "durationSeconds": 709,
     "llmProvider": "GeminiClient",
     "llmModel": "gemini-2.5-flash",
     "batchSize": 200,
     "commitsPerRequest": 4,
     "apiCallsMade": 18,
-    "deferredCommits": 658,
+    "deferredCommits": 668,
     "permanentlySkipped": 0
   },
   "timeWindow": {
     "earliestEvaluation": "2026-10-20T02:20:11.033616597Z",
-    "latestEvaluation": "2026-11-28T02:20:53.279908061Z",
+    "latestEvaluation": "2026-11-29T02:23:56.367293513Z",
     "earliestCommitDate": "2010-01-04T11:37:57Z",
-    "latestCommitDate": "2024-07-15T06:08:56Z"
+    "latestCommitDate": "2024-12-09T08:01:42Z"
   }
 }

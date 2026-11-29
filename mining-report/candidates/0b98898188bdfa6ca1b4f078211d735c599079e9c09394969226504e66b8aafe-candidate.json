@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 2: The import org.eclipse.jface.preference cannot be resolved",
-    "verifiedAt": "2026-11-28T02:21:08.548658665Z",
+    "verifiedAt": "2026-11-29T02:24:11.732823231Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
