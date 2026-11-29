@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.jdt.triggerpattern.api;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -84,7 +85,14 @@ public final class Match {
 	public Match(ASTNode matchedNode, Map<String, Object> bindings, int offset, int length,
 			List<UnknownSemanticRequirement> unknownSemanticRequirements) {
 		this.matchedNode = Objects.requireNonNull(matchedNode, "Matched node cannot be null"); //$NON-NLS-1$
-		this.bindings = bindings != null ? Collections.unmodifiableMap(bindings) : Collections.emptyMap();
+		if (bindings == null || bindings.isEmpty()) {
+			this.bindings = Collections.emptyMap();
+		} else {
+			Map<String, Object> snapshot = LinkedHashMap.newLinkedHashMap(bindings.size());
+			bindings.forEach((name, value) -> snapshot.put(name, value instanceof List<?> nodes
+					? Collections.unmodifiableList(new ArrayList<>(nodes)) : value));
+			this.bindings = Collections.unmodifiableMap(snapshot);
+		}
 		this.offset = offset;
 		this.length = length;
 		this.unknownSemanticRequirements = List.copyOf(unknownSemanticRequirements);
@@ -131,7 +139,7 @@ public final class Match {
 	 * Gets a multi-placeholder binding as a list of nodes.
 	 * 
 	 * @param placeholderName the placeholder name including $ markers (e.g., "$args$")
-	 * @return the list of matched nodes, or empty list if not found or if it's a single-placeholder binding
+	 * @return the unmodifiable list of original matched nodes, or an empty list for an absent or single binding
 	 */
 	@SuppressWarnings("unchecked")
 	public List<ASTNode> getListBinding(String placeholderName) {
