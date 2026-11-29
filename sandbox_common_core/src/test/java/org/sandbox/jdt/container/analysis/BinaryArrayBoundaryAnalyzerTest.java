@@ -63,6 +63,39 @@ class BinaryArrayBoundaryAnalyzerTest {
 	}
 
 	@Test
+	void resolvesTheLexicalReceiverOfAnUnqualifiedCall() {
+		String source= """
+				import java.io.DataInput;
+				class Base {
+					public void readFully(byte[] values) {}
+				}
+				abstract class Sample extends Base implements DataInput {
+					class Nested {
+						void copy(byte[] outer) { readFully(outer); }
+					}
+					void nestedScopes(byte[] local, byte[] anonymous) {
+						class Local {
+							void copy() { readFully(local); }
+						}
+						new Local().copy();
+						new Runnable() {
+							public void run() { readFully(anonymous); }
+						}.run();
+					}
+					class Unrelated extends Base {
+						void copy(byte[] inner) { readFully(inner); }
+					}
+					class Lookalike {
+						void readFully(byte[] values) {}
+						void copy(byte[] own) { readFully(own); }
+					}
+				}
+				""";
+
+		assertEquals(List.of("outer", "local", "anonymous"), boundaries(source)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+	}
+
+	@Test
 	void excludesUnrelatedOverloadsAndLookalikeMethods() {
 		String source= """
 				import java.io.*;

@@ -77,14 +77,26 @@ public final class BinaryArrayBoundaryAnalyzer {
 		if (!BUFFER.equals(parameters) && !SLICE.equals(parameters)) {
 			return false;
 		}
+		ITypeBinding declaringType= method.getDeclaringClass();
 		Set<String> visited= new HashSet<>();
-		if (hasContract(method.getDeclaringClass(), contracts, visited)) {
+		if (hasContract(declaringType, contracts, visited)) {
 			return true;
 		}
 		// A class can implement a DataInput/DataOutput method inherited from an unrelated base.
-		ITypeBinding receiver= call.getExpression() == null ? ContainerAstFacts.enclosingType(call)
-				: call.getExpression().resolveTypeBinding();
-		return hasContract(receiver, contracts, visited);
+		return hasContract(receiverType(call, declaringType), contracts, visited);
+	}
+
+	private static ITypeBinding receiverType(MethodInvocation call, ITypeBinding declaringType) {
+		if (call.getExpression() != null) {
+			return call.getExpression().resolveTypeBinding();
+		}
+		// An unqualified call uses the nearest enclosing instance that provides the resolved method.
+		ITypeBinding receiver= ContainerAstFacts.enclosingType(call);
+		while (receiver != null && !receiver.isRecovered()
+				&& !receiver.getErasure().isSubTypeCompatible(declaringType.getErasure())) {
+			receiver= receiver.getDeclaringClass();
+		}
+		return receiver;
 	}
 
 	private static boolean hasContract(ITypeBinding type, Set<String> contracts, Set<String> visited) {
