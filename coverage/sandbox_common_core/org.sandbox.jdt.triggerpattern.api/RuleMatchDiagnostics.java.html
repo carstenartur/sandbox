@@ -170,12 +170,12 @@ public final class RuleMatchDiagnostics {
 <span class="fc" id="L170">			return List.of();</span>
 		}
 <span class="fc" id="L172">		List&lt;TransformationResult&gt; transformations= processor.process(cu, compilerOptions, plan);</span>
-<span class="pc bpc" id="L173" title="1 of 4 branches missed.">		boolean requiredBindings= hintFile.getBindingPolicy() == HintBindingPolicy.REQUIRED || !plan.isEmpty();</span>
+<span class="fc" id="L173">		boolean requiredBindings= processor.requiresBindings(plan);</span>
 <span class="fc" id="L174">		List&lt;Candidate&gt; result= new ArrayList&lt;&gt;();</span>
 <span class="fc bfc" id="L175" title="All 2 branches covered.">		for (var entry : candidates.subList(0, Math.min(maxCandidates, candidates.size()))) {</span>
 <span class="fc" id="L176">			TransformationRule rule= entry.getKey();</span>
 <span class="fc bfc" id="L177" title="All 2 branches covered.">			boolean strict= requiredBindings || rule.alternatives().stream()</span>
-<span class="pc bpc" id="L178" title="3 of 6 branches missed.">					.anyMatch(alternative -&gt; alternative.hasRewrite() || alternative.isEmbeddedFix());</span>
+<span class="pc bpc" id="L178" title="1 of 6 branches missed.">					.anyMatch(alternative -&gt; alternative.hasRewrite() || alternative.isEmbeddedFix());</span>
 <span class="fc" id="L179">			Match match= entry.getValue();</span>
 <span class="fc" id="L180">			GuardContext context= GuardContext.fromMatch(match, cu, compilerOptions, plan);</span>
 <span class="fc bfc" id="L181" title="All 2 branches covered.">			boolean unknownSource= !match.getUnknownSemanticRequirements().isEmpty();</span>

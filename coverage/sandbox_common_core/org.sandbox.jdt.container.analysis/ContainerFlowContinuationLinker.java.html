@@ -59,10 +59,10 @@ import org.sandbox.jdt.container.api.ResolvedContainerFlowSearchPlan.ResolvedSea
 <span class="fc" id="L59">			nodesById.put(node.stableId(), node);</span>
 <span class="fc" id="L60">		}</span>
 <span class="fc" id="L61">		List&lt;LocatedFlowEdge&gt; edges= new ArrayList&lt;&gt;(component.edges());</span>
-<span class="fc" id="L62">		Set&lt;String&gt; edgeKeys= new LinkedHashSet&lt;&gt;();</span>
+<span class="fc" id="L62">		Set&lt;String&gt; edgeKeys= LinkedHashSet.newLinkedHashSet(component.edges().size());</span>
 <span class="pc" id="L63">		component.edges().forEach(edge -&gt; edgeKeys.add(edgeKey(edge)));</span>
 <span class="fc" id="L64">		List&lt;LocatedFlowDiagnostic&gt; diagnostics= new ArrayList&lt;&gt;(component.diagnostics());</span>
-<span class="fc" id="L65">		Set&lt;String&gt; diagnosticKeys= new LinkedHashSet&lt;&gt;();</span>
+<span class="fc" id="L65">		Set&lt;String&gt; diagnosticKeys= LinkedHashSet.newLinkedHashSet(component.diagnostics().size());</span>
 <span class="fc" id="L66">		component.diagnostics().forEach(diagnostic -&gt; diagnosticKeys.add(diagnosticKey(diagnostic)));</span>
 <span class="pc bpc" id="L67" title="1 of 2 branches missed.">		boolean rejected= !continuations.complete();</span>
 

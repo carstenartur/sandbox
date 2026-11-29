@@ -527,14 +527,7 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 * @return the CompilationUnit, or {@code null} if not found
 	 */
 	private CompilationUnit findCompilationUnit(ASTNode node) {
-<span class="fc" id="L530">		ASTNode current = node;</span>
-<span class="pc bpc" id="L531" title="1 of 2 branches missed.">		while (current != null) {</span>
-<span class="fc bfc" id="L532" title="All 2 branches covered.">			if (current instanceof CompilationUnit cu) {</span>
-<span class="fc" id="L533">				return cu;</span>
-			}
-<span class="fc" id="L535">			current = current.getParent();</span>
-		}
-<span class="nc" id="L537">		return null;</span>
+<span class="pc bpc" id="L530" title="2 of 4 branches missed.">		return node != null &amp;&amp; node.getRoot() instanceof CompilationUnit cu ? cu : null;</span>
 	}
 	
 	/**
@@ -555,32 +548,32 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 */
 	private boolean matchConstructorTypes(Type patternType, Type sourceType) {
 		// Try structural match first
-<span class="pc bpc" id="L558" title="1 of 2 branches missed.">		if (patternType.subtreeMatch(this, sourceType)) {</span>
-<span class="nc" id="L559">			return true;</span>
+<span class="pc bpc" id="L551" title="1 of 2 branches missed.">		if (patternType.subtreeMatch(this, sourceType)) {</span>
+<span class="nc" id="L552">			return true;</span>
 		}
 		
 		// Both must be SimpleType for FQN resolution
-<span class="pc bpc" id="L563" title="2 of 4 branches missed.">		if (!(patternType instanceof SimpleType patternST) || !(sourceType instanceof SimpleType sourceST)) {</span>
-<span class="nc" id="L564">			return false;</span>
+<span class="pc bpc" id="L556" title="2 of 4 branches missed.">		if (!(patternType instanceof SimpleType patternST) || !(sourceType instanceof SimpleType sourceST)) {</span>
+<span class="nc" id="L557">			return false;</span>
 		}
 		
-<span class="fc" id="L567">		Name patternName = patternST.getName();</span>
-<span class="fc" id="L568">		Name sourceName = sourceST.getName();</span>
+<span class="fc" id="L560">		Name patternName = patternST.getName();</span>
+<span class="fc" id="L561">		Name sourceName = sourceST.getName();</span>
 		
 		// FQN-to-SimpleName: pattern has QualifiedName, source has SimpleName
-<span class="pc bpc" id="L571" title="2 of 4 branches missed.">		if (patternName instanceof QualifiedName patternQN &amp;&amp; sourceName instanceof SimpleName sourceSN) {</span>
-<span class="fc" id="L572">			String patternFqn = patternQN.getFullyQualifiedName();</span>
+<span class="pc bpc" id="L564" title="2 of 4 branches missed.">		if (patternName instanceof QualifiedName patternQN &amp;&amp; sourceName instanceof SimpleName sourceSN) {</span>
+<span class="fc" id="L565">			String patternFqn = patternQN.getFullyQualifiedName();</span>
 			
-<span class="fc" id="L574">			ITypeBinding binding = sourceType.resolveBinding();</span>
-<span class="pc bpc" id="L575" title="2 of 4 branches missed.">			if (binding != null &amp;&amp; !binding.isRecovered()) {</span>
-<span class="fc" id="L576">				return patternFqn.equals(binding.getErasure().getQualifiedName());</span>
+<span class="fc" id="L567">			ITypeBinding binding = sourceType.resolveBinding();</span>
+<span class="pc bpc" id="L568" title="2 of 4 branches missed.">			if (binding != null &amp;&amp; !binding.isRecovered()) {</span>
+<span class="fc" id="L569">				return patternFqn.equals(binding.getErasure().getQualifiedName());</span>
 			}
-<span class="nc" id="L578">			String resolvedFqn = resolveSimpleNameViaImports(sourceSN);</span>
-<span class="nc bnc" id="L579" title="All 2 branches missed.">			return resolvedFqn != null ? patternFqn.equals(resolvedFqn)</span>
-<span class="nc" id="L580">					: patternFqn.equals(&quot;java.lang.&quot; + sourceSN.getIdentifier()); //$NON-NLS-1$</span>
+<span class="nc" id="L571">			String resolvedFqn = resolveSimpleNameViaImports(sourceSN);</span>
+<span class="nc bnc" id="L572" title="All 2 branches missed.">			return resolvedFqn != null ? patternFqn.equals(resolvedFqn)</span>
+<span class="nc" id="L573">					: patternFqn.equals(&quot;java.lang.&quot; + sourceSN.getIdentifier()); //$NON-NLS-1$</span>
 		}
 		
-<span class="nc" id="L583">		return false;</span>
+<span class="nc" id="L576">		return false;</span>
 	}
 	
 	/**
@@ -604,42 +597,42 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 */
 	@Override
 	public boolean match(InfixExpression patternNode, Object other) {
-<span class="fc bfc" id="L607" title="All 2 branches covered.">		if (!(other instanceof InfixExpression otherInfix)) {</span>
-<span class="fc" id="L608">			return false;</span>
+<span class="fc bfc" id="L600" title="All 2 branches covered.">		if (!(other instanceof InfixExpression otherInfix)) {</span>
+<span class="fc" id="L601">			return false;</span>
 		}
 		
 		// Operator must match exactly
-<span class="fc bfc" id="L612" title="All 2 branches covered.">		if (!patternNode.getOperator().equals(otherInfix.getOperator())) {</span>
-<span class="fc" id="L613">			return false;</span>
+<span class="fc bfc" id="L605" title="All 2 branches covered.">		if (!patternNode.getOperator().equals(otherInfix.getOperator())) {</span>
+<span class="fc" id="L606">			return false;</span>
 		}
 		
 		// Match left operand (with placeholder support via recursive subtreeMatch)
-<span class="fc bfc" id="L617" title="All 2 branches covered.">		if (!safeSubtreeMatch(patternNode.getLeftOperand(), otherInfix.getLeftOperand())) {</span>
-<span class="fc" id="L618">			return false;</span>
+<span class="fc bfc" id="L610" title="All 2 branches covered.">		if (!safeSubtreeMatch(patternNode.getLeftOperand(), otherInfix.getLeftOperand())) {</span>
+<span class="fc" id="L611">			return false;</span>
 		}
 		
 		// Match right operand
-<span class="fc bfc" id="L622" title="All 2 branches covered.">		if (!safeSubtreeMatch(patternNode.getRightOperand(), otherInfix.getRightOperand())) {</span>
-<span class="fc" id="L623">			return false;</span>
+<span class="fc bfc" id="L615" title="All 2 branches covered.">		if (!safeSubtreeMatch(patternNode.getRightOperand(), otherInfix.getRightOperand())) {</span>
+<span class="fc" id="L616">			return false;</span>
 		}
 		
 		// Match extended operands (for chained expressions like a | b | c)
 		@SuppressWarnings(&quot;unchecked&quot;)
-<span class="fc" id="L628">		List&lt;Expression&gt; patternExtended = patternNode.extendedOperands();</span>
+<span class="fc" id="L621">		List&lt;Expression&gt; patternExtended = patternNode.extendedOperands();</span>
 		@SuppressWarnings(&quot;unchecked&quot;)
-<span class="fc" id="L630">		List&lt;Expression&gt; otherExtended = otherInfix.extendedOperands();</span>
+<span class="fc" id="L623">		List&lt;Expression&gt; otherExtended = otherInfix.extendedOperands();</span>
 		
-<span class="fc bfc" id="L632" title="All 2 branches covered.">		if (patternExtended.size() != otherExtended.size()) {</span>
-<span class="fc" id="L633">			return false;</span>
+<span class="fc bfc" id="L625" title="All 2 branches covered.">		if (patternExtended.size() != otherExtended.size()) {</span>
+<span class="fc" id="L626">			return false;</span>
 		}
 		
-<span class="fc bfc" id="L636" title="All 2 branches covered.">		for (int i = 0; i &lt; patternExtended.size(); i++) {</span>
-<span class="pc bpc" id="L637" title="1 of 2 branches missed.">			if (!safeSubtreeMatch(patternExtended.get(i), otherExtended.get(i))) {</span>
-<span class="nc" id="L638">				return false;</span>
+<span class="fc bfc" id="L629" title="All 2 branches covered.">		for (int i = 0; i &lt; patternExtended.size(); i++) {</span>
+<span class="pc bpc" id="L630" title="1 of 2 branches missed.">			if (!safeSubtreeMatch(patternExtended.get(i), otherExtended.get(i))) {</span>
+<span class="nc" id="L631">				return false;</span>
 			}
 		}
 		
-<span class="fc" id="L642">		return true;</span>
+<span class="fc" id="L635">		return true;</span>
 	}
 	
 	/**
@@ -657,43 +650,43 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 */
 	@Override
 	public boolean match(ClassInstanceCreation patternNode, Object other) {
-<span class="pc bpc" id="L660" title="1 of 2 branches missed.">		if (!(other instanceof ClassInstanceCreation otherCreation)) {</span>
-<span class="nc" id="L661">			return false;</span>
+<span class="pc bpc" id="L653" title="1 of 2 branches missed.">		if (!(other instanceof ClassInstanceCreation otherCreation)) {</span>
+<span class="nc" id="L654">			return false;</span>
 		}
 		
 		// Match constructor type with FQN-to-SimpleName support
-<span class="pc bpc" id="L665" title="1 of 2 branches missed.">		if (!matchConstructorTypes(patternNode.getType(), otherCreation.getType())) {</span>
-<span class="fc" id="L666">			return false;</span>
+<span class="pc bpc" id="L658" title="1 of 2 branches missed.">		if (!matchConstructorTypes(patternNode.getType(), otherCreation.getType())) {</span>
+<span class="fc" id="L659">			return false;</span>
 		}
 		
 		// Match type arguments if present
 		@SuppressWarnings(&quot;unchecked&quot;)
-<span class="nc" id="L671">		List&lt;Type&gt; patternTypeArgs = patternNode.typeArguments();</span>
+<span class="nc" id="L664">		List&lt;Type&gt; patternTypeArgs = patternNode.typeArguments();</span>
 		@SuppressWarnings(&quot;unchecked&quot;)
-<span class="nc" id="L673">		List&lt;Type&gt; otherTypeArgs = otherCreation.typeArguments();</span>
+<span class="nc" id="L666">		List&lt;Type&gt; otherTypeArgs = otherCreation.typeArguments();</span>
 		
-<span class="nc bnc" id="L675" title="All 2 branches missed.">		if (patternTypeArgs.size() != otherTypeArgs.size()) {</span>
-<span class="nc" id="L676">			return false;</span>
+<span class="nc bnc" id="L668" title="All 2 branches missed.">		if (patternTypeArgs.size() != otherTypeArgs.size()) {</span>
+<span class="nc" id="L669">			return false;</span>
 		}
 		
-<span class="nc bnc" id="L679" title="All 2 branches missed.">		for (int i = 0; i &lt; patternTypeArgs.size(); i++) {</span>
-<span class="nc bnc" id="L680" title="All 2 branches missed.">			if (!safeSubtreeMatch(patternTypeArgs.get(i), otherTypeArgs.get(i))) {</span>
-<span class="nc" id="L681">				return false;</span>
+<span class="nc bnc" id="L672" title="All 2 branches missed.">		for (int i = 0; i &lt; patternTypeArgs.size(); i++) {</span>
+<span class="nc bnc" id="L673" title="All 2 branches missed.">			if (!safeSubtreeMatch(patternTypeArgs.get(i), otherTypeArgs.get(i))) {</span>
+<span class="nc" id="L674">				return false;</span>
 			}
 		}
 		
 		// Match expression (receiver for inner class constructors)
-<span class="nc bnc" id="L686" title="All 2 branches missed.">		if (!safeSubtreeMatch(patternNode.getExpression(), otherCreation.getExpression())) {</span>
-<span class="nc" id="L687">			return false;</span>
+<span class="nc bnc" id="L679" title="All 2 branches missed.">		if (!safeSubtreeMatch(patternNode.getExpression(), otherCreation.getExpression())) {</span>
+<span class="nc" id="L680">			return false;</span>
 		}
 		
 		// Match arguments with multi-placeholder support
 		@SuppressWarnings(&quot;unchecked&quot;)
-<span class="nc" id="L692">		List&lt;Expression&gt; patternArgs = patternNode.arguments();</span>
+<span class="nc" id="L685">		List&lt;Expression&gt; patternArgs = patternNode.arguments();</span>
 		@SuppressWarnings(&quot;unchecked&quot;)
-<span class="nc" id="L694">		List&lt;Expression&gt; otherArgs = otherCreation.arguments();</span>
+<span class="nc" id="L687">		List&lt;Expression&gt; otherArgs = otherCreation.arguments();</span>
 		
-<span class="nc" id="L696">		return matchArgumentsWithMultiPlaceholders(patternArgs, otherArgs);</span>
+<span class="nc" id="L689">		return matchArgumentsWithMultiPlaceholders(patternArgs, otherArgs);</span>
 	}
 	
 	/**
@@ -706,44 +699,44 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 */
 	@Override
 	public boolean match(MethodInvocation patternNode, Object other) {
-<span class="pc bpc" id="L709" title="1 of 2 branches missed.">		if (!(other instanceof MethodInvocation)) {</span>
-<span class="nc" id="L710">			return false;</span>
+<span class="pc bpc" id="L702" title="1 of 2 branches missed.">		if (!(other instanceof MethodInvocation)) {</span>
+<span class="nc" id="L703">			return false;</span>
 		}
-<span class="fc" id="L712">		MethodInvocation otherInvocation = (MethodInvocation) other;</span>
+<span class="fc" id="L705">		MethodInvocation otherInvocation = (MethodInvocation) other;</span>
 		
 		// Match method name
-<span class="pc bpc" id="L715" title="1 of 2 branches missed.">		if (!safeSubtreeMatch(patternNode.getName(), otherInvocation.getName())) {</span>
-<span class="nc" id="L716">			return false;</span>
+<span class="pc bpc" id="L708" title="1 of 2 branches missed.">		if (!safeSubtreeMatch(patternNode.getName(), otherInvocation.getName())) {</span>
+<span class="nc" id="L709">			return false;</span>
 		}
 		
 		// Match expression (receiver) with FQN-to-SimpleName support
-<span class="pc bpc" id="L720" title="1 of 2 branches missed.">		if (!matchReceiverExpressions(patternNode.getExpression(), otherInvocation.getExpression())) {</span>
-<span class="nc" id="L721">			return false;</span>
+<span class="pc bpc" id="L713" title="1 of 2 branches missed.">		if (!matchReceiverExpressions(patternNode.getExpression(), otherInvocation.getExpression())) {</span>
+<span class="nc" id="L714">			return false;</span>
 		}
 		
 		// Match type arguments if present
 		@SuppressWarnings(&quot;unchecked&quot;)
-<span class="fc" id="L726">		List&lt;org.eclipse.jdt.core.dom.Type&gt; patternTypeArgs = patternNode.typeArguments();</span>
+<span class="fc" id="L719">		List&lt;org.eclipse.jdt.core.dom.Type&gt; patternTypeArgs = patternNode.typeArguments();</span>
 		@SuppressWarnings(&quot;unchecked&quot;)
-<span class="fc" id="L728">		List&lt;org.eclipse.jdt.core.dom.Type&gt; otherTypeArgs = otherInvocation.typeArguments();</span>
+<span class="fc" id="L721">		List&lt;org.eclipse.jdt.core.dom.Type&gt; otherTypeArgs = otherInvocation.typeArguments();</span>
 		
-<span class="pc bpc" id="L730" title="1 of 2 branches missed.">		if (patternTypeArgs.size() != otherTypeArgs.size()) {</span>
-<span class="nc" id="L731">			return false;</span>
+<span class="pc bpc" id="L723" title="1 of 2 branches missed.">		if (patternTypeArgs.size() != otherTypeArgs.size()) {</span>
+<span class="nc" id="L724">			return false;</span>
 		}
 		
-<span class="pc bpc" id="L734" title="1 of 2 branches missed.">		for (int i = 0; i &lt; patternTypeArgs.size(); i++) {</span>
-<span class="nc bnc" id="L735" title="All 2 branches missed.">			if (!safeSubtreeMatch(patternTypeArgs.get(i), otherTypeArgs.get(i))) {</span>
-<span class="nc" id="L736">				return false;</span>
+<span class="pc bpc" id="L727" title="1 of 2 branches missed.">		for (int i = 0; i &lt; patternTypeArgs.size(); i++) {</span>
+<span class="nc bnc" id="L728" title="All 2 branches missed.">			if (!safeSubtreeMatch(patternTypeArgs.get(i), otherTypeArgs.get(i))) {</span>
+<span class="nc" id="L729">				return false;</span>
 			}
 		}
 		
 		// Match arguments with multi-placeholder support
 		@SuppressWarnings(&quot;unchecked&quot;)
-<span class="fc" id="L742">		List&lt;Expression&gt; patternArgs = patternNode.arguments();</span>
+<span class="fc" id="L735">		List&lt;Expression&gt; patternArgs = patternNode.arguments();</span>
 		@SuppressWarnings(&quot;unchecked&quot;)
-<span class="fc" id="L744">		List&lt;Expression&gt; otherArgs = otherInvocation.arguments();</span>
+<span class="fc" id="L737">		List&lt;Expression&gt; otherArgs = otherInvocation.arguments();</span>
 		
-<span class="fc" id="L746">		return matchArgumentsWithMultiPlaceholders(patternArgs, otherArgs);</span>
+<span class="fc" id="L739">		return matchArgumentsWithMultiPlaceholders(patternArgs, otherArgs);</span>
 	}
 	
 	/**
@@ -759,17 +752,17 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 */
 	@Override
 	public boolean match(Block patternNode, Object other) {
-<span class="pc bpc" id="L762" title="1 of 2 branches missed.">		if (!(other instanceof Block)) {</span>
-<span class="nc" id="L763">			return false;</span>
+<span class="pc bpc" id="L755" title="1 of 2 branches missed.">		if (!(other instanceof Block)) {</span>
+<span class="nc" id="L756">			return false;</span>
 		}
-<span class="fc" id="L765">		Block otherBlock = (Block) other;</span>
+<span class="fc" id="L758">		Block otherBlock = (Block) other;</span>
 		
 		@SuppressWarnings(&quot;unchecked&quot;)
-<span class="fc" id="L768">		List&lt;Statement&gt; patternStmts = patternNode.statements();</span>
+<span class="fc" id="L761">		List&lt;Statement&gt; patternStmts = patternNode.statements();</span>
 		@SuppressWarnings(&quot;unchecked&quot;)
-<span class="fc" id="L770">		List&lt;Statement&gt; otherStmts = otherBlock.statements();</span>
+<span class="fc" id="L763">		List&lt;Statement&gt; otherStmts = otherBlock.statements();</span>
 		
-<span class="fc" id="L772">		return matchStatementsWithMultiPlaceholders(patternStmts, otherStmts);</span>
+<span class="fc" id="L765">		return matchStatementsWithMultiPlaceholders(patternStmts, otherStmts);</span>
 	}
 	
 	/**
@@ -785,29 +778,29 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 */
 	public boolean matchStatementsWithMultiPlaceholders(List&lt;Statement&gt; patternStmts, List&lt;Statement&gt; otherStmts) {
 		// Find multi-placeholder position in pattern statements
-<span class="fc" id="L788">		int multiIndex = findMultiPlaceholderStatementIndex(patternStmts);</span>
+<span class="fc" id="L781">		int multiIndex = findMultiPlaceholderStatementIndex(patternStmts);</span>
 		
-<span class="fc bfc" id="L790" title="All 2 branches covered.">		if (multiIndex &gt;= 0) {</span>
-<span class="fc" id="L791">			return matchMixedStatements(patternStmts, otherStmts, multiIndex);</span>
+<span class="fc bfc" id="L783" title="All 2 branches covered.">		if (multiIndex &gt;= 0) {</span>
+<span class="fc" id="L784">			return matchMixedStatements(patternStmts, otherStmts, multiIndex);</span>
 		}
 		
 		// Standard matching: same number of statements, each matching
-<span class="pc bpc" id="L795" title="1 of 2 branches missed.">		if (patternStmts.size() != otherStmts.size()) {</span>
-<span class="nc" id="L796">			return false;</span>
+<span class="pc bpc" id="L788" title="1 of 2 branches missed.">		if (patternStmts.size() != otherStmts.size()) {</span>
+<span class="nc" id="L789">			return false;</span>
 		}
 		
-<span class="fc bfc" id="L799" title="All 2 branches covered.">		for (int i = 0; i &lt; patternStmts.size(); i++) {</span>
-<span class="fc bfc" id="L800" title="All 2 branches covered.">			if (!safeSubtreeMatch(patternStmts.get(i), otherStmts.get(i))) {</span>
-<span class="fc" id="L801">				return false;</span>
+<span class="fc bfc" id="L792" title="All 2 branches covered.">		for (int i = 0; i &lt; patternStmts.size(); i++) {</span>
+<span class="fc bfc" id="L793" title="All 2 branches covered.">			if (!safeSubtreeMatch(patternStmts.get(i), otherStmts.get(i))) {</span>
+<span class="fc" id="L794">				return false;</span>
 			}
 		}
 		
-<span class="fc" id="L805">		return true;</span>
+<span class="fc" id="L798">		return true;</span>
 	}
 
 	/** Number of source statements needed, allowing the variadic statement to be empty. */
 	public int minimumStatementCount(List&lt;Statement&gt; patternStatements) {
-<span class="fc bfc" id="L810" title="All 2 branches covered.">		return patternStatements.size() - (findMultiPlaceholderStatementIndex(patternStatements) &gt;= 0 ? 1 : 0);</span>
+<span class="fc bfc" id="L803" title="All 2 branches covered.">		return patternStatements.size() - (findMultiPlaceholderStatementIndex(patternStatements) &gt;= 0 ? 1 : 0);</span>
 	}
 	
 	/**
@@ -819,22 +812,22 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 * @return the index of the multi-placeholder statement, or -1 if not found
 	 */
 	private int findMultiPlaceholderStatementIndex(List&lt;Statement&gt; stmts) {
-<span class="fc bfc" id="L822" title="All 2 branches covered.">		for (int i = 0; i &lt; stmts.size(); i++) {</span>
-<span class="fc bfc" id="L823" title="All 2 branches covered.">			if (stmts.get(i) instanceof ExpressionStatement) {</span>
-<span class="fc" id="L824">				ExpressionStatement exprStmt = (ExpressionStatement) stmts.get(i);</span>
-<span class="fc bfc" id="L825" title="All 2 branches covered.">				if (exprStmt.getExpression() instanceof SimpleName) {</span>
-<span class="fc" id="L826">					SimpleName name = (SimpleName) exprStmt.getExpression();</span>
-<span class="fc" id="L827">					String id = name.getIdentifier();</span>
-<span class="pc bpc" id="L828" title="2 of 4 branches missed.">					if (id != null &amp;&amp; id.startsWith(&quot;$&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L829">						PlaceholderInfo info = parsePlaceholder(id);</span>
-<span class="pc bpc" id="L830" title="1 of 2 branches missed.">						if (info.isMulti()) {</span>
-<span class="fc" id="L831">							return i;</span>
+<span class="fc bfc" id="L815" title="All 2 branches covered.">		for (int i = 0; i &lt; stmts.size(); i++) {</span>
+<span class="fc bfc" id="L816" title="All 2 branches covered.">			if (stmts.get(i) instanceof ExpressionStatement) {</span>
+<span class="fc" id="L817">				ExpressionStatement exprStmt = (ExpressionStatement) stmts.get(i);</span>
+<span class="fc bfc" id="L818" title="All 2 branches covered.">				if (exprStmt.getExpression() instanceof SimpleName) {</span>
+<span class="fc" id="L819">					SimpleName name = (SimpleName) exprStmt.getExpression();</span>
+<span class="fc" id="L820">					String id = name.getIdentifier();</span>
+<span class="pc bpc" id="L821" title="2 of 4 branches missed.">					if (id != null &amp;&amp; id.startsWith(&quot;$&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L822">						PlaceholderInfo info = parsePlaceholder(id);</span>
+<span class="pc bpc" id="L823" title="1 of 2 branches missed.">						if (info.isMulti()) {</span>
+<span class="fc" id="L824">							return i;</span>
 						}
 					}
 				}
 			}
 		}
-<span class="fc" id="L837">		return -1;</span>
+<span class="fc" id="L830">		return -1;</span>
 	}
 	
 	/**
@@ -853,40 +846,40 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 * @return true if the statements match
 	 */
 	private boolean matchMixedStatements(List&lt;Statement&gt; patternStmts, List&lt;Statement&gt; otherStmts, int multiIndex) {
-<span class="fc" id="L856">		int fixedBefore = multiIndex;</span>
-<span class="fc" id="L857">		int fixedAfter = patternStmts.size() - multiIndex - 1;</span>
-<span class="fc" id="L858">		int totalFixed = fixedBefore + fixedAfter;</span>
+<span class="fc" id="L849">		int fixedBefore = multiIndex;</span>
+<span class="fc" id="L850">		int fixedAfter = patternStmts.size() - multiIndex - 1;</span>
+<span class="fc" id="L851">		int totalFixed = fixedBefore + fixedAfter;</span>
 		
 		// Need at least enough statements to satisfy the fixed patterns
-<span class="fc bfc" id="L861" title="All 2 branches covered.">		if (otherStmts.size() &lt; totalFixed) {</span>
-<span class="fc" id="L862">			return false;</span>
+<span class="fc bfc" id="L854" title="All 2 branches covered.">		if (otherStmts.size() &lt; totalFixed) {</span>
+<span class="fc" id="L855">			return false;</span>
 		}
 		
 		// Match fixed statements before the multi-placeholder
-<span class="fc bfc" id="L866" title="All 2 branches covered.">		for (int i = 0; i &lt; fixedBefore; i++) {</span>
-<span class="fc bfc" id="L867" title="All 2 branches covered.">			if (!safeSubtreeMatch(patternStmts.get(i), otherStmts.get(i))) {</span>
-<span class="fc" id="L868">				return false;</span>
+<span class="fc bfc" id="L859" title="All 2 branches covered.">		for (int i = 0; i &lt; fixedBefore; i++) {</span>
+<span class="fc bfc" id="L860" title="All 2 branches covered.">			if (!safeSubtreeMatch(patternStmts.get(i), otherStmts.get(i))) {</span>
+<span class="fc" id="L861">				return false;</span>
 			}
 		}
 		
 		// Match fixed statements after the multi-placeholder
-<span class="fc bfc" id="L873" title="All 2 branches covered.">		for (int i = 0; i &lt; fixedAfter; i++) {</span>
-<span class="fc" id="L874">			int patternIdx = patternStmts.size() - fixedAfter + i;</span>
-<span class="fc" id="L875">			int otherIdx = otherStmts.size() - fixedAfter + i;</span>
-<span class="fc bfc" id="L876" title="All 2 branches covered.">			if (!safeSubtreeMatch(patternStmts.get(patternIdx), otherStmts.get(otherIdx))) {</span>
-<span class="fc" id="L877">				return false;</span>
+<span class="fc bfc" id="L866" title="All 2 branches covered.">		for (int i = 0; i &lt; fixedAfter; i++) {</span>
+<span class="fc" id="L867">			int patternIdx = patternStmts.size() - fixedAfter + i;</span>
+<span class="fc" id="L868">			int otherIdx = otherStmts.size() - fixedAfter + i;</span>
+<span class="fc bfc" id="L869" title="All 2 branches covered.">			if (!safeSubtreeMatch(patternStmts.get(patternIdx), otherStmts.get(otherIdx))) {</span>
+<span class="fc" id="L870">				return false;</span>
 			}
 		}
 		
 		// Bind the multi-placeholder to the remaining statements in between
-<span class="fc" id="L882">		ExpressionStatement multiStmt = (ExpressionStatement) patternStmts.get(multiIndex);</span>
-<span class="fc" id="L883">		SimpleName multiName = (SimpleName) multiStmt.getExpression();</span>
-<span class="fc" id="L884">		PlaceholderInfo info = parsePlaceholder(multiName.getIdentifier());</span>
-<span class="fc" id="L885">		String placeholderName = info.name();</span>
+<span class="fc" id="L875">		ExpressionStatement multiStmt = (ExpressionStatement) patternStmts.get(multiIndex);</span>
+<span class="fc" id="L876">		SimpleName multiName = (SimpleName) multiStmt.getExpression();</span>
+<span class="fc" id="L877">		PlaceholderInfo info = parsePlaceholder(multiName.getIdentifier());</span>
+<span class="fc" id="L878">		String placeholderName = info.name();</span>
 		
-<span class="fc" id="L887">		int variadicStart = fixedBefore;</span>
-<span class="fc" id="L888">		int variadicEnd = otherStmts.size() - fixedAfter;</span>
-<span class="fc" id="L889">		return bindOrMatchList(placeholderName, otherStmts.subList(variadicStart, variadicEnd));</span>
+<span class="fc" id="L880">		int variadicStart = fixedBefore;</span>
+<span class="fc" id="L881">		int variadicEnd = otherStmts.size() - fixedAfter;</span>
+<span class="fc" id="L882">		return bindOrMatchList(placeholderName, otherStmts.subList(variadicStart, variadicEnd));</span>
 	}
 	
 	/**
@@ -898,25 +891,25 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 */
 	protected boolean matchArgumentsWithMultiPlaceholders(List&lt;Expression&gt; patternArgs, List&lt;Expression&gt; otherArgs) {
 		// Find multi-placeholder position in pattern arguments
-<span class="fc" id="L901">		int multiIndex = findMultiPlaceholderIndex(patternArgs);</span>
+<span class="fc" id="L894">		int multiIndex = findMultiPlaceholderIndex(patternArgs);</span>
 		
-<span class="fc bfc" id="L903" title="All 2 branches covered.">		if (multiIndex &gt;= 0) {</span>
+<span class="fc bfc" id="L896" title="All 2 branches covered.">		if (multiIndex &gt;= 0) {</span>
 			// Mixed pattern with multi-placeholder (e.g., method($a, $args$) or method($args$, $last))
-<span class="fc" id="L905">			return matchMixedArguments(patternArgs, otherArgs, multiIndex);</span>
+<span class="fc" id="L898">			return matchMixedArguments(patternArgs, otherArgs, multiIndex);</span>
 		}
 		
 		// Standard matching: same number of arguments, each matching
-<span class="fc bfc" id="L909" title="All 2 branches covered.">		if (patternArgs.size() != otherArgs.size()) {</span>
-<span class="fc" id="L910">			return false;</span>
+<span class="fc bfc" id="L902" title="All 2 branches covered.">		if (patternArgs.size() != otherArgs.size()) {</span>
+<span class="fc" id="L903">			return false;</span>
 		}
 		
-<span class="fc bfc" id="L913" title="All 2 branches covered.">		for (int i = 0; i &lt; patternArgs.size(); i++) {</span>
-<span class="fc bfc" id="L914" title="All 2 branches covered.">			if (!safeSubtreeMatch(patternArgs.get(i), otherArgs.get(i))) {</span>
-<span class="fc" id="L915">				return false;</span>
+<span class="fc bfc" id="L906" title="All 2 branches covered.">		for (int i = 0; i &lt; patternArgs.size(); i++) {</span>
+<span class="fc bfc" id="L907" title="All 2 branches covered.">			if (!safeSubtreeMatch(patternArgs.get(i), otherArgs.get(i))) {</span>
+<span class="fc" id="L908">				return false;</span>
 			}
 		}
 		
-<span class="fc" id="L919">		return true;</span>
+<span class="fc" id="L912">		return true;</span>
 	}
 	
 	/**
@@ -926,19 +919,19 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 * @return the index of the multi-placeholder, or -1 if not found
 	 */
 	private int findMultiPlaceholderIndex(List&lt;Expression&gt; patternArgs) {
-<span class="fc bfc" id="L929" title="All 2 branches covered.">		for (int i = 0; i &lt; patternArgs.size(); i++) {</span>
-<span class="fc bfc" id="L930" title="All 2 branches covered.">			if (patternArgs.get(i) instanceof SimpleName) {</span>
-<span class="fc" id="L931">				SimpleName name = (SimpleName) patternArgs.get(i);</span>
-<span class="fc" id="L932">				String id = name.getIdentifier();</span>
-<span class="pc bpc" id="L933" title="1 of 4 branches missed.">				if (id != null &amp;&amp; id.startsWith(&quot;$&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L934">					PlaceholderInfo info = parsePlaceholder(id);</span>
-<span class="fc bfc" id="L935" title="All 2 branches covered.">					if (info.isMulti()) {</span>
-<span class="fc" id="L936">						return i;</span>
+<span class="fc bfc" id="L922" title="All 2 branches covered.">		for (int i = 0; i &lt; patternArgs.size(); i++) {</span>
+<span class="fc bfc" id="L923" title="All 2 branches covered.">			if (patternArgs.get(i) instanceof SimpleName) {</span>
+<span class="fc" id="L924">				SimpleName name = (SimpleName) patternArgs.get(i);</span>
+<span class="fc" id="L925">				String id = name.getIdentifier();</span>
+<span class="pc bpc" id="L926" title="1 of 4 branches missed.">				if (id != null &amp;&amp; id.startsWith(&quot;$&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L927">					PlaceholderInfo info = parsePlaceholder(id);</span>
+<span class="fc bfc" id="L928" title="All 2 branches covered.">					if (info.isMulti()) {</span>
+<span class="fc" id="L929">						return i;</span>
 					}
 				}
 			}
 		}
-<span class="fc" id="L941">		return -1;</span>
+<span class="fc" id="L934">		return -1;</span>
 	}
 	
 	/**
@@ -959,59 +952,59 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 * @return true if the arguments match
 	 */
 	private boolean matchMixedArguments(List&lt;Expression&gt; patternArgs, List&lt;Expression&gt; otherArgs, int multiIndex) {
-<span class="fc" id="L962">		int fixedBefore = multiIndex;</span>
-<span class="fc" id="L963">		int fixedAfter = patternArgs.size() - multiIndex - 1;</span>
-<span class="fc" id="L964">		int totalFixed = fixedBefore + fixedAfter;</span>
+<span class="fc" id="L955">		int fixedBefore = multiIndex;</span>
+<span class="fc" id="L956">		int fixedAfter = patternArgs.size() - multiIndex - 1;</span>
+<span class="fc" id="L957">		int totalFixed = fixedBefore + fixedAfter;</span>
 		
 		// Need at least enough arguments to satisfy the fixed placeholders
-<span class="fc bfc" id="L967" title="All 2 branches covered.">		if (otherArgs.size() &lt; totalFixed) {</span>
-<span class="fc" id="L968">			return false;</span>
+<span class="fc bfc" id="L960" title="All 2 branches covered.">		if (otherArgs.size() &lt; totalFixed) {</span>
+<span class="fc" id="L961">			return false;</span>
 		}
 		
 		// Match fixed arguments before the multi-placeholder
-<span class="fc bfc" id="L972" title="All 2 branches covered.">		for (int i = 0; i &lt; fixedBefore; i++) {</span>
-<span class="pc bpc" id="L973" title="1 of 2 branches missed.">			if (!safeSubtreeMatch(patternArgs.get(i), otherArgs.get(i))) {</span>
-<span class="nc" id="L974">				return false;</span>
+<span class="fc bfc" id="L965" title="All 2 branches covered.">		for (int i = 0; i &lt; fixedBefore; i++) {</span>
+<span class="pc bpc" id="L966" title="1 of 2 branches missed.">			if (!safeSubtreeMatch(patternArgs.get(i), otherArgs.get(i))) {</span>
+<span class="nc" id="L967">				return false;</span>
 			}
 		}
 		
 		// Match fixed arguments after the multi-placeholder
-<span class="fc bfc" id="L979" title="All 2 branches covered.">		for (int i = 0; i &lt; fixedAfter; i++) {</span>
-<span class="fc" id="L980">			int patternIdx = patternArgs.size() - fixedAfter + i;</span>
-<span class="fc" id="L981">			int otherIdx = otherArgs.size() - fixedAfter + i;</span>
-<span class="pc bpc" id="L982" title="1 of 2 branches missed.">			if (!safeSubtreeMatch(patternArgs.get(patternIdx), otherArgs.get(otherIdx))) {</span>
-<span class="nc" id="L983">				return false;</span>
+<span class="fc bfc" id="L972" title="All 2 branches covered.">		for (int i = 0; i &lt; fixedAfter; i++) {</span>
+<span class="fc" id="L973">			int patternIdx = patternArgs.size() - fixedAfter + i;</span>
+<span class="fc" id="L974">			int otherIdx = otherArgs.size() - fixedAfter + i;</span>
+<span class="pc bpc" id="L975" title="1 of 2 branches missed.">			if (!safeSubtreeMatch(patternArgs.get(patternIdx), otherArgs.get(otherIdx))) {</span>
+<span class="nc" id="L976">				return false;</span>
 			}
 		}
 		
 		// Bind the multi-placeholder to the remaining arguments in between
-<span class="fc" id="L988">		SimpleName multiName = (SimpleName) patternArgs.get(multiIndex);</span>
-<span class="fc" id="L989">		PlaceholderInfo info = parsePlaceholder(multiName.getIdentifier());</span>
-<span class="fc" id="L990">		String placeholderName = info.name();</span>
+<span class="fc" id="L981">		SimpleName multiName = (SimpleName) patternArgs.get(multiIndex);</span>
+<span class="fc" id="L982">		PlaceholderInfo info = parsePlaceholder(multiName.getIdentifier());</span>
+<span class="fc" id="L983">		String placeholderName = info.name();</span>
 		
-<span class="fc" id="L992">		int variadicStart = fixedBefore;</span>
-<span class="fc" id="L993">		int variadicEnd = otherArgs.size() - fixedAfter;</span>
-<span class="fc" id="L994">		List&lt;Expression&gt; variadicArgs = otherArgs.subList(variadicStart, variadicEnd);</span>
+<span class="fc" id="L985">		int variadicStart = fixedBefore;</span>
+<span class="fc" id="L986">		int variadicEnd = otherArgs.size() - fixedAfter;</span>
+<span class="fc" id="L987">		List&lt;Expression&gt; variadicArgs = otherArgs.subList(variadicStart, variadicEnd);</span>
 		
 		// Validate type constraints for all variadic arguments if specified
-<span class="pc bpc" id="L997" title="1 of 2 branches missed.">		if (info.typeConstraint() != null) {</span>
-<span class="nc bnc" id="L998" title="All 2 branches missed.">			for (ASTNode arg : variadicArgs) {</span>
-<span class="nc bnc" id="L999" title="All 2 branches missed.">				if (!matchesTypeConstraint(arg, info.typeConstraint())) {</span>
-<span class="nc" id="L1000">					return false;</span>
+<span class="pc bpc" id="L990" title="1 of 2 branches missed.">		if (info.typeConstraint() != null) {</span>
+<span class="nc bnc" id="L991" title="All 2 branches missed.">			for (ASTNode arg : variadicArgs) {</span>
+<span class="nc bnc" id="L992" title="All 2 branches missed.">				if (!matchesTypeConstraint(arg, info.typeConstraint())) {</span>
+<span class="nc" id="L993">					return false;</span>
 				}
-<span class="nc" id="L1002">			}</span>
+<span class="nc" id="L995">			}</span>
 		}
 		
-<span class="fc" id="L1005">		return bindOrMatchList(placeholderName, variadicArgs);</span>
+<span class="fc" id="L998">		return bindOrMatchList(placeholderName, variadicArgs);</span>
 	}
 
 	private boolean bindOrMatchList(String name, List&lt;? extends ASTNode&gt; nodes) {
-<span class="fc" id="L1009">		Object bound = bindings.get(name);</span>
-<span class="fc bfc" id="L1010" title="All 2 branches covered.">		if (bound == null) {</span>
-<span class="fc" id="L1011">			bindings.put(name, new ArrayList&lt;&gt;(nodes));</span>
-<span class="fc" id="L1012">			return true;</span>
+<span class="fc" id="L1002">		Object bound = bindings.get(name);</span>
+<span class="fc bfc" id="L1003" title="All 2 branches covered.">		if (bound == null) {</span>
+<span class="fc" id="L1004">			bindings.put(name, new ArrayList&lt;&gt;(nodes));</span>
+<span class="fc" id="L1005">			return true;</span>
 		}
-<span class="pc bpc" id="L1014" title="1 of 4 branches missed.">		return bound instanceof List&lt;?&gt; previous &amp;&amp; reusableMatcher.safeSubtreeListMatch(previous, nodes);</span>
+<span class="pc bpc" id="L1007" title="1 of 4 branches missed.">		return bound instanceof List&lt;?&gt; previous &amp;&amp; reusableMatcher.safeSubtreeListMatch(previous, nodes);</span>
 	}
 	
 	/**
@@ -1028,52 +1021,52 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 	 */
 	@Override
 	public boolean match(MethodDeclaration patternNode, Object other) {
-<span class="pc bpc" id="L1031" title="1 of 2 branches missed.">		if (!(other instanceof MethodDeclaration)) {</span>
-<span class="nc" id="L1032">			return false;</span>
+<span class="pc bpc" id="L1024" title="1 of 2 branches missed.">		if (!(other instanceof MethodDeclaration)) {</span>
+<span class="nc" id="L1025">			return false;</span>
 		}
-<span class="fc" id="L1034">		MethodDeclaration otherMethod = (MethodDeclaration) other;</span>
+<span class="fc" id="L1027">		MethodDeclaration otherMethod = (MethodDeclaration) other;</span>
 		
 		// Match method name (with placeholder support)
-<span class="fc bfc" id="L1037" title="All 2 branches covered.">		if (!safeSubtreeMatch(patternNode.getName(), otherMethod.getName())) {</span>
-<span class="fc" id="L1038">			return false;</span>
+<span class="fc bfc" id="L1030" title="All 2 branches covered.">		if (!safeSubtreeMatch(patternNode.getName(), otherMethod.getName())) {</span>
+<span class="fc" id="L1031">			return false;</span>
 		}
 		
 		// Match return type (null for constructors, or a Type for methods)
-<span class="fc bfc" id="L1042" title="All 2 branches covered.">		if (!safeSubtreeMatch(patternNode.getReturnType2(), otherMethod.getReturnType2())) {</span>
-<span class="fc" id="L1043">			return false;</span>
+<span class="fc bfc" id="L1035" title="All 2 branches covered.">		if (!safeSubtreeMatch(patternNode.getReturnType2(), otherMethod.getReturnType2())) {</span>
+<span class="fc" id="L1036">			return false;</span>
 		}
 		
 		// Match parameters with multi-placeholder support
 		@SuppressWarnings(&quot;unchecked&quot;)
-<span class="fc" id="L1048">		List&lt;SingleVariableDeclaration&gt; patternParams = patternNode.parameters();</span>
+<span class="fc" id="L1041">		List&lt;SingleVariableDeclaration&gt; patternParams = patternNode.parameters();</span>
 		@SuppressWarnings(&quot;unchecked&quot;)
-<span class="fc" id="L1050">		List&lt;SingleVariableDeclaration&gt; otherParams = otherMethod.parameters();</span>
+<span class="fc" id="L1043">		List&lt;SingleVariableDeclaration&gt; otherParams = otherMethod.parameters();</span>
 		
 		// Check for multi-placeholder in parameters (e.g., $params$)
 		// Pattern like &quot;void $name($params$)&quot; is normalized to &quot;void $name(Object... $params$)&quot;
-<span class="fc bfc" id="L1054" title="All 2 branches covered.">		if (patternParams.size() == 1) {</span>
-<span class="fc" id="L1055">			SingleVariableDeclaration firstPatternParam = patternParams.get(0);</span>
-<span class="fc" id="L1056">			SimpleName paramName = firstPatternParam.getName();</span>
-<span class="fc" id="L1057">			String name = paramName.getIdentifier();</span>
+<span class="fc bfc" id="L1047" title="All 2 branches covered.">		if (patternParams.size() == 1) {</span>
+<span class="fc" id="L1048">			SingleVariableDeclaration firstPatternParam = patternParams.get(0);</span>
+<span class="fc" id="L1049">			SimpleName paramName = firstPatternParam.getName();</span>
+<span class="fc" id="L1050">			String name = paramName.getIdentifier();</span>
 			
 			// Check if this is a multi-placeholder parameter (varargs with placeholder name)
-<span class="pc bpc" id="L1060" title="2 of 6 branches missed.">			if (name != null &amp;&amp; name.startsWith(&quot;$&quot;) &amp;&amp; firstPatternParam.isVarargs()) { //$NON-NLS-1$</span>
-<span class="fc" id="L1061">				PlaceholderInfo info = parsePlaceholder(name);</span>
+<span class="pc bpc" id="L1053" title="2 of 6 branches missed.">			if (name != null &amp;&amp; name.startsWith(&quot;$&quot;) &amp;&amp; firstPatternParam.isVarargs()) { //$NON-NLS-1$</span>
+<span class="fc" id="L1054">				PlaceholderInfo info = parsePlaceholder(name);</span>
 				
-<span class="pc bpc" id="L1063" title="1 of 2 branches missed.">				if (info.isMulti()) {</span>
-<span class="fc" id="L1064">					return bindOrMatchList(info.name(), otherParams);</span>
+<span class="pc bpc" id="L1056" title="1 of 2 branches missed.">				if (info.isMulti()) {</span>
+<span class="fc" id="L1057">					return bindOrMatchList(info.name(), otherParams);</span>
 				}
 			}
 		}
 		
 		// Standard parameter matching: same number of parameters, each matching
-<span class="fc bfc" id="L1070" title="All 2 branches covered.">		if (patternParams.size() != otherParams.size()) {</span>
-<span class="fc" id="L1071">			return false;</span>
+<span class="fc bfc" id="L1063" title="All 2 branches covered.">		if (patternParams.size() != otherParams.size()) {</span>
+<span class="fc" id="L1064">			return false;</span>
 		}
 		
-<span class="fc bfc" id="L1074" title="All 2 branches covered.">		for (int i = 0; i &lt; patternParams.size(); i++) {</span>
-<span class="pc bpc" id="L1075" title="1 of 2 branches missed.">			if (!safeSubtreeMatch(patternParams.get(i), otherParams.get(i))) {</span>
-<span class="nc" id="L1076">				return false;</span>
+<span class="fc bfc" id="L1067" title="All 2 branches covered.">		for (int i = 0; i &lt; patternParams.size(); i++) {</span>
+<span class="pc bpc" id="L1068" title="1 of 2 branches missed.">			if (!safeSubtreeMatch(patternParams.get(i), otherParams.get(i))) {</span>
+<span class="nc" id="L1069">				return false;</span>
 			}
 		}
 		
@@ -1083,7 +1076,7 @@ public class PlaceholderAstMatcher extends ASTMatcher {
 		// This allows patterns like &quot;void dispose()&quot; to match any dispose() method
 		// regardless of body content.
 		
-<span class="fc" id="L1086">		return true;</span>
+<span class="fc" id="L1079">		return true;</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

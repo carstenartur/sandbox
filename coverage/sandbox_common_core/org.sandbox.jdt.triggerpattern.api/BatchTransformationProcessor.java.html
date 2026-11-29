@@ -58,125 +58,129 @@ public final class BatchTransformationProcessor {
 <span class="fc" id="L58">		return patternIndex;</span>
 	}
 
+	boolean requiresBindings(SemanticRewritePlan plan) {
+<span class="fc bfc" id="L62" title="All 4 branches covered.">		return bindingPolicy == HintBindingPolicy.REQUIRED || !plan.isEmpty();</span>
+	}
+
 	public List&lt;TransformationResult&gt; process(CompilationUnit cu) {
-<span class="fc" id="L62">		return process(cu, SemanticRewritePlanContext.currentCompilerOptions(),</span>
-<span class="fc" id="L63">				SemanticRewritePlanContext.current());</span>
+<span class="fc" id="L66">		return process(cu, SemanticRewritePlanContext.currentCompilerOptions(),</span>
+<span class="fc" id="L67">				SemanticRewritePlanContext.current());</span>
 	}
 
 	public List&lt;TransformationResult&gt; process(CompilationUnit cu, Map&lt;String, String&gt; compilerOptions) {
-<span class="fc" id="L67">		return process(cu, compilerOptions, SemanticRewritePlanContext.current());</span>
+<span class="fc" id="L71">		return process(cu, compilerOptions, SemanticRewritePlanContext.current());</span>
 	}
 
 	/** Processes a compilation unit with an explicit fail-closed semantic authorization plan. */
 	public List&lt;TransformationResult&gt; process(CompilationUnit cu, Map&lt;String, String&gt; compilerOptions,
 			SemanticRewritePlan semanticPlan) {
-<span class="fc bfc" id="L73" title="All 2 branches covered.">		if (cu == null) {</span>
-<span class="fc" id="L74">			return Collections.emptyList();</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">		if (cu == null) {</span>
+<span class="fc" id="L78">			return Collections.emptyList();</span>
 		}
 
-<span class="fc" id="L77">		Map&lt;TransformationRule, List&lt;Match&gt;&gt; allMatches= patternIndex.findAllMatches(cu);</span>
-<span class="fc bfc" id="L78" title="All 2 branches covered.">		if (allMatches.isEmpty()) {</span>
-<span class="fc" id="L79">			return Collections.emptyList();</span>
+<span class="fc" id="L81">		Map&lt;TransformationRule, List&lt;Match&gt;&gt; allMatches= patternIndex.findAllMatches(cu);</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">		if (allMatches.isEmpty()) {</span>
+<span class="fc" id="L83">			return Collections.emptyList();</span>
 		}
 
-<span class="pc bpc" id="L82" title="1 of 2 branches missed.">		SemanticRewritePlan effectivePlan= semanticPlan == null ? SemanticRewritePlan.empty() : semanticPlan;</span>
-<span class="fc bfc" id="L83" title="All 4 branches covered.">		boolean requiredBindings= bindingPolicy == HintBindingPolicy.REQUIRED || !effectivePlan.isEmpty();</span>
-<span class="fc" id="L84">		List&lt;TransformationResult&gt; results= new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L85" title="All 2 branches covered.">		for (Map.Entry&lt;TransformationRule, List&lt;Match&gt;&gt; entry : allMatches.entrySet()) {</span>
-<span class="fc" id="L86">			SemanticRewritePlanContext.checkCanceled();</span>
-<span class="fc" id="L87">			TransformationRule rule= entry.getKey();</span>
-<span class="fc bfc" id="L88" title="All 2 branches covered.">			boolean strictBindings = requiredBindings || rule.alternatives().stream()</span>
-<span class="pc bpc" id="L89" title="3 of 6 branches missed.">					.anyMatch(alternative -&gt; alternative.hasRewrite() || alternative.isEmbeddedFix());</span>
-<span class="fc bfc" id="L90" title="All 2 branches covered.">			for (Match match : entry.getValue()) {</span>
-<span class="fc" id="L91">				SemanticRewritePlanContext.checkCanceled();</span>
-<span class="fc" id="L92">				GuardContext guardCtx= GuardContext.fromMatch(match, cu, compilerOptions, effectivePlan);</span>
-<span class="fc" id="L93">				boolean unresolvedSource= guardCtx.hasUnknownSemanticRequirements();</span>
-<span class="fc bfc" id="L94" title="All 2 branches covered.">				if (rule.sourceGuard() != null) {</span>
-<span class="fc" id="L95">					Evaluation sourceEvaluation= rule.sourceGuard().evaluateDetailed(guardCtx);</span>
-<span class="fc bfc" id="L96" title="All 4 branches covered.">					if (strictBindings &amp;&amp; sourceEvaluation.truthValue() == TruthValue.UNKNOWN) {</span>
-<span class="fc" id="L97">						results.add(unknownResult(rule, match, guardCtx, cu));</span>
-<span class="fc" id="L98">						continue;</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">		SemanticRewritePlan effectivePlan= semanticPlan == null ? SemanticRewritePlan.empty() : semanticPlan;</span>
+<span class="fc" id="L87">		boolean requiredBindings= requiresBindings(effectivePlan);</span>
+<span class="fc" id="L88">		List&lt;TransformationResult&gt; results= new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">		for (Map.Entry&lt;TransformationRule, List&lt;Match&gt;&gt; entry : allMatches.entrySet()) {</span>
+<span class="fc" id="L90">			SemanticRewritePlanContext.checkCanceled();</span>
+<span class="fc" id="L91">			TransformationRule rule= entry.getKey();</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">			boolean strictBindings = requiredBindings || rule.alternatives().stream()</span>
+<span class="pc bpc" id="L93" title="1 of 6 branches missed.">					.anyMatch(alternative -&gt; alternative.hasRewrite() || alternative.isEmbeddedFix());</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">			for (Match match : entry.getValue()) {</span>
+<span class="fc" id="L95">				SemanticRewritePlanContext.checkCanceled();</span>
+<span class="fc" id="L96">				GuardContext guardCtx= GuardContext.fromMatch(match, cu, compilerOptions, effectivePlan);</span>
+<span class="fc" id="L97">				boolean unresolvedSource= guardCtx.hasUnknownSemanticRequirements();</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">				if (rule.sourceGuard() != null) {</span>
+<span class="fc" id="L99">					Evaluation sourceEvaluation= rule.sourceGuard().evaluateDetailed(guardCtx);</span>
+<span class="fc bfc" id="L100" title="All 4 branches covered.">					if (strictBindings &amp;&amp; sourceEvaluation.truthValue() == TruthValue.UNKNOWN) {</span>
+<span class="fc" id="L101">						results.add(unknownResult(rule, match, guardCtx, cu));</span>
+<span class="fc" id="L102">						continue;</span>
 					}
-<span class="fc bfc" id="L100" title="All 2 branches covered.">					if (!sourceEvaluation.compatibilityValue()) {</span>
-<span class="fc" id="L101">						continue;</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">					if (!sourceEvaluation.compatibilityValue()) {</span>
+<span class="fc" id="L105">						continue;</span>
 					}
 				}
-<span class="pc bpc" id="L104" title="1 of 6 branches missed.">				if (strictBindings &amp;&amp; (unresolvedSource || !match.getUnknownSemanticRequirements().isEmpty())) {</span>
-<span class="fc" id="L105">					results.add(unknownResult(rule, match, guardCtx, cu));</span>
-<span class="fc" id="L106">					continue;</span>
+<span class="pc bpc" id="L108" title="1 of 6 branches missed.">				if (strictBindings &amp;&amp; (unresolvedSource || !match.getUnknownSemanticRequirements().isEmpty())) {</span>
+<span class="fc" id="L109">					results.add(unknownResult(rule, match, guardCtx, cu));</span>
+<span class="fc" id="L110">					continue;</span>
 				}
 
-<span class="fc" id="L109">				AlternativeSelection selection= selectAlternative(rule, guardCtx, strictBindings);</span>
-<span class="fc bfc" id="L110" title="All 2 branches covered.">				if (selection.unknown()) {</span>
-<span class="fc" id="L111">					results.add(unknownResult(rule, match, guardCtx, cu));</span>
-<span class="fc" id="L112">					continue;</span>
+<span class="fc" id="L113">				AlternativeSelection selection= selectAlternative(rule, guardCtx, strictBindings);</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">				if (selection.unknown()) {</span>
+<span class="fc" id="L115">					results.add(unknownResult(rule, match, guardCtx, cu));</span>
+<span class="fc" id="L116">					continue;</span>
 				}
-<span class="fc" id="L114">				Optional&lt;RewriteAlternative&gt; alternative= selection.alternative();</span>
-<span class="fc bfc" id="L115" title="All 4 branches covered.">				String replacement= alternative.isPresent() &amp;&amp; alternative.get().hasTextReplacement()</span>
-<span class="fc" id="L116">						? substituteBindings(alternative.get().replacementPattern(), match)</span>
-<span class="fc" id="L117">						: null;</span>
-<span class="fc" id="L118">				List&lt;StructuredRewriteAction&gt; actions= alternative</span>
-<span class="fc" id="L119">						.map(RewriteAlternative::structuredActions).orElse(List.of());</span>
-<span class="fc bfc" id="L120" title="All 2 branches covered.">				ImportDirective imports= rule.hasImportDirective() ? rule.getImportDirective() : null;</span>
-<span class="fc" id="L121">				results.add(new TransformationResult(rule, match, replacement, actions, imports,</span>
-<span class="fc" id="L122">						rule.getDescription(), computeLineNumber(cu, match), List.of()));</span>
-<span class="fc" id="L123">			}</span>
-<span class="fc" id="L124">		}</span>
-<span class="fc" id="L125">		return results;</span>
+<span class="fc" id="L118">				Optional&lt;RewriteAlternative&gt; alternative= selection.alternative();</span>
+<span class="fc bfc" id="L119" title="All 4 branches covered.">				String replacement= alternative.isPresent() &amp;&amp; alternative.get().hasTextReplacement()</span>
+<span class="fc" id="L120">						? substituteBindings(alternative.get().replacementPattern(), match)</span>
+<span class="fc" id="L121">						: null;</span>
+<span class="fc" id="L122">				List&lt;StructuredRewriteAction&gt; actions= alternative</span>
+<span class="fc" id="L123">						.map(RewriteAlternative::structuredActions).orElse(List.of());</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">				ImportDirective imports= rule.hasImportDirective() ? rule.getImportDirective() : null;</span>
+<span class="fc" id="L125">				results.add(new TransformationResult(rule, match, replacement, actions, imports,</span>
+<span class="fc" id="L126">						rule.getDescription(), computeLineNumber(cu, match), List.of()));</span>
+<span class="fc" id="L127">			}</span>
+<span class="fc" id="L128">		}</span>
+<span class="fc" id="L129">		return results;</span>
 	}
 
 	private static AlternativeSelection selectAlternative(TransformationRule rule,
 			GuardContext context, boolean strictBindings) {
-<span class="fc bfc" id="L130" title="All 2 branches covered.">		for (RewriteAlternative alternative : rule.alternatives()) {</span>
-<span class="fc bfc" id="L131" title="All 2 branches covered.">			if (alternative.isOtherwise()) {</span>
-<span class="fc" id="L132">				return new AlternativeSelection(Optional.of(alternative), false);</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">		for (RewriteAlternative alternative : rule.alternatives()) {</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">			if (alternative.isOtherwise()) {</span>
+<span class="fc" id="L136">				return new AlternativeSelection(Optional.of(alternative), false);</span>
 			}
-<span class="pc bpc" id="L134" title="1 of 2 branches missed.">			if (alternative.condition() == null) {</span>
-<span class="nc" id="L135">				continue;</span>
+<span class="pc bpc" id="L138" title="1 of 2 branches missed.">			if (alternative.condition() == null) {</span>
+<span class="nc" id="L139">				continue;</span>
 			}
-<span class="fc" id="L137">			Evaluation evaluation= alternative.condition().evaluateDetailed(context);</span>
-<span class="pc bpc" id="L138" title="1 of 4 branches missed.">			if (strictBindings &amp;&amp; evaluation.truthValue() == TruthValue.UNKNOWN) {</span>
-<span class="fc" id="L139">				return new AlternativeSelection(Optional.empty(), true);</span>
+<span class="fc" id="L141">			Evaluation evaluation= alternative.condition().evaluateDetailed(context);</span>
+<span class="pc bpc" id="L142" title="1 of 4 branches missed.">			if (strictBindings &amp;&amp; evaluation.truthValue() == TruthValue.UNKNOWN) {</span>
+<span class="fc" id="L143">				return new AlternativeSelection(Optional.empty(), true);</span>
 			}
-<span class="pc bpc" id="L141" title="1 of 2 branches missed.">			if (evaluation.compatibilityValue()) {</span>
-<span class="nc" id="L142">				return new AlternativeSelection(Optional.of(alternative), false);</span>
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">			if (evaluation.compatibilityValue()) {</span>
+<span class="nc" id="L146">				return new AlternativeSelection(Optional.of(alternative), false);</span>
 			}
-<span class="fc" id="L144">		}</span>
-<span class="fc" id="L145">		return new AlternativeSelection(Optional.empty(), false);</span>
+<span class="fc" id="L148">		}</span>
+<span class="fc" id="L149">		return new AlternativeSelection(Optional.empty(), false);</span>
 	}
 
 	private static TransformationResult unknownResult(TransformationRule rule, Match match,
 			GuardContext context, CompilationUnit cu) {
-<span class="fc" id="L150">		List&lt;UnknownSemanticRequirement&gt; unknowns= context.getUnknownSemanticRequirements();</span>
-<span class="fc bfc" id="L151" title="All 2 branches covered.">		String ruleName= rule.getRuleId() == null ? rule.sourcePattern().getValue() : rule.getRuleId();</span>
-<span class="fc" id="L152">		String details= unknowns.stream()</span>
-<span class="fc" id="L153">				.map(requirement -&gt; requirement.guardName() + &quot;: &quot; + requirement.detail()) //$NON-NLS-1$</span>
-<span class="fc" id="L154">				.distinct().collect(java.util.stream.Collectors.joining(&quot;; &quot;)); //$NON-NLS-1$</span>
-<span class="fc" id="L155">		String description= &quot;Cannot apply binding-required rule &quot; + ruleName //$NON-NLS-1$</span>
+<span class="fc" id="L154">		List&lt;UnknownSemanticRequirement&gt; unknowns= context.getUnknownSemanticRequirements();</span>
+<span class="fc bfc" id="L155" title="All 2 branches covered.">		String ruleName= rule.getRuleId() == null ? rule.sourcePattern().getValue() : rule.getRuleId();</span>
+<span class="fc" id="L156">		String details= unknowns.stream()</span>
+<span class="fc" id="L157">				.map(requirement -&gt; requirement.guardName() + &quot;: &quot; + requirement.detail()) //$NON-NLS-1$</span>
+<span class="fc" id="L158">				.distinct().collect(java.util.stream.Collectors.joining(&quot;; &quot;)); //$NON-NLS-1$</span>
+<span class="fc" id="L159">		String description= &quot;Cannot apply binding-required rule &quot; + ruleName //$NON-NLS-1$</span>
 				+ &quot; because semantic information is unresolved: &quot; + details; //$NON-NLS-1$
-<span class="fc" id="L157">		return new TransformationResult(rule, match, null, List.of(), null, description,</span>
-<span class="fc" id="L158">				cu.getLineNumber(match.getOffset()), unknowns);</span>
+<span class="fc" id="L161">		return new TransformationResult(rule, match, null, List.of(), null, description,</span>
+<span class="fc" id="L162">				cu.getLineNumber(match.getOffset()), unknowns);</span>
 	}
 
 	private String substituteBindings(String pattern, Match match) {
-<span class="fc" id="L162">		return BindingSubstitution.substitute(pattern, match);</span>
+<span class="fc" id="L166">		return BindingSubstitution.substitute(pattern, match);</span>
 	}
 
 	private int computeLineNumber(CompilationUnit cu, Match match) {
-<span class="fc" id="L166">		return cu.getLineNumber(match.getOffset());</span>
+<span class="fc" id="L170">		return cu.getLineNumber(match.getOffset());</span>
 	}
 
 	private static ImportDirective copyImportDirective(ImportDirective source) {
-<span class="fc bfc" id="L170" title="All 2 branches covered.">		if (source == null) {</span>
-<span class="fc" id="L171">			return null;</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">		if (source == null) {</span>
+<span class="fc" id="L175">			return null;</span>
 		}
-<span class="fc" id="L173">		ImportDirective copy= new ImportDirective(source.getAddImports(), source.getRemoveImports(),</span>
-<span class="fc" id="L174">				source.getAddStaticImports(), source.getRemoveStaticImports());</span>
-<span class="fc" id="L175">		source.getReplaceStaticImports().forEach(copy::replaceStaticImport);</span>
-<span class="fc" id="L176">		return copy;</span>
+<span class="fc" id="L177">		ImportDirective copy= new ImportDirective(source.getAddImports(), source.getRemoveImports(),</span>
+<span class="fc" id="L178">				source.getAddStaticImports(), source.getRemoveStaticImports());</span>
+<span class="fc" id="L179">		source.getReplaceStaticImports().forEach(copy::replaceStaticImport);</span>
+<span class="fc" id="L180">		return copy;</span>
 	}
 
-<span class="fc" id="L179">	private record AlternativeSelection(Optional&lt;RewriteAlternative&gt; alternative, boolean unknown) {</span>
+<span class="fc" id="L183">	private record AlternativeSelection(Optional&lt;RewriteAlternative&gt; alternative, boolean unknown) {</span>
 	}
 
 	/** Result of applying one selected rewrite alternative to one match. */
@@ -185,53 +189,53 @@ public final class BatchTransformationProcessor {
 			String description, int lineNumber,
 			List&lt;UnknownSemanticRequirement&gt; unknownSemanticRequirements) {
 
-<span class="fc" id="L188">		public TransformationResult {</span>
-<span class="pc bpc" id="L189" title="1 of 2 branches missed.">			structuredActions= List.copyOf(structuredActions == null ? List.of() : structuredActions);</span>
-<span class="fc" id="L190">			importDirective= copyImportDirective(importDirective);</span>
-<span class="fc" id="L191">			unknownSemanticRequirements= List.copyOf(</span>
-<span class="pc bpc" id="L192" title="1 of 2 branches missed.">					unknownSemanticRequirements == null ? List.of() : unknownSemanticRequirements);</span>
-<span class="fc" id="L193">		}</span>
+<span class="fc" id="L192">		public TransformationResult {</span>
+<span class="pc bpc" id="L193" title="1 of 2 branches missed.">			structuredActions= List.copyOf(structuredActions == null ? List.of() : structuredActions);</span>
+<span class="fc" id="L194">			importDirective= copyImportDirective(importDirective);</span>
+<span class="fc" id="L195">			unknownSemanticRequirements= List.copyOf(</span>
+<span class="pc bpc" id="L196" title="1 of 2 branches missed.">					unknownSemanticRequirements == null ? List.of() : unknownSemanticRequirements);</span>
+<span class="fc" id="L197">		}</span>
 
 		/** Backward-compatible constructor for text-only transformation results. */
 		public TransformationResult(TransformationRule rule, Match match, String replacement,
 				ImportDirective importDirective, String description, int lineNumber) {
-<span class="nc" id="L198">			this(rule, match, replacement, List.of(), importDirective, description, lineNumber, List.of());</span>
-<span class="nc" id="L199">		}</span>
+<span class="nc" id="L202">			this(rule, match, replacement, List.of(), importDirective, description, lineNumber, List.of());</span>
+<span class="nc" id="L203">		}</span>
 
 		/** Backward-compatible constructor for text and structured transformation results. */
 		public TransformationResult(TransformationRule rule, Match match, String replacement,
 				List&lt;StructuredRewriteAction&gt; structuredActions, ImportDirective importDirective,
 				String description, int lineNumber) {
-<span class="nc" id="L205">			this(rule, match, replacement, structuredActions, importDirective, description,</span>
-<span class="nc" id="L206">					lineNumber, List.of());</span>
-<span class="nc" id="L207">		}</span>
+<span class="nc" id="L209">			this(rule, match, replacement, structuredActions, importDirective, description,</span>
+<span class="nc" id="L210">					lineNumber, List.of());</span>
+<span class="nc" id="L211">		}</span>
 
 		public ImportDirective importDirective() {
-<span class="fc" id="L210">			return copyImportDirective(importDirective);</span>
+<span class="fc" id="L214">			return copyImportDirective(importDirective);</span>
 		}
 
 		public boolean hasReplacement() {
-<span class="fc bfc" id="L214" title="All 2 branches covered.">			return replacement != null;</span>
+<span class="fc bfc" id="L218" title="All 2 branches covered.">			return replacement != null;</span>
 		}
 
 		public boolean hasStructuredActions() {
-<span class="fc bfc" id="L218" title="All 2 branches covered.">			return !structuredActions.isEmpty();</span>
+<span class="fc bfc" id="L222" title="All 2 branches covered.">			return !structuredActions.isEmpty();</span>
 		}
 
 		public boolean hasRewrite() {
-<span class="fc bfc" id="L222" title="All 4 branches covered.">			return hasReplacement() || hasStructuredActions();</span>
+<span class="fc bfc" id="L226" title="All 4 branches covered.">			return hasReplacement() || hasStructuredActions();</span>
 		}
 
 		public boolean hasImportDirective() {
-<span class="pc bpc" id="L226" title="1 of 4 branches missed.">			return importDirective != null &amp;&amp; !importDirective.isEmpty();</span>
+<span class="pc bpc" id="L230" title="1 of 4 branches missed.">			return importDirective != null &amp;&amp; !importDirective.isEmpty();</span>
 		}
 
 		public boolean isSemanticUnknown() {
-<span class="fc bfc" id="L230" title="All 2 branches covered.">			return !unknownSemanticRequirements.isEmpty();</span>
+<span class="fc bfc" id="L234" title="All 2 branches covered.">			return !unknownSemanticRequirements.isEmpty();</span>
 		}
 
 		public String matchedText() {
-<span class="fc" id="L234">			return match.getMatchedNode().toString();</span>
+<span class="fc" id="L238">			return match.getMatchedNode().toString();</span>
 		}
 	}
 }

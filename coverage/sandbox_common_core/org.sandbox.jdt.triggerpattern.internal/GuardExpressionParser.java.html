@@ -171,75 +171,73 @@ import org.sandbox.jdt.triggerpattern.api.GuardExpression;
 <span class="pc bpc" id="L171" title="1 of 2 branches missed.">			if (matchKeyword(state, &quot;instanceof&quot;)) { //$NON-NLS-1$</span>
 <span class="fc" id="L172">				skipWhitespace(state);</span>
 <span class="fc" id="L173">				String typeName = readToken(state);</span>
-				// Handle array types: Type[]
-<span class="fc" id="L175">				skipWhitespace(state);</span>
-<span class="pc bpc" id="L176" title="1 of 6 branches missed.">				if (state.pos + 1 &lt; state.input.length() &amp;&amp; state.input.charAt(state.pos) == '[' &amp;&amp; state.input.charAt(state.pos + 1) == ']') {</span>
-<span class="fc" id="L177">					typeName = typeName + &quot;[]&quot;; //$NON-NLS-1$</span>
-<span class="fc" id="L178">					state.pos += 2;</span>
+<span class="fc" id="L174">				int dimensions = 0;</span>
+<span class="fc bfc" id="L175" title="All 2 branches covered.">				while (matchToken(state, &quot;[]&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L176">					dimensions++;</span>
 				}
-<span class="fc" id="L180">				return new GuardExpression.FunctionCall(&quot;instanceof&quot;, List.of(placeholder, typeName)); //$NON-NLS-1$</span>
+<span class="fc" id="L178">				return new GuardExpression.FunctionCall(&quot;instanceof&quot;, List.of(placeholder, typeName + &quot;[]&quot;.repeat(dimensions))); //$NON-NLS-1$ //$NON-NLS-2$</span>
 			}
 			
 			// Standalone placeholder treated as matchesAny($placeholder)
-<span class="nc" id="L184">			return new GuardExpression.FunctionCall(&quot;matchesAny&quot;, List.of(placeholder)); //$NON-NLS-1$</span>
+<span class="nc" id="L182">			return new GuardExpression.FunctionCall(&quot;matchesAny&quot;, List.of(placeholder)); //$NON-NLS-1$</span>
 		}
 		
 		// Function call: IDENTIFIER '(' arg_list ')'
-<span class="fc" id="L188">		String name = readToken(state);</span>
-<span class="pc bpc" id="L189" title="1 of 2 branches missed.">		if (name.isEmpty()) {</span>
-<span class="nc" id="L190">			throw new IllegalArgumentException(&quot;Expected identifier at position &quot; + state.pos); //$NON-NLS-1$</span>
+<span class="fc" id="L186">		String name = readToken(state);</span>
+<span class="pc bpc" id="L187" title="1 of 2 branches missed.">		if (name.isEmpty()) {</span>
+<span class="nc" id="L188">			throw new IllegalArgumentException(&quot;Expected identifier at position &quot; + state.pos); //$NON-NLS-1$</span>
 		}
 		
-<span class="fc" id="L193">		skipWhitespace(state);</span>
-<span class="fc bfc" id="L194" title="All 4 branches covered.">		if (state.pos &lt; state.input.length() &amp;&amp; state.input.charAt(state.pos) == '(') {</span>
-<span class="fc" id="L195">			state.pos++;</span>
-<span class="fc" id="L196">			List&lt;String&gt; args = parseArgList(state);</span>
-<span class="fc" id="L197">			skipWhitespace(state);</span>
-<span class="pc bpc" id="L198" title="2 of 4 branches missed.">			if (state.pos &gt;= state.input.length() || state.input.charAt(state.pos) != ')') {</span>
-<span class="nc" id="L199">				throw new IllegalArgumentException(&quot;Expected ')' at position &quot; + state.pos); //$NON-NLS-1$</span>
+<span class="fc" id="L191">		skipWhitespace(state);</span>
+<span class="fc bfc" id="L192" title="All 4 branches covered.">		if (state.pos &lt; state.input.length() &amp;&amp; state.input.charAt(state.pos) == '(') {</span>
+<span class="fc" id="L193">			state.pos++;</span>
+<span class="fc" id="L194">			List&lt;String&gt; args = parseArgList(state);</span>
+<span class="fc" id="L195">			skipWhitespace(state);</span>
+<span class="pc bpc" id="L196" title="2 of 4 branches missed.">			if (state.pos &gt;= state.input.length() || state.input.charAt(state.pos) != ')') {</span>
+<span class="nc" id="L197">				throw new IllegalArgumentException(&quot;Expected ')' at position &quot; + state.pos); //$NON-NLS-1$</span>
 			}
-<span class="fc" id="L201">			state.pos++;</span>
-<span class="fc" id="L202">			return new GuardExpression.FunctionCall(name, args);</span>
+<span class="fc" id="L199">			state.pos++;</span>
+<span class="fc" id="L200">			return new GuardExpression.FunctionCall(name, args);</span>
 		}
 		
 		// Bare identifier treated as zero-arg function call
-<span class="fc" id="L206">		return new GuardExpression.FunctionCall(name, List.of());</span>
+<span class="fc" id="L204">		return new GuardExpression.FunctionCall(name, List.of());</span>
 	}
 	
 	/**
 	 * arg_list = (arg (',' arg)*)?
 	 */
 	private List&lt;String&gt; parseArgList(ParseState state) {
-<span class="fc" id="L213">		List&lt;String&gt; args = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L214">		skipWhitespace(state);</span>
+<span class="fc" id="L211">		List&lt;String&gt; args = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L212">		skipWhitespace(state);</span>
 		
-<span class="pc bpc" id="L216" title="1 of 4 branches missed.">		if (state.pos &lt; state.input.length() &amp;&amp; state.input.charAt(state.pos) == ')') {</span>
-<span class="fc" id="L217">			return args;</span>
+<span class="pc bpc" id="L214" title="1 of 4 branches missed.">		if (state.pos &lt; state.input.length() &amp;&amp; state.input.charAt(state.pos) == ')') {</span>
+<span class="fc" id="L215">			return args;</span>
 		}
 		
-<span class="fc" id="L220">		args.add(readArg(state));</span>
+<span class="fc" id="L218">		args.add(readArg(state));</span>
 		
-<span class="pc bpc" id="L222" title="1 of 2 branches missed.">		while (state.pos &lt; state.input.length()) {</span>
-<span class="fc" id="L223">			skipWhitespace(state);</span>
-<span class="pc bpc" id="L224" title="1 of 4 branches missed.">			if (state.pos &gt;= state.input.length() || state.input.charAt(state.pos) != ',') {</span>
-<span class="fc" id="L225">				break;</span>
+<span class="pc bpc" id="L220" title="1 of 2 branches missed.">		while (state.pos &lt; state.input.length()) {</span>
+<span class="fc" id="L221">			skipWhitespace(state);</span>
+<span class="pc bpc" id="L222" title="1 of 4 branches missed.">			if (state.pos &gt;= state.input.length() || state.input.charAt(state.pos) != ',') {</span>
+<span class="fc" id="L223">				break;</span>
 			}
-<span class="fc" id="L227">			state.pos++;</span>
-<span class="fc" id="L228">			args.add(readArg(state));</span>
+<span class="fc" id="L225">			state.pos++;</span>
+<span class="fc" id="L226">			args.add(readArg(state));</span>
 		}
 		
-<span class="fc" id="L231">		return args;</span>
+<span class="fc" id="L229">		return args;</span>
 	}
 	
 	/**
 	 * Reads a single argument (placeholder, identifier, or number).
 	 */
 	private String readArg(ParseState state) {
-<span class="fc" id="L238">		skipWhitespace(state);</span>
-<span class="pc bpc" id="L239" title="1 of 2 branches missed.">		if (state.pos &gt;= state.input.length()) {</span>
-<span class="nc" id="L240">			throw new IllegalArgumentException(&quot;Expected argument at position &quot; + state.pos); //$NON-NLS-1$</span>
+<span class="fc" id="L236">		skipWhitespace(state);</span>
+<span class="pc bpc" id="L237" title="1 of 2 branches missed.">		if (state.pos &gt;= state.input.length()) {</span>
+<span class="nc" id="L238">			throw new IllegalArgumentException(&quot;Expected argument at position &quot; + state.pos); //$NON-NLS-1$</span>
 		}
-<span class="fc" id="L242">		return readToken(state);</span>
+<span class="fc" id="L240">		return readToken(state);</span>
 	}
 	
 	/**
@@ -250,76 +248,76 @@ import org.sandbox.jdt.triggerpattern.api.GuardExpression;
 	 * use {@code stripQuotes()} during evaluation to extract the literal value.&lt;/p&gt;
 	 */
 	private String readToken(ParseState state) {
-<span class="fc" id="L253">		skipWhitespace(state);</span>
-<span class="pc bpc" id="L254" title="1 of 2 branches missed.">		if (state.pos &gt;= state.input.length()) {</span>
-<span class="nc" id="L255">			return &quot;&quot;; //$NON-NLS-1$</span>
+<span class="fc" id="L251">		skipWhitespace(state);</span>
+<span class="pc bpc" id="L252" title="1 of 2 branches missed.">		if (state.pos &gt;= state.input.length()) {</span>
+<span class="nc" id="L253">			return &quot;&quot;; //$NON-NLS-1$</span>
 		}
 		
-<span class="fc" id="L258">		int start = state.pos;</span>
-<span class="fc" id="L259">		char c = state.input.charAt(state.pos);</span>
+<span class="fc" id="L256">		int start = state.pos;</span>
+<span class="fc" id="L257">		char c = state.input.charAt(state.pos);</span>
 		
 		// Quoted string literal: &quot;...&quot;
-<span class="fc bfc" id="L262" title="All 2 branches covered.">		if (c == '&quot;') {</span>
-<span class="fc" id="L263">			state.pos++;</span>
-<span class="fc" id="L264">			StringBuilder sb = new StringBuilder();</span>
-<span class="fc" id="L265">			sb.append('&quot;');</span>
-<span class="fc bfc" id="L266" title="All 4 branches covered.">			while (state.pos &lt; state.input.length() &amp;&amp; state.input.charAt(state.pos) != '&quot;') {</span>
-<span class="pc bpc" id="L267" title="3 of 4 branches missed.">				if (state.input.charAt(state.pos) == '\\' &amp;&amp; state.pos + 1 &lt; state.input.length()) {</span>
-<span class="nc" id="L268">					char escaped = state.input.charAt(state.pos + 1);</span>
+<span class="fc bfc" id="L260" title="All 2 branches covered.">		if (c == '&quot;') {</span>
+<span class="fc" id="L261">			state.pos++;</span>
+<span class="fc" id="L262">			StringBuilder sb = new StringBuilder();</span>
+<span class="fc" id="L263">			sb.append('&quot;');</span>
+<span class="fc bfc" id="L264" title="All 4 branches covered.">			while (state.pos &lt; state.input.length() &amp;&amp; state.input.charAt(state.pos) != '&quot;') {</span>
+<span class="pc bpc" id="L265" title="3 of 4 branches missed.">				if (state.input.charAt(state.pos) == '\\' &amp;&amp; state.pos + 1 &lt; state.input.length()) {</span>
+<span class="nc" id="L266">					char escaped = state.input.charAt(state.pos + 1);</span>
 					// Handle escaped quote: \&quot; becomes &quot; in the output
-<span class="nc bnc" id="L270" title="All 2 branches missed.">					if (escaped == '&quot;') {</span>
-<span class="nc" id="L271">						sb.append('&quot;');</span>
-<span class="nc" id="L272">						state.pos += 2;</span>
-<span class="nc" id="L273">						continue;</span>
+<span class="nc bnc" id="L268" title="All 2 branches missed.">					if (escaped == '&quot;') {</span>
+<span class="nc" id="L269">						sb.append('&quot;');</span>
+<span class="nc" id="L270">						state.pos += 2;</span>
+<span class="nc" id="L271">						continue;</span>
 					}
 					// Preserve other escape sequences as-is
-<span class="nc" id="L276">					sb.append('\\');</span>
-<span class="nc" id="L277">					sb.append(escaped);</span>
-<span class="nc" id="L278">					state.pos += 2;</span>
-<span class="nc" id="L279">					continue;</span>
+<span class="nc" id="L274">					sb.append('\\');</span>
+<span class="nc" id="L275">					sb.append(escaped);</span>
+<span class="nc" id="L276">					state.pos += 2;</span>
+<span class="nc" id="L277">					continue;</span>
 				}
-<span class="fc" id="L281">				sb.append(state.input.charAt(state.pos));</span>
-<span class="fc" id="L282">				state.pos++;</span>
+<span class="fc" id="L279">				sb.append(state.input.charAt(state.pos));</span>
+<span class="fc" id="L280">				state.pos++;</span>
 			}
-<span class="fc bfc" id="L284" title="All 2 branches covered.">			if (state.pos &gt;= state.input.length()) {</span>
-<span class="fc" id="L285">				throw new IllegalArgumentException(</span>
+<span class="fc bfc" id="L282" title="All 2 branches covered.">			if (state.pos &gt;= state.input.length()) {</span>
+<span class="fc" id="L283">				throw new IllegalArgumentException(</span>
 						&quot;Unterminated string literal starting at position &quot; + start); //$NON-NLS-1$
 			}
-<span class="fc" id="L288">			sb.append('&quot;');</span>
-<span class="fc" id="L289">			state.pos++; // consume closing quote</span>
-<span class="fc" id="L290">			return sb.toString();</span>
+<span class="fc" id="L286">			sb.append('&quot;');</span>
+<span class="fc" id="L287">			state.pos++; // consume closing quote</span>
+<span class="fc" id="L288">			return sb.toString();</span>
 		}
 		
 		// Placeholder: $identifier
-<span class="fc bfc" id="L294" title="All 2 branches covered.">		if (c == '$') {</span>
-<span class="fc" id="L295">			state.pos++;</span>
-<span class="pc bpc" id="L296" title="1 of 4 branches missed.">			while (state.pos &lt; state.input.length() &amp;&amp; isIdentifierPart(state.input.charAt(state.pos))) {</span>
-<span class="fc" id="L297">				state.pos++;</span>
+<span class="fc bfc" id="L292" title="All 2 branches covered.">		if (c == '$') {</span>
+<span class="fc" id="L293">			state.pos++;</span>
+<span class="pc bpc" id="L294" title="1 of 4 branches missed.">			while (state.pos &lt; state.input.length() &amp;&amp; isIdentifierPart(state.input.charAt(state.pos))) {</span>
+<span class="fc" id="L295">				state.pos++;</span>
 			}
 			// Handle multi-placeholder ending with $
-<span class="pc bpc" id="L300" title="2 of 4 branches missed.">			if (state.pos &lt; state.input.length() &amp;&amp; state.input.charAt(state.pos) == '$') {</span>
-<span class="nc" id="L301">				state.pos++;</span>
+<span class="pc bpc" id="L298" title="2 of 4 branches missed.">			if (state.pos &lt; state.input.length() &amp;&amp; state.input.charAt(state.pos) == '$') {</span>
+<span class="nc" id="L299">				state.pos++;</span>
 			}
-<span class="fc" id="L303">			return state.input.substring(start, state.pos);</span>
+<span class="fc" id="L301">			return state.input.substring(start, state.pos);</span>
 		}
 		
 		// Number
-<span class="fc bfc" id="L307" title="All 2 branches covered.">		if (Character.isDigit(c)) {</span>
-<span class="pc bpc" id="L308" title="2 of 6 branches missed.">			while (state.pos &lt; state.input.length() &amp;&amp; (Character.isDigit(state.input.charAt(state.pos)) || state.input.charAt(state.pos) == '.')) {</span>
-<span class="fc" id="L309">				state.pos++;</span>
+<span class="fc bfc" id="L305" title="All 2 branches covered.">		if (Character.isDigit(c)) {</span>
+<span class="pc bpc" id="L306" title="1 of 6 branches missed.">			while (state.pos &lt; state.input.length() &amp;&amp; (Character.isDigit(state.input.charAt(state.pos)) || state.input.charAt(state.pos) == '.')) {</span>
+<span class="fc" id="L307">				state.pos++;</span>
 			}
-<span class="fc" id="L311">			return state.input.substring(start, state.pos);</span>
+<span class="fc" id="L309">			return state.input.substring(start, state.pos);</span>
 		}
 		
 		// Identifier (including qualified names like java.lang.String)
-<span class="pc bpc" id="L315" title="1 of 2 branches missed.">		if (isIdentifierStart(c)) {</span>
-<span class="fc bfc" id="L316" title="All 6 branches covered.">			while (state.pos &lt; state.input.length() &amp;&amp; (isIdentifierPart(state.input.charAt(state.pos)) || state.input.charAt(state.pos) == '.')) {</span>
-<span class="fc" id="L317">				state.pos++;</span>
+<span class="pc bpc" id="L313" title="1 of 2 branches missed.">		if (isIdentifierStart(c)) {</span>
+<span class="fc bfc" id="L314" title="All 6 branches covered.">			while (state.pos &lt; state.input.length() &amp;&amp; (isIdentifierPart(state.input.charAt(state.pos)) || state.input.charAt(state.pos) == '.')) {</span>
+<span class="fc" id="L315">				state.pos++;</span>
 			}
-<span class="fc" id="L319">			return state.input.substring(start, state.pos);</span>
+<span class="fc" id="L317">			return state.input.substring(start, state.pos);</span>
 		}
 		
-<span class="nc" id="L322">		throw new IllegalArgumentException(</span>
+<span class="nc" id="L320">		throw new IllegalArgumentException(</span>
 				&quot;Unexpected character at position &quot; + state.pos + &quot;: '&quot; + c + &quot;'&quot;); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 	}
 	
@@ -327,42 +325,42 @@ import org.sandbox.jdt.triggerpattern.api.GuardExpression;
 	 * Tries to match and consume a two-character token.
 	 */
 	private boolean matchToken(ParseState state, String token) {
-<span class="fc" id="L330">		skipWhitespace(state);</span>
-<span class="fc bfc" id="L331" title="All 2 branches covered.">		if (state.input.startsWith(token, state.pos)) {</span>
-<span class="fc" id="L332">			state.pos += token.length();</span>
-<span class="fc" id="L333">			return true;</span>
+<span class="fc" id="L328">		skipWhitespace(state);</span>
+<span class="fc bfc" id="L329" title="All 2 branches covered.">		if (state.input.startsWith(token, state.pos)) {</span>
+<span class="fc" id="L330">			state.pos += token.length();</span>
+<span class="fc" id="L331">			return true;</span>
 		}
-<span class="fc" id="L335">		return false;</span>
+<span class="fc" id="L333">		return false;</span>
 	}
 	
 	/**
 	 * Tries to match and consume a keyword (must be followed by non-identifier char).
 	 */
 	private boolean matchKeyword(ParseState state, String keyword) {
-<span class="fc" id="L342">		int savedPos = state.pos;</span>
-<span class="pc bpc" id="L343" title="1 of 2 branches missed.">		if (state.input.startsWith(keyword, state.pos)) {</span>
-<span class="fc" id="L344">			int afterKeyword = state.pos + keyword.length();</span>
-<span class="pc bpc" id="L345" title="2 of 4 branches missed.">			if (afterKeyword &gt;= state.input.length() || !isIdentifierPart(state.input.charAt(afterKeyword))) {</span>
-<span class="fc" id="L346">				state.pos += keyword.length();</span>
-<span class="fc" id="L347">				return true;</span>
+<span class="fc" id="L340">		int savedPos = state.pos;</span>
+<span class="pc bpc" id="L341" title="1 of 2 branches missed.">		if (state.input.startsWith(keyword, state.pos)) {</span>
+<span class="fc" id="L342">			int afterKeyword = state.pos + keyword.length();</span>
+<span class="pc bpc" id="L343" title="2 of 4 branches missed.">			if (afterKeyword &gt;= state.input.length() || !isIdentifierPart(state.input.charAt(afterKeyword))) {</span>
+<span class="fc" id="L344">				state.pos += keyword.length();</span>
+<span class="fc" id="L345">				return true;</span>
 			}
 		}
-<span class="nc" id="L350">		state.pos = savedPos;</span>
-<span class="nc" id="L351">		return false;</span>
+<span class="nc" id="L348">		state.pos = savedPos;</span>
+<span class="nc" id="L349">		return false;</span>
 	}
 	
 	private void skipWhitespace(ParseState state) {
-<span class="fc bfc" id="L355" title="All 4 branches covered.">		while (state.pos &lt; state.input.length() &amp;&amp; Character.isWhitespace(state.input.charAt(state.pos))) {</span>
-<span class="fc" id="L356">			state.pos++;</span>
+<span class="fc bfc" id="L353" title="All 4 branches covered.">		while (state.pos &lt; state.input.length() &amp;&amp; Character.isWhitespace(state.input.charAt(state.pos))) {</span>
+<span class="fc" id="L354">			state.pos++;</span>
 		}
-<span class="fc" id="L358">	}</span>
+<span class="fc" id="L356">	}</span>
 	
 	private boolean isIdentifierStart(char c) {
-<span class="fc" id="L361">		return Character.isJavaIdentifierStart(c);</span>
+<span class="fc" id="L359">		return Character.isJavaIdentifierStart(c);</span>
 	}
 	
 	private boolean isIdentifierPart(char c) {
-<span class="fc" id="L365">		return Character.isJavaIdentifierPart(c);</span>
+<span class="fc" id="L363">		return Character.isJavaIdentifierPart(c);</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

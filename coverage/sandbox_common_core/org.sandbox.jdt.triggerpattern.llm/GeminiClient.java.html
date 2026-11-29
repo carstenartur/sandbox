@@ -418,8 +418,8 @@ public class GeminiClient implements LlmClient {
 <span class="fc" id="L418">				} catch (IOException e) {</span>
 <span class="fc" id="L419">					allAttempts429 = false;</span>
 <span class="fc" id="L420">					consecutive429Batches = 0;</span>
-<span class="pc bpc" id="L421" title="1 of 6 branches missed.">					if (!isTransientTransportFailure(e) || Thread.currentThread().isInterrupted()</span>
-<span class="pc bpc" id="L422" title="1 of 2 branches missed.">							|| attempt + 1 == MAX_RETRIES || isApiUnavailable()) {</span>
+<span class="fc bfc" id="L421" title="All 4 branches covered.">					if (attempt + 1 == MAX_RETRIES || !isTransientTransportFailure(e)</span>
+<span class="pc bpc" id="L422" title="2 of 4 branches missed.">							|| Thread.currentThread().isInterrupted() || isApiUnavailable()) {</span>
 <span class="fc" id="L423">						throw e;</span>
 					}
 <span class="fc" id="L425">					System.err.println(&quot;Transient Gemini transport failure (&quot; + e.getClass().getSimpleName() //$NON-NLS-1$</span>

@@ -19,6 +19,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiPredicate;
+import java.util.function.IntPredicate;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.ASTVisitor;
@@ -73,8 +76,11 @@ import org.sandbox.jdt.triggerpattern.nullability.NullStatus;
  */
 public final class BuiltInGuards {
 
+<span class="fc" id="L79">	private static final java.util.regex.Pattern JAVA_SOURCE_VERSION_PATTERN=</span>
+<span class="fc" id="L80">			java.util.regex.Pattern.compile(&quot;(?:1\\.[1-8]|[1-9][0-9]*)&quot;); //$NON-NLS-1$</span>
+
 	/** Cached NullabilityGuard instance to avoid repeated initialization. */
-<span class="fc" id="L77">	private static final NullabilityGuard NULLABILITY_GUARD = new NullabilityGuard();</span>
+<span class="fc" id="L83">	private static final NullabilityGuard NULLABILITY_GUARD = new NullabilityGuard();</span>
 
 	private BuiltInGuards() {
 		// utility class
@@ -87,126 +93,127 @@ public final class BuiltInGuards {
 	 */
 	public static void registerAll(Map&lt;String, GuardFunction&gt; guards) {
 		// Type guards
-<span class="fc" id="L90">		guards.put(&quot;instanceof&quot;, BuiltInGuards::evaluateInstanceOf); //$NON-NLS-1$</span>
-<span class="fc" id="L91">		guards.put(&quot;subtypeOf&quot;, BuiltInGuards::evaluateSubtypeOf); //$NON-NLS-1$</span>
+<span class="fc" id="L96">		guards.put(&quot;instanceof&quot;, BuiltInGuards::evaluateInstanceOf); //$NON-NLS-1$</span>
+<span class="fc" id="L97">		guards.put(&quot;subtypeOf&quot;, BuiltInGuards::evaluateSubtypeOf); //$NON-NLS-1$</span>
 
 		// Structural guards
-<span class="fc" id="L94">		guards.put(&quot;matchesAny&quot;, BuiltInGuards::evaluateMatchesAny); //$NON-NLS-1$</span>
-<span class="fc" id="L95">		guards.put(&quot;matchesNone&quot;, BuiltInGuards::evaluateMatchesNone); //$NON-NLS-1$</span>
-<span class="fc" id="L96">		guards.put(&quot;hasNoSideEffect&quot;, BuiltInGuards::evaluateHasNoSideEffect); //$NON-NLS-1$</span>
-<span class="fc" id="L97">		guards.put(&quot;isStableValue&quot;, BuiltInGuards::evaluateIsStableValue); //$NON-NLS-1$</span>
-<span class="fc" id="L98">		guards.put(&quot;referencedIn&quot;, BuiltInGuards::evaluateReferencedIn); //$NON-NLS-1$</span>
+<span class="fc" id="L100">		guards.put(&quot;matchesAny&quot;, BuiltInGuards::evaluateMatchesAny); //$NON-NLS-1$</span>
+<span class="fc" id="L101">		guards.put(&quot;matchesNone&quot;, BuiltInGuards::evaluateMatchesNone); //$NON-NLS-1$</span>
+<span class="fc" id="L102">		guards.put(&quot;hasNoSideEffect&quot;, BuiltInGuards::evaluateHasNoSideEffect); //$NON-NLS-1$</span>
+<span class="fc" id="L103">		guards.put(&quot;isStableValue&quot;, BuiltInGuards::evaluateIsStableValue); //$NON-NLS-1$</span>
+<span class="fc" id="L104">		guards.put(&quot;referencedIn&quot;, BuiltInGuards::evaluateReferencedIn); //$NON-NLS-1$</span>
 
 		// Java version guards
-<span class="fc" id="L101">		guards.put(&quot;sourceVersionGE&quot;, BuiltInGuards::evaluateSourceVersionGE); //$NON-NLS-1$</span>
-<span class="fc" id="L102">		guards.put(&quot;sourceVersionLE&quot;, BuiltInGuards::evaluateSourceVersionLE); //$NON-NLS-1$</span>
-<span class="fc" id="L103">		guards.put(&quot;sourceVersionBetween&quot;, BuiltInGuards::evaluateSourceVersionBetween); //$NON-NLS-1$</span>
+<span class="fc" id="L107">		guards.put(&quot;sourceVersionGE&quot;, BuiltInGuards::evaluateSourceVersionGE); //$NON-NLS-1$</span>
+<span class="fc" id="L108">		guards.put(&quot;sourceVersionLE&quot;, BuiltInGuards::evaluateSourceVersionLE); //$NON-NLS-1$</span>
+<span class="fc" id="L109">		guards.put(&quot;sourceVersionBetween&quot;, BuiltInGuards::evaluateSourceVersionBetween); //$NON-NLS-1$</span>
 
 		// Element kind guards
-<span class="fc" id="L106">		guards.put(&quot;isStatic&quot;, BuiltInGuards::evaluateIsStatic); //$NON-NLS-1$</span>
-<span class="fc" id="L107">		guards.put(&quot;isFinal&quot;, BuiltInGuards::evaluateIsFinal); //$NON-NLS-1$</span>
-<span class="fc" id="L108">		guards.put(&quot;elementKindMatches&quot;, boundNodeAndLiteral(BuiltInGuards::matchesElementKind)); //$NON-NLS-1$</span>
+<span class="fc" id="L112">		guards.put(&quot;isStatic&quot;, BuiltInGuards::evaluateIsStatic); //$NON-NLS-1$</span>
+<span class="fc" id="L113">		guards.put(&quot;isFinal&quot;, BuiltInGuards::evaluateIsFinal); //$NON-NLS-1$</span>
+<span class="fc" id="L114">		guards.put(&quot;elementKindMatches&quot;, //$NON-NLS-1$</span>
+<span class="fc" id="L115">				boundNodeAndLiteral(&quot;elementKindMatches&quot;, BuiltInGuards::matchesElementKind)); //$NON-NLS-1$</span>
 
 		// Annotation guards
-<span class="fc" id="L111">		GuardFunction annotationGuard = boundNodeAndLiteral(BuiltInGuards::hasAnnotation);</span>
-<span class="fc" id="L112">		guards.put(&quot;hasAnnotation&quot;, annotationGuard); //$NON-NLS-1$</span>
-<span class="fc" id="L113">		guards.put(&quot;isDeprecated&quot;, BuiltInGuards::evaluateIsDeprecated); //$NON-NLS-1$</span>
+<span class="fc" id="L118">		guards.put(&quot;hasAnnotation&quot;, boundNodeAndLiteral(&quot;hasAnnotation&quot;, BuiltInGuards::hasAnnotation)); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L119">		guards.put(&quot;isDeprecated&quot;, BuiltInGuards::evaluateIsDeprecated); //$NON-NLS-1$</span>
 
 		// Negated pattern guards
-<span class="fc" id="L116">		guards.put(&quot;contains&quot;, BuiltInGuards::evaluateContains); //$NON-NLS-1$</span>
-<span class="fc" id="L117">		guards.put(&quot;notContains&quot;, BuiltInGuards::evaluateNotContains); //$NON-NLS-1$</span>
+<span class="fc" id="L122">		guards.put(&quot;contains&quot;, BuiltInGuards::evaluateContains); //$NON-NLS-1$</span>
+<span class="fc" id="L123">		guards.put(&quot;notContains&quot;, BuiltInGuards::evaluateNotContains); //$NON-NLS-1$</span>
 
 		// Nullability guards
-<span class="fc" id="L120">		guards.put(&quot;isNullable&quot;, BuiltInGuards::evaluateIsNullable); //$NON-NLS-1$</span>
-<span class="fc" id="L121">		guards.put(&quot;isNonNull&quot;, BuiltInGuards::evaluateIsNonNull); //$NON-NLS-1$</span>
+<span class="fc" id="L126">		guards.put(&quot;isNullable&quot;, BuiltInGuards::evaluateIsNullable); //$NON-NLS-1$</span>
+<span class="fc" id="L127">		guards.put(&quot;isNonNull&quot;, BuiltInGuards::evaluateIsNonNull); //$NON-NLS-1$</span>
 
 		// NetBeans compatibility: otherwise guard (always true)
-<span class="fc" id="L124">		guards.put(&quot;otherwise&quot;, (ctx, args) -&gt; true); //$NON-NLS-1$</span>
+<span class="fc" id="L130">		guards.put(&quot;otherwise&quot;, (ctx, args) -&gt; true); //$NON-NLS-1$</span>
 
 		// Literal and type guards
-<span class="fc" id="L127">		guards.put(&quot;isLiteral&quot;, BuiltInGuards::evaluateIsLiteral); //$NON-NLS-1$</span>
-<span class="fc" id="L128">		guards.put(&quot;isNullLiteral&quot;, BuiltInGuards::evaluateIsNullLiteral); //$NON-NLS-1$</span>
-<span class="fc" id="L129">		guards.put(&quot;isCharsetString&quot;, BuiltInGuards::evaluateIsCharsetString); //$NON-NLS-1$</span>
-<span class="fc" id="L130">		guards.put(&quot;isSingleCharacter&quot;, BuiltInGuards::evaluateIsSingleCharacter); //$NON-NLS-1$</span>
-<span class="fc" id="L131">		guards.put(&quot;isRegexp&quot;, BuiltInGuards::evaluateIsRegexp); //$NON-NLS-1$</span>
+<span class="fc" id="L133">		guards.put(&quot;isLiteral&quot;, BuiltInGuards::evaluateIsLiteral); //$NON-NLS-1$</span>
+<span class="fc" id="L134">		guards.put(&quot;isNullLiteral&quot;, BuiltInGuards::evaluateIsNullLiteral); //$NON-NLS-1$</span>
+<span class="fc" id="L135">		guards.put(&quot;isCharsetString&quot;, BuiltInGuards::evaluateIsCharsetString); //$NON-NLS-1$</span>
+<span class="fc" id="L136">		guards.put(&quot;isSingleCharacter&quot;, BuiltInGuards::evaluateIsSingleCharacter); //$NON-NLS-1$</span>
+<span class="fc" id="L137">		guards.put(&quot;isRegexp&quot;, BuiltInGuards::evaluateIsRegexp); //$NON-NLS-1$</span>
 
 		// Context guards
-<span class="fc" id="L134">		guards.put(&quot;isInTryWithResourceBlock&quot;, BuiltInGuards::evaluateIsInTryWithResourceBlock); //$NON-NLS-1$</span>
-<span class="fc" id="L135">		guards.put(&quot;isPassedToMethod&quot;, BuiltInGuards::evaluateIsPassedToMethod); //$NON-NLS-1$</span>
-<span class="fc" id="L136">		guards.put(&quot;inSerializableClass&quot;, BuiltInGuards::evaluateInSerializableClass); //$NON-NLS-1$</span>
-<span class="fc" id="L137">		guards.put(&quot;containsAnnotation&quot;, annotationGuard); //$NON-NLS-1$</span>
-<span class="fc" id="L138">		guards.put(&quot;parentMatches&quot;, BuiltInGuards::evaluateParentMatches); //$NON-NLS-1$</span>
+<span class="fc" id="L140">		guards.put(&quot;isInTryWithResourceBlock&quot;, BuiltInGuards::evaluateIsInTryWithResourceBlock); //$NON-NLS-1$</span>
+<span class="fc" id="L141">		guards.put(&quot;isPassedToMethod&quot;, BuiltInGuards::evaluateIsPassedToMethod); //$NON-NLS-1$</span>
+<span class="fc" id="L142">		guards.put(&quot;inSerializableClass&quot;, BuiltInGuards::evaluateInSerializableClass); //$NON-NLS-1$</span>
+<span class="fc" id="L143">		guards.put(&quot;containsAnnotation&quot;, //$NON-NLS-1$</span>
+<span class="fc" id="L144">				boundNodeAndLiteral(&quot;containsAnnotation&quot;, BuiltInGuards::hasAnnotation)); //$NON-NLS-1$</span>
+<span class="fc" id="L145">		guards.put(&quot;parentMatches&quot;, BuiltInGuards::evaluateParentMatches); //$NON-NLS-1$</span>
 
 		// Scope guards
-<span class="fc" id="L141">		guards.put(&quot;inClass&quot;, BuiltInGuards::evaluateInClass); //$NON-NLS-1$</span>
-<span class="fc" id="L142">		guards.put(&quot;inPackage&quot;, BuiltInGuards::evaluateInPackage); //$NON-NLS-1$</span>
+<span class="fc" id="L148">		guards.put(&quot;inClass&quot;, BuiltInGuards::evaluateInClass); //$NON-NLS-1$</span>
+<span class="fc" id="L149">		guards.put(&quot;inPackage&quot;, BuiltInGuards::evaluateInPackage); //$NON-NLS-1$</span>
 
 		// Modifier guard
-<span class="fc" id="L145">		guards.put(&quot;hasModifier&quot;, boundNodeAndLiteral((node, name) -&gt; //$NON-NLS-1$</span>
-<span class="fc" id="L146">				matchesModifierName(resolveModifiers(node), name.toUpperCase(Locale.ROOT))));</span>
+<span class="fc" id="L152">		guards.put(&quot;hasModifier&quot;, boundNodeAndLiteral(&quot;hasModifier&quot;, (node, name) -&gt; //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L153">				matchesModifierName(resolveModifiers(node), name.toUpperCase(Locale.ROOT))));</span>
 
 		// Cleanup mode guard — checks sandbox.cleanup.mode compiler option
-<span class="fc" id="L149">		guards.put(&quot;mode&quot;, BuiltInGuards::evaluateMode); //$NON-NLS-1$</span>
+<span class="fc" id="L156">		guards.put(&quot;mode&quot;, BuiltInGuards::evaluateMode); //$NON-NLS-1$</span>
 
 		// Method name pattern guard — checks if method name matches a regex pattern
-<span class="fc" id="L152">		guards.put(&quot;methodNameMatches&quot;, BuiltInGuards::evaluateMethodNameMatches); //$NON-NLS-1$</span>
+<span class="fc" id="L159">		guards.put(&quot;methodNameMatches&quot;, BuiltInGuards::evaluateMethodNameMatches); //$NON-NLS-1$</span>
 
 		// Type hierarchy guard — checks if enclosing class extends a given type
-<span class="fc" id="L155">		guards.put(&quot;enclosingClassExtends&quot;, BuiltInGuards::evaluateEnclosingClassExtends); //$NON-NLS-1$</span>
+<span class="fc" id="L162">		guards.put(&quot;enclosingClassExtends&quot;, BuiltInGuards::evaluateEnclosingClassExtends); //$NON-NLS-1$</span>
 
 		// SuppressWarnings guard — checks if enclosing element has @SuppressWarnings with given key
-<span class="fc" id="L158">		guards.put(&quot;hasSuppressWarnings&quot;, BuiltInGuards::evaluateHasSuppressWarnings); //$NON-NLS-1$</span>
+<span class="fc" id="L165">		guards.put(&quot;hasSuppressWarnings&quot;, BuiltInGuards::evaluateHasSuppressWarnings); //$NON-NLS-1$</span>
 
 		// Field guard — checks if enclosing class has a field with a given name
-<span class="fc" id="L161">		guards.put(&quot;hasField&quot;, BuiltInGuards::evaluateHasField); //$NON-NLS-1$</span>
+<span class="fc" id="L168">		guards.put(&quot;hasField&quot;, BuiltInGuards::evaluateHasField); //$NON-NLS-1$</span>
 
 		// Loop guard — checks if the matched node is inside a loop
-<span class="fc" id="L164">		guards.put(&quot;isInLoop&quot;, BuiltInGuards::evaluateIsInLoop); //$NON-NLS-1$</span>
+<span class="fc" id="L171">		guards.put(&quot;isInLoop&quot;, BuiltInGuards::evaluateIsInLoop); //$NON-NLS-1$</span>
 
 		// Parameter count guard — checks if enclosing method has expected param count
-<span class="fc" id="L167">		guards.put(&quot;paramCount&quot;, BuiltInGuards::evaluateParamCount); //$NON-NLS-1$</span>
+<span class="fc" id="L174">		guards.put(&quot;paramCount&quot;, BuiltInGuards::evaluateParamCount); //$NON-NLS-1$</span>
 
 		// Return type guard — checks if enclosing method's return type matches
-<span class="fc" id="L170">		guards.put(&quot;hasReturnType&quot;, BuiltInGuards::evaluateHasReturnType); //$NON-NLS-1$</span>
+<span class="fc" id="L177">		guards.put(&quot;hasReturnType&quot;, BuiltInGuards::evaluateHasReturnType); //$NON-NLS-1$</span>
 
 		// String literal guard — checks if a placeholder is a StringLiteral node
-<span class="fc" id="L173">		guards.put(&quot;isStringLiteral&quot;, BuiltInGuards::evaluateIsStringLiteral); //$NON-NLS-1$</span>
+<span class="fc" id="L180">		guards.put(&quot;isStringLiteral&quot;, BuiltInGuards::evaluateIsStringLiteral); //$NON-NLS-1$</span>
 
 		// Access modifier guards — check visibility of enclosing declaration
-<span class="fc" id="L176">		guards.put(&quot;isPublic&quot;, BuiltInGuards::evaluateIsPublic); //$NON-NLS-1$</span>
-<span class="fc" id="L177">		guards.put(&quot;isPrivate&quot;, BuiltInGuards::evaluateIsPrivate); //$NON-NLS-1$</span>
-<span class="fc" id="L178">		guards.put(&quot;isProtected&quot;, BuiltInGuards::evaluateIsProtected); //$NON-NLS-1$</span>
+<span class="fc" id="L183">		guards.put(&quot;isPublic&quot;, BuiltInGuards::evaluateIsPublic); //$NON-NLS-1$</span>
+<span class="fc" id="L184">		guards.put(&quot;isPrivate&quot;, BuiltInGuards::evaluateIsPrivate); //$NON-NLS-1$</span>
+<span class="fc" id="L185">		guards.put(&quot;isProtected&quot;, BuiltInGuards::evaluateIsProtected); //$NON-NLS-1$</span>
 
 		// Throws guard — checks if enclosing method declares a throws clause
-<span class="fc" id="L181">		guards.put(&quot;throwsException&quot;, BuiltInGuards::evaluateThrowsException); //$NON-NLS-1$</span>
+<span class="fc" id="L188">		guards.put(&quot;throwsException&quot;, BuiltInGuards::evaluateThrowsException); //$NON-NLS-1$</span>
 
 		// Variable kind guards — check if a binding is a parameter or field
-<span class="fc" id="L184">		guards.put(&quot;isParameter&quot;, BuiltInGuards::evaluateIsParameter); //$NON-NLS-1$</span>
-<span class="fc" id="L185">		guards.put(&quot;isField&quot;, BuiltInGuards::evaluateIsField); //$NON-NLS-1$</span>
-<span class="fc" id="L186">		guards.put(&quot;isLocalVariable&quot;, BuiltInGuards::evaluateIsLocalVariable); //$NON-NLS-1$</span>
+<span class="fc" id="L191">		guards.put(&quot;isParameter&quot;, BuiltInGuards::evaluateIsParameter); //$NON-NLS-1$</span>
+<span class="fc" id="L192">		guards.put(&quot;isField&quot;, BuiltInGuards::evaluateIsField); //$NON-NLS-1$</span>
+<span class="fc" id="L193">		guards.put(&quot;isLocalVariable&quot;, BuiltInGuards::evaluateIsLocalVariable); //$NON-NLS-1$</span>
 
 		// Assignment context guards — check if matched expression is in a local variable initializer
-<span class="fc" id="L189">		guards.put(&quot;isAssignedToLocalVariable&quot;, BuiltInGuards::evaluateIsAssignedToLocalVariable); //$NON-NLS-1$</span>
+<span class="fc" id="L196">		guards.put(&quot;isAssignedToLocalVariable&quot;, BuiltInGuards::evaluateIsAssignedToLocalVariable); //$NON-NLS-1$</span>
 
 		// Type hierarchy guard — checks if a variable's type implements AutoCloseable
-<span class="fc" id="L192">		guards.put(&quot;isAutoCloseable&quot;, BuiltInGuards::evaluateIsAutoCloseable); //$NON-NLS-1$</span>
+<span class="fc" id="L199">		guards.put(&quot;isAutoCloseable&quot;, BuiltInGuards::evaluateIsAutoCloseable); //$NON-NLS-1$</span>
 
 		// Constructor context guard — checks if matched node is inside a constructor
-<span class="fc" id="L195">		guards.put(&quot;isInConstructor&quot;, BuiltInGuards::evaluateIsInConstructor); //$NON-NLS-1$</span>
+<span class="fc" id="L202">		guards.put(&quot;isInConstructor&quot;, BuiltInGuards::evaluateIsInConstructor); //$NON-NLS-1$</span>
 
 		// Method override guard — checks if enclosing class overrides a given method
-<span class="fc" id="L198">		guards.put(&quot;classOverrides&quot;, BuiltInGuards::evaluateClassOverrides); //$NON-NLS-1$</span>
+<span class="fc" id="L205">		guards.put(&quot;classOverrides&quot;, BuiltInGuards::evaluateClassOverrides); //$NON-NLS-1$</span>
 
 		// Generic type parameter guard — checks if a binding's generic type parameter matches
-<span class="fc" id="L201">		guards.put(&quot;genericTypeIs&quot;, BuiltInGuards::evaluateGenericTypeIs); //$NON-NLS-1$</span>
+<span class="fc" id="L208">		guards.put(&quot;genericTypeIs&quot;, BuiltInGuards::evaluateGenericTypeIs); //$NON-NLS-1$</span>
 
 		// Variadic argument count guard — checks number of matched variadic args
-<span class="fc" id="L204">		guards.put(&quot;argsCount&quot;, BuiltInGuards::evaluateArgsCount); //$NON-NLS-1$</span>
+<span class="fc" id="L211">		guards.put(&quot;argsCount&quot;, BuiltInGuards::evaluateArgsCount); //$NON-NLS-1$</span>
 
 		// Resource variable guard — checks if a variable declaration is a resource
 		// that could be wrapped in try-with-resources
-<span class="fc" id="L208">		guards.put(&quot;isResourceVariable&quot;, BuiltInGuards::evaluateIsResourceVariable); //$NON-NLS-1$</span>
-<span class="fc" id="L209">	}</span>
+<span class="fc" id="L215">		guards.put(&quot;isResourceVariable&quot;, BuiltInGuards::evaluateIsResourceVariable); //$NON-NLS-1$</span>
+<span class="fc" id="L216">	}</span>
 
 	/**
 	 * Checks if the bound node's type matches a given type name via ITypeBinding.
@@ -222,34 +229,24 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName, typeName]
 	 */
 	private static boolean evaluateInstanceOf(GuardContext ctx, Object... args) {
-<span class="fc bfc" id="L225" title="All 2 branches covered.">		if (args.length &lt; 2) {</span>
-<span class="fc" id="L226">			return false;</span>
-		}
-<span class="fc" id="L228">		String placeholderName = args[0].toString();</span>
-<span class="fc" id="L229">		String typeName = args[1].toString();</span>
-
-<span class="fc" id="L231">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="fc bfc" id="L232" title="All 2 branches covered.">		if (node == null) {</span>
-<span class="fc" id="L233">			return false;</span>
+<span class="fc" id="L232">		var operands = typeOperands(ctx, &quot;instanceof&quot;, args, 1); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L233" title="All 2 branches covered.">		if (operands == null) {</span>
+<span class="fc" id="L234">			return false;</span>
 		}
 
-<span class="fc" id="L236">		ITypeBinding typeBinding = resolveTypeBinding(node);</span>
-<span class="pc bpc" id="L237" title="1 of 2 branches missed.">		if (typeBinding == null) {</span>
+<span class="fc" id="L237">		ASTNode node = ctx.getBinding(operands.placeholder());</span>
+<span class="fc bfc" id="L238" title="All 2 branches covered.">		if (node == null) {</span>
+<span class="fc" id="L239">			return false;</span>
+		}
+
+<span class="fc" id="L242">		ITypeBinding typeBinding = resolveTypeBinding(node);</span>
+<span class="fc bfc" id="L243" title="All 2 branches covered.">		if (typeBinding == null) {</span>
 			// Graceful degradation: if bindings are not available,
 			// assume the guard matches (allows the rule to apply).
-<span class="fc" id="L240">			return true;</span>
+<span class="fc" id="L246">			return true;</span>
 		}
 
-		// Handle array types: &quot;Type[]&quot;
-<span class="nc bnc" id="L244" title="All 4 branches missed.">		if (typeName.endsWith(&quot;[]&quot;) &amp;&amp; typeName.length() &gt; 2) { //$NON-NLS-1$</span>
-<span class="nc bnc" id="L245" title="All 2 branches missed.">			if (!typeBinding.isArray()) {</span>
-<span class="nc" id="L246">				return false;</span>
-			}
-<span class="nc" id="L248">			String elementTypeName = typeName.substring(0, typeName.length() - 2);</span>
-<span class="nc" id="L249">			return matchesTypeName(typeBinding.getElementType(), elementTypeName);</span>
-		}
-
-<span class="nc" id="L252">		return matchesTypeName(typeBinding, typeName);</span>
+<span class="fc" id="L249">		return matchesInstanceOfType(typeBinding, stripQuotes(operands.type()), BuiltInGuards::matchesTypeName);</span>
 	}
 
 	/**
@@ -264,24 +261,23 @@ public final class BuiltInGuards {
 	 * @since 1.4.0
 	 */
 	private static boolean evaluateSubtypeOf(GuardContext ctx, Object... args) {
-<span class="fc bfc" id="L267" title="All 2 branches covered.">		if (args.length &lt; 2) {</span>
-<span class="fc" id="L268">			return false;</span>
-		}
-<span class="fc" id="L270">		String placeholderName = args[0].toString();</span>
-<span class="fc" id="L271">		String targetFqn = stripQuotes(args[1].toString());</span>
-
-<span class="fc" id="L273">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="fc bfc" id="L274" title="All 2 branches covered.">		if (node == null) {</span>
-<span class="fc" id="L275">			return false;</span>
+<span class="fc" id="L264">		var operands = typeOperands(ctx, &quot;subtypeOf&quot;, args, 1); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L265" title="All 2 branches covered.">		if (operands == null) {</span>
+<span class="fc" id="L266">			return false;</span>
 		}
 
-<span class="fc" id="L278">		ITypeBinding typeBinding = resolveTypeBinding(node);</span>
-<span class="pc bpc" id="L279" title="1 of 2 branches missed.">		if (typeBinding == null) {</span>
+<span class="fc" id="L269">		ASTNode node = ctx.getBinding(operands.placeholder());</span>
+<span class="fc bfc" id="L270" title="All 2 branches covered.">		if (node == null) {</span>
+<span class="fc" id="L271">			return false;</span>
+		}
+
+<span class="fc" id="L274">		ITypeBinding typeBinding = resolveTypeBinding(node);</span>
+<span class="pc bpc" id="L275" title="1 of 2 branches missed.">		if (typeBinding == null) {</span>
 			// Graceful degradation: assume match if bindings not available
-<span class="fc" id="L281">			return true;</span>
+<span class="fc" id="L277">			return true;</span>
 		}
 
-<span class="nc" id="L284">		return isSubtypeOf(typeBinding, targetFqn, new java.util.HashSet&lt;&gt;());</span>
+<span class="nc" id="L280">		return isSubtypeOf(typeBinding, stripQuotes(operands.type()), new java.util.HashSet&lt;&gt;());</span>
 	}
 
 	/**
@@ -289,27 +285,27 @@ public final class BuiltInGuards {
 	 * walking the superclass chain and all interfaces.
 	 */
 	private static boolean isSubtypeOf(ITypeBinding typeBinding, String targetFqn, java.util.Set&lt;String&gt; visited) {
-<span class="nc bnc" id="L292" title="All 4 branches missed.">		if (typeBinding == null || typeBinding.isRecovered()) {</span>
-<span class="nc" id="L293">			return false;</span>
+<span class="nc bnc" id="L288" title="All 4 branches missed.">		if (typeBinding == null || typeBinding.isRecovered()) {</span>
+<span class="nc" id="L289">			return false;</span>
 		}
-<span class="nc" id="L295">		String qualifiedName = typeBinding.getQualifiedName();</span>
-<span class="nc bnc" id="L296" title="All 2 branches missed.">		if (!visited.add(qualifiedName)) {</span>
-<span class="nc" id="L297">			return false; // Already visited — break potential cycle</span>
+<span class="nc" id="L291">		String qualifiedName = typeBinding.getQualifiedName();</span>
+<span class="nc bnc" id="L292" title="All 2 branches missed.">		if (!visited.add(qualifiedName)) {</span>
+<span class="nc" id="L293">			return false; // Already visited — break potential cycle</span>
 		}
-<span class="nc bnc" id="L299" title="All 2 branches missed.">		if (targetFqn.equals(qualifiedName)) {</span>
-<span class="nc" id="L300">			return true;</span>
+<span class="nc bnc" id="L295" title="All 2 branches missed.">		if (targetFqn.equals(qualifiedName)) {</span>
+<span class="nc" id="L296">			return true;</span>
 		}
 		// Check superclass
-<span class="nc bnc" id="L303" title="All 2 branches missed.">		if (isSubtypeOf(typeBinding.getSuperclass(), targetFqn, visited)) {</span>
-<span class="nc" id="L304">			return true;</span>
+<span class="nc bnc" id="L299" title="All 2 branches missed.">		if (isSubtypeOf(typeBinding.getSuperclass(), targetFqn, visited)) {</span>
+<span class="nc" id="L300">			return true;</span>
 		}
 		// Check interfaces
-<span class="nc bnc" id="L307" title="All 2 branches missed.">		for (ITypeBinding iface : typeBinding.getInterfaces()) {</span>
-<span class="nc bnc" id="L308" title="All 2 branches missed.">			if (isSubtypeOf(iface, targetFqn, visited)) {</span>
-<span class="nc" id="L309">				return true;</span>
+<span class="nc bnc" id="L303" title="All 2 branches missed.">		for (ITypeBinding iface : typeBinding.getInterfaces()) {</span>
+<span class="nc bnc" id="L304" title="All 2 branches missed.">			if (isSubtypeOf(iface, targetFqn, visited)) {</span>
+<span class="nc" id="L305">				return true;</span>
 			}
 		}
-<span class="nc" id="L312">		return false;</span>
+<span class="nc" id="L308">		return false;</span>
 	}
 
 	/**
@@ -323,33 +319,33 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName] or [placeholderName, literal1, literal2, ...]
 	 */
 	private static boolean evaluateMatchesAny(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L326" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L327">			return false;</span>
+<span class="fc bfc" id="L322" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;matchesAny&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L323">			return false;</span>
 		}
-<span class="fc" id="L329">		String placeholderName = args[0].toString();</span>
-<span class="fc" id="L330">		ASTNode node = ctx.getBinding(placeholderName);</span>
+<span class="fc" id="L325">		String placeholderName = argument(args, 0);</span>
+<span class="fc" id="L326">		ASTNode node = ctx.getBinding(placeholderName);</span>
 
 		// If only placeholder name given, check existence
-<span class="fc bfc" id="L333" title="All 2 branches covered.">		if (args.length == 1) {</span>
-<span class="pc bpc" id="L334" title="1 of 2 branches missed.">			if (node != null) {</span>
-<span class="fc" id="L335">				return true;</span>
+<span class="fc bfc" id="L329" title="All 2 branches covered.">		if (args.length == 1) {</span>
+<span class="pc bpc" id="L330" title="1 of 2 branches missed.">			if (node != null) {</span>
+<span class="fc" id="L331">				return true;</span>
 			}
-<span class="nc" id="L337">			List&lt;ASTNode&gt; listBinding = ctx.getListBinding(placeholderName);</span>
-<span class="nc bnc" id="L338" title="All 2 branches missed.">			return !listBinding.isEmpty();</span>
+<span class="nc" id="L333">			List&lt;ASTNode&gt; listBinding = ctx.getListBinding(placeholderName);</span>
+<span class="nc bnc" id="L334" title="All 2 branches missed.">			return !listBinding.isEmpty();</span>
 		}
 
 		// Multiple arguments: check if node value matches any literal
-<span class="pc bpc" id="L342" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L343">			return false;</span>
+<span class="pc bpc" id="L338" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L339">			return false;</span>
 		}
-<span class="fc" id="L345">		String nodeText = extractNodeText(node);</span>
-<span class="fc bfc" id="L346" title="All 2 branches covered.">		for (int i = 1; i &lt; args.length; i++) {</span>
-<span class="fc" id="L347">			String literal = stripQuotes(args[i].toString());</span>
-<span class="fc bfc" id="L348" title="All 2 branches covered.">			if (nodeText.equals(literal)) {</span>
-<span class="fc" id="L349">				return true;</span>
+<span class="fc" id="L341">		String nodeText = extractNodeText(node);</span>
+<span class="fc bfc" id="L342" title="All 2 branches covered.">		for (int i = 1; i &lt; args.length; i++) {</span>
+<span class="fc" id="L343">			String literal = stripQuotes(args[i].toString());</span>
+<span class="fc bfc" id="L344" title="All 2 branches covered.">			if (nodeText.equals(literal)) {</span>
+<span class="fc" id="L345">				return true;</span>
 			}
 		}
-<span class="fc" id="L352">		return false;</span>
+<span class="fc" id="L348">		return false;</span>
 	}
 
 	/**
@@ -363,33 +359,33 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName] or [placeholderName, literal1, literal2, ...]
 	 */
 	private static boolean evaluateMatchesNone(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L366" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L367">			return true;</span>
+<span class="fc bfc" id="L362" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;matchesNone&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L363">			return false;</span>
 		}
-<span class="fc" id="L369">		String placeholderName = args[0].toString();</span>
-<span class="fc" id="L370">		ASTNode node = ctx.getBinding(placeholderName);</span>
+<span class="fc" id="L365">		String placeholderName = argument(args, 0);</span>
+<span class="fc" id="L366">		ASTNode node = ctx.getBinding(placeholderName);</span>
 
 		// If only placeholder name given, check non-existence
-<span class="fc bfc" id="L373" title="All 2 branches covered.">		if (args.length == 1) {</span>
-<span class="pc bpc" id="L374" title="1 of 2 branches missed.">			if (node != null) {</span>
-<span class="nc" id="L375">				return false;</span>
+<span class="fc bfc" id="L369" title="All 2 branches covered.">		if (args.length == 1) {</span>
+<span class="pc bpc" id="L370" title="1 of 2 branches missed.">			if (node != null) {</span>
+<span class="nc" id="L371">				return false;</span>
 			}
-<span class="fc" id="L377">			List&lt;ASTNode&gt; listBinding = ctx.getListBinding(placeholderName);</span>
-<span class="fc" id="L378">			return listBinding.isEmpty();</span>
+<span class="fc" id="L373">			List&lt;ASTNode&gt; listBinding = ctx.getListBinding(placeholderName);</span>
+<span class="fc" id="L374">			return listBinding.isEmpty();</span>
 		}
 
 		// Multiple arguments: check that node value matches none of the literals
-<span class="pc bpc" id="L382" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L383">			return true;</span>
+<span class="pc bpc" id="L378" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L379">			return true;</span>
 		}
-<span class="fc" id="L385">		String nodeText = extractNodeText(node);</span>
-<span class="fc bfc" id="L386" title="All 2 branches covered.">		for (int i = 1; i &lt; args.length; i++) {</span>
-<span class="fc" id="L387">			String literal = stripQuotes(args[i].toString());</span>
-<span class="fc bfc" id="L388" title="All 2 branches covered.">			if (nodeText.equals(literal)) {</span>
-<span class="fc" id="L389">				return false;</span>
+<span class="fc" id="L381">		String nodeText = extractNodeText(node);</span>
+<span class="fc bfc" id="L382" title="All 2 branches covered.">		for (int i = 1; i &lt; args.length; i++) {</span>
+<span class="fc" id="L383">			String literal = stripQuotes(args[i].toString());</span>
+<span class="fc bfc" id="L384" title="All 2 branches covered.">			if (nodeText.equals(literal)) {</span>
+<span class="fc" id="L385">				return false;</span>
 			}
 		}
-<span class="fc" id="L392">		return true;</span>
+<span class="fc" id="L388">		return true;</span>
 	}
 
 	/**
@@ -400,29 +396,30 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateHasNoSideEffect(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L403" title="1 of 4 branches missed.">		if (args.length != 1 || args[0] == null) {</span>
-<span class="fc" id="L404">			return false;</span>
+<span class="fc bfc" id="L399" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;hasNoSideEffect&quot;, args, 1, 1)) { //$NON-NLS-1$</span>
+<span class="fc" id="L400">			return false;</span>
 		}
-<span class="fc" id="L406">		String placeholderName = args[0].toString();</span>
-<span class="fc" id="L407">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="fc bfc" id="L408" title="All 2 branches covered.">		if (node == null) {</span>
-<span class="fc" id="L409">			ctx.markUnknown(&quot;hasNoSideEffect&quot;, &quot;Missing expression binding: &quot; + placeholderName); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L410">			return false;</span>
+<span class="fc" id="L402">		String placeholderName = argument(args, 0);</span>
+<span class="fc" id="L403">		ASTNode node = ctx.getBinding(placeholderName);</span>
+<span class="fc bfc" id="L404" title="All 2 branches covered.">		if (node == null) {</span>
+<span class="fc" id="L405">			ctx.markUnknown(&quot;hasNoSideEffect&quot;, &quot;Missing expression binding: &quot; + placeholderName); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L406">			return false;</span>
 		}
-<span class="fc bfc" id="L412" title="All 4 branches covered.">		return node instanceof Expression expression &amp;&amp; SideEffectAnalysis.hasNoSideEffect(expression, ctx);</span>
+<span class="fc bfc" id="L408" title="All 4 branches covered.">		return node instanceof Expression expression &amp;&amp; SideEffectAnalysis.hasNoSideEffect(expression, ctx);</span>
 	}
 
 	/** Proves only literal values or resolved final local/parameter reads, possibly parenthesized. */
 	private static boolean evaluateIsStableValue(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L417" title="2 of 4 branches missed.">		if (args.length != 1 || args[0] == null) {</span>
-<span class="nc" id="L418">			return false;</span>
+<span class="fc bfc" id="L413" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;isStableValue&quot;, args, 1, 1)) { //$NON-NLS-1$</span>
+<span class="fc" id="L414">			return false;</span>
 		}
-<span class="fc" id="L420">		ASTNode node= ctx.getBinding(args[0].toString());</span>
-<span class="pc bpc" id="L421" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L422">			ctx.markUnknown(&quot;isStableValue&quot;, &quot;Missing expression binding: &quot; + args[0]); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L423">			return false;</span>
+<span class="fc" id="L416">		String placeholderName= argument(args, 0);</span>
+<span class="fc" id="L417">		ASTNode node= ctx.getBinding(placeholderName);</span>
+<span class="pc bpc" id="L418" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L419">			ctx.markUnknown(&quot;isStableValue&quot;, &quot;Missing expression binding: &quot; + placeholderName); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L420">			return false;</span>
 		}
-<span class="pc bpc" id="L425" title="1 of 4 branches missed.">		return node instanceof Expression expression &amp;&amp; SideEffectAnalysis.isStableValue(expression, ctx);</span>
+<span class="pc bpc" id="L422" title="1 of 4 branches missed.">		return node instanceof Expression expression &amp;&amp; SideEffectAnalysis.isStableValue(expression, ctx);</span>
 	}
 
 	/**
@@ -430,12 +427,7 @@ public final class BuiltInGuards {
 	 * Args: [version]
 	 */
 	private static boolean evaluateSourceVersionGE(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L433" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L434">			return false;</span>
-		}
-<span class="fc" id="L436">		double requiredVersion = parseVersion(args[0].toString());</span>
-<span class="fc" id="L437">		double sourceVersion = parseVersion(ctx.getSourceVersion());</span>
-<span class="fc bfc" id="L438" title="All 2 branches covered.">		return sourceVersion &gt;= requiredVersion;</span>
+<span class="fc bfc" id="L430" title="All 2 branches covered.">		return evaluateSourceVersionComparison(ctx, &quot;sourceVersionGE&quot;, args, comparison -&gt; comparison &gt;= 0); //$NON-NLS-1$</span>
 	}
 
 	/**
@@ -443,12 +435,19 @@ public final class BuiltInGuards {
 	 * Args: [version]
 	 */
 	private static boolean evaluateSourceVersionLE(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L446" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L447">			return false;</span>
+<span class="fc bfc" id="L438" title="All 2 branches covered.">		return evaluateSourceVersionComparison(ctx, &quot;sourceVersionLE&quot;, args, comparison -&gt; comparison &lt;= 0); //$NON-NLS-1$</span>
+	}
+
+	private static boolean evaluateSourceVersionComparison(GuardContext ctx, String guardName, Object[] args,
+			IntPredicate acceptComparison) {
+<span class="fc bfc" id="L443" title="All 4 branches covered.">		String requiredVersion= args != null &amp;&amp; args.length == 1</span>
+<span class="fc" id="L444">				? normalizeVersion(stripQuotes(argument(args, 0))) : null;</span>
+<span class="fc bfc" id="L445" title="All 2 branches covered.">		if (requiredVersion == null) {</span>
+<span class="fc" id="L446">			ctx.markUnknown(guardName, &quot;Expected one valid Java source version&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L447">			return false;</span>
 		}
-<span class="fc" id="L449">		double requiredVersion = parseVersion(args[0].toString());</span>
-<span class="fc" id="L450">		double sourceVersion = parseVersion(ctx.getSourceVersion());</span>
-<span class="fc bfc" id="L451" title="All 2 branches covered.">		return sourceVersion &lt;= requiredVersion;</span>
+<span class="fc" id="L449">		String sourceVersion= normalizeVersion(ctx.getSourceVersion());</span>
+<span class="pc bpc" id="L450" title="1 of 4 branches missed.">		return sourceVersion != null &amp;&amp; acceptComparison.test(compareVersions(sourceVersion, requiredVersion));</span>
 	}
 
 	/**
@@ -456,13 +455,16 @@ public final class BuiltInGuards {
 	 * Args: [minVersion, maxVersion]
 	 */
 	private static boolean evaluateSourceVersionBetween(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L459" title="1 of 2 branches missed.">		if (args.length &lt; 2) {</span>
-<span class="nc" id="L460">			return false;</span>
+<span class="fc bfc" id="L458" title="All 4 branches covered.">		boolean hasBounds= args != null &amp;&amp; args.length == 2;</span>
+<span class="fc bfc" id="L459" title="All 2 branches covered.">		String minVersion= hasBounds ? normalizeVersion(stripQuotes(argument(args, 0))) : null;</span>
+<span class="fc bfc" id="L460" title="All 2 branches covered.">		String maxVersion= hasBounds ? normalizeVersion(stripQuotes(argument(args, 1))) : null;</span>
+<span class="fc bfc" id="L461" title="All 6 branches covered.">		if (minVersion == null || maxVersion == null || compareVersions(minVersion, maxVersion) &gt; 0) {</span>
+<span class="fc" id="L462">			ctx.markUnknown(&quot;sourceVersionBetween&quot;, &quot;Expected valid Java source levels with minimum at most maximum&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L463">			return false;</span>
 		}
-<span class="fc" id="L462">		double minVersion = parseVersion(args[0].toString());</span>
-<span class="fc" id="L463">		double maxVersion = parseVersion(args[1].toString());</span>
-<span class="fc" id="L464">		double sourceVersion = parseVersion(ctx.getSourceVersion());</span>
-<span class="pc bpc" id="L465" title="2 of 4 branches missed.">		return sourceVersion &gt;= minVersion &amp;&amp; sourceVersion &lt;= maxVersion;</span>
+<span class="fc" id="L465">		String sourceVersion= normalizeVersion(ctx.getSourceVersion());</span>
+<span class="pc bpc" id="L466" title="2 of 4 branches missed.">		return sourceVersion != null &amp;&amp; compareVersions(sourceVersion, minVersion) &gt;= 0</span>
+<span class="pc bpc" id="L467" title="1 of 2 branches missed.">				&amp;&amp; compareVersions(sourceVersion, maxVersion) &lt;= 0;</span>
 	}
 
 	/**
@@ -470,16 +472,16 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsStatic(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L473" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L474">			return false;</span>
+<span class="fc bfc" id="L475" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;isStatic&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L476">			return false;</span>
 		}
-<span class="fc" id="L476">		String placeholderName = args[0].toString();</span>
-<span class="fc" id="L477">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="pc bpc" id="L478" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L479">			return false;</span>
+<span class="fc" id="L478">		String placeholderName = argument(args, 0);</span>
+<span class="fc" id="L479">		ASTNode node = ctx.getBinding(placeholderName);</span>
+<span class="fc bfc" id="L480" title="All 2 branches covered.">		if (node == null) {</span>
+<span class="fc" id="L481">			return false;</span>
 		}
-<span class="fc" id="L481">		int modifiers = resolveModifiers(node);</span>
-<span class="fc" id="L482">		return Modifier.isStatic(modifiers);</span>
+<span class="fc" id="L483">		int modifiers = resolveModifiers(node);</span>
+<span class="fc" id="L484">		return Modifier.isStatic(modifiers);</span>
 	}
 
 	/**
@@ -487,57 +489,111 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsFinal(GuardContext ctx, Object... args) {
-<span class="nc bnc" id="L490" title="All 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L491">			return false;</span>
+<span class="pc bpc" id="L492" title="1 of 2 branches missed.">		if (!validatePlaceholder(ctx, &quot;isFinal&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L493">			return false;</span>
 		}
-<span class="nc" id="L493">		String placeholderName = args[0].toString();</span>
-<span class="nc" id="L494">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="nc bnc" id="L495" title="All 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L496">			return false;</span>
+<span class="nc" id="L495">		String placeholderName = argument(args, 0);</span>
+<span class="nc" id="L496">		ASTNode node = ctx.getBinding(placeholderName);</span>
+<span class="nc bnc" id="L497" title="All 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L498">			return false;</span>
 		}
-<span class="nc" id="L498">		int modifiers = resolveModifiers(node);</span>
-<span class="nc" id="L499">		return Modifier.isFinal(modifiers);</span>
+<span class="nc" id="L500">		int modifiers = resolveModifiers(node);</span>
+<span class="nc" id="L501">		return Modifier.isFinal(modifiers);</span>
 	}
 
 	/** Adapts guards whose operands are a bound placeholder and a quoted or bare literal. */
-	private static GuardFunction boundNodeAndLiteral(BiPredicate&lt;ASTNode, String&gt; predicate) {
-<span class="fc" id="L504">		return (context, args) -&gt; {</span>
-<span class="fc bfc" id="L505" title="All 4 branches covered.">			if (args == null || args.length &lt; 2) {</span>
-<span class="fc" id="L506">				return false;</span>
+	private static GuardFunction boundNodeAndLiteral(String guardName, BiPredicate&lt;ASTNode, String&gt; predicate) {
+<span class="fc" id="L506">		return (context, args) -&gt; {</span>
+<span class="fc bfc" id="L507" title="All 2 branches covered.">			if (!validatePlaceholder(context, guardName, args, 2, Integer.MAX_VALUE)) {</span>
+<span class="fc" id="L508">				return false;</span>
 			}
-<span class="fc" id="L508">			String placeholder = argument(args, 0);</span>
-<span class="fc" id="L509">			String literal = argument(args, 1);</span>
-<span class="fc bfc" id="L510" title="All 4 branches covered.">			if (placeholder.isEmpty() || literal.isEmpty()) {</span>
-<span class="fc" id="L511">				return false;</span>
+<span class="fc" id="L510">			String literal = stripQuotes(argument(args, 1));</span>
+<span class="pc bpc" id="L511" title="1 of 2 branches missed.">			if (literal.isBlank()) {</span>
+<span class="nc" id="L512">				context.markUnknown(guardName, &quot;Expected a declaration literal&quot;); //$NON-NLS-1$</span>
+<span class="nc" id="L513">				return false;</span>
 			}
-<span class="fc" id="L513">			ASTNode node = context.getBinding(placeholder);</span>
-<span class="fc bfc" id="L514" title="All 4 branches covered.">			return node != null &amp;&amp; predicate.test(node, stripQuotes(literal));</span>
+<span class="fc" id="L515">			ASTNode node = context.getBinding(argument(args, 0));</span>
+<span class="fc bfc" id="L516" title="All 4 branches covered.">			return node != null &amp;&amp; predicate.test(node, literal);</span>
 		};
 	}
 
 	/** Returns the operand text, or an empty string for absent or null arguments. */
 	static String argument(Object[] args, int index) {
-<span class="pc bpc" id="L520" title="3 of 8 branches missed.">		if (args == null || index &lt; 0 || index &gt;= args.length || args[index] == null) {</span>
-<span class="fc" id="L521">			return &quot;&quot;; //$NON-NLS-1$</span>
+<span class="pc bpc" id="L522" title="1 of 8 branches missed.">		if (args == null || index &lt; 0 || index &gt;= args.length || args[index] == null) {</span>
+<span class="fc" id="L523">			return &quot;&quot;; //$NON-NLS-1$</span>
 		}
-<span class="fc" id="L523">		return args[index].toString();</span>
+<span class="fc" id="L525">		return args[index].toString();</span>
+	}
+
+	static boolean validateArguments(GuardContext context, String guardName, Object[] args, int minimum, int maximum) {
+<span class="fc bfc" id="L529" title="All 6 branches covered.">		if (args == null || args.length &lt; minimum || args.length &gt; maximum) {</span>
+<span class="fc" id="L530">			context.markUnknown(guardName, &quot;Wrong number of guard arguments&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L531">			return false;</span>
+		}
+<span class="fc bfc" id="L533" title="All 2 branches covered.">		for (Object operand : args) {</span>
+<span class="fc bfc" id="L534" title="All 2 branches covered.">			if (operand == null) {</span>
+<span class="fc" id="L535">				context.markUnknown(guardName, &quot;Guard arguments cannot be null&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L536">				return false;</span>
+			}
+		}
+<span class="fc" id="L539">		return true;</span>
+	}
+
+	private static boolean validatePlaceholder(GuardContext context, String guardName, Object[] args,
+			int minimum, int maximum) {
+<span class="fc bfc" id="L544" title="All 2 branches covered.">		return validateArguments(context, guardName, args, minimum, maximum)</span>
+<span class="pc bpc" id="L545" title="1 of 2 branches missed.">				&amp;&amp; validatePlaceholderName(context, guardName, argument(args, 0));</span>
+	}
+
+	static boolean validatePlaceholderName(GuardContext context, String guardName, String placeholder) {
+<span class="fc bfc" id="L549" title="All 2 branches covered.">		if (stripQuotes(placeholder.strip()).isBlank()) {</span>
+<span class="fc" id="L550">			context.markUnknown(guardName, &quot;Expected a placeholder name&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L551">			return false;</span>
+		}
+<span class="fc" id="L553">		return true;</span>
+	}
+
+	static TypeOperands typeOperands(GuardContext context, String guardName, Object[] args, int typeIndex) {
+<span class="fc" id="L557">		String placeholder = argument(args, 0);</span>
+<span class="fc" id="L558">		String type = argument(args, typeIndex);</span>
+<span class="fc bfc" id="L559" title="All 4 branches covered.">		if (stripQuotes(placeholder.strip()).isBlank() || stripQuotes(type.strip()).isBlank()) {</span>
+<span class="fc" id="L560">			context.markUnknown(guardName, &quot;Expected a placeholder and a type name&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L561">			return null;</span>
+		}
+<span class="fc" id="L563">		return new TypeOperands(placeholder, type);</span>
+	}
+
+<span class="fc" id="L566">	record TypeOperands(String placeholder, String type) {</span>
+	}
+
+	static int nonNegativeIntegerArgument(GuardContext context, String guardName, String argument) {
+		int value;
+		try {
+<span class="fc" id="L572">			value = Integer.parseInt(argument);</span>
+<span class="fc" id="L573">		} catch (NumberFormatException e) {</span>
+<span class="fc" id="L574">			value = -1;</span>
+<span class="fc" id="L575">		}</span>
+<span class="fc bfc" id="L576" title="All 2 branches covered.">		if (value &lt; 0) {</span>
+<span class="fc" id="L577">			context.markUnknown(guardName, &quot;Expected a non-negative integer argument&quot;); //$NON-NLS-1$</span>
+		}
+<span class="fc" id="L579">		return value;</span>
 	}
 
 	private static boolean hasAnnotation(ASTNode node, String annotationName) {
 		// Navigate to the enclosing body declaration to check annotations
-<span class="fc" id="L528">		BodyDeclaration bodyDecl = findEnclosing(node, BodyDeclaration.class);</span>
-<span class="pc bpc" id="L529" title="1 of 2 branches missed.">		if (bodyDecl != null) {</span>
-<span class="fc bfc" id="L530" title="All 2 branches covered.">			for (Object modifier : bodyDecl.modifiers()) {</span>
-<span class="fc bfc" id="L531" title="All 2 branches covered.">				if (modifier instanceof Annotation annotation) {</span>
-<span class="fc" id="L532">					String name = getAnnotationName(annotation);</span>
-<span class="fc bfc" id="L533" title="All 2 branches covered.">					if (annotationName.equals(name)) {</span>
-<span class="fc" id="L534">						return true;</span>
+<span class="fc" id="L584">		BodyDeclaration bodyDecl = findEnclosing(node, BodyDeclaration.class);</span>
+<span class="pc bpc" id="L585" title="1 of 2 branches missed.">		if (bodyDecl != null) {</span>
+<span class="fc bfc" id="L586" title="All 2 branches covered.">			for (Object modifier : bodyDecl.modifiers()) {</span>
+<span class="fc bfc" id="L587" title="All 2 branches covered.">				if (modifier instanceof Annotation annotation) {</span>
+<span class="fc" id="L588">					String name = getAnnotationName(annotation);</span>
+<span class="fc bfc" id="L589" title="All 2 branches covered.">					if (annotationName.equals(name)) {</span>
+<span class="fc" id="L590">						return true;</span>
 					}
 				}
-<span class="fc" id="L537">			}</span>
+<span class="fc" id="L593">			}</span>
 		}
 
-<span class="fc" id="L540">		return false;</span>
+<span class="fc" id="L596">		return false;</span>
 	}
 
 	/**
@@ -545,22 +601,22 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsDeprecated(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L548" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L549">			return false;</span>
+<span class="fc bfc" id="L604" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;isDeprecated&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L605">			return false;</span>
 		}
-<span class="fc" id="L551">		String placeholderName = args[0].toString();</span>
-<span class="fc" id="L552">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="pc bpc" id="L553" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L554">			return false;</span>
+<span class="fc" id="L607">		String placeholderName = argument(args, 0);</span>
+<span class="fc" id="L608">		ASTNode node = ctx.getBinding(placeholderName);</span>
+<span class="pc bpc" id="L609" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L610">			return false;</span>
 		}
 
 		// Check via binding
-<span class="fc" id="L558">		IBinding binding = resolveBinding(node);</span>
-<span class="fc bfc" id="L559" title="All 2 branches covered.">		if (binding != null) {</span>
-<span class="fc" id="L560">			return binding.isDeprecated();</span>
+<span class="fc" id="L614">		IBinding binding = resolveBinding(node);</span>
+<span class="fc bfc" id="L615" title="All 2 branches covered.">		if (binding != null) {</span>
+<span class="fc" id="L616">			return binding.isDeprecated();</span>
 		}
 
-<span class="fc" id="L563">		return false;</span>
+<span class="fc" id="L619">		return false;</span>
 	}
 
 	/**
@@ -568,38 +624,41 @@ public final class BuiltInGuards {
 	 * Args: [variablePlaceholderName, expressionPlaceholderName]
 	 */
 	private static boolean evaluateReferencedIn(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L571" title="1 of 2 branches missed.">		if (args.length &lt; 2) {</span>
-<span class="nc" id="L572">			return false;</span>
+<span class="fc bfc" id="L627" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;referencedIn&quot;, args, 2, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L628">			return false;</span>
 		}
-<span class="fc" id="L574">		String varName = args[0].toString();</span>
-<span class="fc" id="L575">		String exprName = args[1].toString();</span>
+<span class="fc" id="L630">		String varName = argument(args, 0);</span>
+<span class="fc" id="L631">		String exprName = argument(args, 1);</span>
+<span class="pc bpc" id="L632" title="1 of 2 branches missed.">		if (!validatePlaceholderName(ctx, &quot;referencedIn&quot;, exprName)) { //$NON-NLS-1$</span>
+<span class="nc" id="L633">			return false;</span>
+		}
 
-<span class="fc" id="L577">		ASTNode varNode = ctx.getBinding(varName);</span>
-<span class="fc" id="L578">		ASTNode exprNode = ctx.getBinding(exprName);</span>
-<span class="pc bpc" id="L579" title="2 of 4 branches missed.">		if (varNode == null || exprNode == null) {</span>
-<span class="nc" id="L580">			return false;</span>
+<span class="fc" id="L636">		ASTNode varNode = ctx.getBinding(varName);</span>
+<span class="fc" id="L637">		ASTNode exprNode = ctx.getBinding(exprName);</span>
+<span class="pc bpc" id="L638" title="2 of 4 branches missed.">		if (varNode == null || exprNode == null) {</span>
+<span class="nc" id="L639">			return false;</span>
 		}
 
 		// Get the identifier text of the variable
 		String varIdentifier;
-<span class="pc bpc" id="L585" title="1 of 2 branches missed.">		if (varNode instanceof SimpleName simpleName) {</span>
-<span class="fc" id="L586">			varIdentifier = simpleName.getIdentifier();</span>
+<span class="pc bpc" id="L644" title="1 of 2 branches missed.">		if (varNode instanceof SimpleName simpleName) {</span>
+<span class="fc" id="L645">			varIdentifier = simpleName.getIdentifier();</span>
 		} else {
-<span class="nc" id="L588">			varIdentifier = varNode.toString().trim();</span>
+<span class="nc" id="L647">			varIdentifier = varNode.toString().trim();</span>
 		}
 
 		// Walk the expression subtree looking for a SimpleName with the same identifier
-<span class="fc" id="L592">		boolean[] found = { false };</span>
-<span class="fc" id="L593">		exprNode.accept(new ASTVisitor() {</span>
+<span class="fc" id="L651">		boolean[] found = { false };</span>
+<span class="fc" id="L652">		exprNode.accept(new ASTVisitor() {</span>
 			@Override
 			public boolean visit(SimpleName name) {
-<span class="fc bfc" id="L596" title="All 2 branches covered.">				if (name.getIdentifier().equals(varIdentifier)) {</span>
-<span class="fc" id="L597">					found[0] = true;</span>
+<span class="fc bfc" id="L655" title="All 2 branches covered.">				if (name.getIdentifier().equals(varIdentifier)) {</span>
+<span class="fc" id="L656">					found[0] = true;</span>
 				}
-<span class="fc bfc" id="L599" title="All 2 branches covered.">				return !found[0]; // stop visiting once found</span>
+<span class="fc bfc" id="L658" title="All 2 branches covered.">				return !found[0]; // stop visiting once found</span>
 			}
 		});
-<span class="fc" id="L602">		return found[0];</span>
+<span class="fc" id="L661">		return found[0];</span>
 	}
 
 	/**
@@ -612,34 +671,35 @@ public final class BuiltInGuards {
 	 * Args: [textToFind] or [placeholderName, textToFind]
 	 */
 	private static boolean evaluateContains(GuardContext ctx, Object... args) {
-<span class="nc bnc" id="L615" title="All 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L616">			return false;</span>
+<span class="fc" id="L674">		return evaluateContains(ctx, false, args);</span>
+	}
+
+	private static boolean evaluateContains(GuardContext ctx, boolean negated, Object[] args) {
+<span class="fc bfc" id="L678" title="All 2 branches covered.">		String guardName = negated ? &quot;notContains&quot; : &quot;contains&quot;; //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc bfc" id="L679" title="All 2 branches covered.">		if (!validateArguments(ctx, guardName, args, 1, Integer.MAX_VALUE)) {</span>
+<span class="fc" id="L680">			return false;</span>
 		}
 
 		String textToFind;
 		ASTNode contextNode;
 
-<span class="nc bnc" id="L622" title="All 2 branches missed.">		if (args.length &gt;= 2) {</span>
+<span class="fc bfc" id="L686" title="All 2 branches covered.">		if (args.length &gt;= 2) {</span>
 			// contains($x, &quot;text&quot;) - search in $x's enclosing method
-<span class="nc" id="L624">			String placeholderName = args[0].toString();</span>
-<span class="nc" id="L625">			textToFind = stripQuotes(args[1].toString());</span>
-<span class="nc" id="L626">			contextNode = ctx.getBinding(placeholderName);</span>
-<span class="nc" id="L627">		} else {</span>
+<span class="fc" id="L688">			String placeholderName = argument(args, 0);</span>
+<span class="pc bpc" id="L689" title="1 of 2 branches missed.">			if (!validatePlaceholderName(ctx, guardName, placeholderName)) {</span>
+<span class="nc" id="L690">				return false;</span>
+			}
+<span class="fc" id="L692">			textToFind = stripQuotes(argument(args, 1));</span>
+<span class="fc" id="L693">			contextNode = ctx.getBinding(placeholderName);</span>
+<span class="fc" id="L694">		} else {</span>
 			// contains(&quot;text&quot;) - search in matched node's enclosing method
-<span class="nc" id="L629">			textToFind = stripQuotes(args[0].toString());</span>
-<span class="nc" id="L630">			contextNode = ctx.getMatchedNode();</span>
+<span class="fc" id="L696">			textToFind = stripQuotes(argument(args, 0));</span>
+<span class="fc" id="L697">			contextNode = ctx.getMatchedNode();</span>
 		}
 
-<span class="nc bnc" id="L633" title="All 2 branches missed.">		if (contextNode == null) {</span>
-<span class="nc" id="L634">			return false;</span>
-		}
-
-<span class="nc" id="L637">		Block methodBody = findEnclosingMethodBody(contextNode);</span>
-<span class="nc bnc" id="L638" title="All 2 branches missed.">		if (methodBody == null) {</span>
-<span class="nc" id="L639">			return false;</span>
-		}
-
-<span class="nc" id="L642">		return methodBody.toString().contains(textToFind);</span>
+<span class="fc" id="L700">		Block methodBody = findEnclosingMethodBody(contextNode);</span>
+<span class="pc bpc" id="L701" title="1 of 4 branches missed.">		boolean contains = methodBody != null &amp;&amp; methodBody.toString().contains(textToFind);</span>
+<span class="fc bfc" id="L702" title="All 2 branches covered.">		return negated != contains;</span>
 	}
 
 	/**
@@ -651,7 +711,7 @@ public final class BuiltInGuards {
 	 * Args: [textToFind] or [placeholderName, textToFind]
 	 */
 	private static boolean evaluateNotContains(GuardContext ctx, Object... args) {
-<span class="nc bnc" id="L654" title="All 2 branches missed.">		return !evaluateContains(ctx, args);</span>
+<span class="fc" id="L714">		return evaluateContains(ctx, true, args);</span>
 	}
 
 	/**
@@ -670,47 +730,40 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName] or [placeholderName, minScore]
 	 */
 	private static boolean evaluateIsNullable(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L673" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L674">			ctx.markUnknown(&quot;isNullable&quot;, &quot;Missing expression binding&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L675">			return false;</span>
+<span class="fc" id="L733">		String placeholderName = argument(args, 0);</span>
+<span class="fc bfc" id="L734" title="All 2 branches covered.">		if (!validatePlaceholderName(ctx, &quot;isNullable&quot;, placeholderName)) { //$NON-NLS-1$</span>
+<span class="fc" id="L735">			return false;</span>
 		}
-<span class="fc" id="L677">		String placeholderName = args[0].toString();</span>
-<span class="fc" id="L678">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="fc bfc" id="L679" title="All 2 branches covered.">		if (node == null) {</span>
-<span class="fc" id="L680">			ctx.markUnknown(&quot;isNullable&quot;, &quot;Missing expression binding: &quot; + placeholderName); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L681">			return false;</span>
+<span class="fc" id="L737">		ASTNode node = ctx.getBinding(placeholderName);</span>
+<span class="fc bfc" id="L738" title="All 2 branches covered.">		if (node == null) {</span>
+<span class="fc" id="L739">			ctx.markUnknown(&quot;isNullable&quot;, &quot;Missing expression binding: &quot; + placeholderName); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L740">			return false;</span>
 		}
 
 		// Cast to Expression, return false if not
-<span class="pc bpc" id="L685" title="1 of 2 branches missed.">		if (!(node instanceof Expression expression)) {</span>
-<span class="nc" id="L686">			ctx.markUnknown(&quot;isNullable&quot;, &quot;Binding is not an expression: &quot; + placeholderName); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L687">			return false;</span>
+<span class="pc bpc" id="L744" title="1 of 2 branches missed.">		if (!(node instanceof Expression expression)) {</span>
+<span class="nc" id="L745">			ctx.markUnknown(&quot;isNullable&quot;, &quot;Binding is not an expression: &quot; + placeholderName); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L746">			return false;</span>
 		}
 
-		// Analyze nullability
-<span class="fc" id="L691">		NullabilityResult result = NULLABILITY_GUARD.analyze(expression);</span>
-
-		// Map NullStatus to score
-<span class="fc" id="L694">		int score = mapNullStatusToScore(result.status());</span>
-
-		// With one argument: return true if NOT NON_NULL
-<span class="fc bfc" id="L697" title="All 2 branches covered.">		if (args.length == 1) {</span>
-<span class="fc bfc" id="L698" title="All 2 branches covered.">			return result.status() != NullStatus.NON_NULL;</span>
+<span class="fc" id="L749">		NullStatus status = NULLABILITY_GUARD.analyze(expression).status();</span>
+<span class="fc bfc" id="L750" title="All 2 branches covered.">		boolean potentiallyNullable = status != NullStatus.NON_NULL;</span>
+<span class="fc bfc" id="L751" title="All 2 branches covered.">		if (args.length == 1) {</span>
+<span class="fc" id="L752">			return potentiallyNullable;</span>
 		}
 
-		// With two arguments: compare score with minScore
 		try {
-<span class="fc" id="L703">			int minScore = Integer.parseInt(args[1].toString());</span>
-<span class="fc bfc" id="L704" title="All 2 branches covered.">			boolean matches= score &gt;= minScore;</span>
-<span class="fc bfc" id="L705" title="All 4 branches covered.">			if (!matches &amp;&amp; result.status() != NullStatus.NON_NULL) {</span>
+<span class="fc" id="L756">			int minScore = Integer.parseInt(argument(args, 1));</span>
+<span class="fc bfc" id="L757" title="All 2 branches covered.">			boolean matches= mapNullStatusToScore(status) &gt;= minScore;</span>
+<span class="fc bfc" id="L758" title="All 4 branches covered.">			if (!matches &amp;&amp; potentiallyNullable) {</span>
 				// A low risk score does not prove non-nullness. Preserve UNKNOWN
 				// under negation when this predicate controls a rewrite.
-<span class="fc" id="L708">				ctx.markUnknown(&quot;isNullable&quot;, &quot;Risk threshold does not prove non-nullness: &quot; + placeholderName); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L761">				ctx.markUnknown(&quot;isNullable&quot;, &quot;Risk threshold does not prove non-nullness: &quot; + placeholderName); //$NON-NLS-1$ //$NON-NLS-2$</span>
 			}
-<span class="fc" id="L710">			return matches;</span>
-<span class="nc" id="L711">		} catch (NumberFormatException e) {</span>
-			// Invalid minScore, fall back to single-argument behavior
-<span class="nc bnc" id="L713" title="All 2 branches missed.">			return result.status() != NullStatus.NON_NULL;</span>
+<span class="fc" id="L763">			return matches;</span>
+<span class="fc" id="L764">		} catch (NumberFormatException e) {</span>
+<span class="fc" id="L765">			ctx.markUnknown(&quot;isNullable&quot;, &quot;Expected an integer minimum score&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L766">			return potentiallyNullable;</span>
 		}
 	}
 
@@ -723,27 +776,27 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsNonNull(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L726" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L727">			ctx.markUnknown(&quot;isNonNull&quot;, &quot;Missing expression binding&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L728">			return false;</span>
+<span class="pc bpc" id="L779" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
+<span class="nc" id="L780">			ctx.markUnknown(&quot;isNonNull&quot;, &quot;Missing expression binding&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L781">			return false;</span>
 		}
-<span class="fc" id="L730">		String placeholderName = args[0].toString();</span>
-<span class="fc" id="L731">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="fc bfc" id="L732" title="All 2 branches covered.">		if (node == null) {</span>
-<span class="fc" id="L733">			ctx.markUnknown(&quot;isNonNull&quot;, &quot;Missing expression binding: &quot; + placeholderName); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L734">			return false;</span>
+<span class="fc" id="L783">		String placeholderName = args[0].toString();</span>
+<span class="fc" id="L784">		ASTNode node = ctx.getBinding(placeholderName);</span>
+<span class="fc bfc" id="L785" title="All 2 branches covered.">		if (node == null) {</span>
+<span class="fc" id="L786">			ctx.markUnknown(&quot;isNonNull&quot;, &quot;Missing expression binding: &quot; + placeholderName); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L787">			return false;</span>
 		}
 
 		// Cast to Expression, return false if not
-<span class="pc bpc" id="L738" title="1 of 2 branches missed.">		if (!(node instanceof Expression expression)) {</span>
-<span class="nc" id="L739">			ctx.markUnknown(&quot;isNonNull&quot;, &quot;Binding is not an expression: &quot; + placeholderName); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L740">			return false;</span>
+<span class="pc bpc" id="L791" title="1 of 2 branches missed.">		if (!(node instanceof Expression expression)) {</span>
+<span class="nc" id="L792">			ctx.markUnknown(&quot;isNonNull&quot;, &quot;Binding is not an expression: &quot; + placeholderName); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L793">			return false;</span>
 		}
 
 		// Analyze nullability
-<span class="fc" id="L744">		NullabilityResult result = NULLABILITY_GUARD.analyze(expression);</span>
+<span class="fc" id="L797">		NullabilityResult result = NULLABILITY_GUARD.analyze(expression);</span>
 
-<span class="fc bfc" id="L746" title="All 2 branches covered.">		return result.status() == NullStatus.NON_NULL;</span>
+<span class="fc bfc" id="L799" title="All 2 branches covered.">		return result.status() == NullStatus.NON_NULL;</span>
 	}
 
 	/**
@@ -753,11 +806,11 @@ public final class BuiltInGuards {
 	 * @return advisory score from 0 (proven non-null) to 10 (strong nullable evidence)
 	 */
 	private static int mapNullStatusToScore(NullStatus status) {
-<span class="pc bpc" id="L756" title="2 of 4 branches missed.">		return switch (status) {</span>
-<span class="fc" id="L757">			case NON_NULL -&gt; 0;</span>
-<span class="fc" id="L758">			case UNKNOWN -&gt; 5;</span>
-<span class="nc" id="L759">			case POTENTIALLY_NULLABLE -&gt; 7;</span>
-<span class="nc" id="L760">			case NULLABLE -&gt; 10;</span>
+<span class="pc bpc" id="L809" title="2 of 4 branches missed.">		return switch (status) {</span>
+<span class="fc" id="L810">			case NON_NULL -&gt; 0;</span>
+<span class="fc" id="L811">			case UNKNOWN -&gt; 5;</span>
+<span class="nc" id="L812">			case POTENTIALLY_NULLABLE -&gt; 7;</span>
+<span class="nc" id="L813">			case NULLABLE -&gt; 10;</span>
 		};
 	}
 
@@ -766,7 +819,7 @@ public final class BuiltInGuards {
 	/**
 	 * Standard charsets supported by {@link java.nio.charset.StandardCharsets}.
 	 */
-<span class="fc" id="L769">	private static final Set&lt;String&gt; STANDARD_CHARSETS = Set.of(</span>
+<span class="fc" id="L822">	private static final Set&lt;String&gt; STANDARD_CHARSETS = Set.of(</span>
 			&quot;UTF-8&quot;, &quot;UTF-16&quot;, &quot;UTF-16BE&quot;, &quot;UTF-16LE&quot;, &quot;ISO-8859-1&quot;, &quot;US-ASCII&quot;); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$
 
 	/**
@@ -779,14 +832,14 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsLiteral(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L782" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L783">			return false;</span>
+<span class="fc bfc" id="L835" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;isLiteral&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L836">			return false;</span>
 		}
-<span class="fc" id="L785">		ASTNode node = ctx.getBinding(args[0].toString());</span>
-<span class="pc bpc" id="L786" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L787">			return false;</span>
+<span class="fc" id="L838">		ASTNode node = ctx.getBinding(argument(args, 0));</span>
+<span class="pc bpc" id="L839" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L840">			return false;</span>
 		}
-<span class="pc bpc" id="L789" title="4 of 10 branches missed.">		return node instanceof StringLiteral</span>
+<span class="pc bpc" id="L842" title="4 of 10 branches missed.">		return node instanceof StringLiteral</span>
 				|| node instanceof NumberLiteral
 				|| node instanceof CharacterLiteral
 				|| node instanceof BooleanLiteral
@@ -798,11 +851,11 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsNullLiteral(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L801" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L802">			return false;</span>
+<span class="fc bfc" id="L854" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;isNullLiteral&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L855">			return false;</span>
 		}
-<span class="fc" id="L804">		ASTNode node = ctx.getBinding(args[0].toString());</span>
-<span class="fc" id="L805">		return node instanceof NullLiteral;</span>
+<span class="fc" id="L857">		ASTNode node = ctx.getBinding(argument(args, 0));</span>
+<span class="fc" id="L858">		return node instanceof NullLiteral;</span>
 	}
 
 	/**
@@ -811,14 +864,14 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsCharsetString(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L814" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L815">			return false;</span>
+<span class="fc bfc" id="L867" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;isCharsetString&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L868">			return false;</span>
 		}
-<span class="fc" id="L817">		ASTNode node = ctx.getBinding(args[0].toString());</span>
-<span class="pc bpc" id="L818" title="1 of 2 branches missed.">		if (!(node instanceof StringLiteral stringLiteral)) {</span>
-<span class="nc" id="L819">			return false;</span>
+<span class="fc" id="L870">		ASTNode node = ctx.getBinding(argument(args, 0));</span>
+<span class="pc bpc" id="L871" title="1 of 2 branches missed.">		if (!(node instanceof StringLiteral stringLiteral)) {</span>
+<span class="nc" id="L872">			return false;</span>
 		}
-<span class="fc" id="L821">		return STANDARD_CHARSETS.contains(stringLiteral.getLiteralValue());</span>
+<span class="fc" id="L874">		return STANDARD_CHARSETS.contains(stringLiteral.getLiteralValue());</span>
 	}
 
 	/**
@@ -826,14 +879,14 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsSingleCharacter(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L829" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L830">			return false;</span>
+<span class="fc bfc" id="L882" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;isSingleCharacter&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L883">			return false;</span>
 		}
-<span class="fc" id="L832">		ASTNode node = ctx.getBinding(args[0].toString());</span>
-<span class="pc bpc" id="L833" title="1 of 2 branches missed.">		if (!(node instanceof StringLiteral stringLiteral)) {</span>
-<span class="nc" id="L834">			return false;</span>
+<span class="fc" id="L885">		ASTNode node = ctx.getBinding(argument(args, 0));</span>
+<span class="pc bpc" id="L886" title="1 of 2 branches missed.">		if (!(node instanceof StringLiteral stringLiteral)) {</span>
+<span class="nc" id="L887">			return false;</span>
 		}
-<span class="fc bfc" id="L836" title="All 2 branches covered.">		return stringLiteral.getLiteralValue().length() == 1;</span>
+<span class="fc bfc" id="L889" title="All 2 branches covered.">		return stringLiteral.getLiteralValue().length() == 1;</span>
 	}
 
 	/**
@@ -841,20 +894,20 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsRegexp(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L844" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L845">			return false;</span>
+<span class="fc bfc" id="L897" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;isRegexp&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L898">			return false;</span>
 		}
-<span class="fc" id="L847">		ASTNode node = ctx.getBinding(args[0].toString());</span>
-<span class="pc bpc" id="L848" title="1 of 2 branches missed.">		if (!(node instanceof StringLiteral stringLiteral)) {</span>
-<span class="nc" id="L849">			return false;</span>
+<span class="fc" id="L900">		ASTNode node = ctx.getBinding(argument(args, 0));</span>
+<span class="pc bpc" id="L901" title="1 of 2 branches missed.">		if (!(node instanceof StringLiteral stringLiteral)) {</span>
+<span class="nc" id="L902">			return false;</span>
 		}
-<span class="fc" id="L851">		String value = stringLiteral.getLiteralValue();</span>
-<span class="fc bfc" id="L852" title="All 2 branches covered.">		for (int i = 0; i &lt; value.length(); i++) {</span>
-<span class="fc bfc" id="L853" title="All 2 branches covered.">			if (REGEX_META_CHARS.indexOf(value.charAt(i)) &gt;= 0) {</span>
-<span class="fc" id="L854">				return true;</span>
+<span class="fc" id="L904">		String value = stringLiteral.getLiteralValue();</span>
+<span class="fc bfc" id="L905" title="All 2 branches covered.">		for (int i = 0; i &lt; value.length(); i++) {</span>
+<span class="fc bfc" id="L906" title="All 2 branches covered.">			if (REGEX_META_CHARS.indexOf(value.charAt(i)) &gt;= 0) {</span>
+<span class="fc" id="L907">				return true;</span>
 			}
 		}
-<span class="fc" id="L857">		return false;</span>
+<span class="fc" id="L910">		return false;</span>
 	}
 
 	/**
@@ -864,27 +917,27 @@ public final class BuiltInGuards {
 	@SuppressWarnings(&quot;unchecked&quot;)
 	private static boolean evaluateIsInTryWithResourceBlock(GuardContext ctx, Object... args) {
 		ASTNode node;
-<span class="pc bpc" id="L867" title="1 of 2 branches missed.">		if (args.length &gt;= 1) {</span>
-<span class="fc" id="L868">			node = ctx.getBinding(args[0].toString());</span>
+<span class="pc bpc" id="L920" title="1 of 2 branches missed.">		if (args.length &gt;= 1) {</span>
+<span class="fc" id="L921">			node = ctx.getBinding(args[0].toString());</span>
 		} else {
-<span class="nc" id="L870">			node = ctx.getMatchedNode();</span>
+<span class="nc" id="L923">			node = ctx.getMatchedNode();</span>
 		}
-<span class="pc bpc" id="L872" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L873">			return false;</span>
+<span class="pc bpc" id="L925" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L926">			return false;</span>
 		}
-<span class="fc" id="L875">		ASTNode current = node.getParent();</span>
-<span class="fc bfc" id="L876" title="All 2 branches covered.">		while (current != null) {</span>
-<span class="pc bpc" id="L877" title="1 of 2 branches missed.">			if (current instanceof TryStatement tryStmt) {</span>
-<span class="nc" id="L878">				List&lt;Expression&gt; resources = tryStmt.resources();</span>
-<span class="nc bnc" id="L879" title="All 2 branches missed.">				for (Expression resource : resources) {</span>
-<span class="nc bnc" id="L880" title="All 2 branches missed.">					if (isAncestorOrSelf(resource, node)) {</span>
-<span class="nc" id="L881">						return true;</span>
+<span class="fc" id="L928">		ASTNode current = node.getParent();</span>
+<span class="fc bfc" id="L929" title="All 2 branches covered.">		while (current != null) {</span>
+<span class="pc bpc" id="L930" title="1 of 2 branches missed.">			if (current instanceof TryStatement tryStmt) {</span>
+<span class="nc" id="L931">				List&lt;Expression&gt; resources = tryStmt.resources();</span>
+<span class="nc bnc" id="L932" title="All 2 branches missed.">				for (Expression resource : resources) {</span>
+<span class="nc bnc" id="L933" title="All 2 branches missed.">					if (isAncestorOrSelf(resource, node)) {</span>
+<span class="nc" id="L934">						return true;</span>
 					}
-<span class="nc" id="L883">				}</span>
+<span class="nc" id="L936">				}</span>
 			}
-<span class="fc" id="L885">			current = current.getParent();</span>
+<span class="fc" id="L938">			current = current.getParent();</span>
 		}
-<span class="fc" id="L887">		return false;</span>
+<span class="fc" id="L940">		return false;</span>
 	}
 
 	/**
@@ -895,22 +948,22 @@ public final class BuiltInGuards {
 	@SuppressWarnings(&quot;unchecked&quot;)
 	private static boolean evaluateIsPassedToMethod(GuardContext ctx, Object... args) {
 		ASTNode node;
-<span class="nc bnc" id="L898" title="All 2 branches missed.">		if (args.length &gt;= 1) {</span>
-<span class="nc" id="L899">			node = ctx.getBinding(args[0].toString());</span>
+<span class="nc bnc" id="L951" title="All 2 branches missed.">		if (args.length &gt;= 1) {</span>
+<span class="nc" id="L952">			node = ctx.getBinding(args[0].toString());</span>
 		} else {
-<span class="nc" id="L901">			node = ctx.getMatchedNode();</span>
+<span class="nc" id="L954">			node = ctx.getMatchedNode();</span>
 		}
-<span class="nc bnc" id="L903" title="All 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L904">			return false;</span>
+<span class="nc bnc" id="L956" title="All 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L957">			return false;</span>
 		}
-<span class="nc" id="L906">		ASTNode parent = node.getParent();</span>
-<span class="nc bnc" id="L907" title="All 2 branches missed.">		if (parent instanceof MethodInvocation mi) {</span>
-<span class="nc" id="L908">			return mi.arguments().contains(node);</span>
+<span class="nc" id="L959">		ASTNode parent = node.getParent();</span>
+<span class="nc bnc" id="L960" title="All 2 branches missed.">		if (parent instanceof MethodInvocation mi) {</span>
+<span class="nc" id="L961">			return mi.arguments().contains(node);</span>
 		}
-<span class="nc bnc" id="L910" title="All 2 branches missed.">		if (parent instanceof ClassInstanceCreation cic) {</span>
-<span class="nc" id="L911">			return cic.arguments().contains(node);</span>
+<span class="nc bnc" id="L963" title="All 2 branches missed.">		if (parent instanceof ClassInstanceCreation cic) {</span>
+<span class="nc" id="L964">			return cic.arguments().contains(node);</span>
 		}
-<span class="nc" id="L913">		return false;</span>
+<span class="nc" id="L966">		return false;</span>
 	}
 
 	/**
@@ -919,23 +972,23 @@ public final class BuiltInGuards {
 	 */
 	private static boolean evaluateInSerializableClass(GuardContext ctx, Object... args) {
 		ASTNode node;
-<span class="nc bnc" id="L922" title="All 2 branches missed.">		if (args.length &gt;= 1) {</span>
-<span class="nc" id="L923">			node = ctx.getBinding(args[0].toString());</span>
+<span class="nc bnc" id="L975" title="All 2 branches missed.">		if (args.length &gt;= 1) {</span>
+<span class="nc" id="L976">			node = ctx.getBinding(args[0].toString());</span>
 		} else {
-<span class="nc" id="L925">			node = ctx.getMatchedNode();</span>
+<span class="nc" id="L978">			node = ctx.getMatchedNode();</span>
 		}
-<span class="nc bnc" id="L927" title="All 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L928">			return false;</span>
+<span class="nc bnc" id="L980" title="All 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L981">			return false;</span>
 		}
-<span class="nc" id="L930">		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);</span>
-<span class="nc bnc" id="L931" title="All 2 branches missed.">		if (typeDecl == null) {</span>
-<span class="nc" id="L932">			return false;</span>
+<span class="nc" id="L983">		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);</span>
+<span class="nc bnc" id="L984" title="All 2 branches missed.">		if (typeDecl == null) {</span>
+<span class="nc" id="L985">			return false;</span>
 		}
-<span class="nc" id="L934">		ITypeBinding typeBinding = typeDecl.resolveBinding();</span>
-<span class="nc bnc" id="L935" title="All 2 branches missed.">		if (typeBinding == null) {</span>
-<span class="nc" id="L936">			return false;</span>
+<span class="nc" id="L987">		ITypeBinding typeBinding = typeDecl.resolveBinding();</span>
+<span class="nc bnc" id="L988" title="All 2 branches missed.">		if (typeBinding == null) {</span>
+<span class="nc" id="L989">			return false;</span>
 		}
-<span class="nc" id="L938">		return implementsSerializable(typeBinding);</span>
+<span class="nc" id="L991">		return implementsSerializable(typeBinding);</span>
 	}
 
 	/**
@@ -950,30 +1003,34 @@ public final class BuiltInGuards {
 	 * Args: [pattern] or [placeholderName, pattern]
 	 */
 	private static boolean evaluateParentMatches(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L953" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L954">			return false;</span>
+<span class="fc bfc" id="L1006" title="All 2 branches covered.">		if (!validateArguments(ctx, &quot;parentMatches&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1007">			return false;</span>
 		}
 		ASTNode node;
 		String pattern;
-<span class="pc bpc" id="L958" title="1 of 2 branches missed.">		if (args.length &gt;= 2) {</span>
-<span class="fc" id="L959">			node = ctx.getBinding(args[0].toString());</span>
-<span class="fc" id="L960">			pattern = stripQuotes(args[1].toString());</span>
-		} else {
-<span class="nc" id="L962">			node = ctx.getMatchedNode();</span>
-<span class="nc" id="L963">			pattern = stripQuotes(args[0].toString());</span>
+<span class="fc bfc" id="L1011" title="All 2 branches covered.">		if (args.length &gt;= 2) {</span>
+<span class="fc" id="L1012">			String placeholderName = argument(args, 0);</span>
+<span class="pc bpc" id="L1013" title="1 of 2 branches missed.">			if (!validatePlaceholderName(ctx, &quot;parentMatches&quot;, placeholderName)) { //$NON-NLS-1$</span>
+<span class="nc" id="L1014">				return false;</span>
+			}
+<span class="fc" id="L1016">			node = ctx.getBinding(placeholderName);</span>
+<span class="fc" id="L1017">			pattern = stripQuotes(argument(args, 1));</span>
+<span class="fc" id="L1018">		} else {</span>
+<span class="fc" id="L1019">			node = ctx.getMatchedNode();</span>
+<span class="fc" id="L1020">			pattern = stripQuotes(argument(args, 0));</span>
 		}
-<span class="pc bpc" id="L965" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L966">			return false;</span>
+<span class="pc bpc" id="L1022" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L1023">			return false;</span>
 		}
-<span class="fc" id="L968">		ASTNode parent = node.getParent();</span>
-<span class="pc bpc" id="L969" title="1 of 2 branches missed.">		if (parent == null) {</span>
-<span class="nc" id="L970">			return false;</span>
+<span class="fc" id="L1025">		ASTNode parent = node.getParent();</span>
+<span class="pc bpc" id="L1026" title="1 of 2 branches missed.">		if (parent == null) {</span>
+<span class="nc" id="L1027">			return false;</span>
 		}
 		// Simple string-contains check on the parent's source representation
 		// Replace $_ with .* for wildcard matching concept
-<span class="fc" id="L974">		String parentText = parent.toString().trim();</span>
-<span class="fc" id="L975">		String simplePattern = pattern.replace(&quot;$_&quot;, &quot;&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L976">		return parentText.contains(simplePattern);</span>
+<span class="fc" id="L1031">		String parentText = parent.toString().trim();</span>
+<span class="fc" id="L1032">		String simplePattern = pattern.replace(&quot;$_&quot;, &quot;&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L1033">		return parentText.contains(simplePattern);</span>
 	}
 
 	/**
@@ -981,25 +1038,25 @@ public final class BuiltInGuards {
 	 * Args: [fqn]
 	 */
 	private static boolean evaluateInClass(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L984" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L985">			return false;</span>
+<span class="fc bfc" id="L1041" title="All 2 branches covered.">		if (!validateArguments(ctx, &quot;inClass&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1042">			return false;</span>
 		}
-<span class="fc" id="L987">		String classFqn = stripQuotes(args[0].toString());</span>
-<span class="fc" id="L988">		ASTNode node = ctx.getMatchedNode();</span>
-<span class="pc bpc" id="L989" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L990">			return false;</span>
+<span class="fc" id="L1044">		String classFqn = stripQuotes(argument(args, 0));</span>
+<span class="fc" id="L1045">		ASTNode node = ctx.getMatchedNode();</span>
+<span class="pc bpc" id="L1046" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L1047">			return false;</span>
 		}
-<span class="fc" id="L992">		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);</span>
-<span class="pc bpc" id="L993" title="1 of 2 branches missed.">		if (typeDecl == null) {</span>
-<span class="nc" id="L994">			return false;</span>
+<span class="fc" id="L1049">		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);</span>
+<span class="pc bpc" id="L1050" title="1 of 2 branches missed.">		if (typeDecl == null) {</span>
+<span class="nc" id="L1051">			return false;</span>
 		}
-<span class="fc" id="L996">		ITypeBinding typeBinding = typeDecl.resolveBinding();</span>
-<span class="pc bpc" id="L997" title="1 of 2 branches missed.">		if (typeBinding != null) {</span>
-<span class="fc" id="L998">			return classFqn.equals(typeBinding.getQualifiedName());</span>
+<span class="fc" id="L1053">		ITypeBinding typeBinding = typeDecl.resolveBinding();</span>
+<span class="pc bpc" id="L1054" title="1 of 2 branches missed.">		if (typeBinding != null) {</span>
+<span class="fc" id="L1055">			return classFqn.equals(typeBinding.getQualifiedName());</span>
 		}
 		// Fallback: compare simple name
-<span class="nc bnc" id="L1001" title="All 2 branches missed.">		return classFqn.equals(typeDecl.getName().getIdentifier())</span>
-<span class="nc bnc" id="L1002" title="All 2 branches missed.">				|| classFqn.endsWith(&quot;.&quot; + typeDecl.getName().getIdentifier()); //$NON-NLS-1$</span>
+<span class="nc bnc" id="L1058" title="All 2 branches missed.">		return classFqn.equals(typeDecl.getName().getIdentifier())</span>
+<span class="nc bnc" id="L1059" title="All 2 branches missed.">				|| classFqn.endsWith(&quot;.&quot; + typeDecl.getName().getIdentifier()); //$NON-NLS-1$</span>
 	}
 
 	/**
@@ -1007,97 +1064,110 @@ public final class BuiltInGuards {
 	 * Args: [packageName]
 	 */
 	private static boolean evaluateInPackage(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L1010" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L1011">			return false;</span>
+<span class="fc bfc" id="L1067" title="All 2 branches covered.">		if (!validateArguments(ctx, &quot;inPackage&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1068">			return false;</span>
 		}
-<span class="fc" id="L1013">		String packageName = stripQuotes(args[0].toString());</span>
-<span class="fc" id="L1014">		CompilationUnit cu = ctx.getCompilationUnit();</span>
-<span class="pc bpc" id="L1015" title="1 of 2 branches missed.">		if (cu == null) {</span>
-<span class="nc" id="L1016">			return false;</span>
+<span class="fc" id="L1070">		String packageName = stripQuotes(argument(args, 0));</span>
+<span class="fc" id="L1071">		CompilationUnit cu = ctx.getCompilationUnit();</span>
+<span class="pc bpc" id="L1072" title="1 of 2 branches missed.">		if (cu == null) {</span>
+<span class="nc" id="L1073">			return false;</span>
 		}
-<span class="fc" id="L1018">		PackageDeclaration packageDecl = cu.getPackage();</span>
-<span class="pc bpc" id="L1019" title="1 of 2 branches missed.">		if (packageDecl == null) {</span>
-<span class="nc" id="L1020">			return packageName.isEmpty();</span>
+<span class="fc" id="L1075">		PackageDeclaration packageDecl = cu.getPackage();</span>
+<span class="fc bfc" id="L1076" title="All 2 branches covered.">		if (packageDecl == null) {</span>
+<span class="fc" id="L1077">			return packageName.isEmpty();</span>
 		}
-<span class="fc" id="L1022">		return packageName.equals(packageDecl.getName().getFullyQualifiedName());</span>
+<span class="fc" id="L1079">		return packageName.equals(packageDecl.getName().getFullyQualifiedName());</span>
 	}
 
 	// ---- Helper methods ----
 
+	/** Matches one component per dimension before applying the registration's name comparison. */
+	static boolean matchesInstanceOfType(ITypeBinding binding, String typeName,
+			BiPredicate&lt;ITypeBinding, String&gt; matchesName) {
+<span class="pc bpc" id="L1087" title="2 of 6 branches missed.">		while (binding != null &amp;&amp; typeName.endsWith(&quot;[]&quot;) &amp;&amp; typeName.length() &gt; 2) { //$NON-NLS-1$</span>
+<span class="fc bfc" id="L1088" title="All 2 branches covered.">			if (!binding.isArray()) {</span>
+<span class="fc" id="L1089">				return false;</span>
+			}
+<span class="fc" id="L1091">			binding = binding.getComponentType();</span>
+<span class="fc" id="L1092">			typeName = typeName.substring(0, typeName.length() - 2);</span>
+		}
+<span class="pc bpc" id="L1094" title="1 of 4 branches missed.">		return binding != null &amp;&amp; matchesName.test(binding, typeName);</span>
+	}
+
 	private static &lt;T extends ASTNode&gt; T findEnclosing(ASTNode node, Class&lt;T&gt; type) {
-<span class="pc bpc" id="L1028" title="1 of 2 branches missed.">		for (ASTNode current = node; current != null; current = current.getParent()) {</span>
-<span class="fc bfc" id="L1029" title="All 2 branches covered.">			if (type.isInstance(current)) {</span>
-<span class="fc" id="L1030">				return type.cast(current);</span>
+<span class="pc bpc" id="L1098" title="1 of 2 branches missed.">		for (ASTNode current = node; current != null; current = current.getParent()) {</span>
+<span class="fc bfc" id="L1099" title="All 2 branches covered.">			if (type.isInstance(current)) {</span>
+<span class="fc" id="L1100">				return type.cast(current);</span>
 			}
 		}
-<span class="nc" id="L1033">		return null;</span>
+<span class="nc" id="L1103">		return null;</span>
 	}
 
 	/**
 	 * Resolves the type binding for an AST node.
 	 */
 	private static ITypeBinding resolveTypeBinding(ASTNode node) {
-<span class="fc bfc" id="L1040" title="All 2 branches covered.">		if (node instanceof Name name) {</span>
-<span class="fc" id="L1041">			IBinding binding = name.resolveBinding();</span>
-<span class="pc bpc" id="L1042" title="1 of 2 branches missed.">			if (binding instanceof IVariableBinding varBinding) {</span>
-<span class="nc" id="L1043">				return varBinding.getType();</span>
+<span class="fc bfc" id="L1110" title="All 2 branches covered.">		if (node instanceof Name name) {</span>
+<span class="fc" id="L1111">			IBinding binding = name.resolveBinding();</span>
+<span class="fc bfc" id="L1112" title="All 2 branches covered.">			if (binding instanceof IVariableBinding varBinding) {</span>
+<span class="fc" id="L1113">				return varBinding.getType();</span>
 			}
-<span class="pc bpc" id="L1045" title="1 of 2 branches missed.">			if (binding instanceof ITypeBinding typeBinding) {</span>
-<span class="nc" id="L1046">				return typeBinding;</span>
-			}
-		}
-<span class="pc bpc" id="L1049" title="1 of 2 branches missed.">		if (node instanceof MethodInvocation methodInv) {</span>
-<span class="nc" id="L1050">			IMethodBinding methodBinding = methodInv.resolveMethodBinding();</span>
-<span class="nc bnc" id="L1051" title="All 2 branches missed.">			if (methodBinding != null) {</span>
-<span class="nc" id="L1052">				return methodBinding.getReturnType();</span>
+<span class="pc bpc" id="L1115" title="1 of 2 branches missed.">			if (binding instanceof ITypeBinding typeBinding) {</span>
+<span class="nc" id="L1116">				return typeBinding;</span>
 			}
 		}
-<span class="fc bfc" id="L1055" title="All 2 branches covered.">		if (node instanceof Expression expr) {</span>
-<span class="fc" id="L1056">			return expr.resolveTypeBinding();</span>
+<span class="pc bpc" id="L1119" title="1 of 2 branches missed.">		if (node instanceof MethodInvocation methodInv) {</span>
+<span class="nc" id="L1120">			IMethodBinding methodBinding = methodInv.resolveMethodBinding();</span>
+<span class="nc bnc" id="L1121" title="All 2 branches missed.">			if (methodBinding != null) {</span>
+<span class="nc" id="L1122">				return methodBinding.getReturnType();</span>
+			}
 		}
-<span class="fc" id="L1058">		return null;</span>
+<span class="fc bfc" id="L1125" title="All 2 branches covered.">		if (node instanceof Expression expr) {</span>
+<span class="fc" id="L1126">			return expr.resolveTypeBinding();</span>
+		}
+<span class="fc" id="L1128">		return null;</span>
 	}
 
 	/**
 	 * Checks if a type binding matches a given type name (simple or qualified).
 	 */
 	private static boolean matchesTypeName(ITypeBinding typeBinding, String typeName) {
-<span class="nc bnc" id="L1065" title="All 2 branches missed.">		if (typeBinding.getName().equals(typeName)) {</span>
-<span class="nc" id="L1066">			return true;</span>
+<span class="fc bfc" id="L1135" title="All 2 branches covered.">		if (typeBinding.getName().equals(typeName)) {</span>
+<span class="fc" id="L1136">			return true;</span>
 		}
-<span class="nc bnc" id="L1068" title="All 2 branches missed.">		if (typeBinding.getQualifiedName().equals(typeName)) {</span>
-<span class="nc" id="L1069">			return true;</span>
+<span class="fc bfc" id="L1138" title="All 2 branches covered.">		if (typeBinding.getQualifiedName().equals(typeName)) {</span>
+<span class="fc" id="L1139">			return true;</span>
 		}
 		// Check supertypes
-<span class="nc" id="L1072">		ITypeBinding superclass = typeBinding.getSuperclass();</span>
-<span class="nc bnc" id="L1073" title="All 4 branches missed.">		if (superclass != null &amp;&amp; matchesTypeName(superclass, typeName)) {</span>
-<span class="nc" id="L1074">			return true;</span>
+<span class="fc" id="L1142">		ITypeBinding superclass = typeBinding.getSuperclass();</span>
+<span class="pc bpc" id="L1143" title="1 of 4 branches missed.">		if (superclass != null &amp;&amp; matchesTypeName(superclass, typeName)) {</span>
+<span class="fc" id="L1144">			return true;</span>
 		}
-<span class="nc bnc" id="L1076" title="All 2 branches missed.">		for (ITypeBinding iface : typeBinding.getInterfaces()) {</span>
-<span class="nc bnc" id="L1077" title="All 2 branches missed.">			if (matchesTypeName(iface, typeName)) {</span>
-<span class="nc" id="L1078">				return true;</span>
+<span class="pc bpc" id="L1146" title="1 of 2 branches missed.">		for (ITypeBinding iface : typeBinding.getInterfaces()) {</span>
+<span class="nc bnc" id="L1147" title="All 2 branches missed.">			if (matchesTypeName(iface, typeName)) {</span>
+<span class="nc" id="L1148">				return true;</span>
 			}
 		}
-<span class="nc" id="L1081">		return false;</span>
+<span class="fc" id="L1151">		return false;</span>
 	}
 
 	/**
 	 * Resolves an IBinding from an AST node.
 	 */
 	private static IBinding resolveBinding(ASTNode node) {
-<span class="fc bfc" id="L1088" title="All 2 branches covered.">		if (node instanceof SimpleName simpleName) {</span>
-<span class="fc" id="L1089">			return simpleName.resolveBinding();</span>
+<span class="fc bfc" id="L1158" title="All 2 branches covered.">		if (node instanceof SimpleName simpleName) {</span>
+<span class="fc" id="L1159">			return simpleName.resolveBinding();</span>
 		}
-<span class="pc bpc" id="L1091" title="1 of 2 branches missed.">		if (node instanceof MethodDeclaration methodDecl) {</span>
-<span class="fc" id="L1092">			return methodDecl.resolveBinding();</span>
+<span class="fc bfc" id="L1161" title="All 2 branches covered.">		if (node instanceof MethodDeclaration methodDecl) {</span>
+<span class="fc" id="L1162">			return methodDecl.resolveBinding();</span>
 		}
-<span class="nc bnc" id="L1094" title="All 2 branches missed.">		if (node instanceof VariableDeclarationFragment varFrag) {</span>
-<span class="nc" id="L1095">			return varFrag.resolveBinding();</span>
+<span class="pc bpc" id="L1164" title="1 of 2 branches missed.">		if (node instanceof VariableDeclarationFragment varFrag) {</span>
+<span class="nc" id="L1165">			return varFrag.resolveBinding();</span>
 		}
-<span class="nc bnc" id="L1097" title="All 2 branches missed.">		if (node instanceof SingleVariableDeclaration singleVar) {</span>
-<span class="nc" id="L1098">			return singleVar.resolveBinding();</span>
+<span class="pc bpc" id="L1167" title="1 of 2 branches missed.">		if (node instanceof SingleVariableDeclaration singleVar) {</span>
+<span class="nc" id="L1168">			return singleVar.resolveBinding();</span>
 		}
-<span class="nc" id="L1100">		return null;</span>
+<span class="fc" id="L1170">		return null;</span>
 	}
 
 	/**
@@ -1109,64 +1179,56 @@ public final class BuiltInGuards {
 	 * modifiers directly from the AST.&lt;/p&gt;
 	 */
 	private static int resolveModifiers(ASTNode node) {
-<span class="fc" id="L1112">		IBinding binding = resolveBinding(node);</span>
-<span class="fc bfc" id="L1113" title="All 2 branches covered.">		if (binding != null) {</span>
-<span class="fc" id="L1114">			return binding.getModifiers();</span>
+<span class="fc" id="L1182">		IBinding binding = resolveBinding(node);</span>
+<span class="fc bfc" id="L1183" title="All 2 branches covered.">		if (binding != null) {</span>
+<span class="fc" id="L1184">			return binding.getModifiers();</span>
 		}
-<span class="pc bpc" id="L1116" title="1 of 2 branches missed.">		if (node instanceof BodyDeclaration bodyDecl) {</span>
-<span class="nc" id="L1117">			return bodyDecl.getModifiers();</span>
+<span class="pc bpc" id="L1186" title="1 of 2 branches missed.">		if (node instanceof BodyDeclaration bodyDecl) {</span>
+<span class="nc" id="L1187">			return bodyDecl.getModifiers();</span>
 		}
 		// Fallback: navigate from SimpleName to parent BodyDeclaration
 		// This handles METHOD_DECLARATION patterns where $name binds to the
 		// method's SimpleName but binding resolution is unavailable.
-<span class="pc bpc" id="L1122" title="1 of 2 branches missed.">		if (node instanceof SimpleName) {</span>
-<span class="fc" id="L1123">			ASTNode parent = node.getParent();</span>
-<span class="pc bpc" id="L1124" title="1 of 2 branches missed.">			if (parent instanceof BodyDeclaration parentDecl) {</span>
-<span class="fc" id="L1125">				return parentDecl.getModifiers();</span>
+<span class="fc bfc" id="L1192" title="All 2 branches covered.">		if (node instanceof SimpleName) {</span>
+<span class="fc" id="L1193">			ASTNode parent = node.getParent();</span>
+<span class="pc bpc" id="L1194" title="1 of 2 branches missed.">			if (parent instanceof BodyDeclaration parentDecl) {</span>
+<span class="fc" id="L1195">				return parentDecl.getModifiers();</span>
 			}
 		}
-<span class="nc" id="L1128">		return 0;</span>
+<span class="fc" id="L1198">		return 0;</span>
 	}
 
 	/**
 	 * Gets the simple name of an annotation.
 	 */
 	private static String getAnnotationName(Annotation annotation) {
-<span class="pc bpc" id="L1135" title="1 of 2 branches missed.">		if (annotation instanceof MarkerAnnotation marker) {</span>
-<span class="fc" id="L1136">			return marker.getTypeName().getFullyQualifiedName();</span>
+<span class="pc bpc" id="L1205" title="1 of 2 branches missed.">		if (annotation instanceof MarkerAnnotation marker) {</span>
+<span class="fc" id="L1206">			return marker.getTypeName().getFullyQualifiedName();</span>
 		}
-<span class="nc bnc" id="L1138" title="All 2 branches missed.">		if (annotation instanceof SingleMemberAnnotation sma) {</span>
-<span class="nc" id="L1139">			return sma.getTypeName().getFullyQualifiedName();</span>
+<span class="nc bnc" id="L1208" title="All 2 branches missed.">		if (annotation instanceof SingleMemberAnnotation sma) {</span>
+<span class="nc" id="L1209">			return sma.getTypeName().getFullyQualifiedName();</span>
 		}
-<span class="nc bnc" id="L1141" title="All 2 branches missed.">		if (annotation instanceof NormalAnnotation normal) {</span>
-<span class="nc" id="L1142">			return normal.getTypeName().getFullyQualifiedName();</span>
+<span class="nc bnc" id="L1211" title="All 2 branches missed.">		if (annotation instanceof NormalAnnotation normal) {</span>
+<span class="nc" id="L1212">			return normal.getTypeName().getFullyQualifiedName();</span>
 		}
-<span class="nc" id="L1144">		return &quot;&quot;; //$NON-NLS-1$</span>
+<span class="nc" id="L1214">		return &quot;&quot;; //$NON-NLS-1$</span>
 	}
 
 	/**
-	 * Parses a Java source version string to a numeric value.
-	 * Handles formats like &quot;1.8&quot;, &quot;11&quot;, &quot;17&quot;, &quot;21&quot;.
-	 *
-	 * &lt;p&gt;Old-style Java version strings like &quot;1.5&quot;, &quot;1.6&quot;, &quot;1.7&quot;, &quot;1.8&quot; are
-	 * converted to their major version equivalents (5, 6, 7, 8) so that
-	 * guards like {@code sourceVersionGE(7)} work correctly for Java 8
-	 * (source version &quot;1.8&quot;).&lt;/p&gt;
+	 * Returns the digits of a positive Java major version, normalizing legacy levels 1.1 to 1.8.
+	 * Returns {@code null} for a malformed source level.
 	 */
-	private static double parseVersion(String version) {
-<span class="pc bpc" id="L1157" title="2 of 4 branches missed.">		if (version == null || version.isEmpty()) {</span>
-<span class="nc" id="L1158">			return 0;</span>
+	private static String normalizeVersion(String version) {
+<span class="pc bpc" id="L1222" title="1 of 4 branches missed.">		if (version == null || !JAVA_SOURCE_VERSION_PATTERN.matcher(version).matches()) {</span>
+<span class="fc" id="L1223">			return null;</span>
 		}
-		try {
-<span class="fc" id="L1161">			double v = Double.parseDouble(version);</span>
-			// Convert old-style &quot;1.x&quot; versions (1.5, 1.6, 1.7, 1.8) to major versions (5, 6, 7, 8)
-<span class="pc bpc" id="L1163" title="1 of 4 branches missed.">			if (v &gt; 1.0 &amp;&amp; v &lt; 2.0) {</span>
-<span class="fc" id="L1164">				return Math.round(v * 10) - 10; // 1.5→5, 1.6→6, 1.7→7, 1.8→8</span>
-			}
-<span class="fc" id="L1166">			return v;</span>
-<span class="nc" id="L1167">		} catch (NumberFormatException e) {</span>
-<span class="nc" id="L1168">			return 0;</span>
-		}
+<span class="fc bfc" id="L1225" title="All 2 branches covered.">		return version.startsWith(&quot;1.&quot;) ? version.substring(2) : version; //$NON-NLS-1$</span>
+	}
+
+	/** Orders normalized positive major versions with no leading zeroes. */
+	private static int compareVersions(String left, String right) {
+<span class="fc" id="L1230">		int byLength= Integer.compare(left.length(), right.length());</span>
+<span class="fc bfc" id="L1231" title="All 2 branches covered.">		return byLength == 0 ? left.compareTo(right) : byLength;</span>
 	}
 
 	/**
@@ -1179,45 +1241,45 @@ public final class BuiltInGuards {
 	 * @return the extracted text value
 	 */
 	private static String extractNodeText(ASTNode node) {
-<span class="pc bpc" id="L1182" title="1 of 2 branches missed.">		if (node instanceof StringLiteral stringLiteral) {</span>
-<span class="fc" id="L1183">			return stringLiteral.getLiteralValue();</span>
+<span class="fc bfc" id="L1244" title="All 2 branches covered.">		if (node instanceof StringLiteral stringLiteral) {</span>
+<span class="fc" id="L1245">			return stringLiteral.getLiteralValue();</span>
 		}
-<span class="nc bnc" id="L1185" title="All 2 branches missed.">		if (node instanceof CharacterLiteral charLiteral) {</span>
-<span class="nc" id="L1186">			return String.valueOf(charLiteral.charValue());</span>
+<span class="pc bpc" id="L1247" title="1 of 2 branches missed.">		if (node instanceof CharacterLiteral charLiteral) {</span>
+<span class="nc" id="L1248">			return String.valueOf(charLiteral.charValue());</span>
 		}
-<span class="nc bnc" id="L1188" title="All 2 branches missed.">		if (node instanceof NumberLiteral numberLiteral) {</span>
-<span class="nc" id="L1189">			return numberLiteral.getToken();</span>
+<span class="pc bpc" id="L1250" title="1 of 2 branches missed.">		if (node instanceof NumberLiteral numberLiteral) {</span>
+<span class="nc" id="L1251">			return numberLiteral.getToken();</span>
 		}
-<span class="nc bnc" id="L1191" title="All 2 branches missed.">		if (node instanceof BooleanLiteral boolLiteral) {</span>
-<span class="nc" id="L1192">			return String.valueOf(boolLiteral.booleanValue());</span>
+<span class="pc bpc" id="L1253" title="1 of 2 branches missed.">		if (node instanceof BooleanLiteral boolLiteral) {</span>
+<span class="nc" id="L1254">			return String.valueOf(boolLiteral.booleanValue());</span>
 		}
-<span class="nc" id="L1194">		return node.toString().trim();</span>
+<span class="fc" id="L1256">		return node.toString().trim();</span>
 	}
 
 	/**
 	 * Strips surrounding quotes from a string literal argument.
 	 */
 	private static String stripQuotes(String value) {
-<span class="pc bpc" id="L1201" title="1 of 2 branches missed.">		if (value.length() &gt;= 2</span>
-<span class="pc bpc" id="L1202" title="1 of 4 branches missed.">				&amp;&amp; ((value.startsWith(&quot;\&quot;&quot;) &amp;&amp; value.endsWith(&quot;\&quot;&quot;)) //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="pc bpc" id="L1203" title="3 of 4 branches missed.">				|| (value.startsWith(&quot;'&quot;) &amp;&amp; value.endsWith(&quot;'&quot;)))) { //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L1204">			return value.substring(1, value.length() - 1);</span>
+<span class="fc bfc" id="L1263" title="All 2 branches covered.">		if (value.length() &gt;= 2</span>
+<span class="pc bpc" id="L1264" title="1 of 4 branches missed.">				&amp;&amp; ((value.startsWith(&quot;\&quot;&quot;) &amp;&amp; value.endsWith(&quot;\&quot;&quot;)) //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="pc bpc" id="L1265" title="3 of 4 branches missed.">				|| (value.startsWith(&quot;'&quot;) &amp;&amp; value.endsWith(&quot;'&quot;)))) { //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L1266">			return value.substring(1, value.length() - 1);</span>
 		}
-<span class="fc" id="L1206">		return value;</span>
+<span class="fc" id="L1268">		return value;</span>
 	}
 
 	/**
 	 * Finds the enclosing method body for an AST node.
 	 */
 	private static Block findEnclosingMethodBody(ASTNode node) {
-<span class="nc" id="L1213">		ASTNode current = node;</span>
-<span class="nc bnc" id="L1214" title="All 2 branches missed.">		while (current != null) {</span>
-<span class="nc bnc" id="L1215" title="All 2 branches missed.">			if (current instanceof MethodDeclaration methodDecl) {</span>
-<span class="nc" id="L1216">				return methodDecl.getBody();</span>
+<span class="fc" id="L1275">		ASTNode current = node;</span>
+<span class="fc bfc" id="L1276" title="All 2 branches covered.">		while (current != null) {</span>
+<span class="fc bfc" id="L1277" title="All 2 branches covered.">			if (current instanceof MethodDeclaration methodDecl) {</span>
+<span class="fc" id="L1278">				return methodDecl.getBody();</span>
 			}
-<span class="nc" id="L1218">			current = current.getParent();</span>
+<span class="fc" id="L1280">			current = current.getParent();</span>
 		}
-<span class="nc" id="L1220">		return null;</span>
+<span class="fc" id="L1282">		return null;</span>
 	}
 
 	/**
@@ -1225,25 +1287,25 @@ public final class BuiltInGuards {
 	 */
 	private static boolean matchesElementKind(ASTNode node, String elementKind) {
 		// Try via binding first
-<span class="fc" id="L1228">		IBinding binding = resolveBinding(node);</span>
-<span class="fc bfc" id="L1229" title="All 2 branches covered.">		if (binding != null) {</span>
-<span class="fc" id="L1230">			return matchesBindingKind(binding, elementKind);</span>
+<span class="fc" id="L1290">		IBinding binding = resolveBinding(node);</span>
+<span class="fc bfc" id="L1291" title="All 2 branches covered.">		if (binding != null) {</span>
+<span class="fc" id="L1292">			return matchesBindingKind(binding, elementKind);</span>
 		}
 		// Fallback: check AST node type directly
-<span class="fc" id="L1233">		return matchesNodeKind(node, elementKind);</span>
+<span class="fc" id="L1295">		return matchesNodeKind(node, elementKind);</span>
 	}
 
 	/**
 	 * Matches a binding against an element kind string.
 	 */
 	private static boolean matchesBindingKind(IBinding binding, String elementKind) {
-<span class="pc bpc" id="L1240" title="5 of 6 branches missed.">		return switch (elementKind.toUpperCase(Locale.ROOT)) {</span>
-<span class="nc bnc" id="L1241" title="All 4 branches missed.">			case &quot;FIELD&quot; -&gt; binding instanceof IVariableBinding vb &amp;&amp; vb.isField(); //$NON-NLS-1$</span>
-<span class="fc" id="L1242">			case &quot;METHOD&quot; -&gt; binding instanceof IMethodBinding; //$NON-NLS-1$</span>
-<span class="nc bnc" id="L1243" title="All 6 branches missed.">			case &quot;LOCAL_VARIABLE&quot; -&gt; binding instanceof IVariableBinding vb &amp;&amp; !vb.isField() &amp;&amp; !vb.isParameter(); //$NON-NLS-1$</span>
-<span class="nc bnc" id="L1244" title="All 4 branches missed.">			case &quot;PARAMETER&quot; -&gt; binding instanceof IVariableBinding vb &amp;&amp; vb.isParameter(); //$NON-NLS-1$</span>
-<span class="nc" id="L1245">			case &quot;TYPE&quot; -&gt; binding instanceof ITypeBinding; //$NON-NLS-1$</span>
-<span class="nc" id="L1246">			default -&gt; false;</span>
+<span class="pc bpc" id="L1302" title="5 of 6 branches missed.">		return switch (elementKind.toUpperCase(Locale.ROOT)) {</span>
+<span class="nc bnc" id="L1303" title="All 4 branches missed.">			case &quot;FIELD&quot; -&gt; binding instanceof IVariableBinding vb &amp;&amp; vb.isField(); //$NON-NLS-1$</span>
+<span class="fc" id="L1304">			case &quot;METHOD&quot; -&gt; binding instanceof IMethodBinding; //$NON-NLS-1$</span>
+<span class="nc bnc" id="L1305" title="All 6 branches missed.">			case &quot;LOCAL_VARIABLE&quot; -&gt; binding instanceof IVariableBinding vb &amp;&amp; !vb.isField() &amp;&amp; !vb.isParameter(); //$NON-NLS-1$</span>
+<span class="nc bnc" id="L1306" title="All 4 branches missed.">			case &quot;PARAMETER&quot; -&gt; binding instanceof IVariableBinding vb &amp;&amp; vb.isParameter(); //$NON-NLS-1$</span>
+<span class="nc" id="L1307">			case &quot;TYPE&quot; -&gt; binding instanceof ITypeBinding; //$NON-NLS-1$</span>
+<span class="nc" id="L1308">			default -&gt; false;</span>
 		};
 	}
 
@@ -1251,17 +1313,17 @@ public final class BuiltInGuards {
 	 * Matches an AST node type against an element kind string (fallback when binding is unavailable).
 	 */
 	private static boolean matchesNodeKind(ASTNode node, String elementKind) {
-<span class="pc bpc" id="L1254" title="4 of 6 branches missed.">		return switch (elementKind.toUpperCase(Locale.ROOT)) {</span>
+<span class="pc bpc" id="L1316" title="4 of 6 branches missed.">		return switch (elementKind.toUpperCase(Locale.ROOT)) {</span>
 			case &quot;FIELD&quot; -&gt; node instanceof FieldDeclaration //$NON-NLS-1$
-<span class="pc bpc" id="L1256" title="4 of 6 branches missed.">					|| (node instanceof VariableDeclarationFragment vdf &amp;&amp; vdf.getParent() instanceof FieldDeclaration);</span>
-<span class="fc" id="L1257">			case &quot;METHOD&quot; -&gt; node instanceof MethodDeclaration; //$NON-NLS-1$</span>
+<span class="pc bpc" id="L1318" title="4 of 6 branches missed.">					|| (node instanceof VariableDeclarationFragment vdf &amp;&amp; vdf.getParent() instanceof FieldDeclaration);</span>
+<span class="fc" id="L1319">			case &quot;METHOD&quot; -&gt; node instanceof MethodDeclaration; //$NON-NLS-1$</span>
 			case &quot;LOCAL_VARIABLE&quot; -&gt; node instanceof VariableDeclarationStatement //$NON-NLS-1$
-<span class="nc bnc" id="L1259" title="All 6 branches missed.">					|| (node instanceof VariableDeclarationFragment vdf &amp;&amp; vdf.getParent() instanceof VariableDeclarationStatement);</span>
-<span class="nc" id="L1260">			case &quot;PARAMETER&quot; -&gt; node instanceof SingleVariableDeclaration; //$NON-NLS-1$</span>
-<span class="nc bnc" id="L1261" title="All 6 branches missed.">			case &quot;TYPE&quot; -&gt; node instanceof TypeDeclaration //$NON-NLS-1$</span>
+<span class="nc bnc" id="L1321" title="All 6 branches missed.">					|| (node instanceof VariableDeclarationFragment vdf &amp;&amp; vdf.getParent() instanceof VariableDeclarationStatement);</span>
+<span class="nc" id="L1322">			case &quot;PARAMETER&quot; -&gt; node instanceof SingleVariableDeclaration; //$NON-NLS-1$</span>
+<span class="nc bnc" id="L1323" title="All 6 branches missed.">			case &quot;TYPE&quot; -&gt; node instanceof TypeDeclaration //$NON-NLS-1$</span>
 					|| node instanceof EnumDeclaration
 					|| node instanceof RecordDeclaration;
-<span class="nc" id="L1264">			default -&gt; false;</span>
+<span class="nc" id="L1326">			default -&gt; false;</span>
 		};
 	}
 
@@ -1270,60 +1332,60 @@ public final class BuiltInGuards {
 	 * Uses a visited set to prevent infinite recursion in case of cycles in the type hierarchy.
 	 */
 	private static boolean implementsSerializable(ITypeBinding typeBinding) {
-<span class="nc" id="L1273">		return implementsSerializable(typeBinding, new java.util.HashSet&lt;&gt;());</span>
+<span class="nc" id="L1335">		return implementsSerializable(typeBinding, new java.util.HashSet&lt;&gt;());</span>
 	}
 
 	private static boolean implementsSerializable(ITypeBinding typeBinding, java.util.Set&lt;String&gt; visited) {
-<span class="nc" id="L1277">		String qualifiedName = typeBinding.getQualifiedName();</span>
-<span class="nc bnc" id="L1278" title="All 2 branches missed.">		if (!visited.add(qualifiedName)) {</span>
-<span class="nc" id="L1279">			return false; // Already visited — break potential cycle</span>
+<span class="nc" id="L1339">		String qualifiedName = typeBinding.getQualifiedName();</span>
+<span class="nc bnc" id="L1340" title="All 2 branches missed.">		if (!visited.add(qualifiedName)) {</span>
+<span class="nc" id="L1341">			return false; // Already visited — break potential cycle</span>
 		}
-<span class="nc bnc" id="L1281" title="All 2 branches missed.">		for (ITypeBinding iface : typeBinding.getInterfaces()) {</span>
-<span class="nc bnc" id="L1282" title="All 2 branches missed.">			if (&quot;java.io.Serializable&quot;.equals(iface.getQualifiedName())) { //$NON-NLS-1$</span>
-<span class="nc" id="L1283">				return true;</span>
+<span class="nc bnc" id="L1343" title="All 2 branches missed.">		for (ITypeBinding iface : typeBinding.getInterfaces()) {</span>
+<span class="nc bnc" id="L1344" title="All 2 branches missed.">			if (&quot;java.io.Serializable&quot;.equals(iface.getQualifiedName())) { //$NON-NLS-1$</span>
+<span class="nc" id="L1345">				return true;</span>
 			}
-<span class="nc bnc" id="L1285" title="All 2 branches missed.">			if (implementsSerializable(iface, visited)) {</span>
-<span class="nc" id="L1286">				return true;</span>
+<span class="nc bnc" id="L1347" title="All 2 branches missed.">			if (implementsSerializable(iface, visited)) {</span>
+<span class="nc" id="L1348">				return true;</span>
 			}
 		}
-<span class="nc" id="L1289">		ITypeBinding superclass = typeBinding.getSuperclass();</span>
-<span class="nc bnc" id="L1290" title="All 2 branches missed.">		if (superclass != null) {</span>
-<span class="nc" id="L1291">			return implementsSerializable(superclass, visited);</span>
+<span class="nc" id="L1351">		ITypeBinding superclass = typeBinding.getSuperclass();</span>
+<span class="nc bnc" id="L1352" title="All 2 branches missed.">		if (superclass != null) {</span>
+<span class="nc" id="L1353">			return implementsSerializable(superclass, visited);</span>
 		}
-<span class="nc" id="L1293">		return false;</span>
+<span class="nc" id="L1355">		return false;</span>
 	}
 
 	/**
 	 * Checks if {@code ancestor} is an ancestor of {@code node} (or the same node).
 	 */
 	private static boolean isAncestorOrSelf(ASTNode ancestor, ASTNode node) {
-<span class="nc" id="L1300">		ASTNode current = node;</span>
-<span class="nc bnc" id="L1301" title="All 2 branches missed.">		while (current != null) {</span>
-<span class="nc bnc" id="L1302" title="All 2 branches missed.">			if (current == ancestor) {</span>
-<span class="nc" id="L1303">				return true;</span>
+<span class="nc" id="L1362">		ASTNode current = node;</span>
+<span class="nc bnc" id="L1363" title="All 2 branches missed.">		while (current != null) {</span>
+<span class="nc bnc" id="L1364" title="All 2 branches missed.">			if (current == ancestor) {</span>
+<span class="nc" id="L1365">				return true;</span>
 			}
-<span class="nc" id="L1305">			current = current.getParent();</span>
+<span class="nc" id="L1367">			current = current.getParent();</span>
 		}
-<span class="nc" id="L1307">		return false;</span>
+<span class="nc" id="L1369">		return false;</span>
 	}
 
 	/**
 	 * Checks if the given modifier flags contain the named modifier.
 	 */
 	private static boolean matchesModifierName(int modifiers, String modifierName) {
-<span class="pc bpc" id="L1314" title="9 of 12 branches missed.">		return switch (modifierName) {</span>
-<span class="fc" id="L1315">			case &quot;PUBLIC&quot; -&gt; Modifier.isPublic(modifiers); //$NON-NLS-1$</span>
-<span class="fc" id="L1316">			case &quot;PRIVATE&quot; -&gt; Modifier.isPrivate(modifiers); //$NON-NLS-1$</span>
-<span class="nc" id="L1317">			case &quot;PROTECTED&quot; -&gt; Modifier.isProtected(modifiers); //$NON-NLS-1$</span>
-<span class="nc" id="L1318">			case &quot;ABSTRACT&quot; -&gt; Modifier.isAbstract(modifiers); //$NON-NLS-1$</span>
-<span class="fc" id="L1319">			case &quot;STATIC&quot; -&gt; Modifier.isStatic(modifiers); //$NON-NLS-1$</span>
-<span class="nc" id="L1320">			case &quot;FINAL&quot; -&gt; Modifier.isFinal(modifiers); //$NON-NLS-1$</span>
-<span class="nc" id="L1321">			case &quot;SYNCHRONIZED&quot; -&gt; Modifier.isSynchronized(modifiers); //$NON-NLS-1$</span>
-<span class="nc" id="L1322">			case &quot;VOLATILE&quot; -&gt; Modifier.isVolatile(modifiers); //$NON-NLS-1$</span>
-<span class="nc" id="L1323">			case &quot;TRANSIENT&quot; -&gt; Modifier.isTransient(modifiers); //$NON-NLS-1$</span>
-<span class="nc" id="L1324">			case &quot;NATIVE&quot; -&gt; Modifier.isNative(modifiers); //$NON-NLS-1$</span>
-<span class="nc" id="L1325">			case &quot;STRICTFP&quot; -&gt; Modifier.isStrict(modifiers); //$NON-NLS-1$</span>
-<span class="nc" id="L1326">			default -&gt; false;</span>
+<span class="pc bpc" id="L1376" title="9 of 12 branches missed.">		return switch (modifierName) {</span>
+<span class="fc" id="L1377">			case &quot;PUBLIC&quot; -&gt; Modifier.isPublic(modifiers); //$NON-NLS-1$</span>
+<span class="fc" id="L1378">			case &quot;PRIVATE&quot; -&gt; Modifier.isPrivate(modifiers); //$NON-NLS-1$</span>
+<span class="nc" id="L1379">			case &quot;PROTECTED&quot; -&gt; Modifier.isProtected(modifiers); //$NON-NLS-1$</span>
+<span class="nc" id="L1380">			case &quot;ABSTRACT&quot; -&gt; Modifier.isAbstract(modifiers); //$NON-NLS-1$</span>
+<span class="fc" id="L1381">			case &quot;STATIC&quot; -&gt; Modifier.isStatic(modifiers); //$NON-NLS-1$</span>
+<span class="nc" id="L1382">			case &quot;FINAL&quot; -&gt; Modifier.isFinal(modifiers); //$NON-NLS-1$</span>
+<span class="nc" id="L1383">			case &quot;SYNCHRONIZED&quot; -&gt; Modifier.isSynchronized(modifiers); //$NON-NLS-1$</span>
+<span class="nc" id="L1384">			case &quot;VOLATILE&quot; -&gt; Modifier.isVolatile(modifiers); //$NON-NLS-1$</span>
+<span class="nc" id="L1385">			case &quot;TRANSIENT&quot; -&gt; Modifier.isTransient(modifiers); //$NON-NLS-1$</span>
+<span class="nc" id="L1386">			case &quot;NATIVE&quot; -&gt; Modifier.isNative(modifiers); //$NON-NLS-1$</span>
+<span class="nc" id="L1387">			case &quot;STRICTFP&quot; -&gt; Modifier.isStrict(modifiers); //$NON-NLS-1$</span>
+<span class="nc" id="L1388">			default -&gt; false;</span>
 		};
 	}
 
@@ -1344,15 +1406,15 @@ public final class BuiltInGuards {
 	 * Args: [modeName]
 	 */
 	private static boolean evaluateMode(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L1347" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L1348">			return false;</span>
+<span class="fc bfc" id="L1409" title="All 2 branches covered.">		if (!validateArguments(ctx, &quot;mode&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1410">			return false;</span>
 		}
-<span class="fc" id="L1350">		String requiredMode = args[0].toString().trim();</span>
-<span class="fc" id="L1351">		String currentMode = ctx.getCompilerOptions().get(&quot;sandbox.cleanup.mode&quot;); //$NON-NLS-1$</span>
-<span class="pc bpc" id="L1352" title="1 of 2 branches missed.">		if (currentMode == null) {</span>
-<span class="nc" id="L1353">			return false;</span>
+<span class="fc" id="L1412">		String requiredMode = argument(args, 0).trim();</span>
+<span class="fc" id="L1413">		String currentMode = ctx.getCompilerOptions().get(&quot;sandbox.cleanup.mode&quot;); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L1414" title="1 of 2 branches missed.">		if (currentMode == null) {</span>
+<span class="nc" id="L1415">			return false;</span>
 		}
-<span class="fc" id="L1355">		return requiredMode.equalsIgnoreCase(currentMode.trim());</span>
+<span class="fc" id="L1417">		return requiredMode.equalsIgnoreCase(currentMode.trim());</span>
 	}
 
 	/**
@@ -1373,31 +1435,33 @@ public final class BuiltInGuards {
 	 * @since 1.3.9
 	 */
 	private static boolean evaluateMethodNameMatches(GuardContext ctx, Object... args) {
-<span class="fc bfc" id="L1376" title="All 2 branches covered.">		if (args.length &lt; 2) {</span>
-<span class="fc" id="L1377">			return false;</span>
+<span class="fc bfc" id="L1438" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;methodNameMatches&quot;, args, 2, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1439">			return false;</span>
 		}
-<span class="fc" id="L1379">		String placeholderName = args[0].toString();</span>
-<span class="fc" id="L1380">		String regexPattern = stripQuotes(args[1].toString());</span>
+<span class="fc" id="L1441">		String placeholderName = argument(args, 0);</span>
+		Pattern regexPattern;
+		try {
+<span class="fc" id="L1444">			regexPattern = Pattern.compile(stripQuotes(argument(args, 1)));</span>
+<span class="fc" id="L1445">		} catch (PatternSyntaxException e) {</span>
+<span class="fc" id="L1446">			ctx.markUnknown(&quot;methodNameMatches&quot;, &quot;Invalid method-name regular expression&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L1447">			return false;</span>
+<span class="fc" id="L1448">		}</span>
 
-<span class="fc" id="L1382">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="pc bpc" id="L1383" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L1384">			return false;</span>
+<span class="fc" id="L1450">		ASTNode node = ctx.getBinding(placeholderName);</span>
+<span class="pc bpc" id="L1451" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L1452">			return false;</span>
 		}
 
 		String methodName;
-<span class="pc bpc" id="L1388" title="1 of 2 branches missed.">		if (node instanceof SimpleName simpleName) {</span>
-<span class="fc" id="L1389">			methodName = simpleName.getIdentifier();</span>
-<span class="nc bnc" id="L1390" title="All 2 branches missed.">		} else if (node instanceof MethodDeclaration methodDecl) {</span>
-<span class="nc" id="L1391">			methodName = methodDecl.getName().getIdentifier();</span>
+<span class="pc bpc" id="L1456" title="1 of 2 branches missed.">		if (node instanceof SimpleName simpleName) {</span>
+<span class="fc" id="L1457">			methodName = simpleName.getIdentifier();</span>
+<span class="nc bnc" id="L1458" title="All 2 branches missed.">		} else if (node instanceof MethodDeclaration methodDecl) {</span>
+<span class="nc" id="L1459">			methodName = methodDecl.getName().getIdentifier();</span>
 		} else {
-<span class="nc" id="L1393">			methodName = node.toString().trim();</span>
+<span class="nc" id="L1461">			methodName = node.toString().trim();</span>
 		}
 
-		try {
-<span class="fc" id="L1397">			return methodName.matches(regexPattern);</span>
-<span class="nc" id="L1398">		} catch (java.util.regex.PatternSyntaxException e) {</span>
-<span class="nc" id="L1399">			return false;</span>
-		}
+<span class="fc" id="L1464">		return regexPattern.matcher(methodName).matches();</span>
 	}
 
 	/**
@@ -1425,35 +1489,35 @@ public final class BuiltInGuards {
 	 * @since 1.3.10
 	 */
 	private static boolean evaluateEnclosingClassExtends(GuardContext ctx, Object... args) {
-<span class="fc bfc" id="L1428" title="All 2 branches covered.">		if (args.length &lt; 1) {</span>
-<span class="fc" id="L1429">			return false;</span>
+<span class="fc bfc" id="L1492" title="All 2 branches covered.">		if (!validateArguments(ctx, &quot;enclosingClassExtends&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1493">			return false;</span>
 		}
-<span class="fc" id="L1431">		String targetFqn = stripQuotes(args[0].toString());</span>
-<span class="fc" id="L1432">		ASTNode node = ctx.getMatchedNode();</span>
-<span class="pc bpc" id="L1433" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L1434">			return false;</span>
+<span class="fc" id="L1495">		String targetFqn = stripQuotes(argument(args, 0));</span>
+<span class="fc" id="L1496">		ASTNode node = ctx.getMatchedNode();</span>
+<span class="pc bpc" id="L1497" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L1498">			return false;</span>
 		}
-<span class="fc" id="L1436">		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);</span>
-<span class="pc bpc" id="L1437" title="1 of 2 branches missed.">		if (typeDecl == null) {</span>
-<span class="nc" id="L1438">			return false;</span>
+<span class="fc" id="L1500">		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);</span>
+<span class="pc bpc" id="L1501" title="1 of 2 branches missed.">		if (typeDecl == null) {</span>
+<span class="nc" id="L1502">			return false;</span>
 		}
-<span class="fc" id="L1440">		ITypeBinding typeBinding = typeDecl.resolveBinding();</span>
-<span class="pc bpc" id="L1441" title="2 of 4 branches missed.">		if (typeBinding != null &amp;&amp; !typeBinding.isRecovered()) {</span>
-<span class="fc" id="L1442">			ITypeBinding superclass = typeBinding.getSuperclass();</span>
-<span class="pc bpc" id="L1443" title="1 of 4 branches missed.">			if (superclass != null &amp;&amp; !superclass.isRecovered()) {</span>
-<span class="fc" id="L1444">				return extendsType(superclass, targetFqn, new java.util.HashSet&lt;&gt;());</span>
+<span class="fc" id="L1504">		ITypeBinding typeBinding = typeDecl.resolveBinding();</span>
+<span class="pc bpc" id="L1505" title="2 of 4 branches missed.">		if (typeBinding != null &amp;&amp; !typeBinding.isRecovered()) {</span>
+<span class="fc" id="L1506">			ITypeBinding superclass = typeBinding.getSuperclass();</span>
+<span class="pc bpc" id="L1507" title="1 of 4 branches missed.">			if (superclass != null &amp;&amp; !superclass.isRecovered()) {</span>
+<span class="fc" id="L1508">				return extendsType(superclass, targetFqn, new java.util.HashSet&lt;&gt;());</span>
 			}
 		}
 		// Fallback without reliable bindings: check the extends clause textually (direct superclass only)
-<span class="fc" id="L1448">		org.eclipse.jdt.core.dom.Type superclassType = typeDecl.getSuperclassType();</span>
-<span class="pc bpc" id="L1449" title="1 of 2 branches missed.">		if (superclassType == null) {</span>
-<span class="nc" id="L1450">			return false;</span>
+<span class="fc" id="L1512">		org.eclipse.jdt.core.dom.Type superclassType = typeDecl.getSuperclassType();</span>
+<span class="pc bpc" id="L1513" title="1 of 2 branches missed.">		if (superclassType == null) {</span>
+<span class="nc" id="L1514">			return false;</span>
 		}
-<span class="fc" id="L1452">		String superclassText = superclassType.toString().trim();</span>
+<span class="fc" id="L1516">		String superclassText = superclassType.toString().trim();</span>
 		// Match if the extends clause is the FQN or the simple name part of it
-<span class="fc" id="L1454">		int lastDot = targetFqn.lastIndexOf('.');</span>
-<span class="fc bfc" id="L1455" title="All 2 branches covered.">		String simpleName = (lastDot &gt;= 0) ? targetFqn.substring(lastDot + 1) : targetFqn;</span>
-<span class="fc bfc" id="L1456" title="All 4 branches covered.">		return targetFqn.equals(superclassText) || simpleName.equals(superclassText);</span>
+<span class="fc" id="L1518">		int lastDot = targetFqn.lastIndexOf('.');</span>
+<span class="fc bfc" id="L1519" title="All 2 branches covered.">		String simpleName = (lastDot &gt;= 0) ? targetFqn.substring(lastDot + 1) : targetFqn;</span>
+<span class="fc bfc" id="L1520" title="All 4 branches covered.">		return targetFqn.equals(superclassText) || simpleName.equals(superclassText);</span>
 	}
 
 	/**
@@ -1462,18 +1526,18 @@ public final class BuiltInGuards {
 	 * Stops at recovered bindings since they are unreliable.
 	 */
 	private static boolean extendsType(ITypeBinding typeBinding, String targetFqn, java.util.Set&lt;String&gt; visited) {
-<span class="pc bpc" id="L1465" title="1 of 4 branches missed.">		if (typeBinding == null || typeBinding.isRecovered()) {</span>
-<span class="fc" id="L1466">			return false;</span>
+<span class="pc bpc" id="L1529" title="1 of 4 branches missed.">		if (typeBinding == null || typeBinding.isRecovered()) {</span>
+<span class="fc" id="L1530">			return false;</span>
 		}
-<span class="fc" id="L1468">		String qualifiedName = typeBinding.getQualifiedName();</span>
-<span class="pc bpc" id="L1469" title="1 of 2 branches missed.">		if (!visited.add(qualifiedName)) {</span>
-<span class="nc" id="L1470">			return false; // Already visited — break potential cycle</span>
+<span class="fc" id="L1532">		String qualifiedName = typeBinding.getQualifiedName();</span>
+<span class="pc bpc" id="L1533" title="1 of 2 branches missed.">		if (!visited.add(qualifiedName)) {</span>
+<span class="nc" id="L1534">			return false; // Already visited — break potential cycle</span>
 		}
-<span class="pc bpc" id="L1472" title="1 of 2 branches missed.">		if (targetFqn.equals(qualifiedName)) {</span>
-<span class="nc" id="L1473">			return true;</span>
+<span class="pc bpc" id="L1536" title="1 of 2 branches missed.">		if (targetFqn.equals(qualifiedName)) {</span>
+<span class="nc" id="L1537">			return true;</span>
 		}
-<span class="fc" id="L1475">		ITypeBinding superclass = typeBinding.getSuperclass();</span>
-<span class="fc" id="L1476">		return extendsType(superclass, targetFqn, visited);</span>
+<span class="fc" id="L1539">		ITypeBinding superclass = typeBinding.getSuperclass();</span>
+<span class="fc" id="L1540">		return extendsType(superclass, targetFqn, visited);</span>
 	}
 
 	/**
@@ -1488,12 +1552,12 @@ public final class BuiltInGuards {
 	 * @since 1.4.0
 	 */
 	private static boolean evaluateHasSuppressWarnings(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L1491" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L1492">			return false;</span>
+<span class="fc bfc" id="L1555" title="All 2 branches covered.">		if (!validateArguments(ctx, &quot;hasSuppressWarnings&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1556">			return false;</span>
 		}
-<span class="fc" id="L1494">		String key = stripQuotes(args[0].toString());</span>
-<span class="fc" id="L1495">		ASTNode node = ctx.getMatchedNode();</span>
-<span class="fc" id="L1496">		return SuppressWarningsChecker.isSuppressed(node, key);</span>
+<span class="fc" id="L1558">		String key = stripQuotes(argument(args, 0));</span>
+<span class="fc" id="L1559">		ASTNode node = ctx.getMatchedNode();</span>
+<span class="fc" id="L1560">		return SuppressWarningsChecker.isSuppressed(node, key);</span>
 	}
 
 	/**
@@ -1508,29 +1572,29 @@ public final class BuiltInGuards {
 	 */
 	@SuppressWarnings(&quot;unchecked&quot;)
 	private static boolean evaluateHasField(GuardContext ctx, Object... args) {
-<span class="fc bfc" id="L1511" title="All 2 branches covered.">		if (args.length &lt; 1) {</span>
-<span class="fc" id="L1512">			return false;</span>
+<span class="fc bfc" id="L1575" title="All 2 branches covered.">		if (!validateArguments(ctx, &quot;hasField&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1576">			return false;</span>
 		}
-<span class="fc" id="L1514">		String fieldName = stripQuotes(args[0].toString());</span>
-<span class="fc" id="L1515">		ASTNode node = ctx.getMatchedNode();</span>
-<span class="pc bpc" id="L1516" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L1517">			return false;</span>
+<span class="fc" id="L1578">		String fieldName = stripQuotes(argument(args, 0));</span>
+<span class="fc" id="L1579">		ASTNode node = ctx.getMatchedNode();</span>
+<span class="pc bpc" id="L1580" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L1581">			return false;</span>
 		}
-<span class="fc" id="L1519">		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);</span>
-<span class="pc bpc" id="L1520" title="1 of 2 branches missed.">		if (typeDecl == null) {</span>
-<span class="nc" id="L1521">			return false;</span>
+<span class="fc" id="L1583">		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);</span>
+<span class="pc bpc" id="L1584" title="1 of 2 branches missed.">		if (typeDecl == null) {</span>
+<span class="nc" id="L1585">			return false;</span>
 		}
-<span class="fc bfc" id="L1523" title="All 2 branches covered.">		for (Object bodyDecl : typeDecl.bodyDeclarations()) {</span>
-<span class="fc bfc" id="L1524" title="All 2 branches covered.">			if (bodyDecl instanceof FieldDeclaration fieldDecl) {</span>
-<span class="fc bfc" id="L1525" title="All 2 branches covered.">				for (Object frag : fieldDecl.fragments()) {</span>
-<span class="pc bpc" id="L1526" title="1 of 2 branches missed.">					if (frag instanceof VariableDeclarationFragment vdf</span>
-<span class="fc bfc" id="L1527" title="All 2 branches covered.">							&amp;&amp; fieldName.equals(vdf.getName().getIdentifier())) {</span>
-<span class="fc" id="L1528">						return true;</span>
+<span class="fc bfc" id="L1587" title="All 2 branches covered.">		for (Object bodyDecl : typeDecl.bodyDeclarations()) {</span>
+<span class="fc bfc" id="L1588" title="All 2 branches covered.">			if (bodyDecl instanceof FieldDeclaration fieldDecl) {</span>
+<span class="fc bfc" id="L1589" title="All 2 branches covered.">				for (Object frag : fieldDecl.fragments()) {</span>
+<span class="pc bpc" id="L1590" title="1 of 2 branches missed.">					if (frag instanceof VariableDeclarationFragment vdf</span>
+<span class="fc bfc" id="L1591" title="All 2 branches covered.">							&amp;&amp; fieldName.equals(vdf.getName().getIdentifier())) {</span>
+<span class="fc" id="L1592">						return true;</span>
 					}
-<span class="fc" id="L1530">				}</span>
+<span class="fc" id="L1594">				}</span>
 			}
-<span class="fc" id="L1532">		}</span>
-<span class="fc" id="L1533">		return false;</span>
+<span class="fc" id="L1596">		}</span>
+<span class="fc" id="L1597">		return false;</span>
 	}
 
 	/**
@@ -1544,22 +1608,22 @@ public final class BuiltInGuards {
 	 * @since 1.4.1
 	 */
 	private static boolean evaluateIsInLoop(GuardContext ctx, Object... args) {
-<span class="fc" id="L1547">		ASTNode node = ctx.getMatchedNode();</span>
-<span class="pc bpc" id="L1548" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L1549">			return false;</span>
+<span class="fc" id="L1611">		ASTNode node = ctx.getMatchedNode();</span>
+<span class="pc bpc" id="L1612" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L1613">			return false;</span>
 		}
-<span class="fc" id="L1551">		ASTNode current = node.getParent();</span>
-<span class="fc bfc" id="L1552" title="All 2 branches covered.">		while (current != null) {</span>
-<span class="fc" id="L1553">			int nodeType = current.getNodeType();</span>
-<span class="pc bpc" id="L1554" title="2 of 8 branches missed.">			if (nodeType == ASTNode.FOR_STATEMENT</span>
+<span class="fc" id="L1615">		ASTNode current = node.getParent();</span>
+<span class="fc bfc" id="L1616" title="All 2 branches covered.">		while (current != null) {</span>
+<span class="fc" id="L1617">			int nodeType = current.getNodeType();</span>
+<span class="pc bpc" id="L1618" title="2 of 8 branches missed.">			if (nodeType == ASTNode.FOR_STATEMENT</span>
 					|| nodeType == ASTNode.WHILE_STATEMENT
 					|| nodeType == ASTNode.DO_STATEMENT
 					|| nodeType == ASTNode.ENHANCED_FOR_STATEMENT) {
-<span class="fc" id="L1558">				return true;</span>
+<span class="fc" id="L1622">				return true;</span>
 			}
-<span class="fc" id="L1560">			current = current.getParent();</span>
-<span class="fc" id="L1561">		}</span>
-<span class="fc" id="L1562">		return false;</span>
+<span class="fc" id="L1624">			current = current.getParent();</span>
+<span class="fc" id="L1625">		}</span>
+<span class="fc" id="L1626">		return false;</span>
 	}
 
 	/**
@@ -1572,24 +1636,22 @@ public final class BuiltInGuards {
 	 * @since 1.4.1
 	 */
 	private static boolean evaluateParamCount(GuardContext ctx, Object... args) {
-<span class="fc bfc" id="L1575" title="All 2 branches covered.">		if (args.length &lt; 1) {</span>
-<span class="fc" id="L1576">			return false;</span>
+<span class="fc bfc" id="L1639" title="All 2 branches covered.">		if (!validateArguments(ctx, &quot;paramCount&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1640">			return false;</span>
 		}
-		int expectedCount;
-		try {
-<span class="fc" id="L1580">			expectedCount = Integer.parseInt(args[0].toString().trim());</span>
-<span class="nc" id="L1581">		} catch (NumberFormatException e) {</span>
-<span class="nc" id="L1582">			return false;</span>
-<span class="fc" id="L1583">		}</span>
-<span class="fc" id="L1584">		ASTNode node = ctx.getMatchedNode();</span>
-<span class="pc bpc" id="L1585" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L1586">			return false;</span>
+<span class="fc" id="L1642">		int expectedCount = nonNegativeIntegerArgument(ctx, &quot;paramCount&quot;, argument(args, 0).trim()); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L1643" title="All 2 branches covered.">		if (expectedCount &lt; 0) {</span>
+<span class="fc" id="L1644">			return false;</span>
 		}
-<span class="fc" id="L1588">		MethodDeclaration methodDecl = findEnclosing(node, MethodDeclaration.class);</span>
-<span class="pc bpc" id="L1589" title="1 of 2 branches missed.">		if (methodDecl == null) {</span>
-<span class="nc" id="L1590">			return false;</span>
+<span class="fc" id="L1646">		ASTNode node = ctx.getMatchedNode();</span>
+<span class="pc bpc" id="L1647" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L1648">			return false;</span>
 		}
-<span class="fc bfc" id="L1592" title="All 2 branches covered.">		return methodDecl.parameters().size() == expectedCount;</span>
+<span class="fc" id="L1650">		MethodDeclaration methodDecl = findEnclosing(node, MethodDeclaration.class);</span>
+<span class="pc bpc" id="L1651" title="1 of 2 branches missed.">		if (methodDecl == null) {</span>
+<span class="nc" id="L1652">			return false;</span>
+		}
+<span class="fc bfc" id="L1654" title="All 2 branches covered.">		return methodDecl.parameters().size() == expectedCount;</span>
 	}
 
 	/**
@@ -1602,24 +1664,24 @@ public final class BuiltInGuards {
 	 * @since 1.4.1
 	 */
 	private static boolean evaluateHasReturnType(GuardContext ctx, Object... args) {
-<span class="fc bfc" id="L1605" title="All 2 branches covered.">		if (args.length != 1) {</span>
-<span class="fc" id="L1606">			return false;</span>
+<span class="fc bfc" id="L1667" title="All 2 branches covered.">		if (!validateArguments(ctx, &quot;hasReturnType&quot;, args, 1, 1)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1668">			return false;</span>
 		}
-<span class="fc" id="L1608">		String typeName = stripQuotes(args[0].toString());</span>
-<span class="fc" id="L1609">		ASTNode node = ctx.getMatchedNode();</span>
-<span class="pc bpc" id="L1610" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L1611">			return false;</span>
+<span class="fc" id="L1670">		String typeName = stripQuotes(argument(args, 0));</span>
+<span class="fc" id="L1671">		ASTNode node = ctx.getMatchedNode();</span>
+<span class="pc bpc" id="L1672" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L1673">			return false;</span>
 		}
-<span class="fc" id="L1613">		MethodDeclaration methodDecl = findEnclosing(node, MethodDeclaration.class);</span>
-<span class="pc bpc" id="L1614" title="1 of 2 branches missed.">		if (methodDecl == null) {</span>
-<span class="nc" id="L1615">			return false;</span>
+<span class="fc" id="L1675">		MethodDeclaration methodDecl = findEnclosing(node, MethodDeclaration.class);</span>
+<span class="pc bpc" id="L1676" title="1 of 2 branches missed.">		if (methodDecl == null) {</span>
+<span class="nc" id="L1677">			return false;</span>
 		}
-<span class="fc" id="L1617">		org.eclipse.jdt.core.dom.Type returnType = methodDecl.getReturnType2();</span>
-<span class="pc bpc" id="L1618" title="1 of 2 branches missed.">		if (returnType == null) {</span>
-<span class="nc" id="L1619">			return &quot;void&quot;.equals(typeName); //$NON-NLS-1$</span>
+<span class="fc" id="L1679">		org.eclipse.jdt.core.dom.Type returnType = methodDecl.getReturnType2();</span>
+<span class="pc bpc" id="L1680" title="1 of 2 branches missed.">		if (returnType == null) {</span>
+<span class="nc" id="L1681">			return &quot;void&quot;.equals(typeName); //$NON-NLS-1$</span>
 		}
-<span class="fc" id="L1621">		String returnTypeStr = returnType.toString().trim();</span>
-<span class="fc" id="L1622">		return typeName.equals(returnTypeStr);</span>
+<span class="fc" id="L1683">		String returnTypeStr = returnType.toString().trim();</span>
+<span class="fc" id="L1684">		return typeName.equals(returnTypeStr);</span>
 	}
 
 	/**
@@ -1629,11 +1691,11 @@ public final class BuiltInGuards {
 	 * @since 1.4.1
 	 */
 	private static boolean evaluateIsStringLiteral(GuardContext ctx, Object... args) {
-<span class="fc bfc" id="L1632" title="All 2 branches covered.">		if (args.length &lt; 1) {</span>
-<span class="fc" id="L1633">			return false;</span>
+<span class="fc bfc" id="L1694" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;isStringLiteral&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1695">			return false;</span>
 		}
-<span class="fc" id="L1635">		ASTNode node = ctx.getBinding(args[0].toString());</span>
-<span class="fc" id="L1636">		return node instanceof StringLiteral;</span>
+<span class="fc" id="L1697">		ASTNode node = ctx.getBinding(argument(args, 0));</span>
+<span class="fc" id="L1698">		return node instanceof StringLiteral;</span>
 	}
 
 	/**
@@ -1642,22 +1704,22 @@ public final class BuiltInGuards {
 	 * @since 1.4.1
 	 */
 	private static boolean evaluateIsPublic(GuardContext ctx, Object... args) {
-<span class="fc bfc" id="L1645" title="All 2 branches covered.">		if (args.length &lt; 1) {</span>
+<span class="fc bfc" id="L1707" title="All 2 branches covered.">		if (args.length &lt; 1) {</span>
 			// No argument: check the matched node directly
-<span class="fc" id="L1647">			ASTNode node = ctx.getMatchedNode();</span>
-<span class="pc bpc" id="L1648" title="1 of 2 branches missed.">			if (node == null) {</span>
-<span class="nc" id="L1649">				return false;</span>
+<span class="fc" id="L1709">			ASTNode node = ctx.getMatchedNode();</span>
+<span class="pc bpc" id="L1710" title="1 of 2 branches missed.">			if (node == null) {</span>
+<span class="nc" id="L1711">				return false;</span>
 			}
-<span class="fc" id="L1651">			int modifiers = resolveModifiers(node);</span>
-<span class="fc" id="L1652">			return Modifier.isPublic(modifiers);</span>
+<span class="fc" id="L1713">			int modifiers = resolveModifiers(node);</span>
+<span class="fc" id="L1714">			return Modifier.isPublic(modifiers);</span>
 		}
-<span class="fc" id="L1654">		String placeholderName = args[0].toString();</span>
-<span class="fc" id="L1655">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="pc bpc" id="L1656" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L1657">			return false;</span>
+<span class="fc" id="L1716">		String placeholderName = args[0].toString();</span>
+<span class="fc" id="L1717">		ASTNode node = ctx.getBinding(placeholderName);</span>
+<span class="pc bpc" id="L1718" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L1719">			return false;</span>
 		}
-<span class="fc" id="L1659">		int modifiers = resolveModifiers(node);</span>
-<span class="fc" id="L1660">		return Modifier.isPublic(modifiers);</span>
+<span class="fc" id="L1721">		int modifiers = resolveModifiers(node);</span>
+<span class="fc" id="L1722">		return Modifier.isPublic(modifiers);</span>
 	}
 
 	/**
@@ -1666,21 +1728,21 @@ public final class BuiltInGuards {
 	 * @since 1.4.1
 	 */
 	private static boolean evaluateIsPrivate(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L1669" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L1670">			ASTNode node = ctx.getMatchedNode();</span>
-<span class="nc bnc" id="L1671" title="All 2 branches missed.">			if (node == null) {</span>
-<span class="nc" id="L1672">				return false;</span>
+<span class="pc bpc" id="L1731" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
+<span class="nc" id="L1732">			ASTNode node = ctx.getMatchedNode();</span>
+<span class="nc bnc" id="L1733" title="All 2 branches missed.">			if (node == null) {</span>
+<span class="nc" id="L1734">				return false;</span>
 			}
-<span class="nc" id="L1674">			int modifiers = resolveModifiers(node);</span>
-<span class="nc" id="L1675">			return Modifier.isPrivate(modifiers);</span>
+<span class="nc" id="L1736">			int modifiers = resolveModifiers(node);</span>
+<span class="nc" id="L1737">			return Modifier.isPrivate(modifiers);</span>
 		}
-<span class="fc" id="L1677">		String placeholderName = args[0].toString();</span>
-<span class="fc" id="L1678">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="pc bpc" id="L1679" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L1680">			return false;</span>
+<span class="fc" id="L1739">		String placeholderName = args[0].toString();</span>
+<span class="fc" id="L1740">		ASTNode node = ctx.getBinding(placeholderName);</span>
+<span class="pc bpc" id="L1741" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L1742">			return false;</span>
 		}
-<span class="fc" id="L1682">		int modifiers = resolveModifiers(node);</span>
-<span class="fc" id="L1683">		return Modifier.isPrivate(modifiers);</span>
+<span class="fc" id="L1744">		int modifiers = resolveModifiers(node);</span>
+<span class="fc" id="L1745">		return Modifier.isPrivate(modifiers);</span>
 	}
 
 	/**
@@ -1689,21 +1751,21 @@ public final class BuiltInGuards {
 	 * @since 1.4.1
 	 */
 	private static boolean evaluateIsProtected(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L1692" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L1693">			ASTNode node = ctx.getMatchedNode();</span>
-<span class="nc bnc" id="L1694" title="All 2 branches missed.">			if (node == null) {</span>
-<span class="nc" id="L1695">				return false;</span>
+<span class="pc bpc" id="L1754" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
+<span class="nc" id="L1755">			ASTNode node = ctx.getMatchedNode();</span>
+<span class="nc bnc" id="L1756" title="All 2 branches missed.">			if (node == null) {</span>
+<span class="nc" id="L1757">				return false;</span>
 			}
-<span class="nc" id="L1697">			int modifiers = resolveModifiers(node);</span>
-<span class="nc" id="L1698">			return Modifier.isProtected(modifiers);</span>
+<span class="nc" id="L1759">			int modifiers = resolveModifiers(node);</span>
+<span class="nc" id="L1760">			return Modifier.isProtected(modifiers);</span>
 		}
-<span class="fc" id="L1700">		String placeholderName = args[0].toString();</span>
-<span class="fc" id="L1701">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="pc bpc" id="L1702" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L1703">			return false;</span>
+<span class="fc" id="L1762">		String placeholderName = args[0].toString();</span>
+<span class="fc" id="L1763">		ASTNode node = ctx.getBinding(placeholderName);</span>
+<span class="pc bpc" id="L1764" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L1765">			return false;</span>
 		}
-<span class="fc" id="L1705">		int modifiers = resolveModifiers(node);</span>
-<span class="fc" id="L1706">		return Modifier.isProtected(modifiers);</span>
+<span class="fc" id="L1767">		int modifiers = resolveModifiers(node);</span>
+<span class="fc" id="L1768">		return Modifier.isProtected(modifiers);</span>
 	}
 
 	/**
@@ -1716,45 +1778,45 @@ public final class BuiltInGuards {
 	 * @since 1.4.1
 	 */
 	private static boolean evaluateThrowsException(GuardContext ctx, Object... args) {
-<span class="fc" id="L1719">		ASTNode node = ctx.getMatchedNode();</span>
-<span class="pc bpc" id="L1720" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L1721">			return false;</span>
+<span class="fc" id="L1781">		ASTNode node = ctx.getMatchedNode();</span>
+<span class="pc bpc" id="L1782" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L1783">			return false;</span>
 		}
-<span class="fc" id="L1723">		MethodDeclaration methodDecl = findEnclosing(node, MethodDeclaration.class);</span>
-<span class="pc bpc" id="L1724" title="1 of 2 branches missed.">		if (methodDecl == null) {</span>
-<span class="nc" id="L1725">			return false;</span>
+<span class="fc" id="L1785">		MethodDeclaration methodDecl = findEnclosing(node, MethodDeclaration.class);</span>
+<span class="pc bpc" id="L1786" title="1 of 2 branches missed.">		if (methodDecl == null) {</span>
+<span class="nc" id="L1787">			return false;</span>
 		}
 		// Modern JDT ASTs return Type nodes here; do not narrow the raw API to Name.
-<span class="fc" id="L1728">		List&lt;?&gt; thrownExceptions = methodDecl.thrownExceptionTypes();</span>
-<span class="fc bfc" id="L1729" title="All 2 branches covered.">		if (thrownExceptions.isEmpty()) {</span>
-<span class="fc" id="L1730">			return false;</span>
+<span class="fc" id="L1790">		List&lt;?&gt; thrownExceptions = methodDecl.thrownExceptionTypes();</span>
+<span class="fc bfc" id="L1791" title="All 2 branches covered.">		if (thrownExceptions.isEmpty()) {</span>
+<span class="fc" id="L1792">			return false;</span>
 		}
-<span class="fc bfc" id="L1732" title="All 2 branches covered.">		if (args.length &lt; 1) {</span>
-<span class="fc" id="L1733">			return true; // any throws clause present</span>
+<span class="fc bfc" id="L1794" title="All 2 branches covered.">		if (args.length &lt; 1) {</span>
+<span class="fc" id="L1795">			return true; // any throws clause present</span>
 		}
-<span class="fc" id="L1735">		String targetType = stripQuotes(args[0].toString());</span>
-<span class="fc bfc" id="L1736" title="All 2 branches covered.">		for (Object exType : thrownExceptions) {</span>
-<span class="pc bpc" id="L1737" title="1 of 2 branches missed.">			if (exType instanceof Name name) {</span>
-<span class="nc bnc" id="L1738" title="All 2 branches missed.">				if (targetType.equals(name.getFullyQualifiedName())) {</span>
-<span class="nc" id="L1739">					return true;</span>
+<span class="fc" id="L1797">		String targetType = stripQuotes(args[0].toString());</span>
+<span class="fc bfc" id="L1798" title="All 2 branches covered.">		for (Object exType : thrownExceptions) {</span>
+<span class="pc bpc" id="L1799" title="1 of 2 branches missed.">			if (exType instanceof Name name) {</span>
+<span class="nc bnc" id="L1800" title="All 2 branches missed.">				if (targetType.equals(name.getFullyQualifiedName())) {</span>
+<span class="nc" id="L1801">					return true;</span>
 				}
 				// Also check simple name match
-<span class="nc" id="L1742">				String simpleName = name.getFullyQualifiedName();</span>
-<span class="nc" id="L1743">				int lastDot = simpleName.lastIndexOf('.');</span>
-<span class="nc bnc" id="L1744" title="All 2 branches missed.">				if (lastDot &gt;= 0) {</span>
-<span class="nc" id="L1745">					simpleName = simpleName.substring(lastDot + 1);</span>
+<span class="nc" id="L1804">				String simpleName = name.getFullyQualifiedName();</span>
+<span class="nc" id="L1805">				int lastDot = simpleName.lastIndexOf('.');</span>
+<span class="nc bnc" id="L1806" title="All 2 branches missed.">				if (lastDot &gt;= 0) {</span>
+<span class="nc" id="L1807">					simpleName = simpleName.substring(lastDot + 1);</span>
 				}
-<span class="nc bnc" id="L1747" title="All 2 branches missed.">				if (targetType.equals(simpleName)) {</span>
-<span class="nc" id="L1748">					return true;</span>
+<span class="nc bnc" id="L1809" title="All 2 branches missed.">				if (targetType.equals(simpleName)) {</span>
+<span class="nc" id="L1810">					return true;</span>
 				}
-<span class="pc bpc" id="L1750" title="1 of 2 branches missed.">			} else if (exType instanceof org.eclipse.jdt.core.dom.Type type) {</span>
-<span class="fc" id="L1751">				String typeName = type.toString();</span>
-<span class="fc bfc" id="L1752" title="All 2 branches covered.">				if (targetType.equals(typeName)) {</span>
-<span class="fc" id="L1753">					return true;</span>
+<span class="pc bpc" id="L1812" title="1 of 2 branches missed.">			} else if (exType instanceof org.eclipse.jdt.core.dom.Type type) {</span>
+<span class="fc" id="L1813">				String typeName = type.toString();</span>
+<span class="fc bfc" id="L1814" title="All 2 branches covered.">				if (targetType.equals(typeName)) {</span>
+<span class="fc" id="L1815">					return true;</span>
 				}
 			}
-<span class="fc" id="L1756">		}</span>
-<span class="fc" id="L1757">		return false;</span>
+<span class="fc" id="L1818">		}</span>
+<span class="fc" id="L1819">		return false;</span>
 	}
 
 	/**
@@ -1768,29 +1830,29 @@ public final class BuiltInGuards {
 	 * @since 1.4.2
 	 */
 	private static boolean evaluateIsParameter(GuardContext ctx, Object... args) {
-<span class="fc bfc" id="L1771" title="All 2 branches covered.">		if (args.length &lt; 1) {</span>
-<span class="fc" id="L1772">			return false;</span>
+<span class="fc bfc" id="L1833" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;isParameter&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1834">			return false;</span>
 		}
-<span class="fc" id="L1774">		String placeholderName = args[0].toString();</span>
-<span class="fc" id="L1775">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="pc bpc" id="L1776" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L1777">			return false;</span>
+<span class="fc" id="L1836">		String placeholderName = argument(args, 0);</span>
+<span class="fc" id="L1837">		ASTNode node = ctx.getBinding(placeholderName);</span>
+<span class="pc bpc" id="L1838" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L1839">			return false;</span>
 		}
-<span class="fc" id="L1779">		IBinding binding = resolveBinding(node);</span>
-<span class="pc bpc" id="L1780" title="1 of 2 branches missed.">		if (binding instanceof IVariableBinding vb) {</span>
-<span class="fc" id="L1781">			return vb.isParameter();</span>
+<span class="fc" id="L1841">		IBinding binding = resolveBinding(node);</span>
+<span class="pc bpc" id="L1842" title="1 of 2 branches missed.">		if (binding instanceof IVariableBinding vb) {</span>
+<span class="fc" id="L1843">			return vb.isParameter();</span>
 		}
 		// Fallback: check AST structure
-<span class="nc bnc" id="L1784" title="All 2 branches missed.">		if (node instanceof SingleVariableDeclaration) {</span>
-<span class="nc" id="L1785">			return node.getParent() instanceof MethodDeclaration;</span>
+<span class="nc bnc" id="L1846" title="All 2 branches missed.">		if (node instanceof SingleVariableDeclaration) {</span>
+<span class="nc" id="L1847">			return node.getParent() instanceof MethodDeclaration;</span>
 		}
-<span class="nc bnc" id="L1787" title="All 2 branches missed.">		if (node instanceof SimpleName simpleName) {</span>
-<span class="nc" id="L1788">			ASTNode parent = simpleName.getParent();</span>
-<span class="nc bnc" id="L1789" title="All 2 branches missed.">			if (parent instanceof SingleVariableDeclaration svd) {</span>
-<span class="nc" id="L1790">				return svd.getParent() instanceof MethodDeclaration;</span>
+<span class="nc bnc" id="L1849" title="All 2 branches missed.">		if (node instanceof SimpleName simpleName) {</span>
+<span class="nc" id="L1850">			ASTNode parent = simpleName.getParent();</span>
+<span class="nc bnc" id="L1851" title="All 2 branches missed.">			if (parent instanceof SingleVariableDeclaration svd) {</span>
+<span class="nc" id="L1852">				return svd.getParent() instanceof MethodDeclaration;</span>
 			}
 		}
-<span class="nc" id="L1793">		return false;</span>
+<span class="nc" id="L1855">		return false;</span>
 	}
 
 	/**
@@ -1803,32 +1865,32 @@ public final class BuiltInGuards {
 	 * @since 1.4.2
 	 */
 	private static boolean evaluateIsField(GuardContext ctx, Object... args) {
-<span class="fc bfc" id="L1806" title="All 2 branches covered.">		if (args.length &lt; 1) {</span>
-<span class="fc" id="L1807">			return false;</span>
+<span class="fc bfc" id="L1868" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;isField&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1869">			return false;</span>
 		}
-<span class="fc" id="L1809">		String placeholderName = args[0].toString();</span>
-<span class="fc" id="L1810">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="pc bpc" id="L1811" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L1812">			return false;</span>
+<span class="fc" id="L1871">		String placeholderName = argument(args, 0);</span>
+<span class="fc" id="L1872">		ASTNode node = ctx.getBinding(placeholderName);</span>
+<span class="pc bpc" id="L1873" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L1874">			return false;</span>
 		}
-<span class="fc" id="L1814">		IBinding binding = resolveBinding(node);</span>
-<span class="pc bpc" id="L1815" title="1 of 2 branches missed.">		if (binding instanceof IVariableBinding vb) {</span>
-<span class="fc" id="L1816">			return vb.isField();</span>
+<span class="fc" id="L1876">		IBinding binding = resolveBinding(node);</span>
+<span class="pc bpc" id="L1877" title="1 of 2 branches missed.">		if (binding instanceof IVariableBinding vb) {</span>
+<span class="fc" id="L1878">			return vb.isField();</span>
 		}
 		// Fallback: check AST structure
-<span class="nc bnc" id="L1819" title="All 2 branches missed.">		if (node instanceof FieldDeclaration) {</span>
-<span class="nc" id="L1820">			return true;</span>
+<span class="nc bnc" id="L1881" title="All 2 branches missed.">		if (node instanceof FieldDeclaration) {</span>
+<span class="nc" id="L1882">			return true;</span>
 		}
-<span class="nc bnc" id="L1822" title="All 2 branches missed.">		if (node instanceof VariableDeclarationFragment vdf) {</span>
-<span class="nc" id="L1823">			return vdf.getParent() instanceof FieldDeclaration;</span>
+<span class="nc bnc" id="L1884" title="All 2 branches missed.">		if (node instanceof VariableDeclarationFragment vdf) {</span>
+<span class="nc" id="L1885">			return vdf.getParent() instanceof FieldDeclaration;</span>
 		}
-<span class="nc bnc" id="L1825" title="All 2 branches missed.">		if (node instanceof SimpleName simpleName) {</span>
-<span class="nc" id="L1826">			ASTNode parent = simpleName.getParent();</span>
-<span class="nc bnc" id="L1827" title="All 2 branches missed.">			if (parent instanceof VariableDeclarationFragment vdf) {</span>
-<span class="nc" id="L1828">				return vdf.getParent() instanceof FieldDeclaration;</span>
+<span class="nc bnc" id="L1887" title="All 2 branches missed.">		if (node instanceof SimpleName simpleName) {</span>
+<span class="nc" id="L1888">			ASTNode parent = simpleName.getParent();</span>
+<span class="nc bnc" id="L1889" title="All 2 branches missed.">			if (parent instanceof VariableDeclarationFragment vdf) {</span>
+<span class="nc" id="L1890">				return vdf.getParent() instanceof FieldDeclaration;</span>
 			}
 		}
-<span class="nc" id="L1831">		return false;</span>
+<span class="nc" id="L1893">		return false;</span>
 	}
 
 	/**
@@ -1843,18 +1905,18 @@ public final class BuiltInGuards {
 	 * @since 1.4.2
 	 */
 	private static boolean evaluateIsInConstructor(GuardContext ctx, Object... args) {
-<span class="fc" id="L1846">		ASTNode node = ctx.getMatchedNode();</span>
-<span class="pc bpc" id="L1847" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L1848">			return false;</span>
+<span class="fc" id="L1908">		ASTNode node = ctx.getMatchedNode();</span>
+<span class="pc bpc" id="L1909" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L1910">			return false;</span>
 		}
-<span class="fc" id="L1850">		ASTNode current = node;</span>
-<span class="pc bpc" id="L1851" title="1 of 2 branches missed.">		while (current != null) {</span>
-<span class="fc bfc" id="L1852" title="All 2 branches covered.">			if (current instanceof MethodDeclaration methodDecl) {</span>
-<span class="fc" id="L1853">				return methodDecl.isConstructor();</span>
+<span class="fc" id="L1912">		ASTNode current = node;</span>
+<span class="pc bpc" id="L1913" title="1 of 2 branches missed.">		while (current != null) {</span>
+<span class="fc bfc" id="L1914" title="All 2 branches covered.">			if (current instanceof MethodDeclaration methodDecl) {</span>
+<span class="fc" id="L1915">				return methodDecl.isConstructor();</span>
 			}
-<span class="fc" id="L1855">			current = current.getParent();</span>
+<span class="fc" id="L1917">			current = current.getParent();</span>
 		}
-<span class="nc" id="L1857">		return false;</span>
+<span class="nc" id="L1919">		return false;</span>
 	}
 
 	/**
@@ -1868,24 +1930,24 @@ public final class BuiltInGuards {
 	 * @since 1.4.2
 	 */
 	private static boolean evaluateClassOverrides(GuardContext ctx, Object... args) {
-<span class="fc bfc" id="L1871" title="All 2 branches covered.">		if (args.length &lt; 1) {</span>
-<span class="fc" id="L1872">			return false;</span>
+<span class="fc bfc" id="L1933" title="All 2 branches covered.">		if (!validateArguments(ctx, &quot;classOverrides&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1934">			return false;</span>
 		}
-<span class="fc" id="L1874">		String methodName = stripQuotes(args[0].toString());</span>
-<span class="fc" id="L1875">		ASTNode node = ctx.getMatchedNode();</span>
-<span class="pc bpc" id="L1876" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L1877">			return false;</span>
+<span class="fc" id="L1936">		String methodName = stripQuotes(argument(args, 0));</span>
+<span class="fc" id="L1937">		ASTNode node = ctx.getMatchedNode();</span>
+<span class="pc bpc" id="L1938" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L1939">			return false;</span>
 		}
-<span class="fc" id="L1879">		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);</span>
-<span class="pc bpc" id="L1880" title="1 of 2 branches missed.">		if (typeDecl == null) {</span>
-<span class="nc" id="L1881">			return false;</span>
+<span class="fc" id="L1941">		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);</span>
+<span class="pc bpc" id="L1942" title="1 of 2 branches missed.">		if (typeDecl == null) {</span>
+<span class="nc" id="L1943">			return false;</span>
 		}
-<span class="fc bfc" id="L1883" title="All 2 branches covered.">		for (MethodDeclaration method : typeDecl.getMethods()) {</span>
-<span class="fc bfc" id="L1884" title="All 2 branches covered.">			if (methodName.equals(method.getName().getIdentifier())) {</span>
-<span class="fc" id="L1885">				return true;</span>
+<span class="fc bfc" id="L1945" title="All 2 branches covered.">		for (MethodDeclaration method : typeDecl.getMethods()) {</span>
+<span class="fc bfc" id="L1946" title="All 2 branches covered.">			if (methodName.equals(method.getName().getIdentifier())) {</span>
+<span class="fc" id="L1947">				return true;</span>
 			}
 		}
-<span class="fc" id="L1888">		return false;</span>
+<span class="fc" id="L1950">		return false;</span>
 	}
 
 	/**
@@ -1898,31 +1960,31 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsLocalVariable(GuardContext ctx, Object... args) {
-<span class="nc bnc" id="L1901" title="All 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L1902">			return false;</span>
+<span class="pc bpc" id="L1963" title="1 of 2 branches missed.">		if (!validatePlaceholder(ctx, &quot;isLocalVariable&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L1964">			return false;</span>
 		}
-<span class="nc" id="L1904">		String placeholderName = args[0].toString();</span>
-<span class="nc" id="L1905">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="nc bnc" id="L1906" title="All 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L1907">			return false;</span>
+<span class="nc" id="L1966">		String placeholderName = argument(args, 0);</span>
+<span class="nc" id="L1967">		ASTNode node = ctx.getBinding(placeholderName);</span>
+<span class="nc bnc" id="L1968" title="All 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L1969">			return false;</span>
 		}
-<span class="nc" id="L1909">		IBinding binding = resolveBinding(node);</span>
-<span class="nc bnc" id="L1910" title="All 2 branches missed.">		if (binding instanceof IVariableBinding vb) {</span>
-<span class="nc bnc" id="L1911" title="All 4 branches missed.">			return !vb.isField() &amp;&amp; !vb.isParameter();</span>
+<span class="nc" id="L1971">		IBinding binding = resolveBinding(node);</span>
+<span class="nc bnc" id="L1972" title="All 2 branches missed.">		if (binding instanceof IVariableBinding vb) {</span>
+<span class="nc bnc" id="L1973" title="All 4 branches missed.">			return !vb.isField() &amp;&amp; !vb.isParameter();</span>
 		}
 		// Fallback: walk up AST and check for VariableDeclarationStatement
-<span class="nc" id="L1914">		ASTNode current = node;</span>
-<span class="nc bnc" id="L1915" title="All 2 branches missed.">		while (current != null) {</span>
-<span class="nc bnc" id="L1916" title="All 2 branches missed.">			if (current instanceof VariableDeclarationStatement) {</span>
-<span class="nc" id="L1917">				return true;</span>
+<span class="nc" id="L1976">		ASTNode current = node;</span>
+<span class="nc bnc" id="L1977" title="All 2 branches missed.">		while (current != null) {</span>
+<span class="nc bnc" id="L1978" title="All 2 branches missed.">			if (current instanceof VariableDeclarationStatement) {</span>
+<span class="nc" id="L1979">				return true;</span>
 			}
-<span class="nc bnc" id="L1919" title="All 4 branches missed.">			if (current instanceof FieldDeclaration</span>
+<span class="nc bnc" id="L1981" title="All 4 branches missed.">			if (current instanceof FieldDeclaration</span>
 					|| current instanceof MethodDeclaration) {
-<span class="nc" id="L1921">				return false;</span>
+<span class="nc" id="L1983">				return false;</span>
 			}
-<span class="nc" id="L1923">			current = current.getParent();</span>
+<span class="nc" id="L1985">			current = current.getParent();</span>
 		}
-<span class="nc" id="L1925">		return false;</span>
+<span class="nc" id="L1987">		return false;</span>
 	}
 
 	/**
@@ -1940,21 +2002,21 @@ public final class BuiltInGuards {
 	 * Args: (none)
 	 */
 	private static boolean evaluateIsAssignedToLocalVariable(GuardContext ctx, Object... args) {
-<span class="fc" id="L1943">		ASTNode node = ctx.getMatchedNode();</span>
-<span class="pc bpc" id="L1944" title="1 of 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L1945">			return false;</span>
+<span class="fc" id="L2005">		ASTNode node = ctx.getMatchedNode();</span>
+<span class="pc bpc" id="L2006" title="1 of 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L2007">			return false;</span>
 		}
 		// The matched node must be the initializer of a VariableDeclarationFragment
-<span class="fc" id="L1948">		ASTNode parent = node.getParent();</span>
-<span class="pc bpc" id="L1949" title="1 of 2 branches missed.">		if (!(parent instanceof VariableDeclarationFragment vdf)) {</span>
-<span class="nc" id="L1950">			return false;</span>
+<span class="fc" id="L2010">		ASTNode parent = node.getParent();</span>
+<span class="pc bpc" id="L2011" title="1 of 2 branches missed.">		if (!(parent instanceof VariableDeclarationFragment vdf)) {</span>
+<span class="nc" id="L2012">			return false;</span>
 		}
 		// The initializer of the fragment must be our node
-<span class="pc bpc" id="L1953" title="1 of 2 branches missed.">		if (vdf.getInitializer() != node) {</span>
-<span class="nc" id="L1954">			return false;</span>
+<span class="pc bpc" id="L2015" title="1 of 2 branches missed.">		if (vdf.getInitializer() != node) {</span>
+<span class="nc" id="L2016">			return false;</span>
 		}
 		// The fragment's parent must be a VariableDeclarationStatement (local), not FieldDeclaration
-<span class="fc" id="L1957">		return vdf.getParent() instanceof VariableDeclarationStatement;</span>
+<span class="fc" id="L2019">		return vdf.getParent() instanceof VariableDeclarationStatement;</span>
 	}
 
 	/**
@@ -1968,44 +2030,44 @@ public final class BuiltInGuards {
 	 * Args: [placeholderName]
 	 */
 	private static boolean evaluateIsAutoCloseable(GuardContext ctx, Object... args) {
-<span class="nc bnc" id="L1971" title="All 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L1972">			return false;</span>
+<span class="pc bpc" id="L2033" title="1 of 2 branches missed.">		if (!validatePlaceholder(ctx, &quot;isAutoCloseable&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L2034">			return false;</span>
 		}
-<span class="nc" id="L1974">		String placeholderName = args[0].toString();</span>
-<span class="nc" id="L1975">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="nc bnc" id="L1976" title="All 2 branches missed.">		if (node == null) {</span>
-<span class="nc" id="L1977">			return false;</span>
+<span class="nc" id="L2036">		String placeholderName = argument(args, 0);</span>
+<span class="nc" id="L2037">		ASTNode node = ctx.getBinding(placeholderName);</span>
+<span class="nc bnc" id="L2038" title="All 2 branches missed.">		if (node == null) {</span>
+<span class="nc" id="L2039">			return false;</span>
 		}
-<span class="nc bnc" id="L1979" title="All 2 branches missed.">		if (!(node instanceof Expression expr)) {</span>
-<span class="nc" id="L1980">			return false;</span>
+<span class="nc bnc" id="L2041" title="All 2 branches missed.">		if (!(node instanceof Expression expr)) {</span>
+<span class="nc" id="L2042">			return false;</span>
 		}
-<span class="nc" id="L1982">		ITypeBinding typeBinding = expr.resolveTypeBinding();</span>
-<span class="nc bnc" id="L1983" title="All 2 branches missed.">		if (typeBinding == null) {</span>
+<span class="nc" id="L2044">		ITypeBinding typeBinding = expr.resolveTypeBinding();</span>
+<span class="nc bnc" id="L2045" title="All 2 branches missed.">		if (typeBinding == null) {</span>
 			// Cannot resolve — allow the rule to fire conservatively
-<span class="nc" id="L1985">			return true;</span>
+<span class="nc" id="L2047">			return true;</span>
 		}
-<span class="nc" id="L1987">		return implementsAutoCloseable(typeBinding);</span>
+<span class="nc" id="L2049">		return implementsAutoCloseable(typeBinding);</span>
 	}
 
 	/**
 	 * Returns {@code true} if the given type binding implements {@code java.lang.AutoCloseable}.
 	 */
 	private static boolean implementsAutoCloseable(ITypeBinding typeBinding) {
-<span class="nc bnc" id="L1994" title="All 2 branches missed.">		if (typeBinding == null) {</span>
-<span class="nc" id="L1995">			return false;</span>
+<span class="nc bnc" id="L2056" title="All 2 branches missed.">		if (typeBinding == null) {</span>
+<span class="nc" id="L2057">			return false;</span>
 		}
-<span class="nc" id="L1997">		String qualifiedName = typeBinding.getQualifiedName();</span>
-<span class="nc bnc" id="L1998" title="All 2 branches missed.">		if (&quot;java.lang.AutoCloseable&quot;.equals(qualifiedName) //$NON-NLS-1$</span>
-<span class="nc bnc" id="L1999" title="All 2 branches missed.">				|| &quot;java.io.Closeable&quot;.equals(qualifiedName)) { //$NON-NLS-1$</span>
-<span class="nc" id="L2000">			return true;</span>
+<span class="nc" id="L2059">		String qualifiedName = typeBinding.getQualifiedName();</span>
+<span class="nc bnc" id="L2060" title="All 2 branches missed.">		if (&quot;java.lang.AutoCloseable&quot;.equals(qualifiedName) //$NON-NLS-1$</span>
+<span class="nc bnc" id="L2061" title="All 2 branches missed.">				|| &quot;java.io.Closeable&quot;.equals(qualifiedName)) { //$NON-NLS-1$</span>
+<span class="nc" id="L2062">			return true;</span>
 		}
-<span class="nc bnc" id="L2002" title="All 2 branches missed.">		for (ITypeBinding iface : typeBinding.getInterfaces()) {</span>
-<span class="nc bnc" id="L2003" title="All 2 branches missed.">			if (implementsAutoCloseable(iface)) {</span>
-<span class="nc" id="L2004">				return true;</span>
+<span class="nc bnc" id="L2064" title="All 2 branches missed.">		for (ITypeBinding iface : typeBinding.getInterfaces()) {</span>
+<span class="nc bnc" id="L2065" title="All 2 branches missed.">			if (implementsAutoCloseable(iface)) {</span>
+<span class="nc" id="L2066">				return true;</span>
 			}
 		}
-<span class="nc" id="L2007">		ITypeBinding superClass = typeBinding.getSuperclass();</span>
-<span class="nc" id="L2008">		return implementsAutoCloseable(superClass);</span>
+<span class="nc" id="L2069">		ITypeBinding superClass = typeBinding.getSuperclass();</span>
+<span class="nc" id="L2070">		return implementsAutoCloseable(superClass);</span>
 	}
 
 	/**
@@ -2024,37 +2086,34 @@ public final class BuiltInGuards {
 	 * @since 1.4.2
 	 */
 	private static boolean evaluateGenericTypeIs(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L2027" title="1 of 2 branches missed.">		if (args.length &lt; 3) {</span>
-<span class="nc" id="L2028">			return false;</span>
+<span class="fc" id="L2089">		var operands = typeOperands(ctx, &quot;genericTypeIs&quot;, args, 2); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L2090" title="All 2 branches covered.">		if (operands == null) {</span>
+<span class="fc" id="L2091">			return false;</span>
 		}
-<span class="fc" id="L2030">		String placeholderName = args[0].toString();</span>
-		int paramIndex;
-		try {
-<span class="fc" id="L2033">			paramIndex = Integer.parseInt(args[1].toString());</span>
-<span class="fc" id="L2034">		} catch (NumberFormatException e) {</span>
-<span class="fc" id="L2035">			return false;</span>
-<span class="fc" id="L2036">		}</span>
-<span class="fc" id="L2037">		String expectedTypeName = args[2].toString();</span>
-
-<span class="fc" id="L2039">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="fc bfc" id="L2040" title="All 2 branches covered.">		if (node == null) {</span>
-<span class="fc" id="L2041">			return false;</span>
+<span class="fc" id="L2093">		int paramIndex = nonNegativeIntegerArgument(ctx, &quot;genericTypeIs&quot;, argument(args, 1)); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L2094" title="All 2 branches covered.">		if (paramIndex &lt; 0) {</span>
+<span class="fc" id="L2095">			return false;</span>
 		}
 
-<span class="fc" id="L2044">		ITypeBinding typeBinding = resolveTypeBinding(node);</span>
-<span class="pc bpc" id="L2045" title="1 of 2 branches missed.">		if (typeBinding == null) {</span>
+<span class="fc" id="L2098">		ASTNode node = ctx.getBinding(operands.placeholder());</span>
+<span class="fc bfc" id="L2099" title="All 2 branches covered.">		if (node == null) {</span>
+<span class="fc" id="L2100">			return false;</span>
+		}
+
+<span class="fc" id="L2103">		ITypeBinding typeBinding = resolveTypeBinding(node);</span>
+<span class="pc bpc" id="L2104" title="1 of 2 branches missed.">		if (typeBinding == null) {</span>
 			// Graceful degradation: no binding info → accept conservatively
-<span class="fc" id="L2047">			return true;</span>
+<span class="fc" id="L2106">			return true;</span>
 		}
 
-<span class="nc" id="L2050">		ITypeBinding[] typeArgs = typeBinding.getTypeArguments();</span>
-<span class="nc bnc" id="L2051" title="All 6 branches missed.">		if (typeArgs == null || paramIndex &lt; 0 || paramIndex &gt;= typeArgs.length) {</span>
-<span class="nc" id="L2052">			return false;</span>
+<span class="nc" id="L2109">		ITypeBinding[] typeArgs = typeBinding.getTypeArguments();</span>
+<span class="nc bnc" id="L2110" title="All 4 branches missed.">		if (typeArgs == null || paramIndex &gt;= typeArgs.length) {</span>
+<span class="nc" id="L2111">			return false;</span>
 		}
 
-<span class="nc" id="L2055">		String actualName = typeArgs[paramIndex].getQualifiedName();</span>
-<span class="nc bnc" id="L2056" title="All 2 branches missed.">		return expectedTypeName.equals(actualName)</span>
-<span class="nc bnc" id="L2057" title="All 2 branches missed.">				|| expectedTypeName.equals(typeArgs[paramIndex].getName());</span>
+<span class="nc" id="L2114">		String actualName = typeArgs[paramIndex].getQualifiedName();</span>
+<span class="nc bnc" id="L2115" title="All 2 branches missed.">		return operands.type().equals(actualName)</span>
+<span class="nc bnc" id="L2116" title="All 2 branches missed.">				|| operands.type().equals(typeArgs[paramIndex].getName());</span>
 	}
 
 	/**
@@ -2068,26 +2127,24 @@ public final class BuiltInGuards {
 	 * @since 1.4.2
 	 */
 	private static boolean evaluateArgsCount(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L2071" title="1 of 2 branches missed.">		if (args.length &lt; 2) {</span>
-<span class="nc" id="L2072">			return false;</span>
+<span class="fc bfc" id="L2130" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;argsCount&quot;, args, 2, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L2131">			return false;</span>
 		}
-<span class="fc" id="L2074">		String placeholderName = args[0].toString();</span>
-		int expectedCount;
-		try {
-<span class="fc" id="L2077">			expectedCount = Integer.parseInt(args[1].toString());</span>
-<span class="nc" id="L2078">		} catch (NumberFormatException e) {</span>
-<span class="nc" id="L2079">			return false;</span>
-<span class="fc" id="L2080">		}</span>
+<span class="fc" id="L2133">		String placeholderName = argument(args, 0);</span>
+<span class="fc" id="L2134">		int expectedCount = nonNegativeIntegerArgument(ctx, &quot;argsCount&quot;, argument(args, 1)); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L2135" title="All 2 branches covered.">		if (expectedCount &lt; 0) {</span>
+<span class="fc" id="L2136">			return false;</span>
+		}
 
-<span class="fc" id="L2082">		Object binding = ctx.getMatch().getBindings().get(placeholderName);</span>
-<span class="fc bfc" id="L2083" title="All 2 branches covered.">		if (binding instanceof List&lt;?&gt; list) {</span>
-<span class="fc bfc" id="L2084" title="All 2 branches covered.">			return list.size() == expectedCount;</span>
+<span class="fc" id="L2139">		Object binding = ctx.getMatch().getBindings().get(placeholderName);</span>
+<span class="fc bfc" id="L2140" title="All 2 branches covered.">		if (binding instanceof List&lt;?&gt; list) {</span>
+<span class="fc bfc" id="L2141" title="All 2 branches covered.">			return list.size() == expectedCount;</span>
 		}
 		// Single binding counts as 1
-<span class="fc bfc" id="L2087" title="All 2 branches covered.">		if (binding != null) {</span>
-<span class="pc bpc" id="L2088" title="1 of 2 branches missed.">			return expectedCount == 1;</span>
+<span class="fc bfc" id="L2144" title="All 2 branches covered.">		if (binding != null) {</span>
+<span class="pc bpc" id="L2145" title="1 of 2 branches missed.">			return expectedCount == 1;</span>
 		}
-<span class="pc bpc" id="L2090" title="1 of 2 branches missed.">		return expectedCount == 0;</span>
+<span class="pc bpc" id="L2147" title="1 of 2 branches missed.">		return expectedCount == 0;</span>
 	}
 
 	/**
@@ -2107,43 +2164,43 @@ public final class BuiltInGuards {
 	 * @since 1.4.2
 	 */
 	private static boolean evaluateIsResourceVariable(GuardContext ctx, Object... args) {
-<span class="pc bpc" id="L2110" title="1 of 2 branches missed.">		if (args.length &lt; 1) {</span>
-<span class="nc" id="L2111">			return false;</span>
+<span class="fc bfc" id="L2167" title="All 2 branches covered.">		if (!validatePlaceholder(ctx, &quot;isResourceVariable&quot;, args, 1, Integer.MAX_VALUE)) { //$NON-NLS-1$</span>
+<span class="fc" id="L2168">			return false;</span>
 		}
-<span class="fc" id="L2113">		String placeholderName = args[0].toString();</span>
-<span class="fc" id="L2114">		ASTNode node = ctx.getBinding(placeholderName);</span>
-<span class="fc bfc" id="L2115" title="All 2 branches covered.">		if (node == null) {</span>
-<span class="fc" id="L2116">			return false;</span>
+<span class="fc" id="L2170">		String placeholderName = argument(args, 0);</span>
+<span class="fc" id="L2171">		ASTNode node = ctx.getBinding(placeholderName);</span>
+<span class="fc bfc" id="L2172" title="All 2 branches covered.">		if (node == null) {</span>
+<span class="fc" id="L2173">			return false;</span>
 		}
 
 		// Check if the node's type implements AutoCloseable
-<span class="fc" id="L2120">		ITypeBinding typeBinding = resolveTypeBinding(node);</span>
-<span class="pc bpc" id="L2121" title="1 of 2 branches missed.">		if (typeBinding == null) {</span>
+<span class="fc" id="L2177">		ITypeBinding typeBinding = resolveTypeBinding(node);</span>
+<span class="pc bpc" id="L2178" title="1 of 2 branches missed.">		if (typeBinding == null) {</span>
 			// Graceful degradation
-<span class="fc" id="L2123">			return true;</span>
+<span class="fc" id="L2180">			return true;</span>
 		}
-<span class="nc bnc" id="L2125" title="All 2 branches missed.">		if (!implementsAutoCloseable(typeBinding)) {</span>
-<span class="nc" id="L2126">			return false;</span>
+<span class="nc bnc" id="L2182" title="All 2 branches missed.">		if (!implementsAutoCloseable(typeBinding)) {</span>
+<span class="nc" id="L2183">			return false;</span>
 		}
 
 		// Check if already in a try-with-resources block
-<span class="nc" id="L2130">		ASTNode parent = node.getParent();</span>
-<span class="nc bnc" id="L2131" title="All 2 branches missed.">		while (parent != null) {</span>
-<span class="nc bnc" id="L2132" title="All 2 branches missed.">			if (parent instanceof TryStatement tryStmt) {</span>
+<span class="nc" id="L2187">		ASTNode parent = node.getParent();</span>
+<span class="nc bnc" id="L2188" title="All 2 branches missed.">		while (parent != null) {</span>
+<span class="nc bnc" id="L2189" title="All 2 branches missed.">			if (parent instanceof TryStatement tryStmt) {</span>
 				@SuppressWarnings(&quot;unchecked&quot;)
-<span class="nc" id="L2134">				List&lt;Expression&gt; resources = tryStmt.resources();</span>
-<span class="nc bnc" id="L2135" title="All 2 branches missed.">				if (!resources.isEmpty()) {</span>
+<span class="nc" id="L2191">				List&lt;Expression&gt; resources = tryStmt.resources();</span>
+<span class="nc bnc" id="L2192" title="All 2 branches missed.">				if (!resources.isEmpty()) {</span>
 					// This is a try-with-resources, check if our node is within a resource
-<span class="nc bnc" id="L2137" title="All 2 branches missed.">					for (Expression resource : resources) {</span>
-<span class="nc bnc" id="L2138" title="All 2 branches missed.">						if (isAncestorOrSelf(resource, node)) {</span>
-<span class="nc" id="L2139">							return false; // Already managed by try-with-resources</span>
+<span class="nc bnc" id="L2194" title="All 2 branches missed.">					for (Expression resource : resources) {</span>
+<span class="nc bnc" id="L2195" title="All 2 branches missed.">						if (isAncestorOrSelf(resource, node)) {</span>
+<span class="nc" id="L2196">							return false; // Already managed by try-with-resources</span>
 						}
-<span class="nc" id="L2141">					}</span>
+<span class="nc" id="L2198">					}</span>
 				}
 			}
-<span class="nc" id="L2144">			parent = parent.getParent();</span>
+<span class="nc" id="L2201">			parent = parent.getParent();</span>
 		}
-<span class="nc" id="L2146">		return true;</span>
+<span class="nc" id="L2203">		return true;</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

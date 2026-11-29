@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -31,7 +32,7 @@ import java.util.regex.Pattern;
  */
 public class CommitKeywordFilter {
 
-<span class="fc" id="L34">	private static final List&lt;String&gt; DEFAULT_KEYWORDS = List.of(</span>
+<span class="fc" id="L35">	private static final List&lt;String&gt; DEFAULT_KEYWORDS = List.of(</span>
 			&quot;refactor&quot;, //$NON-NLS-1$
 			&quot;cleanup&quot;, //$NON-NLS-1$
 			&quot;clean up&quot;, //$NON-NLS-1$
@@ -66,10 +67,10 @@ public class CommitKeywordFilter {
 	/**
 	 * Creates a filter with default refactoring keywords.
 	 */
-<span class="fc" id="L69">	public CommitKeywordFilter() {</span>
-<span class="fc" id="L70">		this.keywords = new ArrayList&lt;&gt;(DEFAULT_KEYWORDS);</span>
-<span class="fc" id="L71">		this.patterns = compilePatterns(this.keywords);</span>
-<span class="fc" id="L72">	}</span>
+<span class="fc" id="L70">	public CommitKeywordFilter() {</span>
+<span class="fc" id="L71">		this.keywords = new ArrayList&lt;&gt;(DEFAULT_KEYWORDS);</span>
+<span class="fc" id="L72">		this.patterns = compilePatterns(this.keywords);</span>
+<span class="fc" id="L73">	}</span>
 
 	/**
 	 * Creates a filter with keywords loaded from a file.
@@ -81,19 +82,19 @@ public class CommitKeywordFilter {
 	 * @throws IOException if the file cannot be read
 	 */
 	public CommitKeywordFilter(Path keywordFile) throws IOException {
-<span class="fc" id="L84">		List&lt;String&gt; loadedKeywords = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L85" title="All 2 branches covered.">		for (String line : Files.readAllLines(keywordFile, StandardCharsets.UTF_8)) {</span>
-<span class="fc" id="L86">			String trimmed = line.trim();</span>
-<span class="pc bpc" id="L87" title="1 of 4 branches missed.">			if (!trimmed.isEmpty() &amp;&amp; !trimmed.startsWith(&quot;#&quot;)) { //$NON-NLS-1$</span>
-<span class="fc" id="L88">				loadedKeywords.add(trimmed.toLowerCase(Locale.ROOT));</span>
+<span class="fc" id="L85">		List&lt;String&gt; loadedKeywords = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">		for (String line : Files.readAllLines(keywordFile, StandardCharsets.UTF_8)) {</span>
+<span class="fc" id="L87">			String trimmed = line.trim();</span>
+<span class="pc bpc" id="L88" title="1 of 4 branches missed.">			if (!trimmed.isEmpty() &amp;&amp; !trimmed.startsWith(&quot;#&quot;)) { //$NON-NLS-1$</span>
+<span class="fc" id="L89">				loadedKeywords.add(trimmed.toLowerCase(Locale.ROOT));</span>
 			}
-<span class="fc" id="L90">		}</span>
-<span class="fc" id="L91">		List&lt;Pattern&gt; compiledPatterns = compilePatterns(loadedKeywords);</span>
+<span class="fc" id="L91">		}</span>
+<span class="fc" id="L92">		List&lt;Pattern&gt; compiledPatterns = compilePatterns(loadedKeywords);</span>
 		// Finish fallible work before initializing an instance that a subclass could finalize.
-<span class="fc" id="L93">		super();</span>
-<span class="fc" id="L94">		this.keywords = loadedKeywords;</span>
-<span class="fc" id="L95">		this.patterns = compiledPatterns;</span>
-<span class="fc" id="L96">	}</span>
+<span class="fc" id="L94">		super();</span>
+<span class="fc" id="L95">		this.keywords = loadedKeywords;</span>
+<span class="fc" id="L96">		this.patterns = compiledPatterns;</span>
+<span class="fc" id="L97">	}</span>
 
 	/**
 	 * Tests whether a commit message matches any keyword.
@@ -104,28 +105,28 @@ public class CommitKeywordFilter {
 	 * @return true if at least one keyword matches
 	 */
 	public boolean matches(String commitMessage) {
-<span class="fc bfc" id="L107" title="All 4 branches covered.">		if (commitMessage == null || commitMessage.isBlank()) {</span>
-<span class="fc" id="L108">			return false;</span>
+<span class="fc bfc" id="L108" title="All 4 branches covered.">		if (commitMessage == null || commitMessage.isBlank()) {</span>
+<span class="fc" id="L109">			return false;</span>
 		}
-<span class="fc" id="L110">		String lower = commitMessage.toLowerCase(Locale.ROOT);</span>
-<span class="fc" id="L111">		return patterns.stream().anyMatch(p -&gt; p.matcher(lower).find());</span>
+<span class="fc" id="L111">		String lower = commitMessage.toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L112">		return patterns.stream().anyMatch(p -&gt; p.matcher(lower).find());</span>
 	}
 
 	private static boolean isRegex(String keyword) {
-<span class="pc bpc" id="L115" title="1 of 4 branches missed.">		return keyword.contains(&quot;.*&quot;) || keyword.contains(&quot;.+&quot;) //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="pc bpc" id="L116" title="2 of 4 branches missed.">				|| keyword.contains(&quot;[&quot;) || keyword.contains(&quot;(&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="pc bpc" id="L116" title="1 of 4 branches missed.">		return keyword.contains(&quot;.*&quot;) || keyword.contains(&quot;.+&quot;) //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="pc bpc" id="L117" title="2 of 4 branches missed.">				|| keyword.contains(&quot;[&quot;) || keyword.contains(&quot;(&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
 	}
 
-	private static List&lt;Pattern&gt; compilePatterns(List&lt;String&gt; keywords) {
-<span class="fc" id="L120">		List&lt;Pattern&gt; result = new ArrayList&lt;&gt;(keywords.size());</span>
-<span class="fc bfc" id="L121" title="All 2 branches covered.">		for (String kw : keywords) {</span>
-<span class="fc bfc" id="L122" title="All 2 branches covered.">			if (isRegex(kw)) {</span>
-<span class="fc" id="L123">				result.add(Pattern.compile(kw, Pattern.CASE_INSENSITIVE));</span>
+	private static List&lt;Pattern&gt; compilePatterns(Collection&lt;String&gt; keywords) {
+<span class="fc" id="L121">		List&lt;Pattern&gt; result = new ArrayList&lt;&gt;(keywords.size());</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">		for (String kw : keywords) {</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">			if (isRegex(kw)) {</span>
+<span class="fc" id="L124">				result.add(Pattern.compile(kw, Pattern.CASE_INSENSITIVE));</span>
 			} else {
-<span class="fc" id="L125">				result.add(Pattern.compile(Pattern.quote(kw), Pattern.CASE_INSENSITIVE));</span>
+<span class="fc" id="L126">				result.add(Pattern.compile(Pattern.quote(kw), Pattern.CASE_INSENSITIVE));</span>
 			}
-<span class="fc" id="L127">		}</span>
-<span class="fc" id="L128">		return result;</span>
+<span class="fc" id="L128">		}</span>
+<span class="fc" id="L129">		return result;</span>
 	}
 
 	/**
@@ -134,7 +135,7 @@ public class CommitKeywordFilter {
 	 * @return unmodifiable list of keywords
 	 */
 	public List&lt;String&gt; getKeywords() {
-<span class="fc" id="L137">		return Collections.unmodifiableList(keywords);</span>
+<span class="fc" id="L138">		return Collections.unmodifiableList(keywords);</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

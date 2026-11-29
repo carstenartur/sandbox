@@ -191,8 +191,8 @@ public final class SemanticRewritePlan {
 
 	/** Returns all outgoing relations of the requested kind in declared order. */
 	public List&lt;SemanticPlanRelation&gt; outgoing(NodeKey source, String kind) {
-<span class="pc bpc" id="L194" title="2 of 4 branches missed.">		if (source == null || kind == null) {</span>
-<span class="nc" id="L195">			return List.of();</span>
+<span class="pc bpc" id="L194" title="1 of 4 branches missed.">		if (source == null || kind == null) {</span>
+<span class="fc" id="L195">			return List.of();</span>
 		}
 <span class="fc" id="L197">		return outgoingRelations.getOrDefault(source, Map.of()).getOrDefault(kind, List.of());</span>
 	}

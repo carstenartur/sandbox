@@ -174,7 +174,7 @@ import java.util.Objects;
 <span class="pc bpc" id="L174" title="1 of 2 branches missed.">		if (s == null) {</span>
 <span class="nc" id="L175">			return &quot;&quot;; //$NON-NLS-1$</span>
 		}
-<span class="fc" id="L177">		String cleaned = s.replace(&quot;\n&quot;, &quot; &quot;).replace(&quot;\r&quot;, &quot;&quot;); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$</span>
+<span class="fc" id="L177">		String cleaned = s.replace('\n', ' ').replace(&quot;\r&quot;, &quot;&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
 <span class="pc bpc" id="L178" title="1 of 2 branches missed.">		if (cleaned.length() &lt;= maxLen) {</span>
 <span class="fc" id="L179">			return cleaned;</span>
 		}
