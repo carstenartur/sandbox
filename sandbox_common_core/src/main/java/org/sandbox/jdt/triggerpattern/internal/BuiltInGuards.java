@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiPredicate;
 
 import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.ASTVisitor;
@@ -104,10 +105,11 @@ public final class BuiltInGuards {
 		// Element kind guards
 		guards.put("isStatic", BuiltInGuards::evaluateIsStatic); //$NON-NLS-1$
 		guards.put("isFinal", BuiltInGuards::evaluateIsFinal); //$NON-NLS-1$
-		guards.put("elementKindMatches", BuiltInGuards::evaluateElementKindMatches); //$NON-NLS-1$
+		guards.put("elementKindMatches", boundNodeAndLiteral(BuiltInGuards::matchesElementKind)); //$NON-NLS-1$
 
 		// Annotation guards
-		guards.put("hasAnnotation", BuiltInGuards::evaluateHasAnnotation); //$NON-NLS-1$
+		GuardFunction annotationGuard = boundNodeAndLiteral(BuiltInGuards::hasAnnotation);
+		guards.put("hasAnnotation", annotationGuard); //$NON-NLS-1$
 		guards.put("isDeprecated", BuiltInGuards::evaluateIsDeprecated); //$NON-NLS-1$
 
 		// Negated pattern guards
@@ -132,7 +134,7 @@ public final class BuiltInGuards {
 		guards.put("isInTryWithResourceBlock", BuiltInGuards::evaluateIsInTryWithResourceBlock); //$NON-NLS-1$
 		guards.put("isPassedToMethod", BuiltInGuards::evaluateIsPassedToMethod); //$NON-NLS-1$
 		guards.put("inSerializableClass", BuiltInGuards::evaluateInSerializableClass); //$NON-NLS-1$
-		guards.put("containsAnnotation", BuiltInGuards::evaluateContainsAnnotation); //$NON-NLS-1$
+		guards.put("containsAnnotation", annotationGuard); //$NON-NLS-1$
 		guards.put("parentMatches", BuiltInGuards::evaluateParentMatches); //$NON-NLS-1$
 
 		// Scope guards
@@ -140,7 +142,8 @@ public final class BuiltInGuards {
 		guards.put("inPackage", BuiltInGuards::evaluateInPackage); //$NON-NLS-1$
 
 		// Modifier guard
-		guards.put("hasModifier", BuiltInGuards::evaluateHasModifier); //$NON-NLS-1$
+		guards.put("hasModifier", boundNodeAndLiteral((node, name) -> //$NON-NLS-1$
+				matchesModifierName(resolveModifiers(node), name.toUpperCase(Locale.ROOT))));
 
 		// Cleanup mode guard — checks sandbox.cleanup.mode compiler option
 		guards.put("mode", BuiltInGuards::evaluateMode); //$NON-NLS-1$
@@ -496,25 +499,33 @@ public final class BuiltInGuards {
 		return Modifier.isFinal(modifiers);
 	}
 
-	/**
-	 * Checks if a binding has a specific annotation.
-	 * Args: [placeholderName, annotationName]
-	 */
-	@SuppressWarnings("unchecked")
-	private static boolean evaluateHasAnnotation(GuardContext ctx, Object... args) {
-		if (args.length < 2) {
-			return false;
-		}
-		String placeholderName = args[0].toString();
-		String annotationName = args[1].toString();
+	/** Adapts guards whose operands are a bound placeholder and a quoted or bare literal. */
+	private static GuardFunction boundNodeAndLiteral(BiPredicate<ASTNode, String> predicate) {
+		return (context, args) -> {
+			if (args == null || args.length < 2) {
+				return false;
+			}
+			String placeholder = argument(args, 0);
+			String literal = argument(args, 1);
+			if (placeholder.isEmpty() || literal.isEmpty()) {
+				return false;
+			}
+			ASTNode node = context.getBinding(placeholder);
+			return node != null && predicate.test(node, stripQuotes(literal));
+		};
+	}
 
-		ASTNode node = ctx.getBinding(placeholderName);
-		if (node == null) {
-			return false;
+	/** Returns the operand text, or an empty string for absent or null arguments. */
+	static String argument(Object[] args, int index) {
+		if (args == null || index < 0 || index >= args.length || args[index] == null) {
+			return ""; //$NON-NLS-1$
 		}
+		return args[index].toString();
+	}
 
+	private static boolean hasAnnotation(ASTNode node, String annotationName) {
 		// Navigate to the enclosing body declaration to check annotations
-		BodyDeclaration bodyDecl = findEnclosingBodyDeclaration(node);
+		BodyDeclaration bodyDecl = findEnclosing(node, BodyDeclaration.class);
 		if (bodyDecl != null) {
 			for (Object modifier : bodyDecl.modifiers()) {
 				if (modifier instanceof Annotation annotation) {
@@ -589,26 +600,6 @@ public final class BuiltInGuards {
 			}
 		});
 		return found[0];
-	}
-
-	/**
-	 * Checks if a binding is of a specific element kind.
-	 * Supported kinds: FIELD, METHOD, LOCAL_VARIABLE, PARAMETER, TYPE.
-	 * Args: [placeholderName, elementKind]
-	 */
-	private static boolean evaluateElementKindMatches(GuardContext ctx, Object... args) {
-		if (args.length < 2) {
-			return false;
-		}
-		String placeholderName = args[0].toString();
-		String elementKind = args[1].toString();
-
-		ASTNode node = ctx.getBinding(placeholderName);
-		if (node == null) {
-			return false;
-		}
-
-		return matchesElementKind(node, elementKind);
 	}
 
 	/**
@@ -936,7 +927,7 @@ public final class BuiltInGuards {
 		if (node == null) {
 			return false;
 		}
-		TypeDeclaration typeDecl = findEnclosingTypeDeclaration(node);
+		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);
 		if (typeDecl == null) {
 			return false;
 		}
@@ -945,43 +936,6 @@ public final class BuiltInGuards {
 			return false;
 		}
 		return implementsSerializable(typeBinding);
-	}
-
-	/**
-	 * Checks if a modifiers list or body declaration contains a specific annotation.
-	 * Args: [placeholderName, annotationFqn]
-	 */
-	@SuppressWarnings("unchecked")
-	private static boolean evaluateContainsAnnotation(GuardContext ctx, Object... args) {
-		if (args.length < 2) {
-			return false;
-		}
-		String placeholderName = args[0].toString();
-		String annotationName = stripQuotes(args[1].toString());
-
-		ASTNode node = ctx.getBinding(placeholderName);
-		if (node == null) {
-			return false;
-		}
-
-		// If the node is a BodyDeclaration, check its modifiers
-		BodyDeclaration bodyDecl;
-		if (node instanceof BodyDeclaration bd) {
-			bodyDecl = bd;
-		} else {
-			bodyDecl = findEnclosingBodyDeclaration(node);
-		}
-		if (bodyDecl != null) {
-			for (Object modifier : bodyDecl.modifiers()) {
-				if (modifier instanceof Annotation annotation) {
-					String name = getAnnotationName(annotation);
-					if (annotationName.equals(name)) {
-						return true;
-					}
-				}
-			}
-		}
-		return false;
 	}
 
 	/**
@@ -1035,7 +989,7 @@ public final class BuiltInGuards {
 		if (node == null) {
 			return false;
 		}
-		TypeDeclaration typeDecl = findEnclosingTypeDeclaration(node);
+		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);
 		if (typeDecl == null) {
 			return false;
 		}
@@ -1068,27 +1022,16 @@ public final class BuiltInGuards {
 		return packageName.equals(packageDecl.getName().getFullyQualifiedName());
 	}
 
-	/**
-	 * Checks if a binding has a specific modifier.
-	 * Supports: PUBLIC, PRIVATE, PROTECTED, ABSTRACT, STATIC, FINAL, SYNCHRONIZED, VOLATILE, TRANSIENT, NATIVE, STRICTFP.
-	 * Args: [placeholderName, modifierName]
-	 */
-	private static boolean evaluateHasModifier(GuardContext ctx, Object... args) {
-		if (args.length < 2) {
-			return false;
-		}
-		String placeholderName = args[0].toString();
-		String modifierName = args[1].toString().toUpperCase(Locale.ROOT);
-
-		ASTNode node = ctx.getBinding(placeholderName);
-		if (node == null) {
-			return false;
-		}
-		int modifiers = resolveModifiers(node);
-		return matchesModifierName(modifiers, modifierName);
-	}
-
 	// ---- Helper methods ----
+
+	private static <T extends ASTNode> T findEnclosing(ASTNode node, Class<T> type) {
+		for (ASTNode current = node; current != null; current = current.getParent()) {
+			if (type.isInstance(current)) {
+				return type.cast(current);
+			}
+		}
+		return null;
+	}
 
 	/**
 	 * Resolves the type binding for an AST node.
@@ -1278,20 +1221,6 @@ public final class BuiltInGuards {
 	}
 
 	/**
-	 * Finds the nearest enclosing BodyDeclaration for an AST node.
-	 */
-	private static BodyDeclaration findEnclosingBodyDeclaration(ASTNode node) {
-		ASTNode current = node;
-		while (current != null) {
-			if (current instanceof BodyDeclaration bodyDecl) {
-				return bodyDecl;
-			}
-			current = current.getParent();
-		}
-		return null;
-	}
-
-	/**
 	 * Checks if an AST node matches the given element kind string.
 	 */
 	private static boolean matchesElementKind(ASTNode node, String elementKind) {
@@ -1334,20 +1263,6 @@ public final class BuiltInGuards {
 					|| node instanceof RecordDeclaration;
 			default -> false;
 		};
-	}
-
-	/**
-	 * Finds the nearest enclosing TypeDeclaration for an AST node.
-	 */
-	private static TypeDeclaration findEnclosingTypeDeclaration(ASTNode node) {
-		ASTNode current = node;
-		while (current != null) {
-			if (current instanceof TypeDeclaration typeDecl) {
-				return typeDecl;
-			}
-			current = current.getParent();
-		}
-		return null;
 	}
 
 	/**
@@ -1518,7 +1433,7 @@ public final class BuiltInGuards {
 		if (node == null) {
 			return false;
 		}
-		TypeDeclaration typeDecl = findEnclosingTypeDeclaration(node);
+		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);
 		if (typeDecl == null) {
 			return false;
 		}
@@ -1601,7 +1516,7 @@ public final class BuiltInGuards {
 		if (node == null) {
 			return false;
 		}
-		TypeDeclaration typeDecl = findEnclosingTypeDeclaration(node);
+		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);
 		if (typeDecl == null) {
 			return false;
 		}
@@ -1670,7 +1585,7 @@ public final class BuiltInGuards {
 		if (node == null) {
 			return false;
 		}
-		MethodDeclaration methodDecl = findEnclosingMethodDeclaration(node);
+		MethodDeclaration methodDecl = findEnclosing(node, MethodDeclaration.class);
 		if (methodDecl == null) {
 			return false;
 		}
@@ -1695,7 +1610,7 @@ public final class BuiltInGuards {
 		if (node == null) {
 			return false;
 		}
-		MethodDeclaration methodDecl = findEnclosingMethodDeclaration(node);
+		MethodDeclaration methodDecl = findEnclosing(node, MethodDeclaration.class);
 		if (methodDecl == null) {
 			return false;
 		}
@@ -1719,20 +1634,6 @@ public final class BuiltInGuards {
 		}
 		ASTNode node = ctx.getBinding(args[0].toString());
 		return node instanceof StringLiteral;
-	}
-
-	/**
-	 * Finds the nearest enclosing MethodDeclaration for an AST node.
-	 */
-	private static MethodDeclaration findEnclosingMethodDeclaration(ASTNode node) {
-		ASTNode current = node;
-		while (current != null) {
-			if (current instanceof MethodDeclaration methodDecl) {
-				return methodDecl;
-			}
-			current = current.getParent();
-		}
-		return null;
 	}
 
 	/**
@@ -1819,7 +1720,7 @@ public final class BuiltInGuards {
 		if (node == null) {
 			return false;
 		}
-		MethodDeclaration methodDecl = findEnclosingMethodDeclaration(node);
+		MethodDeclaration methodDecl = findEnclosing(node, MethodDeclaration.class);
 		if (methodDecl == null) {
 			return false;
 		}
@@ -1975,7 +1876,7 @@ public final class BuiltInGuards {
 		if (node == null) {
 			return false;
 		}
-		TypeDeclaration typeDecl = findEnclosingTypeDeclaration(node);
+		TypeDeclaration typeDecl = findEnclosing(node, TypeDeclaration.class);
 		if (typeDecl == null) {
 			return false;
 		}

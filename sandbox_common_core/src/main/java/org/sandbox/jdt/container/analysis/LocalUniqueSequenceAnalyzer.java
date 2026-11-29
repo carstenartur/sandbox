@@ -102,7 +102,7 @@ public final class LocalUniqueSequenceAnalyzer {
 		if (!isListType(declaredType)) {
 			return Optional.empty();
 		}
-		MethodDeclaration method= enclosingMethod(fragment);
+		MethodDeclaration method= ContainerAstFacts.enclosingMethod(fragment);
 		String key= binding.getVariableDeclaration().getKey();
 		if (method == null || method.getBody() == null || key == null || key.isBlank()) {
 			return Optional.empty();
@@ -197,15 +197,6 @@ public final class LocalUniqueSequenceAnalyzer {
 		return elementType != null
 				&& (elementType.isEnum()
 						|| STRING.equals(elementType.getErasure().getQualifiedName()));
-	}
-
-	private static MethodDeclaration enclosingMethod(ASTNode node) {
-		for (ASTNode current= node.getParent(); current != null; current= current.getParent()) {
-			if (current instanceof MethodDeclaration method) {
-				return method;
-			}
-		}
-		return null;
 	}
 
 	private static boolean crossesExecutableBoundary(

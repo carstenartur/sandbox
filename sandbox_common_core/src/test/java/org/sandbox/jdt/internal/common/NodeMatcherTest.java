@@ -143,7 +143,7 @@ public class NodeMatcherTest {
 			
 			NodeMatcher.on(varDecl)
 				.ifVariableDeclarationMatching(
-					vd -> vd.getType().toString().equals("int"),
+					vd -> "int".equals(vd.getType().toString()),
 					vd -> called.set(true)
 				);
 			
@@ -1100,7 +1100,7 @@ public class NodeMatcherTest {
 
 			NodeMatcher.on((Statement) returnStmt)
 				.ifTypeMapping(ReturnStatement.class,
-					rs -> rs.getExpression(), // null for void return
+					ReturnStatement::getExpression, // null for void return
 					r -> called.set(true));
 
 			assertFalse(called.get());

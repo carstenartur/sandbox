@@ -32,6 +32,7 @@ import org.sandbox.jdt.container.api.ContainerSignatureMigrationPlan.BridgeFeasi
 import org.sandbox.jdt.container.api.ContainerSignatureMigrationPlan.DiagnosticKind;
 import org.sandbox.jdt.container.api.ContainerSignatureMigrationPlan.PlanningStatus;
 import org.sandbox.jdt.container.api.ContainerSignatureMigrationPlan.PositionKind;
+import org.sandbox.jdt.container.api.ContainerSignatureMigrationPlan.SignatureMember;
 import org.sandbox.jdt.container.api.ContainerUsageProfile;
 import org.sandbox.jdt.container.api.ContainerUsageProfile.AccessProfile;
 import org.sandbox.jdt.container.api.ContainerUsageProfile.AliasingContract;
@@ -77,7 +78,7 @@ class ContainerSignatureAtomicityPlannerTest {
 		assertEquals(0, group.signatureIndex());
 		assertEquals(List.of("first-handle", "second-handle"), //$NON-NLS-1$ //$NON-NLS-2$
 				group.members().stream()
-						.map(member -> member.javaElementHandle())
+						.map(SignatureMember::javaElementHandle)
 						.toList());
 		assertEquals(BridgeFeasibility.OVERLOAD_POSSIBLE_POLICY_REQUIRED,
 				group.bridgeFeasibility());

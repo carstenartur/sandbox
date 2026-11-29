@@ -25,6 +25,7 @@ import org.sandbox.jdt.container.api.ContainerShape;
 import org.sandbox.jdt.container.api.ContainerUsageProfile;
 import org.sandbox.jdt.container.api.ContainerUsageProfile.AnalysisCompleteness;
 import org.sandbox.jdt.container.api.ContainerUsageProfile.ElementDomain;
+import org.sandbox.jdt.container.api.UsageEvidence;
 import org.sandbox.jdt.container.api.UsageEvidence.Kind;
 
 class AppendOnlyArraySeedDetectorTest {
@@ -56,7 +57,7 @@ class AppendOnlyArraySeedDetectorTest {
 		assertTrue(profile.access().indexedWrite());
 		assertFalse(profile.isFlowComplete());
 		assertEquals(List.of(Kind.ARRAY_GROWTH, Kind.APPEND_WRITE, Kind.REFERENCE_COMPONENT),
-				profile.evidence().stream().map(evidence -> evidence.kind()).toList());
+				profile.evidence().stream().map(UsageEvidence::kind).toList());
 		assertThrows(UnsupportedOperationException.class,
 				() -> profile.evidence().add(profile.evidence().get(0)));
 	}

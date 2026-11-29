@@ -25,6 +25,7 @@ import org.eclipse.jdt.core.dom.FieldAccess;
 import org.eclipse.jdt.core.dom.IBinding;
 import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.IVariableBinding;
+import org.eclipse.jdt.core.dom.MethodDeclaration;
 import org.eclipse.jdt.core.dom.NumberLiteral;
 import org.eclipse.jdt.core.dom.ParenthesizedExpression;
 import org.eclipse.jdt.core.dom.QualifiedName;
@@ -37,6 +38,14 @@ final class ContainerAstFacts {
 
 	private ContainerAstFacts() {
 		// Static utility.
+	}
+
+	static MethodDeclaration enclosingMethod(ASTNode node) {
+		ASTNode parent= node.getParent();
+		while (parent != null && !(parent instanceof MethodDeclaration)) {
+			parent= parent.getParent();
+		}
+		return (MethodDeclaration) parent;
 	}
 
 	static Expression unwrap(Expression expression) {
