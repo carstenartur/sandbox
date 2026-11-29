@@ -1,19 +1,19 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-29T15:44:57.104039+00:00",
+  "generated_at": "2026-11-29T21:52:25.605934+00:00",
   "repository": "carstenartur/sandbox",
-  "commit_sha": "70c45139ac03fcc34107898f52c2ef4426870335",
-  "commit_url": "https://github.com/carstenartur/sandbox/commit/70c45139ac03fcc34107898f52c2ef4426870335",
+  "commit_sha": "c2481e44d36036e9e1f1d9588a75860adf80b04a",
+  "commit_url": "https://github.com/carstenartur/sandbox/commit/c2481e44d36036e9e1f1d9588a75860adf80b04a",
   "ref": "refs/heads/main",
   "event_name": "workflow_run",
   "provenance_workflow": {
     "name": "Deploy Snapshot to GitHub Pages",
-    "run_id": "46276027099",
-    "run_number": "1047",
+    "run_id": "46309746999",
+    "run_number": "1049",
     "run_attempt": "1",
-    "run_url": "https://github.com/carstenartur/sandbox/actions/runs/46276027099",
-    "source_java_ci_run_id": "46273306774",
-    "source_java_ci_run_url": "https://github.com/carstenartur/sandbox/actions/runs/46273306774"
+    "run_url": "https://github.com/carstenartur/sandbox/actions/runs/46309746999",
+    "source_java_ci_run_id": "46307104215",
+    "source_java_ci_run_url": "https://github.com/carstenartur/sandbox/actions/runs/46307104215"
   },
   "toolchain": {
     "project_version": "1.3.11-SNAPSHOT",
@@ -51,11 +51,11 @@
       "disabled_tests": 30
     },
     "executed": {
-      "tests": 8603,
+      "tests": 8745,
       "failures": 0,
       "errors": 0,
       "skipped": 11,
-      "report_files": 846
+      "report_files": 849
     }
   },
   "artifacts": {
@@ -252,42 +252,42 @@
       },
       {
         "path": "sandbox_product/target/products/sandbox.bundle.producteclipse-linux.gtk.x86_64.tar.gz",
-        "size_bytes": 332915248,
-        "sha256": "d6b14d592e6e19607d210ee074e3cabc8d05d533cb9bbd51d920779d11bf09f1"
+        "size_bytes": 332941819,
+        "sha256": "1143ff6212ec0ba761d87f5562d2d4698995a3451b664917a38f658342e66c2b"
       },
       {
         "path": "sandbox_product/target/products/sandbox.bundle.producteclipse-macosx.cocoa.x86_64.tar.gz",
-        "size_bytes": 278785557,
-        "sha256": "a83e15cb664724e8dd3ff69a6dd95721e67253cfe6e4a46ba3237200a80110b3"
+        "size_bytes": 278800669,
+        "sha256": "d2f4aa120f88f3d553d1a7bb506286dc6104344d680e3e5cc823b2c3074abde4"
       },
       {
         "path": "sandbox_product/target/products/sandbox.bundle.producteclipse-win32.win32.x86_64.zip",
-        "size_bytes": 330708347,
-        "sha256": "44f444098562cc224c46d89896b17a504670f0d6e13aeda4bedc012a44279a0b"
+        "size_bytes": 330711327,
+        "sha256": "25369e658c13e83dc751ffafc0f23fa49062942670f8be3b75ae155048eec7a9"
       }
     ],
     "product_tree": {
       "path": "sandbox_product/target/products",
       "file_count": 4812,
-      "total_bytes": 2122630657,
-      "sha256_tree": "ceb19175c6c48920aadcbb7492488a459c8bb1d2a0904515b3275ea7851bc8f1"
+      "total_bytes": 2122686968,
+      "sha256_tree": "ada4cb0718024b43cf2c822f9749ebd86118dd64fb19e3925c8723c990de1be3"
     },
     "product_status": "built",
     "update_site": {
       "path": "sandbox_updatesite/target/repository",
       "file_count": 60,
-      "total_bytes": 17144536,
-      "sha256_tree": "ea4d79e87d4d40f4b9c5e4e1e5e9eb1e717359c1a928f8be84fc6d739fe06fb1",
+      "total_bytes": 17148660,
+      "sha256_tree": "8ab241b7cf4319aa55c8f3b175807bd5040220711425c9e13651a775c92c402c",
       "metadata": [
         {
           "path": "sandbox_updatesite/target/repository/artifacts.jar",
-          "size_bytes": 9447,
-          "sha256": "254d6991e413653e3ad0e52bd8ab14023da640e2c18e880bf2a4d801b7ba390f"
+          "size_bytes": 9450,
+          "sha256": "c4f52b4c7f251e9bafddf6ebe1d59a6a548998979be36042825675fe5cc5e821"
         },
         {
           "path": "sandbox_updatesite/target/repository/content.jar",
-          "size_bytes": 38290,
-          "sha256": "187e9dc52ef8554788d9b134758457578cfa3295c35697578210bd443523ad94"
+          "size_bytes": 39278,
+          "sha256": "777abf9830a2ac5a8020a866c760919dd49711502beff1b8d711b9a64eaf757f"
         }
       ]
     },
