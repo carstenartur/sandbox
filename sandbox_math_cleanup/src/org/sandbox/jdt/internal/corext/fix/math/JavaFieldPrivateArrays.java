@@ -12,10 +12,14 @@ import org.eclipse.jdt.core.dom.*;
  * requires a different execution contract. */
 final class JavaFieldPrivateArrays {
     private final JavaFieldObserverEffects audit;
+    private final JavaGuardedFieldEffects effects;
     private final Set<String> done = new HashSet<>();
     private final Set<String> active = new HashSet<>();
 
-    JavaFieldPrivateArrays(JavaFieldObserverEffects audit) { this.audit = audit; }
+    JavaFieldPrivateArrays(JavaFieldObserverEffects audit, JavaGuardedFieldEffects effects) {
+        this.audit = audit;
+        this.effects = effects;
+    }
 
     void prove(IVariableBinding field) {
         check(Modifier.isPrivate(field.getModifiers()) && Modifier.isStatic(field.getModifiers()) && Modifier.isFinal(field.getModifiers())
@@ -26,7 +30,7 @@ final class JavaFieldPrivateArrays {
             && declared.resolveBinding().getModifiers() == field.getModifiers(), "changed array declaration");
         // All nestmates that can name the private field are in the same compilation unit.
         progress(field);
-        audit.effects.requirePrivateAllocation(declared);
+        effects.requirePrivateAllocation(declared);
         checkUses(declared.getRoot(), field, declared.getName());
         finish(field);
     }

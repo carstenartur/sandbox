@@ -47,6 +47,8 @@ final class JavaGuardedFieldOptimizer {
                         if (Arrays.stream(ast.getProblems()).anyMatch(problem -> problem.isError())) return;
                         diagnosticsChecked = true;
                     }
+                    if (options.rootObserverGuard() && JavaFieldObservedOptimizer.propose(ast, source, method, selection, length, options, compiler, environment,
+                            monitor, edits, evidence, diagnostics, work) && selection >= 0) continue;
                     if (JavaFieldCallSite.alreadyHasFallback(ast, source, method, options, work)) continue;
                     if (JavaFieldCallOptimizer.propose(ast, source, method, selection, length, options, compiler, environment, monitor,
                             edits, evidence, diagnostics, work)) continue;
@@ -134,6 +136,10 @@ final class JavaGuardedFieldOptimizer {
         var proof = region.fieldRoot();
         int start = region.offset();
         for (var edit : edits) if (edit.offset() < region.offset()) start += edit.replacement().length() - edit.length();
+        if (proof.observer() != null) {
+            JavaFieldObservedOptimizer.verify(ast, source, region, start, options, environment, monitor, work);
+            return;
+        }
         require(source.startsWith(region.replacement(), start));
         var node = ast.findDeclaringNode(proof.methodKey());
         var method = requireType(node, MethodDeclaration.class);

@@ -24,9 +24,10 @@ import de.regelsuche.sdk.optimization.SafetyProfile;
 public record MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, SafetyProfile safety,
         OptimizationGoal goal, long workBudget, int maxStates, boolean checkedOptIn,
         int targetJava, List<String> exclusions, boolean mathematicalOptIn, ExplanationMode explanations, int timeoutSeconds, boolean tailRecursion, ValueRuntime valueRuntime,
-        boolean fieldInversions, boolean orderedInputPrefix, boolean tableLoopInterchange) {
+        boolean fieldInversions, boolean orderedInputPrefix, boolean tableLoopInterchange, boolean rootObserverGuard) {
  public static final String TABLE_LOOP_INTERCHANGE = "cleanup.mathematics.tableLoopInterchange"; //$NON-NLS-1$
  public static final String TABLE_LOOP_CONTRACT = "Allow a private static helper and reorder byte-table loops with stable inputs, coefficients and lookup arrays and exclusive access to output rows and their matrix during the call."; //$NON-NLS-1$
+ public static final String ROOT_OBSERVER_GUARD = "cleanup.mathematics.rootObserverGuard"; //$NON-NLS-1$
  public static final String ORDERED_INPUT_PREFIX = "cleanup.mathematics.orderedInputPrefix"; //$NON-NLS-1$
  public static final String FIELD_INVERSIONS = "cleanup.mathematics.fieldInversions"; //$NON-NLS-1$
  public static final String TAIL_RECURSION = "cleanup.mathematics.tailRecursion";
@@ -51,7 +52,7 @@ public record MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, Safety
  public static final String MATHEMATICAL_OPT_IN = "cleanup.mathematics.mathematicalOptIn";
  public static final String MATHEMATICAL_WARNING = "Mathematical mode may change overflow behavior and BigInteger result reference identity. Proven local ranges and contract changes are documented in Javadoc.";
  public static final String CHECKED_WARNING = "CHECKED_THROW changes the Java contract: numerical violations may throw ArithmeticException. Both the original and replacement operations must be checked.";
- private static final Set<String> KEYS= Set.of(CLEANUP,KINDS,SAFETY,GOAL,WORK_BUDGET,MAX_STATES,CHECKED_OPT_IN,EXCLUSIONS,UNDERFLOW,MATHEMATICAL_OPT_IN,EXPLANATIONS,TIMEOUT_SECONDS,TAIL_RECURSION,VALUE_RUNTIME,FIELD_INVERSIONS,ORDERED_INPUT_PREFIX,TABLE_LOOP_INTERCHANGE);
+ private static final Set<String> KEYS= Set.of(CLEANUP,KINDS,SAFETY,GOAL,WORK_BUDGET,MAX_STATES,CHECKED_OPT_IN,EXCLUSIONS,UNDERFLOW,MATHEMATICAL_OPT_IN,EXPLANATIONS,TIMEOUT_SECONDS,TAIL_RECURSION,VALUE_RUNTIME,FIELD_INVERSIONS,ORDERED_INPUT_PREFIX,TABLE_LOOP_INTERCHANGE,ROOT_OBSERVER_GUARD);
 
  /** Existing programmatic callers retain their explicitly comment-free output. */
  public MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, SafetyProfile safety,
@@ -105,8 +106,15 @@ public record MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, Safety
    boolean fieldInversions, boolean orderedInputPrefix) {
   this(enabled,kinds,safety,goal,workBudget,maxStates,checkedOptIn,targetJava,exclusions,mathematicalOptIn,explanations,timeoutSeconds,tailRecursion,valueRuntime,fieldInversions,orderedInputPrefix,false);
  }
+ /** Preserve the table-loop option in the 17-argument constructor used by existing callers. */
+ public MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, SafetyProfile safety, OptimizationGoal goal, long workBudget, int maxStates, boolean checkedOptIn,
+   int targetJava, List<String> exclusions, boolean mathematicalOptIn, ExplanationMode explanations, int timeoutSeconds, boolean tailRecursion, ValueRuntime valueRuntime,
+   boolean fieldInversions, boolean orderedInputPrefix, boolean tableLoopInterchange) {
+  this(enabled,kinds,safety,goal,workBudget,maxStates,checkedOptIn,targetJava,exclusions,mathematicalOptIn,explanations,timeoutSeconds,tailRecursion,valueRuntime,
+    fieldInversions,orderedInputPrefix,tableLoopInterchange,false);
+ }
  public MathCleanUpOptions withValueRuntime(ValueRuntime runtime) {
-  return new MathCleanUpOptions(enabled,kinds,safety,goal,workBudget,maxStates,checkedOptIn,targetJava,exclusions,mathematicalOptIn,explanations,timeoutSeconds,tailRecursion,runtime,fieldInversions,orderedInputPrefix,tableLoopInterchange);
+  return new MathCleanUpOptions(enabled,kinds,safety,goal,workBudget,maxStates,checkedOptIn,targetJava,exclusions,mathematicalOptIn,explanations,timeoutSeconds,tailRecursion,runtime,fieldInversions,orderedInputPrefix,tableLoopInterchange,rootObserverGuard);
  }
  public MathCleanUpOptions {
   Objects.requireNonNull(valueRuntime,"valueRuntime");
@@ -123,6 +131,8 @@ public record MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, Safety
   if(safety==SafetyProfile.CHECKED_THROW && !checkedOptIn) throw new IllegalArgumentException(CHECKED_WARNING);
   if(mathematicalOptIn && safety!=SafetyProfile.PRESERVE_JAVA)
    throw new IllegalArgumentException("Mathematical mode cannot be combined with checked or fallback safety profiles");
+  if(rootObserverGuard && (safety != SafetyProfile.PRESERVE_JAVA || mathematicalOptIn || goal != OptimizationGoal.LOWER_ESTIMATED_RUNTIME))
+   throw new IllegalArgumentException("Complete quadratic-root observations require Preserve Java behavior and Lower estimated runtime"); //$NON-NLS-1$
   if(orderedInputPrefix && (safety != SafetyProfile.PRESERVE_JAVA || goal != OptimizationGoal.LOWER_ESTIMATED_RUNTIME))
    throw new IllegalArgumentException("Ordered input prefix expansion requires preserve-Java safety and the runtime goal"); //$NON-NLS-1$
   if(tableLoopInterchange && (safety != SafetyProfile.PRESERVE_JAVA || goal != OptimizationGoal.LOWER_ESTIMATED_RUNTIME))
@@ -169,7 +179,7 @@ public record MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, Safety
     Integer.parseInt(values.getOrDefault(TIMEOUT_SECONDS,Integer.toString(defaults.timeoutSeconds))),
     bool(values,TAIL_RECURSION,false),
     ValueRuntime.valueOf(values.getOrDefault(VALUE_RUNTIME,defaults.valueRuntime.name())),
-    bool(values,FIELD_INVERSIONS,false),bool(values,ORDERED_INPUT_PREFIX,false),bool(values,TABLE_LOOP_INTERCHANGE,false));
+    bool(values,FIELD_INVERSIONS,false),bool(values,ORDERED_INPUT_PREFIX,false),bool(values,TABLE_LOOP_INTERCHANGE,false),bool(values,ROOT_OBSERVER_GUARD,false));
  }
 
  /** Allocate only the caller's remaining work; time is a separate best-effort bound. */
@@ -193,6 +203,7 @@ public record MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, Safety
   values.put(FIELD_INVERSIONS,Boolean.toString(fieldInversions));
   values.put(TABLE_LOOP_INTERCHANGE,Boolean.toString(tableLoopInterchange));
   values.put(ORDERED_INPUT_PREFIX,Boolean.toString(orderedInputPrefix));
+  values.put(ROOT_OBSERVER_GUARD,Boolean.toString(rootObserverGuard));
   values.put(EXPLANATIONS,explanations.name());return Map.copyOf(values);
  }
 

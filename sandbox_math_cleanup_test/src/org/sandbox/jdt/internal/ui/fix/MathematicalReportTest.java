@@ -47,7 +47,8 @@ class MathematicalReportTest {
   var report=new MathematicalReport(1,"Example","analysis",options,options,"sdk","adapter",List.of(file));
   Path output=temporary.resolve("report.json");report.write(output);
   var json=new ObjectMapper().readTree(Files.readString(output));
-  assertEquals(1,json.path("schemaVersion").asInt());assertEquals(17,json.path("requestedOptions").size());
+  assertEquals(1,json.path("schemaVersion").asInt());assertEquals(18,json.path("requestedOptions").size());
+  assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.ROOT_OBSERVER_GUARD).asText());
   assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.FIELD_INVERSIONS).asText());
   assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.ORDERED_INPUT_PREFIX).asText());
   assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE).asText());

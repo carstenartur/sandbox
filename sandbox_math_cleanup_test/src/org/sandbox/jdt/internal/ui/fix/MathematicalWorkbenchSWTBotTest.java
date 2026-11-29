@@ -166,7 +166,10 @@ public class MathematicalWorkbenchSWTBotTest {
   button(preferences.widget,"New...","New…").click();
   SWTBotShell create=bot.shell("New Profile");create.bot().textWithLabel("Profile name:").setText("Mathematics qualification");
   button(create.widget,"OK").click();SWTBotShell profile=bot.activeShell();profile.bot().tabItem(TAB).activate();size(profile.widget);
-  var enabled=profile.bot().checkBox(ENABLE);assertFalse(enabled.isChecked());enabled.select();
+  var enabled=profile.bot().checkBox(ENABLE);assertFalse(enabled.isChecked());
+  var rootGuard=profile.bot().checkBox("Check both quadratic-root orientations at a downstream observer");
+  assertFalse(rootGuard.isEnabled());assertFalse(rootGuard.isChecked());enabled.select();
+  assertTrue(rootGuard.isEnabled());rootGuard.select();assertTrue(rootGuard.isChecked());rootGuard.deselect();
   assertEquals("Only BigInteger",profile.bot().comboBoxWithLabel("Numeric type profile:").getText());
   assertEquals("Nontrivial changes",profile.bot().comboBoxWithLabel("Source explanations:").getText());
   profile.bot().comboBoxWithLabel("Source explanations:").setSelection("All changes");
@@ -183,7 +186,7 @@ public class MathematicalWorkbenchSWTBotTest {
   profile.bot().comboBoxWithLabel("Numeric type profile:").setSelection("float and double");
   assertTrue(profile.bot().checkBox("float").isChecked());assertTrue(profile.bot().checkBox("double").isChecked());
   profile.bot().comboBoxWithLabel("Safety profile:").setSelection("Guard with unchanged original fallback");
-  assertFalse(profile.bot().checkBox(CONSENT).isEnabled());
+  assertFalse(profile.bot().checkBox(CONSENT).isEnabled());assertFalse(rootGuard.isEnabled());
   profile.bot().comboBoxWithLabel("Safety profile:").setSelection("Checked: throw ArithmeticException");
   assertFalse(button(profile.widget,"OK").isEnabled());
   button(profile.widget,"Select All").click();assertFalse(profile.bot().checkBox(CONSENT).isChecked(),"Select All must not supply checked consent");
@@ -398,7 +401,8 @@ public class MathematicalWorkbenchSWTBotTest {
   args[5]=classpath.toString();assertEquals(Integer.valueOf(1),application.start(context));assertArrayEquals(classpathContents,Files.readAllBytes(classpath));
   args[5]=report.toString();
   assertEquals(IApplication.EXIT_OK,application.start(context));assertEquals(before,unit.getSource());
-  var json=new ObjectMapper().readTree(Files.readString(report));assertEquals("analysis",json.path("mode").asText());assertEquals(17,json.path("requestedOptions").size());
+  var json=new ObjectMapper().readTree(Files.readString(report));assertEquals("analysis",json.path("mode").asText());assertEquals(18,json.path("requestedOptions").size());
+  assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.ROOT_OBSERVER_GUARD).asText());
   assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.FIELD_INVERSIONS).asText());
   assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.ORDERED_INPUT_PREFIX).asText());
   assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE).asText());

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.dom.*;
 import org.junit.jupiter.api.Test;
@@ -62,11 +63,75 @@ class JavaFieldObserverEffectsTest {
             + "init(); static int init() {throw new IllegalStateException();}}", BODY + observe, "look"));
     }
 
+    @Test void getterFollowsFreshMagnitudeAndPreservesCalleeExceptions() {
+        String body = BODY + """
+            static BigInteger convert(byte[] magnitude) {
+                if (magnitude[0] < 0) throw new IllegalStateException("component");
+                return new BigInteger(1, magnitude);
+            }
+            BigInteger component() { return convert(new byte[]{(byte)data[0]}); }
+            """;
+        assertEquals(JavaFieldObserverEffects.ResultKind.EXACT_BIG, exact(GuardedQuadraticRootSourceTest.ORIGINAL, body).kind());
+        assertEquals(JavaFieldObserverEffects.ResultKind.EXACT_BIG, exact(GuardedQuadraticRootSourceTest.ORIGINAL,
+                BODY + "BigInteger component(){return BigInteger.valueOf(data[0]);}").kind());
+    }
+
+    @Test void getterRejectsNullSubclassesBorrowedFieldsAndStackInspection() {
+        String prefix = GuardedQuadraticRootSourceTest.ORIGINAL
+                + "final class Derived extends BigInteger { Derived(){super(\"1\");}}"
+                + "final class Context {static volatile BigInteger current=BigInteger.valueOf(Thread.currentThread().getStackTrace().length);}";
+        for (String member : List.of(
+                "BigInteger component(){return null;}",
+                "BigInteger component(){return new Derived();}",
+                "BigInteger component(){return Context.current.ONE;}",
+                "static final BigInteger STORED=BigInteger.ONE; BigInteger component(){return STORED;}",
+                "BigInteger component(){return BigInteger.valueOf(Thread.currentThread().getStackTrace().length);}",
+                "BigInteger component(){data[0]++; return BigInteger.ONE;}"))
+            assertThrows(IllegalArgumentException.class, () -> exact(prefix, BODY + member));
+    }
+
+    @Test void getterOnlyCreditsModulusAliasesReachedBeforeAnyReentry() {
+        String root = GuardedQuadraticRootSourceTest.ORIGINAL.replace("BigInteger field = Q;", "BigInteger field = Prior.Q;");
+        String late = "final class Later {static final BigInteger Q=BigInteger.valueOf(19);"
+                + "static final int FRAME=Thread.currentThread().getStackTrace().length; static int digit(){return 1;}}";
+        String getter = BODY + "BigInteger component(){return BigInteger.valueOf(Later.digit());}";
+        String first = "final class Prior {static final BigInteger Q=Later.Q;}";
+        assertEquals(JavaFieldObserverEffects.ResultKind.EXACT_BIG, exact(root + late + first, getter).kind());
+        String reentrant = first.replace("static final BigInteger", "static final int PRE=LaterCallback.run(); static final BigInteger")
+                + "final class LaterCallback {static int run(){return 1;}}";
+        assertThrows(IllegalArgumentException.class, () -> exact(root + late + reentrant, getter));
+        String scalarOnly = GuardedQuadraticRootSourceTest.ORIGINAL.replace("return left.longValueExact()", "Later.digit(); return left.longValueExact()");
+        assertThrows(IllegalArgumentException.class, () -> exact(scalarOnly + late, getter));
+    }
+
+    @Test void earlierProductRequiresOwnedResultAndAClosedPrefixCallGraph() {
+        String root = GuardedQuadraticRootSourceTest.ORIGINAL;
+        var result = inspect(root, BODY, "change", JavaFieldObserverEffects::inspectPrefixProduct);
+        assertEquals(JavaFieldObserverEffects.ResultKind.FRESH_PRODUCT, result.kind());
+        assertEquals(List.of("data"), result.fields().stream().map(IVariableBinding::getName).toList());
+        for (String changed : List.of(
+                BODY.replace("return new Bag(other.data[0] ^ data[1]);", "return other;"),
+                BODY + "Bag unsafe(int[] x){return new Bag(x[0]);}",
+                BODY + "Bag unsafe(int x){return new Bag(Thread.currentThread().getStackTrace().length+x);}")) {
+            String name = changed.contains("unsafe(") ? "unsafe" : "change";
+            assertThrows(IllegalArgumentException.class, () -> inspect(root, changed, name, JavaFieldObserverEffects::inspectPrefixProduct));
+        }
+    }
+
+    private static JavaFieldObserverEffects.Result exact(String prefix, String body) {
+        return inspect(prefix, body, "component", JavaFieldObserverEffects::inspectExactBig);
+    }
+
     private static JavaFieldObserverEffects.Result inspect(String body, String methodName) {
         return inspect(GuardedQuadraticRootSourceTest.ORIGINAL, body, methodName);
     }
 
     private static JavaFieldObserverEffects.Result inspect(String prefix, String body, String methodName) {
+        return inspect(prefix, body, methodName, JavaFieldObserverEffects::inspect);
+    }
+
+    private static JavaFieldObserverEffects.Result inspect(String prefix, String body, String methodName,
+            BiFunction<JavaFieldObserverEffects, IMethodBinding, JavaFieldObserverEffects.Result> audit) {
         String source = prefix + "final class Bag {" + body + "}";
         var compiler = JavaCore.getOptions();
         JavaCore.setComplianceOptions("17", compiler);
@@ -83,7 +148,7 @@ class JavaFieldObserverEffectsTest {
             var root = find((TypeDeclaration)ast.types().getFirst(), "recover");
             var site = new JavaGuardedFieldSource(ast,source,root,false,false,work);
             var method = find((TypeDeclaration)ast.types().getLast(), methodName);
-            return new JavaFieldObserverEffects(site).inspect(method.resolveBinding());
+            return audit.apply(new JavaFieldObserverEffects(site), method.resolveBinding());
         }
     }
 
