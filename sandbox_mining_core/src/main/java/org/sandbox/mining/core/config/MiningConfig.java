@@ -17,9 +17,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.yaml.snakeyaml.Yaml;
 
@@ -126,17 +131,8 @@ public class MiningConfig {
 		Map<String, Object> settings = (Map<String, Object>) mining.get("settings");
 		Map<String, Object> source = settings != null ? settings : mining;
 
-		// Parse start-date
-		Object startDateObj = source.get("start-date");
-		if (startDateObj != null) {
-			config.startDate = startDateObj.toString();
-		}
-
-		// Parse end-date
-		Object endDateObj = source.get("end-date");
-		if (endDateObj != null) {
-			config.endDate = endDateObj.toString();
-		}
+		config.startDate = dateSetting(source.get("start-date")); //$NON-NLS-1$
+		config.endDate = dateSetting(source.get("end-date")); //$NON-NLS-1$
 
 		// Parse batch-size
 		Object batchSizeObj = source.get("batch-size");
@@ -172,20 +168,20 @@ public class MiningConfig {
 		Object reposObj = mining.get("repositories");
 		if (reposObj instanceof List<?> reposList) {
 			config.repositories = reposList.stream().map(obj -> {
-				if (obj instanceof Map<?, ?> map) {
-					RepoEntry entry = new RepoEntry();
-					entry.setUrl((String) map.get("url"));
-					Object branchObj = map.get("branch");
-					if (branchObj != null) {
-						entry.setBranch(branchObj.toString());
-					}
-					Object pathsObj = map.get("paths");
-					if (pathsObj instanceof List<?> pathsList) {
-						entry.setPaths(pathsList.stream().map(Object::toString).toList());
-					}
-					return entry;
+				if (!(obj instanceof Map<?, ?> map)) {
+					return null;
 				}
-				return null;
+				RepoEntry entry = new RepoEntry();
+				entry.setUrl((String) map.get("url"));
+				Object branchObj = map.get("branch");
+				if (branchObj != null) {
+					entry.setBranch(branchObj.toString());
+				}
+				Object pathsObj = map.get("paths");
+				if (pathsObj instanceof List<?> pathsList) {
+					entry.setPaths(pathsList.stream().map(Object::toString).toList());
+				}
+				return entry;
 			}).filter(e -> e != null).toList();
 		}
 
@@ -193,27 +189,33 @@ public class MiningConfig {
 		Object epochsObj = source.get("epochs");
 		if (epochsObj instanceof List<?> epochsList) {
 			config.epochs = epochsList.stream().map(obj -> {
-				if (obj instanceof Map<?, ?> map) {
-					EpochEntry entry = new EpochEntry();
-					Object s = map.get("start");
-					if (s != null) entry.setStart(s.toString());
-					Object e = map.get("end");
-					if (e != null) entry.setEnd(e.toString());
-					return entry;
+				if (!(obj instanceof Map<?, ?> map)) {
+					return null;
 				}
-				return null;
+				EpochEntry entry = new EpochEntry();
+				entry.setStart(dateSetting(map.get("start"))); //$NON-NLS-1$
+				entry.setEnd(dateSetting(map.get("end"))); //$NON-NLS-1$
+				return entry;
 			}).filter(e -> e != null).toList();
 		}
 
 		return config;
 	}
 
+	/** SnakeYAML resolves an unquoted calendar date to a timestamp at midnight UTC. */
+	private static String dateSetting(Object value) {
+		if (value instanceof Date date) {
+			return DateTimeFormatter.ISO_LOCAL_DATE.format(date.toInstant().atOffset(ZoneOffset.UTC));
+		}
+		return Objects.toString(value, null);
+	}
+
 	public List<RepoEntry> getRepositories() {
-		return repositories;
+		return Collections.unmodifiableList(repositories);
 	}
 
 	public void setRepositories(List<RepoEntry> repositories) {
-		this.repositories = repositories != null ? repositories : Collections.emptyList();
+		this.repositories = repositories != null ? new ArrayList<>(repositories) : Collections.emptyList();
 	}
 
 	public String getStartDate() {
@@ -233,11 +235,11 @@ public class MiningConfig {
 	}
 
 	public List<EpochEntry> getEpochs() {
-		return epochs;
+		return Collections.unmodifiableList(epochs);
 	}
 
 	public void setEpochs(List<EpochEntry> epochs) {
-		this.epochs = epochs != null ? epochs : Collections.emptyList();
+		this.epochs = epochs != null ? new ArrayList<>(epochs) : Collections.emptyList();
 	}
 
 	public int getBatchSize() {

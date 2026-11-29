@@ -21,9 +21,11 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -98,19 +100,19 @@ public class MiningState {
 		}
 
 		public List<DeferredCommit> getDeferredCommits() {
-			return deferredCommits;
+			return deferredCommits == null ? null : Collections.unmodifiableList(deferredCommits);
 		}
 
 		public void setDeferredCommits(List<DeferredCommit> deferredCommits) {
-			this.deferredCommits = deferredCommits != null ? deferredCommits : new ArrayList<>();
+			this.deferredCommits = deferredCommits != null ? new ArrayList<>(deferredCommits) : new ArrayList<>();
 		}
 
 		public List<String> getPermanentlySkipped() {
-			return permanentlySkipped;
+			return permanentlySkipped == null ? null : Collections.unmodifiableList(permanentlySkipped);
 		}
 
 		public void setPermanentlySkipped(List<String> permanentlySkipped) {
-			this.permanentlySkipped = permanentlySkipped != null ? permanentlySkipped : new ArrayList<>();
+			this.permanentlySkipped = permanentlySkipped != null ? new ArrayList<>(permanentlySkipped) : new ArrayList<>();
 		}
 
 		public int getLearnedMaxDiffLines() {
@@ -137,20 +139,24 @@ public class MiningState {
 			this.currentEpoch = currentEpoch;
 		}
 
+		/** Returns the live list used to record completed mining epochs. */
 		public List<String> getCompletedEpochs() {
+			if (completedEpochs == null) {
+				completedEpochs = new ArrayList<>();
+			}
 			return completedEpochs;
 		}
 
 		public void setCompletedEpochs(List<String> completedEpochs) {
-			this.completedEpochs = completedEpochs != null ? completedEpochs : new ArrayList<>();
+			this.completedEpochs = completedEpochs != null ? new ArrayList<>(completedEpochs) : new ArrayList<>();
 		}
 
 		public Map<String, Integer> getCategoryHitCounts() {
-			return categoryHitCounts;
+			return categoryHitCounts == null ? null : Collections.unmodifiableMap(categoryHitCounts);
 		}
 
 		public void setCategoryHitCounts(Map<String, Integer> categoryHitCounts) {
-			this.categoryHitCounts = categoryHitCounts != null ? categoryHitCounts : new LinkedHashMap<>();
+			this.categoryHitCounts = categoryHitCounts != null ? new LinkedHashMap<>(categoryHitCounts) : new LinkedHashMap<>();
 		}
 
 		/**
@@ -162,12 +168,16 @@ public class MiningState {
 			categoryHitCounts.merge(category, 1, Integer::sum);
 		}
 
+		/** Returns the live list used to mark exhausted mining categories. */
 		public List<String> getExhaustedCategories() {
+			if (exhaustedCategories == null) {
+				exhaustedCategories = new ArrayList<>();
+			}
 			return exhaustedCategories;
 		}
 
 		public void setExhaustedCategories(List<String> exhaustedCategories) {
-			this.exhaustedCategories = exhaustedCategories != null ? exhaustedCategories : new ArrayList<>();
+			this.exhaustedCategories = exhaustedCategories != null ? new ArrayList<>(exhaustedCategories) : new ArrayList<>();
 		}
 
 		public String getFocusCategory() {
@@ -269,7 +279,22 @@ public class MiningState {
 		}
 		String json = Files.readString(path, StandardCharsets.UTF_8);
 		MiningState state = GSON.fromJson(json, MiningState.class);
-		return state != null ? state : new MiningState();
+		if (state == null) {
+			return new MiningState();
+		}
+		// Gson assigns explicit JSON nulls directly to fields, bypassing the collection setters.
+		state.repositories = Objects.requireNonNullElseGet(state.repositories, LinkedHashMap::new);
+		for (var entry : state.repositories.entrySet()) {
+			RepoState repo = entry.getValue();
+			if (repo == null) {
+				entry.setValue(new RepoState());
+				continue;
+			}
+			repo.deferredCommits = Objects.requireNonNullElseGet(repo.deferredCommits, ArrayList::new);
+			repo.permanentlySkipped = Objects.requireNonNullElseGet(repo.permanentlySkipped, ArrayList::new);
+			repo.categoryHitCounts = Objects.requireNonNullElseGet(repo.categoryHitCounts, LinkedHashMap::new);
+		}
+		return state;
 	}
 
 	/**
@@ -344,7 +369,7 @@ public class MiningState {
 	}
 
 	public Map<String, RepoState> getRepositories() {
-		return repositories;
+		return repositories == null ? null : Collections.unmodifiableMap(repositories);
 	}
 
 	public int getGlobalTotalProcessed() {

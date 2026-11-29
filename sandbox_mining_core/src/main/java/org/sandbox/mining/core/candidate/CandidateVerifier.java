@@ -306,7 +306,7 @@ public final class CandidateVerifier {
 				// syntax/type error when present, without mistaking cascades for a verdict.
 				IProblem problem = errors.stream().filter(CandidateVerifier::independentCompileError).findFirst()
 						.orElseGet(() -> errors.stream().filter(error -> error.getID() == IProblem.ImportNotFound)
-								.findFirst().orElse(errors.getFirst()));
+								.findFirst().orElseGet(errors::getFirst));
 				return new ParseResult(null, false,
 						"Java compile error at line " + problem.getSourceLineNumber() + ": " + problem.getMessage(), //$NON-NLS-1$ //$NON-NLS-2$
 						problem.getID() == IProblem.ImportNotFound);

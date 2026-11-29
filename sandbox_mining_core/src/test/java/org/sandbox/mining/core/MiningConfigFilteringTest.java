@@ -69,6 +69,24 @@ class MiningConfigFilteringTest {
 	// -------------------------------------------------------------------------
 
 	@Test
+	void quotedAndUnquotedYamlDatesUseTheCommitWalkersDateFormat() {
+		String yaml = """
+				mining:
+				  settings:
+				    start-date: 2024-02-29
+				    end-date: "2024-03-02"
+				    epochs:
+				      - start: "2024-02-29"
+				        end: 2024-03-02
+				""";
+		MiningConfig config = MiningConfig.parse(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
+		assertEquals("2024-02-29", config.getStartDate()); //$NON-NLS-1$
+		assertEquals("2024-03-02", config.getEndDate()); //$NON-NLS-1$
+		assertEquals(config.getStartDate(), config.getEpochs().getFirst().getStart());
+		assertEquals(config.getEndDate(), config.getEpochs().getFirst().getEnd());
+	}
+
+	@Test
 	void testParseMinDiffLinesPerCommit() {
 		String yaml = "mining:\n  settings:\n    min-diff-lines-per-commit: 25\n"; //$NON-NLS-1$
 		MiningConfig config = MiningConfig.parse(

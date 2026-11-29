@@ -109,9 +109,9 @@ public class DeltaReport {
 				if (gap.suggestion() != null) {
 					sb.append(": ").append(gap.suggestion()); //$NON-NLS-1$
 				}
-				sb.append("\n"); //$NON-NLS-1$
+				sb.append('\n');
 			}
-			sb.append("\n"); //$NON-NLS-1$
+			sb.append('\n');
 		}
 		return sb.toString();
 	}
@@ -141,7 +141,7 @@ public class DeltaReport {
 					.append(" | ").append(entry.getKey().suggestedAction()) //$NON-NLS-1$
 					.append(" |\n"); //$NON-NLS-1$
 		}
-		sb.append("\n"); //$NON-NLS-1$
+		sb.append('\n');
 
 		sb.append("## Gap Details\n\n"); //$NON-NLS-1$
 		Map<GapCategory, List<GapEntry>> grouped = groupByCategory();
@@ -162,9 +162,9 @@ public class DeltaReport {
 					sb.append(" (gemini=`").append(gemini) //$NON-NLS-1$
 							.append("` → reference=`").append(reference).append("`)"); //$NON-NLS-1$ //$NON-NLS-2$
 				}
-				sb.append("\n"); //$NON-NLS-1$
+				sb.append('\n');
 			}
-			sb.append("\n"); //$NON-NLS-1$
+			sb.append('\n');
 		}
 
 		return sb.toString();
@@ -212,7 +212,7 @@ public class DeltaReport {
 		int nl = value.indexOf('\n');
 		String single = nl >= 0 ? value.substring(0, nl) : value;
 		// Escape backticks
-		single = single.replace("`", "'"); //$NON-NLS-1$ //$NON-NLS-2$
+		single = single.replace('`', '\'');
 		// Truncate
 		if (single.length() > MAX_INLINE_LENGTH) {
 			single = single.substring(0, MAX_INLINE_LENGTH) + "…"; //$NON-NLS-1$

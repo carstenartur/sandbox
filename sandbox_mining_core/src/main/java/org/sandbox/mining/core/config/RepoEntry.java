@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.mining.core.config;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -31,7 +32,7 @@ public class RepoEntry {
 	public RepoEntry(String url, String branch, List<String> paths) {
 		this.url = url;
 		this.branch = branch;
-		this.paths = paths != null ? paths : Collections.emptyList();
+		this.paths = paths != null ? new ArrayList<>(paths) : Collections.emptyList();
 	}
 
 	public String getUrl() {
@@ -51,10 +52,10 @@ public class RepoEntry {
 	}
 
 	public List<String> getPaths() {
-		return paths;
+		return Collections.unmodifiableList(paths);
 	}
 
 	public void setPaths(List<String> paths) {
-		this.paths = paths != null ? paths : Collections.emptyList();
+		this.paths = paths != null ? new ArrayList<>(paths) : Collections.emptyList();
 	}
 }

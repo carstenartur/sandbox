@@ -20,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -119,10 +120,10 @@ public class JsonReporter {
 	 * @param newEvals the new evaluations
 	 * @return merged list
 	 */
-	static List<CommitEvaluation> mergeEvaluations(List<CommitEvaluation> existing,
-			List<CommitEvaluation> newEvals) {
+	static List<CommitEvaluation> mergeEvaluations(Collection<CommitEvaluation> existing,
+			Iterable<CommitEvaluation> newEvals) {
 		record EvaluationKey(String repoUrl, String commitHash) { }
-		Map<EvaluationKey, CommitEvaluation> byCommit = new LinkedHashMap<>();
+		Map<EvaluationKey, CommitEvaluation> byCommit = LinkedHashMap.newLinkedHashMap(existing.size());
 		for (CommitEvaluation e : existing) {
 			byCommit.put(new EvaluationKey(e.repoUrl(), e.commitHash()), e);
 		}
