@@ -16,6 +16,7 @@ package org.sandbox.ast.api.info;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.EnumSet;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -28,111 +29,121 @@ class VariableInfoTest {
 	@Test
 	void testSimpleVariable() {
 		TypeInfo stringType = TypeInfo.Builder.of("java.lang.String").build();
-		VariableInfo var = VariableInfo.Builder.named("name")
+		VariableInfo variable = VariableInfo.Builder.named("name")
 			.type(stringType)
 			.build();
 		
-		assertThat(var.name()).isEqualTo("name");
-		assertThat(var.type()).isEqualTo(stringType);
-		assertThat(var.modifiers()).isEmpty();
-		assertThat(var.isField()).isFalse();
-		assertThat(var.isParameter()).isFalse();
-		assertThat(var.isRecordComponent()).isFalse();
-		assertThat(var.isLocalVariable()).isTrue();
+		assertThat(variable.name()).isEqualTo("name");
+		assertThat(variable.type()).isEqualTo(stringType);
+		assertThat(variable.modifiers()).isEmpty();
+		assertThat(variable.isField()).isFalse();
+		assertThat(variable.isParameter()).isFalse();
+		assertThat(variable.isRecordComponent()).isFalse();
+		assertThat(variable.isLocalVariable()).isTrue();
 	}
 	
 	@Test
 	void testFieldVariable() {
 		TypeInfo intType = TypeInfo.Builder.of("int").primitive().build();
-		VariableInfo var = VariableInfo.Builder.named("count")
+		VariableInfo variable = VariableInfo.Builder.named("count")
 			.type(intType)
 			.modifiers(Set.of(Modifier.PRIVATE, Modifier.FINAL))
 			.field()
 			.build();
 		
-		assertThat(var.isField()).isTrue();
-		assertThat(var.isPrivate()).isTrue();
-		assertThat(var.isFinal()).isTrue();
-		assertThat(var.isStatic()).isFalse();
-		assertThat(var.isLocalVariable()).isFalse();
+		assertThat(variable.isField()).isTrue();
+		assertThat(variable.isPrivate()).isTrue();
+		assertThat(variable.isFinal()).isTrue();
+		assertThat(variable.isStatic()).isFalse();
+		assertThat(variable.isLocalVariable()).isFalse();
 	}
 	
 	@Test
 	void testParameterVariable() {
 		TypeInfo stringType = TypeInfo.Builder.of("java.lang.String").build();
-		VariableInfo var = VariableInfo.Builder.named("arg")
+		VariableInfo variable = VariableInfo.Builder.named("arg")
 			.type(stringType)
 			.parameter()
 			.build();
 		
-		assertThat(var.isParameter()).isTrue();
-		assertThat(var.isField()).isFalse();
-		assertThat(var.isLocalVariable()).isFalse();
+		assertThat(variable.isParameter()).isTrue();
+		assertThat(variable.isField()).isFalse();
+		assertThat(variable.isLocalVariable()).isFalse();
 	}
 	
 	@Test
 	void testRecordComponentVariable() {
 		TypeInfo stringType = TypeInfo.Builder.of("java.lang.String").build();
-		VariableInfo var = VariableInfo.Builder.named("name")
+		VariableInfo variable = VariableInfo.Builder.named("name")
 			.type(stringType)
 			.recordComponent()
 			.build();
 		
-		assertThat(var.isRecordComponent()).isTrue();
-		assertThat(var.isField()).isFalse();
-		assertThat(var.isParameter()).isFalse();
-		assertThat(var.isLocalVariable()).isFalse();
+		assertThat(variable.isRecordComponent()).isTrue();
+		assertThat(variable.isField()).isFalse();
+		assertThat(variable.isParameter()).isFalse();
+		assertThat(variable.isLocalVariable()).isFalse();
 	}
 	
 	@Test
 	void testStaticField() {
 		TypeInfo stringType = TypeInfo.Builder.of("java.lang.String").build();
-		VariableInfo var = VariableInfo.Builder.named("CONSTANT")
+		VariableInfo variable = VariableInfo.Builder.named("CONSTANT")
 			.type(stringType)
 			.modifiers(Set.of(Modifier.PUBLIC, Modifier.STATIC, Modifier.FINAL))
 			.field()
 			.build();
 		
-		assertThat(var.isPublic()).isTrue();
-		assertThat(var.isStatic()).isTrue();
-		assertThat(var.isFinal()).isTrue();
-		assertThat(var.isPrivate()).isFalse();
+		assertThat(variable.isPublic()).isTrue();
+		assertThat(variable.isStatic()).isTrue();
+		assertThat(variable.isFinal()).isTrue();
+		assertThat(variable.isPrivate()).isFalse();
 	}
 	
 	@Test
 	void testHasType_string() {
 		TypeInfo listType = TypeInfo.Builder.of("java.util.List").build();
-		VariableInfo var = VariableInfo.Builder.named("items")
+		VariableInfo variable = VariableInfo.Builder.named("items")
 			.type(listType)
 			.build();
 		
-		assertThat(var.hasType("java.util.List")).isTrue();
-		assertThat(var.hasType("java.util.Set")).isFalse();
+		assertThat(variable.hasType("java.util.List")).isTrue();
+		assertThat(variable.hasType("java.util.Set")).isFalse();
 	}
 	
 	@Test
 	void testHasType_class() {
 		TypeInfo stringType = TypeInfo.Builder.of(String.class).build();
-		VariableInfo var = VariableInfo.Builder.named("text")
+		VariableInfo variable = VariableInfo.Builder.named("text")
 			.type(stringType)
 			.build();
 		
-		assertThat(var.hasType(String.class)).isTrue();
-		assertThat(var.hasType(Integer.class)).isFalse();
+		assertThat(variable.hasType(String.class)).isTrue();
+		assertThat(variable.hasType(Integer.class)).isFalse();
 	}
 	
 	@Test
 	void testHasModifier() {
-		VariableInfo var = VariableInfo.Builder.named("field")
+		VariableInfo variable = VariableInfo.Builder.named("field")
 			.type(TypeInfo.Builder.of("int").primitive().build())
 			.modifiers(Set.of(Modifier.PRIVATE, Modifier.FINAL))
 			.build();
 		
-		assertThat(var.hasModifier(Modifier.PRIVATE)).isTrue();
-		assertThat(var.hasModifier(Modifier.FINAL)).isTrue();
-		assertThat(var.hasModifier(Modifier.STATIC)).isFalse();
+		assertThat(variable.hasModifier(Modifier.PRIVATE)).isTrue();
+		assertThat(variable.hasModifier(Modifier.FINAL)).isTrue();
+		assertThat(variable.hasModifier(Modifier.STATIC)).isFalse();
 	}
 	
+	@Test
+	void builderOwnsItsModifiers() {
+		EnumSet<Modifier> modifiers = EnumSet.of(Modifier.FINAL);
+		VariableInfo.Builder builder = VariableInfo.Builder.named("value")
+			.type(TypeInfo.Builder.of(String.class).build()).modifiers(modifiers);
+		modifiers.clear();
+
+		assertThat(builder.build().modifiers()).containsExactly(Modifier.FINAL);
+	}
+
 	@Test
 	void testValidation_nullName() {
 		TypeInfo stringType = TypeInfo.Builder.of("java.lang.String").build();

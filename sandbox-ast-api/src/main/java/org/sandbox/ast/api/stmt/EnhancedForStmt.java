@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.ast.api.stmt;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.expr.ASTExpr;
@@ -54,9 +55,9 @@ public record EnhancedForStmt(
 	 * @param body the loop body statement
 	 */
 	public EnhancedForStmt {
-		parameter = parameter == null ? Optional.empty() : parameter;
-		iterable = iterable == null ? Optional.empty() : iterable;
-		body = body == null ? Optional.empty() : body;
+		parameter = Objects.requireNonNullElse(parameter, Optional.empty());
+		iterable = Objects.requireNonNullElse(iterable, Optional.empty());
+		body = Objects.requireNonNullElse(body, Optional.empty());
 	}
 	
 	/**
@@ -93,9 +94,7 @@ public record EnhancedForStmt(
 	 * @return true if iterable has this type
 	 */
 	public boolean iterableHasType(String qualifiedTypeName) {
-		return iterable.flatMap(ASTExpr::type)
-		               .map(t -> t.is(qualifiedTypeName))
-		               .orElse(false);
+		return iterable.flatMap(ASTExpr::type).filter(type -> type.is(qualifiedTypeName)).isPresent();
 	}
 	
 	/**
@@ -105,8 +104,8 @@ public record EnhancedForStmt(
 	 * @return true if parameter has this type
 	 */
 	public boolean parameterHasType(String qualifiedTypeName) {
-		return parameter.map(p -> p.hasType(qualifiedTypeName))
-		                .orElse(false);
+		return parameter.filter(p -> p.hasType(qualifiedTypeName))
+		                .isPresent();
 	}
 	
 	/**

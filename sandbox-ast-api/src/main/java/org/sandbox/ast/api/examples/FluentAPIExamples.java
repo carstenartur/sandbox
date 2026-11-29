@@ -46,7 +46,7 @@ public class FluentAPIExamples {
 		
 		for (ASTExpr expr : expressions) {
 			expr.asMethodInvocation()
-					.filter(mi -> mi.method().map(MethodInfo::isListAdd).orElse(false))
+					.filter(mi -> mi.method().filter(MethodInfo::isListAdd).isPresent())
 					.ifPresent(results::add);
 		}
 		

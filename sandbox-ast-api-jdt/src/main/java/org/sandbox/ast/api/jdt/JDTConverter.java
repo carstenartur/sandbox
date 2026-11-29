@@ -15,6 +15,7 @@ package org.sandbox.ast.api.jdt;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -361,11 +362,10 @@ public final class JDTConverter {
 		TypeInfo returnType = convertTypeBindingOrUnresolved(binding.getReturnType());
 
 		ITypeBinding[] paramTypes = binding.getParameterTypes();
-		String[] paramNames = parameterNames(paramTypes.length);
-		List<ParameterInfo> parameters = new ArrayList<>();
+		List<ParameterInfo> parameters = new ArrayList<>(paramTypes.length);
 		for (int i = 0; i < paramTypes.length; i++) {
 			TypeInfo paramType = convertTypeBindingOrUnresolved(paramTypes[i]);
-			parameters.add(ParameterInfo.of(paramNames[i], paramType));
+			parameters.add(ParameterInfo.of("arg" + i, paramType));
 		}
 
 		Set<Modifier> modifiers = Modifier.fromJdtFlags(binding.getModifiers());
@@ -522,14 +522,6 @@ public final class JDTConverter {
 		return Optional.of(new VariableInfo(name, type, modifiers, false, true, false));
 	}
 
-	private static String[] parameterNames(int count) {
-		String[] names = new String[count];
-		for (int i = 0; i < count; i++) {
-			names[i] = "arg" + i;
-		}
-		return names;
-	}
-
 	private static final TypeInfo UNRESOLVED_TYPE = TypeInfo.Builder.of("<unresolved>")
 			.simpleName("<unresolved>")
 			.build();
@@ -539,7 +531,7 @@ public final class JDTConverter {
 	 * Preserves the method name and parameter count from the JDT node.
 	 */
 	private static Optional<MethodInfo> createMinimalMethodInfo(String name, int argCount) {
-		List<ParameterInfo> params = new ArrayList<>();
+		List<ParameterInfo> params = new ArrayList<>(argCount);
 		for (int i = 0; i < argCount; i++) {
 			params.add(ParameterInfo.of("arg" + i, UNRESOLVED_TYPE));
 		}
@@ -556,7 +548,7 @@ public final class JDTConverter {
 	 */
 	record UnsupportedExpr(Optional<TypeInfo> type) implements ASTExpr {
 		UnsupportedExpr {
-			type = type == null ? Optional.empty() : type;
+			type = Objects.requireNonNullElse(type, Optional.empty());
 		}
 	}
 

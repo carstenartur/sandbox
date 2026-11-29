@@ -14,6 +14,7 @@
 package org.sandbox.ast.api.expr;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.info.MethodInfo;
@@ -58,10 +59,10 @@ public record MethodInvocationExpr(
 	 * @param type the result type of the invocation
 	 */
 	public MethodInvocationExpr {
-		receiver = receiver == null ? Optional.empty() : receiver;
+		receiver = Objects.requireNonNullElse(receiver, Optional.empty());
 		arguments = arguments == null ? List.of() : List.copyOf(arguments);
-		method = method == null ? Optional.empty() : method;
-		type = type == null ? Optional.empty() : type;
+		method = Objects.requireNonNullElse(method, Optional.empty());
+		type = Objects.requireNonNullElse(type, Optional.empty());
 	}
 	
 	/**
@@ -90,9 +91,9 @@ public record MethodInvocationExpr(
 	 * @return true if method matches
 	 */
 	public boolean isMethodCall(String methodName, int paramCount) {
-		return method.map(m -> m.name().equals(methodName) && 
+		return method.filter(m -> m.name().equals(methodName) &&
 		                       m.parameters().size() == paramCount)
-		             .orElse(false);
+		             .isPresent();
 	}
 	
 	/**
@@ -103,10 +104,10 @@ public record MethodInvocationExpr(
 	 * @return true if method matches
 	 */
 	public boolean isMethodCall(String typeName, String methodName) {
-		return method.map(m -> m.name().equals(methodName) && 
+		return method.filter(m -> m.name().equals(methodName) &&
 		                       m.declaringType() != null &&
 		                       m.declaringType().is(typeName))
-		             .orElse(false);
+		             .isPresent();
 	}
 	
 	/**
@@ -115,7 +116,7 @@ public record MethodInvocationExpr(
 	 * @return true if static
 	 */
 	public boolean isStatic() {
-		return method.map(MethodInfo::isStatic).orElse(false);
+		return method.filter(MethodInfo::isStatic).isPresent();
 	}
 	
 	/**
@@ -125,9 +126,7 @@ public record MethodInvocationExpr(
 	 * @return true if receiver has this type
 	 */
 	public boolean receiverHasType(String qualifiedTypeName) {
-		return receiver.flatMap(ASTExpr::type)
-		               .map(t -> t.is(qualifiedTypeName))
-		               .orElse(false);
+		return receiver.flatMap(ASTExpr::type).filter(type -> type.is(qualifiedTypeName)).isPresent();
 	}
 	
 	/**
@@ -149,7 +148,7 @@ public record MethodInvocationExpr(
 	 * @return true if chained
 	 */
 	public boolean isChained() {
-		return receiver.map(ASTExpr::isMethodInvocation).orElse(false);
+		return receiver.filter(ASTExpr::isMethodInvocation).isPresent();
 	}
 	
 	/**
@@ -168,7 +167,7 @@ public record MethodInvocationExpr(
 	 * @return true if method has this name
 	 */
 	public boolean isMethodNamed(String name) {
-		return method.map(m -> m.name().equals(name)).orElse(false);
+		return method.filter(m -> m.name().equals(name)).isPresent();
 	}
 	
 	/**
@@ -188,7 +187,7 @@ public record MethodInvocationExpr(
 	 * @return true if return type matches
 	 */
 	public boolean returnsType(String qualifiedName) {
-		return method.map(m -> m.returnType().is(qualifiedName)).orElse(false);
+		return method.filter(m -> m.returnType().is(qualifiedName)).isPresent();
 	}
 	
 	/**

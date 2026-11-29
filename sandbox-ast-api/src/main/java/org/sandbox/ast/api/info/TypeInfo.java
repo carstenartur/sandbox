@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.ast.api.info;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -154,23 +155,12 @@ public record TypeInfo(
 	 * @return true if numeric type
 	 */
 	public boolean isNumeric() {
-		return isPrimitive && (
-			qualifiedName.equals("int") ||
-			qualifiedName.equals("long") ||
-			qualifiedName.equals("double") ||
-			qualifiedName.equals("float") ||
-			qualifiedName.equals("short") ||
-			qualifiedName.equals("byte")
-		) || (
-			qualifiedName.equals("java.lang.Integer") ||
-			qualifiedName.equals("java.lang.Long") ||
-			qualifiedName.equals("java.lang.Double") ||
-			qualifiedName.equals("java.lang.Float") ||
-			qualifiedName.equals("java.lang.Short") ||
-			qualifiedName.equals("java.lang.Byte") ||
-			qualifiedName.equals("java.math.BigInteger") ||
-			qualifiedName.equals("java.math.BigDecimal")
-		);
+		return switch (qualifiedName) {
+			case "int", "long", "double", "float", "short", "byte" -> isPrimitive;
+			case "java.lang.Integer", "java.lang.Long", "java.lang.Double", "java.lang.Float",
+					"java.lang.Short", "java.lang.Byte", "java.math.BigInteger", "java.math.BigDecimal" -> true;
+			default -> false;
+		};
 	}
 	
 	/**
@@ -233,12 +223,12 @@ public record TypeInfo(
 	public String toString() {
 		StringBuilder sb = new StringBuilder(qualifiedName);
 		if (!typeArguments.isEmpty()) {
-			sb.append("<");
+			sb.append('<');
 			for (int i = 0; i < typeArguments.size(); i++) {
 				if (i > 0) sb.append(", ");
 				sb.append(typeArguments.get(i).simpleName);
 			}
-			sb.append(">");
+			sb.append('>');
 		}
 		if (isArray) {
 			sb.append("[]".repeat(arrayDimensions));
@@ -252,7 +242,7 @@ public record TypeInfo(
 	public static class Builder {
 		private String qualifiedName;
 		private String simpleName;
-		private List<TypeInfo> typeArguments = new java.util.ArrayList<>();
+		private List<TypeInfo> typeArguments = new ArrayList<>();
 		private boolean isPrimitive;
 		private boolean isArray;
 		private int arrayDimensions;
@@ -302,7 +292,7 @@ public record TypeInfo(
 		 * @return this builder
 		 */
 		public Builder typeArguments(List<TypeInfo> typeArguments) {
-			this.typeArguments = typeArguments;
+			this.typeArguments = typeArguments == null ? new ArrayList<>() : new ArrayList<>(typeArguments);
 			return this;
 		}
 		
