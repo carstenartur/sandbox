@@ -22,127 +22,145 @@ import org.eclipse.pde.core.plugin.PluginRegistry;
 import org.osgi.framework.Constants;
 import org.osgi.framework.FrameworkUtil;
 import org.sandbox.jdt.internal.common.MigrationSupportProvider;
+import org.sandbox.jdt.internal.common.PdeManifestImportUpdater.Exporter;
 
 /** The type identities used by the generated factory call in a PDE consumer. */
-final class PdeMixedSupportWiring {
+public final class PdeMixedSupportWiring {
 	private static final String API= &quot;org.junit.jupiter.api&quot;; //$NON-NLS-1$
 	private static final String EXTENSION= API + &quot;.extension&quot;; //$NON-NLS-1$
 	private static final String FUNCTION= API + &quot;.function&quot;; //$NON-NLS-1$
 	private static final String PARALLEL= API + &quot;.parallel&quot;; //$NON-NLS-1$
-<span class="fc" id="L32">	private static final List&lt;String&gt; PLATFORM= List.of(&quot;org.junit.platform.engine&quot;, &quot;org.junit.platform.launcher&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L33">	private static final List&lt;String&gt; TYPES= List.of(API + &quot;.TestInstance&quot;, EXTENSION + &quot;.Extension&quot;, //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L34">			FUNCTION + &quot;.ThrowingConsumer&quot;, PARALLEL + &quot;.Isolated&quot;, MigrationSupportProvider.FACTORY); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L33">	private static final List&lt;String&gt; PLATFORM= List.of(&quot;org.junit.platform.engine&quot;, &quot;org.junit.platform.launcher&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L34">	private static final List&lt;String&gt; TYPES= List.of(API + &quot;.TestInstance&quot;, EXTENSION + &quot;.Extension&quot;, //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L35">			FUNCTION + &quot;.ThrowingConsumer&quot;, PARALLEL + &quot;.Isolated&quot;, MigrationSupportProvider.FACTORY); //$NON-NLS-1$ //$NON-NLS-2$</span>
 
 	private PdeMixedSupportWiring() {}
 
-	static boolean available(IJavaProject java) throws JavaModelException {
-<span class="fc" id="L39">		var model= PluginRegistry.findModel(java.getProject());</span>
-<span class="pc bpc" id="L40" title="2 of 4 branches missed.">		if (model == null || model.getBundleDescription() == null) return false;</span>
-<span class="fc" id="L41">		var consumer= model.getBundleDescription();</span>
-<span class="fc" id="L42">		var apiJar= MigrationSupportProvider.binaryLocation(java, TYPES.getFirst());</span>
-<span class="fc" id="L43">		var supportJar= MigrationSupportProvider.binaryLocation(java, MigrationSupportProvider.FACTORY);</span>
-<span class="pc bpc" id="L44" title="2 of 4 branches missed.">		if (apiJar == null || supportJar == null) return false;</span>
-<span class="fc bfc" id="L45" title="All 2 branches covered.">		for (String type : TYPES) {</span>
-<span class="fc bfc" id="L46" title="All 2 branches covered.">			var expected= type.equals(MigrationSupportProvider.FACTORY) ? supportJar : apiJar;</span>
-<span class="pc bpc" id="L47" title="1 of 2 branches missed.">			if (!expected.equals(MigrationSupportProvider.binaryLocation(java, type))) return false;</span>
+	/** Identify the consumer's current Jupiter API when the native preview adds a package. */
+	public static Exporter jupiterExporter(IJavaProject java, String pkg) throws JavaModelException {
+<span class="nc" id="L41">		var model= PluginRegistry.findModel(java.getProject());</span>
+<span class="nc bnc" id="L42" title="All 4 branches missed.">		if (model == null || model.getBundleDescription() == null) return null;</span>
+<span class="nc bnc" id="L43" title="All 2 branches missed.">		for (String type : List.of(API + &quot;.Test&quot;, EXTENSION + &quot;.Extension&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L44">			var binary= MigrationSupportProvider.binaryLocation(java, type);</span>
+<span class="nc bnc" id="L45" title="All 2 branches missed.">			if (binary == null) continue;</span>
+<span class="nc" id="L46">			var supplier= targetBundle(model.getBundleDescription(), binary);</span>
+<span class="nc bnc" id="L47" title="All 2 branches missed.">			if (supplier == null) continue;</span>
+<span class="nc bnc" id="L48" title="All 2 branches missed.">			if (Arrays.stream(supplier.getExportPackages()).noneMatch(cap -&gt; pkg.equals(cap.getName()))) {</span>
+<span class="nc" id="L49">				throw new IllegalStateException(&quot;Selected Jupiter provider does not export &quot; + pkg); //$NON-NLS-1$</span>
+			}
+<span class="nc" id="L51">			return new Exporter(supplier.getSymbolicName(), supplier.getVersion().toString());</span>
 		}
-<span class="fc" id="L49">		var api= targetBundle(consumer, apiJar);</span>
-<span class="fc" id="L50">		var support= targetBundle(consumer, supportJar);</span>
-<span class="pc bpc" id="L51" title="3 of 6 branches missed.">		if (api == null || support == null || !MigrationSupportProvider.BUNDLE.equals(support.getSymbolicName())) return false;</span>
-<span class="fc" id="L52">		boolean constrainsCallbacks= Arrays.stream(support.getExportPackages())</span>
-<span class="fc" id="L53">				.filter(pkg -&gt; MigrationSupportProvider.PACKAGE.equals(pkg.getName()))</span>
-<span class="pc bpc" id="L54" title="1 of 2 branches missed.">				.anyMatch(pkg -&gt; pkg.getDirective(Constants.USES_DIRECTIVE) instanceof String[] uses</span>
-<span class="pc bpc" id="L55" title="1 of 2 branches missed.">						&amp;&amp; Arrays.asList(uses).containsAll(List.of(EXTENSION, FUNCTION)));</span>
-<span class="pc bpc" id="L56" title="1 of 2 branches missed.">		if (!constrainsCallbacks) return false;</span>
+<span class="nc" id="L53">		return null;</span>
+	}
+
+	static boolean available(IJavaProject java) throws JavaModelException {
+<span class="fc" id="L57">		var model= PluginRegistry.findModel(java.getProject());</span>
+<span class="pc bpc" id="L58" title="2 of 4 branches missed.">		if (model == null || model.getBundleDescription() == null) return false;</span>
+<span class="fc" id="L59">		var consumer= model.getBundleDescription();</span>
+<span class="fc" id="L60">		var apiJar= MigrationSupportProvider.binaryLocation(java, TYPES.getFirst());</span>
+<span class="fc" id="L61">		var supportJar= MigrationSupportProvider.binaryLocation(java, MigrationSupportProvider.FACTORY);</span>
+<span class="pc bpc" id="L62" title="2 of 4 branches missed.">		if (apiJar == null || supportJar == null) return false;</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">		for (String type : TYPES) {</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">			var expected= type.equals(MigrationSupportProvider.FACTORY) ? supportJar : apiJar;</span>
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">			if (!expected.equals(MigrationSupportProvider.binaryLocation(java, type))) return false;</span>
+		}
+<span class="fc" id="L67">		var api= targetBundle(consumer, apiJar);</span>
+<span class="fc" id="L68">		var support= targetBundle(consumer, supportJar);</span>
+<span class="pc bpc" id="L69" title="3 of 6 branches missed.">		if (api == null || support == null || !MigrationSupportProvider.BUNDLE.equals(support.getSymbolicName())) return false;</span>
+<span class="fc" id="L70">		boolean constrainsCallbacks= Arrays.stream(support.getExportPackages())</span>
+<span class="fc" id="L71">				.filter(pkg -&gt; MigrationSupportProvider.PACKAGE.equals(pkg.getName()))</span>
+<span class="pc bpc" id="L72" title="1 of 2 branches missed.">				.anyMatch(pkg -&gt; pkg.getDirective(Constants.USES_DIRECTIVE) instanceof String[] uses</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">						&amp;&amp; Arrays.asList(uses).containsAll(List.of(EXTENSION, FUNCTION)));</span>
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">		if (!constrainsCallbacks) return false;</span>
 
 		// PDE development resolution deliberately skips OSGi uses constraints. Resolve a private
 		// copy of the selected target, including the real workspace manifests and host fragments.
-<span class="fc" id="L60">		var live= consumer.getContainingState();</span>
-<span class="fc" id="L61">		var state= live.getFactory().createState(live);</span>
-<span class="fc" id="L62">		Dictionary&lt;?, ?&gt;[] original= live.getPlatformProperties();</span>
-<span class="fc" id="L63">		var properties= new Dictionary&lt;?, ?&gt;[original.length];</span>
-<span class="fc bfc" id="L64" title="All 2 branches covered.">		for (int i= 0; i &lt; original.length; i++) {</span>
-<span class="fc" id="L65">			var copy= new Hashtable&lt;Object, Object&gt;();</span>
-<span class="fc bfc" id="L66" title="All 2 branches covered.">			for (var keys= original[i].keys(); keys.hasMoreElements();) {</span>
-<span class="fc" id="L67">				var key= keys.nextElement();</span>
-<span class="fc" id="L68">				copy.put(key, original[i].get(key));</span>
+<span class="fc" id="L78">		var live= consumer.getContainingState();</span>
+<span class="fc" id="L79">		var state= live.getFactory().createState(live);</span>
+<span class="fc" id="L80">		Dictionary&lt;?, ?&gt;[] original= live.getPlatformProperties();</span>
+<span class="fc" id="L81">		var properties= new Dictionary&lt;?, ?&gt;[original.length];</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">		for (int i= 0; i &lt; original.length; i++) {</span>
+<span class="fc" id="L83">			var copy= new Hashtable&lt;Object, Object&gt;();</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">			for (var keys= original[i].keys(); keys.hasMoreElements();) {</span>
+<span class="fc" id="L85">				var key= keys.nextElement();</span>
+<span class="fc" id="L86">				copy.put(key, original[i].get(key));</span>
 			}
-<span class="fc" id="L70">			copy.remove(&quot;osgi.resolverMode&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L71">			copy.put(&quot;osgi.resolver.usesMode&quot;, &quot;aggressive&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L72">			properties[i]= copy;</span>
+<span class="fc" id="L88">			copy.remove(&quot;osgi.resolverMode&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L89">			copy.put(&quot;osgi.resolver.usesMode&quot;, &quot;aggressive&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L90">			properties[i]= copy;</span>
 		}
-<span class="fc" id="L74">		state.setPlatformProperties(properties);</span>
-<span class="fc" id="L75">		var context= FrameworkUtil.getBundle(PdeMixedSupportWiring.class).getBundleContext();</span>
-<span class="fc" id="L76">		var reference= context.getServiceReference(PlatformAdmin.class);</span>
-<span class="pc bpc" id="L77" title="1 of 2 branches missed.">		if (reference == null) return false;</span>
+<span class="fc" id="L92">		state.setPlatformProperties(properties);</span>
+<span class="fc" id="L93">		var context= FrameworkUtil.getBundle(PdeMixedSupportWiring.class).getBundleContext();</span>
+<span class="fc" id="L94">		var reference= context.getServiceReference(PlatformAdmin.class);</span>
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">		if (reference == null) return false;</span>
 		try {
-<span class="fc" id="L79">			var admin= context.getService(reference);</span>
-<span class="pc bpc" id="L80" title="1 of 2 branches missed.">			if (admin == null) return false;</span>
-<span class="fc" id="L81">			var resolver= admin.createResolver();</span>
+<span class="fc" id="L97">			var admin= context.getService(reference);</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">			if (admin == null) return false;</span>
+<span class="fc" id="L99">			var resolver= admin.createResolver();</span>
 			// A Jupiter API bundle imports its own exported packages. When a new import
 			// requires this precise exporter, keep its export ahead of substitutes.
-<span class="fc" id="L84">			boolean canSubstitute= Arrays.stream(live.getBundles(api.getSymbolicName())).anyMatch(other -&gt;</span>
-<span class="fc bfc" id="L85" title="All 4 branches covered.">					other.getVersion().getMajor() == api.getVersion().getMajor() &amp;&amp; other.getVersion().compareTo(api.getVersion()) &gt; 0);</span>
-<span class="pc bpc" id="L86" title="1 of 6 branches missed.">			if (canSubstitute &amp;&amp; Arrays.stream(consumer.getImportPackages()).anyMatch(pkg -&gt; (pkg.getName().equals(API) || pkg.getName().startsWith(API + '.'))</span>
-<span class="pc bpc" id="L87" title="1 of 2 branches missed.">					&amp;&amp; api.getSymbolicName().equals(pkg.getBundleSymbolicName())</span>
-<span class="pc bpc" id="L88" title="3 of 6 branches missed.">					&amp;&amp; pkg.getBundleVersionRange().isExact() &amp;&amp; pkg.getBundleVersionRange().includes(api.getVersion()))) {</span>
-<span class="fc" id="L89">				var preferred= new HashSet&lt;Long&gt;();</span>
-<span class="fc" id="L90">				preferred.add(api.getBundleId());</span>
-<span class="fc bfc" id="L91" title="All 2 branches covered.">				for (String pkg : PLATFORM) {</span>
-<span class="fc" id="L92">					var supplier= exporter(consumer, pkg);</span>
-<span class="pc bpc" id="L93" title="1 of 2 branches missed.">					if (supplier != null) preferred.add(supplier.getBundleId());</span>
+<span class="fc" id="L102">			boolean canSubstitute= Arrays.stream(live.getBundles(api.getSymbolicName())).anyMatch(other -&gt;</span>
+<span class="fc bfc" id="L103" title="All 4 branches covered.">					other.getVersion().getMajor() == api.getVersion().getMajor() &amp;&amp; other.getVersion().compareTo(api.getVersion()) &gt; 0);</span>
+<span class="pc bpc" id="L104" title="1 of 6 branches missed.">			if (canSubstitute &amp;&amp; Arrays.stream(consumer.getImportPackages()).anyMatch(pkg -&gt; (pkg.getName().equals(API) || pkg.getName().startsWith(API + '.'))</span>
+<span class="pc bpc" id="L105" title="1 of 2 branches missed.">					&amp;&amp; api.getSymbolicName().equals(pkg.getBundleSymbolicName())</span>
+<span class="pc bpc" id="L106" title="3 of 6 branches missed.">					&amp;&amp; pkg.getBundleVersionRange().isExact() &amp;&amp; pkg.getBundleVersionRange().includes(api.getVersion()))) {</span>
+<span class="fc" id="L107">				var preferred= new HashSet&lt;Long&gt;();</span>
+<span class="fc" id="L108">				preferred.add(api.getBundleId());</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">				for (String pkg : PLATFORM) {</span>
+<span class="fc" id="L110">					var supplier= exporter(consumer, pkg);</span>
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">					if (supplier != null) preferred.add(supplier.getBundleId());</span>
 				}
-<span class="fc bfc" id="L95" title="All 2 branches covered.">				resolver.setSelectionPolicy(Comparator.comparing((BaseDescription cap) -&gt; !preferred.contains(cap.getSupplier().getBundleId()))</span>
-<span class="fc" id="L96">						.thenComparing(BaseDescription::getVersion, Comparator.reverseOrder())</span>
-<span class="fc" id="L97">						.thenComparingLong(cap -&gt; cap.getSupplier().getBundleId()));</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">				resolver.setSelectionPolicy(Comparator.comparing((BaseDescription cap) -&gt; !preferred.contains(cap.getSupplier().getBundleId()))</span>
+<span class="fc" id="L114">						.thenComparing(BaseDescription::getVersion, Comparator.reverseOrder())</span>
+<span class="fc" id="L115">						.thenComparingLong(cap -&gt; cap.getSupplier().getBundleId()));</span>
 			}
-<span class="fc" id="L99">			state.setResolver(resolver);</span>
-<span class="fc" id="L100">			state.resolve(false);</span>
-<span class="fc" id="L101">			var resolved= state.getBundle(consumer.getBundleId());</span>
-<span class="fc" id="L102">			var selectedApi= state.getBundle(api.getBundleId());</span>
-<span class="fc" id="L103">			var selectedSupport= state.getBundle(support.getBundleId());</span>
-<span class="pc bpc" id="L104" title="1 of 4 branches missed.">			return coherent(resolved, selectedApi, selectedSupport) &amp;&amp; samePlatformSuppliers(consumer, resolved);</span>
+<span class="fc" id="L117">			state.setResolver(resolver);</span>
+<span class="fc" id="L118">			state.resolve(false);</span>
+<span class="fc" id="L119">			var resolved= state.getBundle(consumer.getBundleId());</span>
+<span class="fc" id="L120">			var selectedApi= state.getBundle(api.getBundleId());</span>
+<span class="fc" id="L121">			var selectedSupport= state.getBundle(support.getBundleId());</span>
+<span class="pc bpc" id="L122" title="1 of 4 branches missed.">			return coherent(resolved, selectedApi, selectedSupport) &amp;&amp; samePlatformSuppliers(consumer, resolved);</span>
 		} finally {
-<span class="fc" id="L106">			context.ungetService(reference);</span>
+<span class="fc" id="L124">			context.ungetService(reference);</span>
 		}
 	}
 
 	private static BundleDescription targetBundle(BundleDescription consumer, Path jar) {
-<span class="pc bpc" id="L111" title="1 of 2 branches missed.">		for (var target : PluginRegistry.getActiveModels()) {</span>
-<span class="pc bpc" id="L112" title="1 of 4 branches missed.">			if (target.getInstallLocation() != null &amp;&amp; jar.equals(Path.of(target.getInstallLocation()))) {</span>
-<span class="fc" id="L113">				var installed= target.getBundleDescription();</span>
-<span class="pc bpc" id="L114" title="1 of 2 branches missed.">				if (installed == null) return null;</span>
-<span class="fc" id="L115">				var candidates= Arrays.stream(consumer.getContainingState().getBundles(installed.getSymbolicName()))</span>
-<span class="fc" id="L116">						.filter(bundle -&gt; installed.getVersion().equals(bundle.getVersion())).toList();</span>
-<span class="pc bpc" id="L117" title="1 of 2 branches missed.">				return candidates.size() == 1 ? candidates.getFirst() : null;</span>
+<span class="pc bpc" id="L129" title="1 of 2 branches missed.">		for (var target : PluginRegistry.getActiveModels()) {</span>
+<span class="pc bpc" id="L130" title="1 of 4 branches missed.">			if (target.getInstallLocation() != null &amp;&amp; jar.equals(Path.of(target.getInstallLocation()))) {</span>
+<span class="fc" id="L131">				var installed= target.getBundleDescription();</span>
+<span class="pc bpc" id="L132" title="1 of 2 branches missed.">				if (installed == null) return null;</span>
+<span class="fc" id="L133">				var candidates= Arrays.stream(consumer.getContainingState().getBundles(installed.getSymbolicName()))</span>
+<span class="fc" id="L134">						.filter(bundle -&gt; installed.getVersion().equals(bundle.getVersion())).toList();</span>
+<span class="pc bpc" id="L135" title="1 of 2 branches missed.">				return candidates.size() == 1 ? candidates.getFirst() : null;</span>
 			}
 		}
-<span class="nc" id="L120">		return null;</span>
+<span class="nc" id="L138">		return null;</span>
 	}
 
 	private static boolean coherent(BundleDescription consumer, BundleDescription api, BundleDescription support) {
-<span class="pc bpc" id="L124" title="2 of 6 branches missed.">		if (!consumer.isResolved() || !support.isResolved() || !api.isResolved()</span>
-<span class="pc bpc" id="L125" title="1 of 2 branches missed.">				|| exporter(consumer, MigrationSupportProvider.PACKAGE) != support) return false;</span>
-<span class="pc bpc" id="L126" title="1 of 4 branches missed.">		for (String pkg : List.of(API, EXTENSION, FUNCTION, PARALLEL)) if (exporter(consumer, pkg) != api) return false;</span>
-<span class="pc bpc" id="L127" title="3 of 6 branches missed.">		return exporter(support, EXTENSION) == api &amp;&amp; exporter(support, FUNCTION) == api &amp;&amp; samePlatformSuppliers(consumer, support);</span>
+<span class="pc bpc" id="L142" title="2 of 6 branches missed.">		if (!consumer.isResolved() || !support.isResolved() || !api.isResolved()</span>
+<span class="pc bpc" id="L143" title="1 of 2 branches missed.">				|| exporter(consumer, MigrationSupportProvider.PACKAGE) != support) return false;</span>
+<span class="pc bpc" id="L144" title="1 of 4 branches missed.">		for (String pkg : List.of(API, EXTENSION, FUNCTION, PARALLEL)) if (exporter(consumer, pkg) != api) return false;</span>
+<span class="pc bpc" id="L145" title="3 of 6 branches missed.">		return exporter(support, EXTENSION) == api &amp;&amp; exporter(support, FUNCTION) == api &amp;&amp; samePlatformSuppliers(consumer, support);</span>
 	}
 
 	private static boolean samePlatformSuppliers(BundleDescription consumer, BundleDescription other) {
-<span class="fc bfc" id="L131" title="All 2 branches covered.">		for (String pkg : PLATFORM) {</span>
-<span class="fc" id="L132">			var expected= exporter(consumer, pkg);</span>
-<span class="fc" id="L133">			var actual= exporter(other, pkg);</span>
-<span class="pc bpc" id="L134" title="3 of 6 branches missed.">			if (expected != null &amp;&amp; (actual == null || expected.getBundleId() != actual.getBundleId())) return false;</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">		for (String pkg : PLATFORM) {</span>
+<span class="fc" id="L150">			var expected= exporter(consumer, pkg);</span>
+<span class="fc" id="L151">			var actual= exporter(other, pkg);</span>
+<span class="pc bpc" id="L152" title="3 of 6 branches missed.">			if (expected != null &amp;&amp; (actual == null || expected.getBundleId() != actual.getBundleId())) return false;</span>
 		}
-<span class="fc" id="L136">		return true;</span>
+<span class="fc" id="L154">		return true;</span>
 	}
 
 	private static BundleDescription exporter(BundleDescription bundle, String pkg) {
-<span class="fc" id="L140">		var direct= Arrays.stream(bundle.getResolvedImports()).filter(wire -&gt; pkg.equals(wire.getName())).findFirst();</span>
-<span class="pc bpc" id="L141" title="1 of 2 branches missed.">		if (direct.isPresent()) return direct.get().getExporter();</span>
-<span class="nc" id="L142">		var visible= bundle.getContainingState().getStateHelper().getVisiblePackages(bundle);</span>
-<span class="nc" id="L143">		var suppliers= Arrays.stream(visible).filter(wire -&gt; pkg.equals(wire.getName()))</span>
-<span class="nc" id="L144">				.map(ExportPackageDescription::getExporter).distinct().toList();</span>
-<span class="nc bnc" id="L145" title="All 2 branches missed.">		return suppliers.size() == 1 ? suppliers.getFirst() : null;</span>
+<span class="fc" id="L158">		var direct= Arrays.stream(bundle.getResolvedImports()).filter(wire -&gt; pkg.equals(wire.getName())).findFirst();</span>
+<span class="pc bpc" id="L159" title="1 of 2 branches missed.">		if (direct.isPresent()) return direct.get().getExporter();</span>
+<span class="nc" id="L160">		var visible= bundle.getContainingState().getStateHelper().getVisiblePackages(bundle);</span>
+<span class="nc" id="L161">		var suppliers= Arrays.stream(visible).filter(wire -&gt; pkg.equals(wire.getName()))</span>
+<span class="nc" id="L162">				.map(ExportPackageDescription::getExporter).distinct().toList();</span>
+<span class="nc bnc" id="L163" title="All 2 branches missed.">		return suppliers.size() == 1 ? suppliers.getFirst() : null;</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

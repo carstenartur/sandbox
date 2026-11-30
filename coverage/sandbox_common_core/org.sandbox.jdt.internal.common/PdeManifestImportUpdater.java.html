@@ -59,7 +59,7 @@ public final class PdeManifestImportUpdater {
 <span class="fc" id="L59">		return addImport(manifest, packageName, null);</span>
 	}
 
-	private static String addImport(String manifest, String packageName, Exporter exporter) {
+	public static String addImport(String manifest, String packageName, Exporter exporter) {
 <span class="fc" id="L63">		Objects.requireNonNull(manifest);</span>
 <span class="fc" id="L64">		Objects.requireNonNull(packageName);</span>
 <span class="fc bfc" id="L65" title="All 2 branches covered.">		if (!Arrays.stream(packageName.split(&quot;\\.&quot;, -1)).allMatch(PACKAGE_COMPONENT.asMatchPredicate())) { //$NON-NLS-1$</span>

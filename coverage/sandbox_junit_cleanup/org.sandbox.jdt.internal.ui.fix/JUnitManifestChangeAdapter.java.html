@@ -19,73 +19,81 @@ import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IAdapterFactory;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.NullProgressMonitor;
+import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.Status;
+import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.ltk.core.refactoring.Change;
 import org.eclipse.ltk.core.refactoring.NullChange;
 import org.eclipse.ltk.core.refactoring.TextFileChange;
 import org.eclipse.text.edits.ReplaceEdit;
 
 import org.sandbox.jdt.internal.common.PdeManifestImportUpdater;
+import org.sandbox.jdt.internal.corext.fix.multifile.PdeMixedSupportWiring;
 
 /** Supplies the PDE import required by an atomic ExternalResource-to-Jupiter migration. */
-<span class="nc" id="L31">public final class JUnitManifestChangeAdapter implements IAdapterFactory {</span>
+<span class="nc" id="L34">public final class JUnitManifestChangeAdapter implements IAdapterFactory {</span>
 	private static final String PARALLEL_PACKAGE= &quot;org.junit.jupiter.api.parallel&quot;; //$NON-NLS-1$
 	private static final String ISOLATED= PARALLEL_PACKAGE + &quot;.Isolated&quot;; //$NON-NLS-1$
 
 	@Override
 	public Class&lt;?&gt;[] getAdapterList() {
-<span class="nc" id="L37">		return new Class&lt;?&gt;[] { Change.class };</span>
+<span class="nc" id="L40">		return new Class&lt;?&gt;[] { Change.class };</span>
 	}
 
 	@Override
 	public &lt;T&gt; T getAdapter(Object adaptable, Class&lt;T&gt; adapterType) {
-<span class="nc bnc" id="L42" title="All 4 branches missed.">		if (adapterType != Change.class || !(adaptable instanceof Change candidate)) {</span>
-<span class="nc" id="L43">			return null;</span>
+<span class="nc bnc" id="L45" title="All 4 branches missed.">		if (adapterType != Change.class || !(adaptable instanceof Change candidate)) {</span>
+<span class="nc" id="L46">			return null;</span>
 		}
 		try {
 			// The optional host exposes a narrow public preview contract without a runtime dependency on a fork.
-<span class="nc" id="L47">			List&lt;?&gt; ids= (List&lt;?&gt;) adaptable.getClass().getMethod(&quot;getCandidateIds&quot;).invoke(adaptable); //$NON-NLS-1$</span>
-<span class="nc bnc" id="L48" title="All 6 branches missed.">			if (ids.stream().noneMatch(id -&gt; id instanceof String name &amp;&amp; name.startsWith(&quot;junit-coordinated-migration:external-resource:&quot;))) { //$NON-NLS-1$</span>
-<span class="nc" id="L49">				return null;</span>
+<span class="nc" id="L50">			List&lt;?&gt; ids= (List&lt;?&gt;) adaptable.getClass().getMethod(&quot;getCandidateIds&quot;).invoke(adaptable); //$NON-NLS-1$</span>
+<span class="nc bnc" id="L51" title="All 6 branches missed.">			if (ids.stream().noneMatch(id -&gt; id instanceof String name &amp;&amp; name.startsWith(&quot;junit-coordinated-migration:external-resource:&quot;))) { //$NON-NLS-1$</span>
+<span class="nc" id="L52">				return null;</span>
 			}
-<span class="nc" id="L51">			Change[] children= (Change[]) adaptable.getClass().getMethod(&quot;getChanges&quot;).invoke(adaptable); //$NON-NLS-1$</span>
-<span class="nc" id="L52">			var monitor= new NullProgressMonitor();</span>
-<span class="nc bnc" id="L53" title="All 2 branches missed.">			for (Change child : children) {</span>
-<span class="nc bnc" id="L54" title="All 2 branches missed.">				if (!(child instanceof TextFileChange source)) {</span>
+<span class="nc" id="L54">			Change[] children= (Change[]) adaptable.getClass().getMethod(&quot;getChanges&quot;).invoke(adaptable); //$NON-NLS-1$</span>
+<span class="nc" id="L55">			var monitor= new NullProgressMonitor();</span>
+<span class="nc bnc" id="L56" title="All 2 branches missed.">			for (Change child : children) {</span>
+<span class="nc bnc" id="L57" title="All 2 branches missed.">				if (!(child instanceof TextFileChange source)) {</span>
 					continue;
 				}
-<span class="nc" id="L57">				IFile affected= source.getFile();</span>
-<span class="nc bnc" id="L58" title="All 2 branches missed.">				if (affected == null) {</span>
-<span class="nc" id="L59">					continue;</span>
+<span class="nc" id="L60">				IFile affected= source.getFile();</span>
+<span class="nc bnc" id="L61" title="All 2 branches missed.">				if (affected == null) {</span>
+<span class="nc" id="L62">					continue;</span>
 				}
-<span class="nc" id="L61">				IFile manifest= affected.getProject().getFile(&quot;META-INF/MANIFEST.MF&quot;); //$NON-NLS-1$</span>
-<span class="nc bnc" id="L62" title="All 4 branches missed.">				if (manifest.exists() &amp;&amp; source.getPreviewContent(monitor).contains(ISOLATED)</span>
-<span class="nc bnc" id="L63" title="All 2 branches missed.">						&amp;&amp; !source.getCurrentContent(monitor).contains(ISOLATED)) {</span>
-<span class="nc" id="L64">					return adapterType.cast(requiredImport(manifest, monitor));</span>
+<span class="nc" id="L64">				IFile manifest= affected.getProject().getFile(&quot;META-INF/MANIFEST.MF&quot;); //$NON-NLS-1$</span>
+<span class="nc bnc" id="L65" title="All 4 branches missed.">				if (manifest.exists() &amp;&amp; source.getPreviewContent(monitor).contains(ISOLATED)</span>
+<span class="nc bnc" id="L66" title="All 2 branches missed.">						&amp;&amp; !source.getCurrentContent(monitor).contains(ISOLATED)) {</span>
+<span class="nc" id="L67">					return adapterType.cast(requiredImport(manifest, monitor));</span>
 				}
 			}
-<span class="nc" id="L67">			return null;</span>
-<span class="nc" id="L68">		} catch (ReflectiveOperationException | CoreException exception) {</span>
-<span class="nc" id="L69">			throw new IllegalStateException(&quot;Could not plan the PDE dependency for &quot; + candidate.getName(), exception); //$NON-NLS-1$</span>
+<span class="nc" id="L70">			return null;</span>
+<span class="nc" id="L71">		} catch (ReflectiveOperationException | CoreException exception) {</span>
+<span class="nc" id="L72">			throw new IllegalStateException(&quot;Could not plan the PDE dependency for &quot; + candidate.getName(), exception); //$NON-NLS-1$</span>
 		}
 	}
 
 	private static Change requiredImport(IFile manifest, IProgressMonitor monitor) throws CoreException {
-<span class="nc" id="L74">		var location= manifest.getLocation();</span>
-<span class="nc bnc" id="L75" title="All 6 branches missed.">		if (manifest.isLinked(IResource.CHECK_ANCESTORS) || location == null || Files.isSymbolicLink(location.toFile().toPath())) {</span>
-<span class="nc" id="L76">			throw new CoreException(Status.error(&quot;Cannot update linked project descriptor &quot; + manifest.getFullPath())); //$NON-NLS-1$</span>
+<span class="nc" id="L77">		var location= manifest.getLocation();</span>
+<span class="nc bnc" id="L78" title="All 6 branches missed.">		if (manifest.isLinked(IResource.CHECK_ANCESTORS) || location == null || Files.isSymbolicLink(location.toFile().toPath())) {</span>
+<span class="nc" id="L79">			throw new CoreException(Status.error(&quot;Cannot update linked project descriptor &quot; + manifest.getFullPath())); //$NON-NLS-1$</span>
 		}
-<span class="nc" id="L78">		var change= new SharedImportChange(manifest);</span>
-<span class="nc" id="L79">		String original= change.getCurrentContent(monitor);</span>
-<span class="nc" id="L80">		String updated= PdeManifestImportUpdater.addImport(original, PARALLEL_PACKAGE);</span>
-<span class="nc bnc" id="L81" title="All 2 branches missed.">		if (updated.equals(original)) {</span>
-<span class="nc" id="L82">			return null;</span>
+<span class="nc" id="L81">		var change= new SharedImportChange(manifest);</span>
+<span class="nc" id="L82">		String original= change.getCurrentContent(monitor);</span>
+<span class="nc" id="L83">		String updated= PdeManifestImportUpdater.addImport(original, PARALLEL_PACKAGE);</span>
+<span class="nc bnc" id="L84" title="All 2 branches missed.">		if (updated.equals(original)) {</span>
+<span class="nc" id="L85">			return null;</span>
 		}
-<span class="nc" id="L84">		change.original= original;</span>
-<span class="nc" id="L85">		change.updated= updated;</span>
-<span class="nc" id="L86">		change.setEdit(new ReplaceEdit(0, original.length(), updated));</span>
-<span class="nc" id="L87">		change.setTextType(&quot;txt&quot;); //$NON-NLS-1$</span>
-<span class="nc" id="L88">		return change;</span>
+<span class="nc" id="L87">		var project= manifest.getProject();</span>
+<span class="nc bnc" id="L88" title="All 4 branches missed.">		if (project.hasNature(&quot;org.eclipse.pde.PluginNature&quot;) &amp;&amp; Platform.getBundle(&quot;org.eclipse.pde.core&quot;) != null) { //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L89">			var exporter= PdeMixedSupportWiring.jupiterExporter(JavaCore.create(project), PARALLEL_PACKAGE);</span>
+<span class="nc" id="L90">			updated= PdeManifestImportUpdater.addImport(original, PARALLEL_PACKAGE, exporter);</span>
+		}
+<span class="nc" id="L92">		change.original= original;</span>
+<span class="nc" id="L93">		change.updated= updated;</span>
+<span class="nc" id="L94">		change.setEdit(new ReplaceEdit(0, original.length(), updated));</span>
+<span class="nc" id="L95">		change.setTextType(&quot;txt&quot;); //$NON-NLS-1$</span>
+<span class="nc" id="L96">		return change;</span>
 	}
 
 	/** Multiple selected candidates can require the same import. Only its first writer owns the Undo. */
@@ -94,19 +102,19 @@ import org.sandbox.jdt.internal.common.PdeManifestImportUpdater;
 		private String updated;
 
 		SharedImportChange(IFile manifest) {
-<span class="nc" id="L97">			super(manifest.getProjectRelativePath().toPortableString(), manifest);</span>
-<span class="nc" id="L98">		}</span>
+<span class="nc" id="L105">			super(manifest.getProjectRelativePath().toPortableString(), manifest);</span>
+<span class="nc" id="L106">		}</span>
 
 		@Override
 		public Change perform(IProgressMonitor monitor) throws CoreException {
-<span class="nc" id="L102">			String current= getCurrentContent(monitor);</span>
-<span class="nc bnc" id="L103" title="All 2 branches missed.">			if (updated.equals(current)) {</span>
-<span class="nc" id="L104">				return new NullChange();</span>
+<span class="nc" id="L110">			String current= getCurrentContent(monitor);</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">			if (updated.equals(current)) {</span>
+<span class="nc" id="L112">				return new NullChange();</span>
 			}
-<span class="nc bnc" id="L106" title="All 2 branches missed.">			if (!original.equals(current)) {</span>
-<span class="nc" id="L107">				throw new CoreException(Status.error(&quot;Project descriptor changed after preview: &quot; + getFile().getFullPath())); //$NON-NLS-1$</span>
+<span class="nc bnc" id="L114" title="All 2 branches missed.">			if (!original.equals(current)) {</span>
+<span class="nc" id="L115">				throw new CoreException(Status.error(&quot;Project descriptor changed after preview: &quot; + getFile().getFullPath())); //$NON-NLS-1$</span>
 			}
-<span class="nc" id="L109">			return super.perform(monitor);</span>
+<span class="nc" id="L117">			return super.perform(monitor);</span>
 		}
 	}
 }
