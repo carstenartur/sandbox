@@ -43,7 +43,7 @@ final class StructuredRewriteActionParser {
 	}
 
 	private List<StructuredRewriteAction> parseSequence() throws HintParseException {
-		List<StructuredRewriteAction> actions= new ArrayList<>();
+		List<StructuredRewriteAction> actions= new ArrayList<>(2);
 		skipWhitespace();
 		while (!atEnd()) {
 			StructuredRewriteAction action= parseAction();
@@ -66,7 +66,7 @@ final class StructuredRewriteActionParser {
 		if (actions.isEmpty()) {
 			throw error("Structured rewrite alternative contains no action"); //$NON-NLS-1$
 		}
-		return List.copyOf(actions);
+		return actions.size() == 1 ? List.of(actions.getFirst()) : List.copyOf(actions);
 	}
 
 	private StructuredRewriteAction parseAction() throws HintParseException {
@@ -129,7 +129,7 @@ final class StructuredRewriteActionParser {
 	private RewriteActionValue parseValueFunction(String function) throws HintParseException {
 		expect('(');
 		skipWhitespace();
-		List<RewriteActionValue> arguments= new ArrayList<>();
+		List<RewriteActionValue> arguments= new ArrayList<>(2);
 		if (!peek(')')) {
 			while (true) {
 				arguments.add(parseValue());
