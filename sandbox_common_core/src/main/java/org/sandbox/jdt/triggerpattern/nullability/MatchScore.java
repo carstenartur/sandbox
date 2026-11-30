@@ -13,7 +13,6 @@
  *******************************************************************************/
 package org.sandbox.jdt.triggerpattern.nullability;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -45,7 +44,7 @@ public record MatchScore(
 		Objects.requireNonNull(nullStatus, "nullStatus"); //$NON-NLS-1$
 		Objects.requireNonNull(severity, "severity"); //$NON-NLS-1$
 		Objects.requireNonNull(reason, "reason"); //$NON-NLS-1$
-		evidence = evidence != null ? Collections.unmodifiableList(evidence) : List.of();
+		evidence = evidence != null ? List.copyOf(evidence) : List.of();
 	}
 
 	/**

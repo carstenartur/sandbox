@@ -14,9 +14,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.compiler.IProblem;
@@ -27,6 +31,7 @@ import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.Expression;
 import org.eclipse.jdt.core.dom.MethodInvocation;
 import org.junit.jupiter.api.Test;
+import org.sandbox.jdt.triggerpattern.api.GuardContext;
 import org.sandbox.jdt.triggerpattern.api.Match;
 import org.sandbox.jdt.triggerpattern.api.Pattern;
 import org.sandbox.jdt.triggerpattern.api.PatternIndex;
@@ -36,6 +41,27 @@ import org.sandbox.jdt.triggerpattern.api.TriggerPatternEngine;
 
 /** The editor and batch matcher must bind the same original source nodes. */
 class SharedMatchSemanticsTest {
+
+	@Test
+	void guardsAndRewritesKeepTheOriginallyMatchedBindings() {
+		CompilationUnit cu = parse("class Example {}");
+		ASTNode first = (ASTNode) cu.types().getFirst();
+		List<ASTNode> arguments = new ArrayList<>(List.of(first));
+		Map<String, Object> bindings = new LinkedHashMap<>();
+		bindings.put("$one", first);
+		bindings.put("$args$", arguments);
+		Match match = new Match(cu, bindings, 0, cu.getLength());
+		GuardContext guard = GuardContext.fromMatch(match, cu);
+
+		bindings.put("$one", cu);
+		arguments.clear();
+
+		assertSame(first, guard.getBinding("$one"));
+		assertSame(first, guard.getListBinding("$args$").getFirst());
+		assertThrows(UnsupportedOperationException.class, guard.getListBinding("$args$")::clear);
+		guard.getMatch().putExtraData("selected", first);
+		assertSame(first, match.getExtraData("selected"));
+	}
 
 	@Test
 	void importedCastHasTheSameMeaningInSingleAndBatchMatching() {

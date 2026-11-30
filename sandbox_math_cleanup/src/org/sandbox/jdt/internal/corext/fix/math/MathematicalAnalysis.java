@@ -178,7 +178,11 @@ public final class MathematicalAnalysis {
                   List.of(), List.of(), dependencies);
          }
          return new Analysis(result.replacements(), result.diagnostics(), result.sourceDigest(), result.compilerOptions(),
-               result.evidence(), result.documentation(), dependencies);
+               result.evidence(), result.documentation(), dependencies, dependencies.receipts(), result.byteTableAccumulations());
+      } catch (JavaValueSourceSummary.WorkLimitExceeded exhausted) {
+         var diagnostic = new Diagnostic("BUDGET_EXCEEDED", "Source analysis exceeds the configured work budget", //$NON-NLS-1$ //$NON-NLS-2$
+               0, source.length(), Stage.BUDGET);
+         return new Analysis(List.of(), List.of(diagnostic), digest(source), compilerOptions(ast,environment));
       } catch (JavaValueSourceSummary.DeadlineExceeded expired) {
          return cancelled(digest(source), compilerOptions(ast,environment));
       } catch (OperationCanceledException cancelled) {
@@ -215,9 +219,13 @@ public final class MathematicalAnalysis {
             } : null;
       boolean currentSource;
       boolean[] runtimeTemplates = {false};
+      var byteTableCandidates = new JavaByteTableAccumulation.Candidates(options);
       try {
          currentSource = matchesAstSource(ast, source, compilerOptions, options.targetJava(), collectResidueCalls,
-               declaration -> { if (declaration.getName().getIdentifier().startsWith("$series")) runtimeTemplates[0] = true; }); //$NON-NLS-1$
+               declaration -> {
+                  if (declaration.getName().getIdentifier().startsWith("$series")) runtimeTemplates[0] = true; //$NON-NLS-1$
+                  byteTableCandidates.consider(declaration);
+               });
       } catch (SourceDiscoveryLimit exhausted) {
          diagnostics.add(new Diagnostic("BUDGET_EXCEEDED", "Source call discovery exceeds the analysis budget", 0, source.length(), Stage.BUDGET)); //$NON-NLS-1$ //$NON-NLS-2$
          return new Analysis(List.of(), diagnostics, sourceDigest, compilerOptions);
@@ -279,6 +287,24 @@ public final class MathematicalAnalysis {
       // Existing specialized passes already reject collisions with this list.
       // Remove reservations before any final source/binding replay or public result.
       replacements.addAll(protectedReservations);
+      var byteTables = byteTableCandidates.find(ast, sourceDigest, selectionOffset, selectionLength, mergedProtection, valueWork);
+      var splitTables = byteTableCandidates.findSplit(ast, sourceDigest, selectionOffset, selectionLength, mergedProtection, valueWork);
+      var allTables = new ArrayList<>(byteTables);
+      for (var split : splitTables) {
+         var region = split.evidence();
+         allTables.add(region);
+         diagnostics.add(new Diagnostic("BYTE_TABLE_XOR_REDUCTION", //$NON-NLS-1$
+               "Recognized a byte-table store for input zero followed by XOR updates", region.sourceStart(), region.sourceLength(), Stage.SOURCE)); //$NON-NLS-1$
+      }
+      for (var region : byteTables) diagnostics.add(new Diagnostic("BYTE_TABLE_XOR_REDUCTION", //$NON-NLS-1$
+            "Recognized byte-table XOR reduction with ordered array accesses and a final byte store", //$NON-NLS-1$
+            region.sourceStart(), region.sourceLength(), Stage.SOURCE));
+      if (options.tableLoopInterchange()) {
+         JavaTableLoopInterchange.optimize(ast, source, options, monitor, selectionOffset, selectionLength, compilerOptions,
+               environment, allTables, replacements, evidence, diagnostics, valueWork);
+      }
+      JavaOrderedInputPrefix.optimize(ast, source, options, monitor, selectionOffset, selectionLength, compilerOptions,
+            environment, byteTables, replacements, evidence, diagnostics, valueWork);
       MathematicalJavadoc documentation = new MathematicalJavadoc();
       JavaByteArrayPrefixOptimizer.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
             compilerOptions, environment, replacements, evidence, valueWork);
@@ -899,7 +925,8 @@ public final class MathematicalAnalysis {
             compilerOptions, environment, replacements, evidence, diagnostics, remainingWork);
 
       replacements.removeAll(protectedReservations);
-      MathematicalAnalysis.Analysis analysis = new MathematicalAnalysis.Analysis(replacements, diagnostics, sourceDigest, compilerOptions, evidence, documentation.edits(source));
+      MathematicalAnalysis.Analysis analysis = new MathematicalAnalysis.Analysis(replacements, diagnostics, sourceDigest, compilerOptions, evidence, documentation.edits(source),
+            JavaSourceContext.Checkpoint.EMPTY, List.of(), allTables);
       if (replacements.size() > 1 || !analysis.documentation().isEmpty()) {
          try {
             Document combined = new Document(source);
@@ -962,6 +989,22 @@ public final class MathematicalAnalysis {
                      JavaQuadraticDenominatorOptimizer.verifyCombined(combinedAst, combined.get(), region, allEdits, valueWork);
                }
                remainingWork -= valueWork.used - beforeDenominatorReplay;
+            }
+            if (evidence.stream().anyMatch(region -> region.orderedInputPrefix() != null || region.tableLoopInterchange() != null)) {
+               valueWork.charge(Math.max(0, valueWork.remaining() - Math.max(0, remainingWork)));
+               long previous = valueWork.used;
+               var edits = new ArrayList<>(replacements);
+               edits.addAll(analysis.documentation());
+               for (var region : evidence) if (region.orderedInputPrefix() != null || region.tableLoopInterchange() != null) {
+                  int start = region.offset();
+                  for (var edit : edits) if (edit.offset() + edit.length() <= region.offset()) {
+                     start += edit.replacement().length() - edit.length();
+                  }
+                  if (region.tableLoopInterchange() != null)
+                     JavaTableLoopInterchange.replay(ast, combinedAst, region.tableLoopInterchange(), start, region.replacement().length(), valueWork);
+                  else JavaOrderedInputPrefix.replay(ast, combinedAst, region.orderedInputPrefix(), start, region.replacement().length(), valueWork);
+               }
+               remainingWork -= valueWork.used - previous;
             }
             for (var region : acceptedContexts) JavaExpressionContexts.verifyBoundary(ast, combinedAst, region, replacements);
             for (var pair : acceptedStreamPairs) JavaNumericStreamOptimizer.verifyBoundary(ast, combinedAst, pair, replacements);
@@ -1272,6 +1315,13 @@ public final class MathematicalAnalysis {
       CompilationUnit original, String source, String generated, Map<String, String> compilerOptions, int targetJava, IProgressMonitor monitor, MathematicalAnalysis.SourceEnvironment environment,
       List<GeneratedSourceDiagnostics.Edit> edits
    ) {
+      CompilationUnit generatedAst = parseSource(original, generated, compilerOptions, targetJava, monitor, environment);
+      GeneratedSourceDiagnostics.verify(original, source, generatedAst, generated, edits, monitor);
+      return generatedAst;
+   }
+
+   static CompilationUnit parseSource(CompilationUnit original, String generated, Map<String,String> compilerOptions,
+         int targetJava, IProgressMonitor monitor, SourceEnvironment environment) {
       ASTParser parser = ASTParser.newParser(original.getAST().apiLevel());
       if (original.getJavaElement() != null) {
          parser.setProject(original.getJavaElement().getJavaProject());
@@ -1309,10 +1359,7 @@ public final class MathematicalAnalysis {
       parser.setCompilerOptions(effectiveOptions);
       parser.setResolveBindings(true);
       parser.setSource(generated.toCharArray());
-      CompilationUnit generatedAst = (CompilationUnit)parser.createAST(monitor);
-
-      GeneratedSourceDiagnostics.verify(original, source, generatedAst, generated, edits, monitor);
-      return generatedAst;
+      return (CompilationUnit)parser.createAST(monitor);
    }
 
    static CompilationUnit checkGeneratedSource(CompilationUnit original, String source, String generated, Map<String,String> compilerOptions,
@@ -1321,7 +1368,7 @@ public final class MathematicalAnalysis {
             List.of(new GeneratedSourceDiagnostics.Edit(offset,length,replacementLength)));
    }
 
-   private static Map<String,String> compilerOptions(CompilationUnit ast, SourceEnvironment environment) {
+   static Map<String,String> compilerOptions(CompilationUnit ast, SourceEnvironment environment) {
       return ast.getJavaElement() != null ? Map.copyOf(ast.getJavaElement().getJavaProject().getOptions(true))
             : environment == null ? Map.of() : environment.compilerOptions();
    }
@@ -1356,7 +1403,8 @@ public final class MathematicalAnalysis {
       List<MathematicalAnalysis.VerifiedRegion> evidence,
       List<MathematicalAnalysis.Replacement> documentation,
       @com.fasterxml.jackson.annotation.JsonIgnore JavaSourceContext.Checkpoint sourceDependencies,
-      List<JavaSourceContext.Receipt> sourceDependencyReceipts
+      List<JavaSourceContext.Receipt> sourceDependencyReceipts,
+      List<JavaByteTableAccumulation> byteTableAccumulations
    ) {
       public Analysis(
          List<MathematicalAnalysis.Replacement> replacements,
@@ -1366,12 +1414,16 @@ public final class MathematicalAnalysis {
          List<MathematicalAnalysis.VerifiedRegion> evidence,
          List<MathematicalAnalysis.Replacement> documentation,
          JavaSourceContext.Checkpoint sourceDependencies,
-         List<JavaSourceContext.Receipt> sourceDependencyReceipts
+         List<JavaSourceContext.Receipt> sourceDependencyReceipts,
+         List<JavaByteTableAccumulation> byteTableAccumulations
       ) {
          replacements = List.copyOf(replacements);
          diagnostics = List.copyOf(diagnostics);
          compilerOptions = Map.copyOf(compilerOptions);
          evidence = List.copyOf(evidence);
+         for (var region : evidence) if (region.tableLoopInterchange() != null && region.tableLoopInterchange().kernel() != null
+               && !replacements.contains(region.tableLoopInterchange().kernel().member()))
+            throw new IllegalArgumentException("TABLE_LOOP_INTERCHANGE_HELPER_MISSING"); //$NON-NLS-1$
          this.replacements = replacements;
          this.diagnostics = diagnostics;
          this.sourceDigest = sourceDigest;
@@ -1385,6 +1437,14 @@ public final class MathematicalAnalysis {
          if (!sourceDependencyReceipts.equals(this.sourceDependencies.receipts()))
             throw new IllegalArgumentException("SOURCE_RECEIPTS_DIFFER_FROM_CONTEXT"); //$NON-NLS-1$
          this.sourceDependencyReceipts = sourceDependencyReceipts;
+         this.byteTableAccumulations = byteTableAccumulations == null ? List.of() : List.copyOf(byteTableAccumulations);
+      }
+
+      public Analysis(List<Replacement> replacements, List<Diagnostic> diagnostics, String sourceDigest,
+            Map<String, String> compilerOptions, List<VerifiedRegion> evidence, List<Replacement> documentation,
+            JavaSourceContext.Checkpoint sourceDependencies, List<JavaSourceContext.Receipt> sourceDependencyReceipts) {
+         this(replacements, diagnostics, sourceDigest, compilerOptions, evidence, documentation, sourceDependencies,
+               sourceDependencyReceipts, List.of());
       }
 
       public Analysis(List<Replacement> replacements, List<Diagnostic> diagnostics, String sourceDigest,
@@ -1491,7 +1551,25 @@ public final class MathematicalAnalysis {
       String original, String replacement, ComputationExplanation explanation, JavaSourceRewritePlan sourcePlan,
       LoopSchedulingEvidence scheduling, FiniteSumEvidence finiteSum, RuntimeIterationEvidence runtimeIteration,
       SourceNumericBranchEvidence sourceNumericBranch, FixedPowerEvidence fixedPower, ValueInverseEvidence valueInverse,
-      FieldInversionEvidence fieldInversion, ConstructorGuardEvidence constructorGuard, FieldRootEvidence fieldRoot) {
+      FieldInversionEvidence fieldInversion, ConstructorGuardEvidence constructorGuard, FieldRootEvidence fieldRoot,
+      JavaOrderedInputPrefix.Evidence orderedInputPrefix, JavaTableLoopInterchange.Evidence tableLoopInterchange) {
+      public VerifiedRegion(int offset, int length, VerificationEvidence proof, CostAssessment cost,
+            String original, String replacement, ComputationExplanation explanation, JavaSourceRewritePlan sourcePlan,
+            LoopSchedulingEvidence scheduling, FiniteSumEvidence finiteSum, RuntimeIterationEvidence runtimeIteration,
+            SourceNumericBranchEvidence sourceNumericBranch, FixedPowerEvidence fixedPower, ValueInverseEvidence valueInverse,
+            FieldInversionEvidence fieldInversion, ConstructorGuardEvidence constructorGuard, FieldRootEvidence fieldRoot,
+            JavaOrderedInputPrefix.Evidence orderedInputPrefix) {
+         this(offset, length, proof, cost, original, replacement, explanation, sourcePlan, scheduling, finiteSum, runtimeIteration,
+               sourceNumericBranch, fixedPower, valueInverse, fieldInversion, constructorGuard, fieldRoot, orderedInputPrefix, null);
+      }
+      public VerifiedRegion(int offset, int length, VerificationEvidence proof, CostAssessment cost,
+            String original, String replacement, ComputationExplanation explanation, JavaSourceRewritePlan sourcePlan,
+            LoopSchedulingEvidence scheduling, FiniteSumEvidence finiteSum, RuntimeIterationEvidence runtimeIteration,
+            SourceNumericBranchEvidence sourceNumericBranch, FixedPowerEvidence fixedPower, ValueInverseEvidence valueInverse,
+            FieldInversionEvidence fieldInversion, ConstructorGuardEvidence constructorGuard, FieldRootEvidence fieldRoot) {
+         this(offset, length, proof, cost, original, replacement, explanation, sourcePlan, scheduling, finiteSum, runtimeIteration,
+               sourceNumericBranch, fixedPower, valueInverse, fieldInversion, constructorGuard, fieldRoot, null);
+      }
       public VerifiedRegion(int offset, int length, VerificationEvidence proof, CostAssessment cost,
             String original, String replacement, ComputationExplanation explanation, JavaSourceRewritePlan sourcePlan,
             LoopSchedulingEvidence scheduling, FiniteSumEvidence finiteSum, RuntimeIterationEvidence runtimeIteration,
@@ -1501,6 +1579,18 @@ public final class MathematicalAnalysis {
                runtimeIteration, sourceNumericBranch, fixedPower, valueInverse, fieldInversion, constructorGuard, null);
       }
       public VerifiedRegion {
+         if (tableLoopInterchange != null) {
+            var region = tableLoopInterchange.source();
+            if (sourcePlan == null || !sourcePlan.sourceSha256().equals(region.sourceSha256())
+                  || offset != region.sourceStart() || length != region.sourceLength())
+               throw new IllegalArgumentException("TABLE_LOOP_INTERCHANGE_SOURCE_DIFFERS"); //$NON-NLS-1$
+         }
+         if (orderedInputPrefix != null) {
+            var inner = orderedInputPrefix.source().loops().getLast();
+            if (sourcePlan == null || !sourcePlan.sourceSha256().equals(orderedInputPrefix.source().sourceSha256())
+                  || offset != inner.sourceStart() || length != inner.sourceLength())
+               throw new IllegalArgumentException("ORDERED_INPUT_PREFIX_SOURCE_DIFFERS"); //$NON-NLS-1$
+         }
          if (sourcePlan != null) sourcePlan.requireEnvelope(offset, length, original, replacement);
          if (explanation != null && !proof.equals(explanation.verified().proof())) {
             throw new IllegalArgumentException("EXPLANATION_PROOF_BINDING_DIFFERS");

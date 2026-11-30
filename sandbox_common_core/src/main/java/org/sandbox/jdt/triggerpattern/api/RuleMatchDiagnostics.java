@@ -170,7 +170,7 @@ public final class RuleMatchDiagnostics {
 			return List.of();
 		}
 		List<TransformationResult> transformations= processor.process(cu, compilerOptions, plan);
-		boolean requiredBindings= hintFile.getBindingPolicy() == HintBindingPolicy.REQUIRED || !plan.isEmpty();
+		boolean requiredBindings= processor.requiresBindings(plan);
 		List<Candidate> result= new ArrayList<>();
 		for (var entry : candidates.subList(0, Math.min(maxCandidates, candidates.size()))) {
 			TransformationRule rule= entry.getKey();

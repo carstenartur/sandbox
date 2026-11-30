@@ -16,6 +16,7 @@ package org.sandbox.mining.core.comparison;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.sandbox.jdt.triggerpattern.llm.CommitEvaluation;
@@ -40,10 +41,7 @@ public class MiningComparator {
 		DeltaReport report = new DeltaReport();
 
 		Map<String, CommitEvaluation> miningByHash = miningResults.stream()
-				.collect(Collectors.toMap(CommitEvaluation::commitHash, e -> e, (a, b) -> b));
-
-		Map<String, CommitEvaluation> refByHash = referenceResults.stream()
-				.collect(Collectors.toMap(CommitEvaluation::commitHash, e -> e, (a, b) -> b));
+				.collect(Collectors.toMap(CommitEvaluation::commitHash, Function.identity(), (a, b) -> b));
 
 		// Check reference results that mining missed or got wrong
 		for (CommitEvaluation ref : referenceResults) {
@@ -104,9 +102,8 @@ public class MiningComparator {
 					GapCategory.MISSING_DSL_RULE,
 					null, ref.dslRule(),
 					"Reference has DSL rule but mining does not")); //$NON-NLS-1$
-		} else if (miningHasRule && mining.dslValidationResult() != null
-				&& !"VALID".equals(mining.dslValidationResult()) //$NON-NLS-1$
-				&& refHasRule) {
+		} else if (refHasRule && miningHasRule && mining.dslValidationResult() != null
+				&& !"VALID".equals(mining.dslValidationResult())) { //$NON-NLS-1$
 			GapCategory detailedCategory = categorizeDslError(mining.dslValidationResult());
 			report.addGap(new GapEntry(ref.commitHash(),
 					detailedCategory,

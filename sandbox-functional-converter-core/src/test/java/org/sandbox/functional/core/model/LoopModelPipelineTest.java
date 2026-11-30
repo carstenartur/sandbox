@@ -15,7 +15,9 @@ package org.sandbox.functional.core.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.sandbox.functional.core.operation.FilterOp;
@@ -138,16 +140,22 @@ class LoopModelPipelineTest {
     }
     
     @Test
-    void testHashCodeIncludesOperationsAndTerminal() {
-        LoopModel model1 = new LoopModel()
-            .addOperation(new FilterOp("x > 0"))
-            .withTerminal(new ForEachTerminal(List.of("print(x)")));
-        
-        LoopModel model2 = new LoopModel()
-            .addOperation(new FilterOp("x > 0"))
-            .withTerminal(new ForEachTerminal(List.of("print(x)")));
-        
-        assertThat(model1.hashCode()).isEqualTo(model2.hashCode());
+    void equivalentPipelinesAreInterchangeableHashKeys() {
+        Set<LoopModel> pipelines = new HashSet<>();
+        LoopModel stored = filteredForEach("x > 0", "print(x)");
+        pipelines.add(stored);
+
+        LoopModel equivalent = new LoopModel().withTerminal(new ForEachTerminal(List.of("print(x)")))
+            .addOperation(new FilterOp("x > 0"));
+        assertThat(equivalent).isNotSameAs(stored);
+        assertThat(pipelines).contains(equivalent);
+        assertThat(pipelines.contains(filteredForEach("x < 0", "print(x)"))).isFalse();
+        assertThat(pipelines.contains(filteredForEach("x > 0", "log(x)"))).isFalse();
+    }
+
+    private static LoopModel filteredForEach(String predicate, String statement) {
+        return new LoopModel().addOperation(new FilterOp(predicate))
+            .withTerminal(new ForEachTerminal(List.of(statement)));
     }
     
     @Test

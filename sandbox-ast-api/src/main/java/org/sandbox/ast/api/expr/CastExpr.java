@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.ast.api.expr;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.info.TypeInfo;
@@ -58,7 +59,7 @@ public record CastExpr(
 		if (expression == null) {
 			throw new IllegalArgumentException("Expression cannot be null");
 		}
-		type = type == null ? Optional.of(castType) : type;
+		type = Objects.requireNonNullElseGet(type, () -> Optional.of(castType));
 	}
 	
 	/**
@@ -88,9 +89,7 @@ public record CastExpr(
 	 * @return true if expression has this type
 	 */
 	public boolean expressionHasType(String qualifiedTypeName) {
-		return expression.type()
-		                 .map(t -> t.is(qualifiedTypeName))
-		                 .orElse(false);
+		return expression.type().filter(type -> type.is(qualifiedTypeName)).isPresent();
 	}
 	
 	/**
@@ -102,10 +101,10 @@ public record CastExpr(
 	public boolean isDowncast() {
 		// Simple heuristic: if expression type is Object or interface, likely downcast
 		return expression.type()
-		                 .map(t -> t.is("java.lang.Object") || 
+		                 .filter(t -> t.is("java.lang.Object") ||
 		                          t.qualifiedName().startsWith("java.") && 
 		                          !t.qualifiedName().equals(castType.qualifiedName()))
-		                 .orElse(false);
+		                 .isPresent();
 	}
 	
 	/**

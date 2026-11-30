@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.jdt.triggerpattern.test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -63,7 +64,7 @@ public class PatternParserTest {
 		assertNotNull(node, "Parser should return a non-null node");
 		assertTrue(node instanceof SimpleName, "Node should be a SimpleName");
 		SimpleName name = (SimpleName) node;
-		assertTrue(name.getIdentifier().equals("$x"), "Identifier should be $x");
+		assertEquals("$x", name.getIdentifier(), "Identifier should be $x");
 	}
 	@Test
 	public void testParseIfStatement() {

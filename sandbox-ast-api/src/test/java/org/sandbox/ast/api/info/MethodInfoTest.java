@@ -16,6 +16,9 @@ package org.sandbox.ast.api.info;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -195,6 +198,22 @@ class MethodInfoTest {
 		assertThat(method1).isEqualTo(method2);
 	}
 	
+	@Test
+	void builderOwnsItsParameterAndModifierCollections() {
+		TypeInfo type = TypeInfo.Builder.of(String.class).build();
+		ParameterInfo parameter = ParameterInfo.of("value", type);
+		List<ParameterInfo> parameters = new ArrayList<>();
+		EnumSet<Modifier> modifiers = EnumSet.of(Modifier.PUBLIC);
+		MethodInfo.Builder builder = MethodInfo.Builder.named("copy").returnType(type)
+			.parameters(parameters).modifiers(modifiers).addParameter(parameter);
+		parameters.add(parameter);
+		modifiers.clear();
+
+		MethodInfo method = builder.build();
+		assertThat(method.parameters()).containsExactly(parameter);
+		assertThat(method.modifiers()).containsExactly(Modifier.PUBLIC);
+	}
+
 	@Test
 	void testValidation_nullName() {
 		TypeInfo voidType = TypeInfo.Builder.of("void").build();

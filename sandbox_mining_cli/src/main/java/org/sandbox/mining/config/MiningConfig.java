@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -88,20 +89,20 @@ public class MiningConfig {
 		Object reposObj = mining.get("repositories"); //$NON-NLS-1$
 		if (reposObj instanceof List<?> reposList) {
 			config.repositories = reposList.stream().map(obj -> {
-				if (obj instanceof Map<?, ?> map) {
-					RepoEntry entry = new RepoEntry();
-					entry.setUrl((String) map.get("url")); //$NON-NLS-1$
-					Object branchObj = map.get("branch"); //$NON-NLS-1$
-					if (branchObj != null) {
-						entry.setBranch(branchObj.toString());
-					}
-					Object pathsObj = map.get("paths"); //$NON-NLS-1$
-					if (pathsObj instanceof List<?> pathsList) {
-						entry.setPaths(pathsList.stream().map(Object::toString).toList());
-					}
-					return entry;
+				if (!(obj instanceof Map<?, ?> map)) {
+					return null;
 				}
-				return null;
+				RepoEntry entry = new RepoEntry();
+				entry.setUrl((String) map.get("url")); //$NON-NLS-1$
+				Object branchObj = map.get("branch"); //$NON-NLS-1$
+				if (branchObj != null) {
+					entry.setBranch(branchObj.toString());
+				}
+				Object pathsObj = map.get("paths"); //$NON-NLS-1$
+				if (pathsObj instanceof List<?> pathsList) {
+					entry.setPaths(pathsList.stream().map(Object::toString).toList());
+				}
+				return entry;
 			}).filter(e -> e != null).toList();
 		}
 
@@ -129,19 +130,19 @@ public class MiningConfig {
 	}
 
 	public List<String> getHints() {
-		return hints;
+		return Collections.unmodifiableList(hints);
 	}
 
 	public void setHints(List<String> hints) {
-		this.hints = hints != null ? hints : Collections.emptyList();
+		this.hints = hints != null ? new ArrayList<>(hints) : Collections.emptyList();
 	}
 
 	public List<RepoEntry> getRepositories() {
-		return repositories;
+		return Collections.unmodifiableList(repositories);
 	}
 
 	public void setRepositories(List<RepoEntry> repositories) {
-		this.repositories = repositories != null ? repositories : Collections.emptyList();
+		this.repositories = repositories != null ? new ArrayList<>(repositories) : Collections.emptyList();
 	}
 
 	public int getMaxFilesPerRepo() {

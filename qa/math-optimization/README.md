@@ -1,5 +1,7 @@
 # Mathematics corpus and generated-Java qualification
 
+[Backblaze Reed–Solomon coding loops](results/backblaze-coding-loops/README.md) records ordinary Apply on all twelve upstream variants, including the typed source fragments and whole-buffer parity checks.
+
 The scanner uses the production extractor, optimizer, independent checker,
 emitter and complete generated-compilation-unit validation without modifying the
 input archives. Qualification tests and benchmarks compile and execute separate
@@ -59,6 +61,16 @@ The benchmark checks exact outputs and source/class hashes before and after
 each trial. `target/guarded-root-jmh.json` includes the qualification receipt
 hash; keep it with the receipt when interpreting timings. The CI job runs the
 source and benchmark-integrity tests without a timing threshold.
+
+The optional downstream receiver is qualified on the pinned G2 caller by ordinary JDT Apply, byte-identical Undo, complete raw hash coordinates and 59 upstream tests for each compiled variant. Run the following test after building the pinned SDK.
+
+```bash
+./mvnw -f qa/math-optimization/pom.xml -Dtest=BouncyCastleGuardedRootTest \
+  -Dsandbox.math.bc.root.upstream=true \
+  -Dsandbox.math.bc.observer.output=/tmp/qualified-g2-observer test
+```
+
+The [3-million-unit profile](profiles/bc-g2-observer.properties) reproduces the same source through whole-file Apply and the selected sign comparison. The default 100,000-unit budget yields zero edits. The producer-prefix proof binds the initialized fields, exact integer getters, receiver dispatch and original caller context. The [source and class receipt](results/2026-11-28-field-observer/producer-prefix-qualification.properties) binds this stronger proof to the exact product measured earlier. The comparative timing and isolated thread allocation measurements use the [archived public-call harness, source and class manifests](https://github.com/carstenartur/sandbox/blob/21722c22978b26d661dc3fc38e05698b37c901f3/qa/math-optimization/results/2026-11-28-field-observer/README.md).
 
 The 26 November 2026 local run on Temurin 25.0.5+8 and an AMD EPYC 7763
 measured the generated

@@ -180,7 +180,7 @@ public class StringRenderer implements StreamPipelineRenderer<String> {
      * Renders a block-lambda with comments.
      * Generates code like: {@code pipeline.method(var -> { // comment\n return expr; })}
      */
-    private String renderBlockLambda(String pipeline, String method, List<String> comments,
+    private String renderBlockLambda(String pipeline, String method, Iterable<String> comments,
                                       String returnStatement, String variableName) {
         StringBuilder sb = new StringBuilder();
         sb.append(pipeline).append('.').append(method).append('(').append(variableName).append(" -> {\n");

@@ -1,0 +1,5 @@
+warmup_ms,source,pairs,median_paired_ratio,n_gain,paired_ratios
+400,ByteOutputInput,5,2.4662,5,1.042 2.421 2.621 2.466 2.470
+400,OutputInputByte,5,1.4217,5,1.717 1.543 1.422 1.017 1.261
+3000,ByteOutputInput,5,1.9869,5,1.146 2.379 1.987 1.818 2.468
+3000,OutputInputByte,5,1.3726,4,1.569 1.373 0.949 1.373 1.257

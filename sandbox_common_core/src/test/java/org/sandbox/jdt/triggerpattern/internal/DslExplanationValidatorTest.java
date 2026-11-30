@@ -14,6 +14,8 @@
 package org.sandbox.jdt.triggerpattern.internal;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.IOException;
@@ -21,8 +23,6 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 import org.sandbox.jdt.triggerpattern.internal.HintFileParser.HintParseException;
@@ -48,7 +48,10 @@ class DslExplanationValidatorTest {
 	 */
 	@Test
 	void allCodeFencedDslExamplesAreValid() throws IOException {
-		String content = loadDslExplanation();
+		validateCodeFencedDslExamples(loadDslExplanation());
+	}
+
+	private static void validateCodeFencedDslExamples(String content) {
 		List<CodeBlock> blocks = extractCodeBlocks(content);
 		List<String> failures = new ArrayList<>();
 
@@ -69,12 +72,13 @@ class DslExplanationValidatorTest {
 				parser.parse(block.content);
 			} catch (HintParseException e) {
 				failures.add(String.format(
-						"Code block near line %d failed to parse: %s\n--- Block ---\n%s\n--- End ---", //$NON-NLS-1$
-						block.lineNumber, e.getMessage(), block.content));
+						"Code block near line %d failed to parse: %s", //$NON-NLS-1$
+						block.lineNumber, e.getMessage())
+						+ "\n--- Block ---\n" + block.content + "\n--- End ---"); //$NON-NLS-1$ //$NON-NLS-2$
 			}
 		}
 
-		assertFalse(failures.isEmpty() && failures.size() > blocks.stream()
+		assertTrue(failures.size() <= blocks.stream()
 				.filter(b -> b.content.contains(";;") //$NON-NLS-1$
 						&& !b.content.contains("NOT SUPPORTED") //$NON-NLS-1$
 						&& !b.content.contains("WRONG")) //$NON-NLS-1$
@@ -89,6 +93,65 @@ class DslExplanationValidatorTest {
 				System.err.println(f);
 			}
 		}
+	}
+
+	@Test
+	void rejectsDocumentationWhenMostEligibleExamplesAreInvalid() {
+		assertThrows(AssertionError.class, () -> validateCodeFencedDslExamples("""
+				```java
+				$x
+				=> $x
+				;;
+				```
+				```java
+				@id:
+				$x
+				;;
+				```
+				```java
+				@id:
+				$x
+				;;
+				```
+				"""));
+	}
+
+	@Test
+	void allowsDocumentationWhenExactlyHalfOfEligibleExamplesAreInvalid() {
+		validateCodeFencedDslExamples("""
+				```java
+				$x
+				=> $x
+				;;
+				```
+				```java
+				@id:
+				$x
+				;;
+				```
+				""");
+	}
+
+	@Test
+	void ignoredExamplesDoNotDiluteTheFailureThreshold() {
+		assertThrows(AssertionError.class, () -> validateCodeFencedDslExamples("""
+				```java
+				@id:
+				$x
+				;;
+				```
+				```java
+				NOT SUPPORTED
+				;;
+				```
+				```java
+				WRONG
+				;;
+				```
+				```java
+				<!treeKind: EXPRESSION>
+				```
+				"""));
 	}
 
 	/**
@@ -107,8 +170,6 @@ class DslExplanationValidatorTest {
 	 */
 	private static List<CodeBlock> extractCodeBlocks(String content) {
 		List<CodeBlock> blocks = new ArrayList<>();
-		Pattern fencePattern = Pattern.compile("^```\\s*$|^```\\w*\\s*$", Pattern.MULTILINE); //$NON-NLS-1$
-		Matcher matcher = fencePattern.matcher(content);
 
 		boolean inBlock = false;
 		int blockStart = 0;

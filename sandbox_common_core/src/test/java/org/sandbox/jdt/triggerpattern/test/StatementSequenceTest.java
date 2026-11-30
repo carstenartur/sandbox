@@ -14,6 +14,7 @@
 package org.sandbox.jdt.triggerpattern.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -25,8 +26,12 @@ import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.junit.jupiter.api.Test;
 import org.sandbox.jdt.triggerpattern.api.Match;
 import org.sandbox.jdt.triggerpattern.api.Pattern;
+import org.sandbox.jdt.triggerpattern.api.PatternIndex;
 import org.sandbox.jdt.triggerpattern.api.PatternKind;
+import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 import org.sandbox.jdt.triggerpattern.api.TriggerPatternEngine;
+import org.sandbox.jdt.triggerpattern.internal.FqnAwarePlaceholderAstMatcher;
+import org.sandbox.jdt.triggerpattern.internal.PatternParser;
 
 /**
  * Tests for Phase 2: Multi-Statement Pattern Matching with sliding window.
@@ -189,6 +194,36 @@ public class StatementSequenceTest {
 		assertEquals(1, matches.size(), "Should match block with variadic before return");
 	}
 	
+	@Test
+	void clearingMatcherStateLeavesEarlierDiagnosticsAndBindingsIndependent() {
+		var parser = new PatternParser();
+		var pattern = parser.parse(Pattern.of("new java.io.File($path)", PatternKind.CONSTRUCTOR)); //$NON-NLS-1$
+		var source = parser.parse(Pattern.of("new java.io.File(\"old\")", PatternKind.CONSTRUCTOR)); //$NON-NLS-1$
+		var matcher = new FqnAwarePlaceholderAstMatcher();
+
+		assertTrue(pattern.subtreeMatch(matcher, source));
+		var requirements = matcher.getUnknownSemanticRequirements();
+		var bindings = matcher.getBindings();
+		matcher.clearBindings();
+		assertTrue(matcher.getBindings().isEmpty());
+		assertTrue(matcher.getUnknownSemanticRequirements().isEmpty());
+		assertFalse(requirements.isEmpty());
+		assertTrue(bindings.containsKey("$path")); //$NON-NLS-1$
+	}
+
+	@Test
+	void batchWindowsKeepOnlyTheirOwnBindingsAndDiagnostics() {
+		var cu = parse("class T { void m() { new java.io.File(s); f(a); f(b); f(b); f(c); f(c); } }"); //$NON-NLS-1$
+		var unresolved = TransformationRule.of(Pattern.of("{ new java.io.File($p); }", PatternKind.STATEMENT_SEQUENCE), List.of()); //$NON-NLS-1$
+		var repeated = TransformationRule.of(Pattern.of("{ f($x); f($x); }", PatternKind.STATEMENT_SEQUENCE), List.of()); //$NON-NLS-1$
+		var matches = new PatternIndex(List.of(unresolved, repeated)).findAllMatches(cu);
+
+		assertFalse(matches.get(unresolved).getFirst().getUnknownSemanticRequirements().isEmpty());
+		var pairs = matches.get(repeated);
+		assertEquals(List.of("b", "c"), pairs.stream().map(match -> match.getBinding("$x").toString()).toList()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		assertTrue(pairs.stream().allMatch(match -> match.getUnknownSemanticRequirements().isEmpty()));
+	}
+
 	// --- Helper methods ---
 	
 	private CompilationUnit parse(String code) {

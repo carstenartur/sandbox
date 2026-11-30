@@ -79,10 +79,10 @@ class ContainerFlowComponentAssemblerTest {
 		assertEquals(2, component.edges().size());
 		assertTrue(component.edges().stream().anyMatch(edge ->
 				edge.targetNodeId().equals(mergedParameter.stableId())
-						&& edge.compilationUnitHandle().equals("Caller.java"))); //$NON-NLS-1$
+						&& "Caller.java".equals(edge.compilationUnitHandle()))); //$NON-NLS-1$
 		assertTrue(component.edges().stream().anyMatch(edge ->
 				edge.sourceNodeId().equals(mergedParameter.stableId())
-						&& edge.compilationUnitHandle().equals("Callee.java"))); //$NON-NLS-1$
+						&& "Callee.java".equals(edge.compilationUnitHandle()))); //$NON-NLS-1$
 		assertEquals("Caller.java", component.diagnostics().get(0).compilationUnitHandle()); //$NON-NLS-1$
 	}
 

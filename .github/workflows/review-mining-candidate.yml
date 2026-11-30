@@ -83,6 +83,8 @@ jobs:
           REVIEW_REASON: ${{ inputs.reason }}
         run: |
           set -euo pipefail
+          java -cp sandbox_mining_core/target/sandbox-mining-core.jar \
+            org.sandbox.mining.core.report.MiningPublicationCheck --candidate "$CANDIDATE_FILE"
           REASON_ARGS=()
           if [ -n "$REVIEW_REASON" ]; then
             REASON_ARGS=(--reason "$REVIEW_REASON")
@@ -100,6 +102,8 @@ jobs:
           CANDIDATE_ID: ${{ inputs.candidate_id }}
         run: |
           set -euo pipefail
+          java -cp sandbox_mining_core/target/sandbox-mining-core.jar \
+            org.sandbox.mining.core.report.MiningPublicationCheck --candidate "$CANDIDATE_FILE"
           DATA_WORKTREE="$RUNNER_TEMP/mining-candidate-review"
           git worktree add -B mining/candidates "$DATA_WORKTREE" origin/mining/candidates
           cp "$CANDIDATE_FILE" \
@@ -141,6 +145,17 @@ jobs:
             --candidate "$CANDIDATE_FILE" \
             --repo-root . \
             --actor "$REVIEW_ACTOR"
+
+      - name: Check promoted origin before opening the pull request
+        if: inputs.decision == 'approve'
+        env:
+          CANDIDATE_FILE: ${{ steps.candidate.outputs.file }}
+          CANDIDATE_ID: ${{ inputs.candidate_id }}
+        run: |
+          set -euo pipefail
+          fixture="sandbox_common_core/src/test/resources/org/sandbox/jdt/triggerpattern/promoted/$CANDIDATE_ID.json"
+          java -cp sandbox_mining_core/target/sandbox-mining-core.jar \
+            org.sandbox.mining.core.report.MiningPublicationCheck --candidate "$CANDIDATE_FILE" --fixture "$fixture"
 
       - name: Verify promotion rule and permanent fixture
         if: inputs.decision == 'approve'

@@ -38,7 +38,7 @@ class HintFileResourcesValidationTest {
 				"Known disabled hint file should be tracked for validation"); //$NON-NLS-1$
 	}
 
-	private static String formatProblems(List<HintFileValidationProblem> problems) {
+	private static String formatProblems(Iterable<HintFileValidationProblem> problems) {
 		StringBuilder sb = new StringBuilder("Hint file validation failed:\n"); //$NON-NLS-1$
 		for (HintFileValidationProblem problem : problems) {
 			sb.append("- ") //$NON-NLS-1$

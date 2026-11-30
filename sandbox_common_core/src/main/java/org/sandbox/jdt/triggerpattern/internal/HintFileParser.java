@@ -13,10 +13,9 @@
  *******************************************************************************/
 package org.sandbox.jdt.triggerpattern.internal;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.Reader;
-import java.io.StringReader;
+import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -118,6 +117,7 @@ import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 public final class HintFileParser {
 	
 	private static final Logger LOGGER = Logger.getLogger(HintFileParser.class.getName());
+	private static final java.util.regex.Pattern LINE_DELIMITER = java.util.regex.Pattern.compile("\r\n?|\n"); //$NON-NLS-1$
 
 	/**
 	 * Set of recognized value-less directive names (directives without ':' or '=').
@@ -157,11 +157,7 @@ public final class HintFileParser {
 		if (content == null || content.isBlank()) {
 			throw new HintParseException("Hint file content is empty", 0); //$NON-NLS-1$
 		}
-		try {
-			return parse(new StringReader(content));
-		} catch (IOException e) {
-			throw new HintParseException("I/O error reading hint file: " + e.getMessage(), 0, e); //$NON-NLS-1$
-		}
+		return parseContent(content);
 	}
 	
 	/**
@@ -173,10 +169,18 @@ public final class HintFileParser {
 	 * @throws IOException if an I/O error occurs
 	 */
 	public HintFile parse(Reader reader) throws HintParseException, IOException {
+		StringWriter content = new StringWriter();
+		try (reader) {
+			reader.transferTo(content);
+		}
+		return parseContent(content.toString());
+	}
+
+	private HintFile parseContent(String content) throws HintParseException {
 		HintFile hintFile = new HintFile();
 		foreachVariables.clear();
 		mapVariables.clear();
-		List<String> lines = readAndStripComments(reader, hintFile);
+		List<String> lines = readAndStripComments(content, hintFile);
 		
 		int i = 0;
 		while (i < lines.size()) {
@@ -213,13 +217,13 @@ public final class HintFileParser {
 	}
 	
 	/**
-	 * Reads all lines from a reader, stripping comments and extracting {@code <? ?>} blocks.
+	 * Reads the source lines, stripping comments and extracting {@code <? ?>} blocks.
 	 * 
 	 * <p>{@code <? ?>} blocks contain embedded Java code. Previously these were skipped;
 	 * now they are extracted and stored as {@link EmbeddedJavaBlock} entries in the
 	 * {@link HintFile} for compilation and execution.</p>
 	 */
-	private List<String> readAndStripComments(Reader reader, HintFile hintFile) throws IOException {
+	private List<String> readAndStripComments(String content, HintFile hintFile) {
 		List<String> result = new ArrayList<>();
 		boolean inBlockComment = false;
 		boolean inCustomCodeBlock = false;
@@ -227,56 +231,22 @@ public final class HintFileParser {
 		int customCodeStartOffset = 0;
 		StringBuilder customCodeBuilder = null;
 
-		// Read entire content to compute actual line offsets (handles CRLF vs LF)
-		String fullContent;
-		try (BufferedReader br = new BufferedReader(reader)) {
-			StringBuilder contentBuilder = new StringBuilder();
-			char[] buffer = new char[4096];
-			int read;
-			while ((read = br.read(buffer)) != -1) {
-				contentBuilder.append(buffer, 0, read);
-			}
-			fullContent = contentBuilder.toString();
-		}
+		var delimiters = LINE_DELIMITER.matcher(content);
+		int nextLineStart = 0;
+		do {
+			// Columns after a removed Java block still refer to the original source.
+			int sourceOffset = nextLineStart;
+			boolean terminated = delimiters.find();
+			String rawLine = content.substring(sourceOffset, terminated ? delimiters.start() : content.length());
+			nextLineStart = terminated ? delimiters.end() : -1;
+			int lineNumber = result.size() + 1;
 
-		// Split into lines preserving delimiter info for offset computation
-		List<String> rawLines = new ArrayList<>();
-		List<Integer> lineStartOffsets = new ArrayList<>();
-		int pos = 0;
-		while (pos <= fullContent.length()) {
-			lineStartOffsets.add(pos);
-			int nextLF = fullContent.indexOf('\n', pos);
-			int nextCR = fullContent.indexOf('\r', pos);
-			int lineEnd;
-			int nextLineStart;
-			if (nextLF == -1 && nextCR == -1) {
-				// Last line without trailing newline
-				rawLines.add(fullContent.substring(pos));
-				break;
-			} else if (nextCR >= 0 && (nextLF == -1 || nextCR < nextLF)) {
-				lineEnd = nextCR;
-				// CRLF or just CR
-				nextLineStart = (nextCR + 1 < fullContent.length() && fullContent.charAt(nextCR + 1) == '\n')
-						? nextCR + 2 : nextCR + 1;
-			} else {
-				lineEnd = nextLF;
-				nextLineStart = nextLF + 1;
-			}
-			rawLines.add(fullContent.substring(pos, lineEnd));
-			pos = nextLineStart;
-		}
-
-		for (int lineIdx = 0; lineIdx < rawLines.size(); lineIdx++) {
-			String rawLine = rawLines.get(lineIdx);
-			int lineNumber = lineIdx + 1;
-			int lineStartOffset = lineStartOffsets.get(lineIdx);
-				
 				// Handle <? ?> custom code blocks (continuation)
 				if (inCustomCodeBlock) {
 					if (rawLine.contains("?>")) { //$NON-NLS-1$
 						int endIdx = rawLine.indexOf("?>"); //$NON-NLS-1$
 						customCodeBuilder.append(rawLine, 0, endIdx);
-						int blockEndOffset = lineStartOffset + endIdx + 2;
+						int blockEndOffset = sourceOffset + endIdx + 2;
 						hintFile.addEmbeddedJavaBlock(new EmbeddedJavaBlock(
 								customCodeBuilder.toString(),
 								customCodeStartLine, lineNumber,
@@ -286,6 +256,7 @@ public final class HintFileParser {
 						inCustomCodeBlock = false;
 						customCodeBuilder = null;
 						rawLine = rawLine.substring(endIdx + 2);
+						sourceOffset += endIdx + 2;
 					} else {
 						customCodeBuilder.append(rawLine).append('\n');
 						result.add(""); //$NON-NLS-1$
@@ -313,19 +284,20 @@ public final class HintFileParser {
 							searchFrom = endIdx + 2;
 							continue;
 						}
-						int blockStartOffset = lineStartOffset + startIdx;
-						int blockEndOffset = lineStartOffset + endIdx + 2;
+						int blockStartOffset = sourceOffset + startIdx;
+						int blockEndOffset = sourceOffset + endIdx + 2;
 						hintFile.addEmbeddedJavaBlock(new EmbeddedJavaBlock(
 								javaSource, lineNumber, lineNumber,
 								blockStartOffset, blockEndOffset));
 						LOGGER.log(Level.FINE, "Extracted embedded Java block (single line {0})", lineNumber); //$NON-NLS-1$
 						rawLine = rawLine.substring(0, startIdx) + rawLine.substring(endIdx + 2);
-						searchFrom = startIdx; // Reset: content at startIdx changed
+						sourceOffset += endIdx + 2 - startIdx;
+						searchFrom = startIdx; // Continue after the removed block in the original source
 						// Continue loop to check for further blocks on the same line
 					} else {
 						// Multi-line <? ?> block
 						customCodeStartLine = lineNumber;
-						customCodeStartOffset = lineStartOffset + startIdx;
+						customCodeStartOffset = sourceOffset + startIdx;
 						customCodeBuilder = new StringBuilder();
 						customCodeBuilder.append(rawLine.substring(startIdx + 2)).append('\n');
 						LOGGER.log(Level.FINE, "Start of embedded Java block (multi-line, line {0})", lineNumber); //$NON-NLS-1$
@@ -386,7 +358,7 @@ public final class HintFileParser {
 				}
 				
 				result.add(sb.toString());
-			}
+		} while (nextLineStart >= 0);
 		
 		return result;
 	}
@@ -586,8 +558,8 @@ public final class HintFileParser {
 			throw new HintParseException("foreach directive requires a variable name", lineNumber); //$NON-NLS-1$
 		}
 		
-		Map<String, String> mappings = new LinkedHashMap<>();
 		List<String> entries = splitForeachEntries(value);
+		Map<String, String> mappings = LinkedHashMap.newLinkedHashMap(entries.size());
 		for (String entry : entries) {
 			entry = entry.trim();
 			if (entry.isEmpty()) {
@@ -635,8 +607,8 @@ public final class HintFileParser {
 			throw new HintParseException("map directive requires a name", lineNumber); //$NON-NLS-1$
 		}
 
-		Map<String, String> mappings = new LinkedHashMap<>();
 		List<String> entries = splitForeachEntries(value); // reuse comma-respecting split
+		Map<String, String> mappings = LinkedHashMap.newLinkedHashMap(entries.size());
 		for (String entry : entries) {
 			entry = entry.trim();
 			if (entry.isEmpty()) {
@@ -777,7 +749,7 @@ public final class HintFileParser {
 		String valuePlaceholder = "${" + varName + "_CONSTANT}"; //$NON-NLS-1$ //$NON-NLS-2$
 		
 		for (Map.Entry<String, String> entry : mappings.entrySet()) {
-			List<String> expandedLines = new ArrayList<>();
+			List<String> expandedLines = new ArrayList<>(ruleLines.size());
 			for (String line : ruleLines) {
 				String expanded = line.replace(keyPlaceholder, entry.getKey())
 						.replace(valuePlaceholder, entry.getValue());
@@ -819,7 +791,7 @@ public final class HintFileParser {
 		String valuePlaceholder = "#{" + mapName + "_VALUE}"; //$NON-NLS-1$ //$NON-NLS-2$
 
 		for (Map.Entry<String, String> entry : mappings.entrySet()) {
-			List<String> expandedLines = new ArrayList<>();
+			List<String> expandedLines = new ArrayList<>(ruleLines.size());
 			for (String line : ruleLines) {
 				String expanded = line.replace(keyPlaceholder, entry.getKey())
 						.replace(valuePlaceholder, entry.getValue());
@@ -878,18 +850,20 @@ public final class HintFileParser {
 			if (ruleLineIdx >= ruleLines.size()) {
 				throw new HintParseException("Rule has description but no pattern", startIndex + 1); //$NON-NLS-1$
 			}
-			firstLine = ruleLines.get(ruleLineIdx);
 		}
 		
 		// Keep the complete source, just as replacements already retain their
 		// continuation lines. A source guard can follow the final Java line or
 		// appear on its own :: line; multiple guards remain conjunctive.
 		StringBuilder sourceText = new StringBuilder();
-		while (ruleLineIdx < ruleLines.size() && !ruleLines.get(ruleLineIdx).startsWith("=>")) { //$NON-NLS-1$
+		for (String sourceLine : ruleLines.subList(ruleLineIdx, ruleLines.size())) {
+			if (sourceLine.startsWith("=>")) { //$NON-NLS-1$
+				break;
+			}
 			if (sourceText.length() > 0) {
 				sourceText.append('\n');
 			}
-			sourceText.append(ruleLines.get(ruleLineIdx));
+			sourceText.append(sourceLine);
 			ruleLineIdx++;
 		}
 		if (RuleAuthoringDocument.containsJavaTextBlock(sourceText.toString())) {
@@ -987,7 +961,7 @@ public final class HintFileParser {
 		// fully qualified names in source and replacement patterns
 		ImportDirective currentImports = new ImportDirective();
 		if (!alternatives.isEmpty()) {
-			List<String> replacementTexts = new ArrayList<>();
+			List<String> replacementTexts = new ArrayList<>(alternatives.size());
 			for (RewriteAlternative alt : alternatives) {
 				replacementTexts.add(alt.replacementPattern());
 			}

@@ -148,10 +148,9 @@ class GroupInvocationTest {
 	}
 
 	@Test void explicitlyPositionedTestNameIsVisibleToPeerSetupAndUserBeforeEach() {
-		for (boolean vintage : List.of(true, false)) {
+		for (var fixture : List.of(LegacyName.class, MigratedName.class)) {
 			events.clear();
-			var summary= GroupLaunch.run(vintage ? LegacyName.class : MigratedName.class,
-					vintage ? "junit-vintage" : "junit-jupiter", false);
+			var summary= GroupLaunch.run(fixture, fixture == LegacyName.class ? "junit-vintage" : "junit-jupiter", false);
 			counts(summary, 1, 1, 0, 0, 2, 0);
 			assertEquals(List.of("peer sees example", "user sees example", "body"), events);
 		}

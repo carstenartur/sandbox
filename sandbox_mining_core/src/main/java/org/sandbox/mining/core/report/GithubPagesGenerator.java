@@ -151,7 +151,7 @@ public class GithubPagesGenerator {
 	public String loadTemplate() throws IOException {
 		try (InputStream is = getClass().getResourceAsStream(TEMPLATE_RESOURCE)) {
 			if (is == null) {
-				return getDefaultTemplate();
+				return DEFAULT_TEMPLATE;
 			}
 			return new String(is.readAllBytes(), StandardCharsets.UTF_8);
 		}
@@ -168,8 +168,7 @@ public class GithubPagesGenerator {
 				.replace("{{red}}", String.valueOf(stats.getRed()));
 	}
 
-	private static String getDefaultTemplate() {
-		return """
+	private static final String DEFAULT_TEMPLATE = """
 				<!DOCTYPE html>
 				<html lang="en">
 				<head>
@@ -207,5 +206,4 @@ public class GithubPagesGenerator {
 				</body>
 				</html>
 				""";
-	}
 }

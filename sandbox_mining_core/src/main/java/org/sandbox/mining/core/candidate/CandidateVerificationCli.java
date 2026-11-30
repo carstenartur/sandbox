@@ -13,21 +13,28 @@
  *******************************************************************************/
 package org.sandbox.mining.core.candidate;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 
 /** Post-processes staged candidate JSON after discovery. */
 public final class CandidateVerificationCli {
@@ -44,8 +51,8 @@ public final class CandidateVerificationCli {
 				System.exit(exitCode);
 			}
 		} catch (Exception e) {
-			System.err.println("Candidate verification failed: " + e.getMessage()); //$NON-NLS-1$
-			e.printStackTrace(System.err);
+			System.err.println("Candidate verification failed (" + e.getClass().getSimpleName() //$NON-NLS-1$
+					+ "). Check the options, candidate files and report directory."); //$NON-NLS-1$
 			System.exit(1);
 		}
 	}
@@ -179,16 +186,13 @@ public final class CandidateVerificationCli {
 		List<MiningCandidate> updated = store.loadAll().stream()
 				.sorted(Comparator.comparing(MiningCandidate::getCandidateId))
 				.toList();
-		writeReport(updated, candidateDir, reportDir);
+		ReportSummary summary = writeReport(updated, candidateDir, reportDir);
 		if (reviewIssueIndex != null) {
 			Files.writeString(reviewIssueIndex, GSON.toJson(CandidateReviewIssues.index(updated, reviews)), StandardCharsets.UTF_8);
 		}
-		long ready = updated.stream()
-				.filter(candidate -> candidate.getStatus() == CandidateStatus.READY_FOR_REVIEW)
-				.count();
 		System.out.println("Candidate verification summary: " + verified + " verified, " //$NON-NLS-1$ //$NON-NLS-2$
 				+ failed + " failed, " + duplicates + " duplicates, " //$NON-NLS-1$ //$NON-NLS-2$
-				+ ready + " ready for review"); //$NON-NLS-1$
+				+ summary.readyForReview() + " ready for review"); //$NON-NLS-1$
 		return 0;
 	}
 
@@ -239,7 +243,7 @@ public final class CandidateVerificationCli {
 	 * This prevents multiple proposals from one commit from collapsing onto the
 	 * same schema-v2 filename during migration.
 	 */
-	private static void migrateLegacyCandidates(List<MiningCandidate> candidates,
+	private static void migrateLegacyCandidates(Collection<MiningCandidate> candidates,
 			CandidateStore store) throws IOException {
 		Map<String, Integer> nextOrdinalByOrigin = new HashMap<>();
 		for (MiningCandidate candidate : candidates) {
@@ -257,7 +261,6 @@ public final class CandidateVerificationCli {
 			nextOrdinalByOrigin.put(origin, ordinal + 1);
 			candidate.setCandidateId(null);
 			candidate.setCandidateOrdinal(ordinal);
-			candidate.setRevision(candidate.getRevision());
 			candidate.setSchemaVersion(2);
 			// Preserve the old source version under the canonical ID so a later
 			// fallback change can invalidate its verification and review revision.
@@ -302,51 +305,102 @@ public final class CandidateVerificationCli {
 		}
 	}
 
+	record ReportSummary(long readyForReview, long otherFailures, long unresolvedImports,
+			long rejected, long historicalReviews) {
+
+		static ReportSummary from(Iterable<MiningCandidate> candidates) {
+			long ready = 0;
+			long otherFailures = 0;
+			long unresolvedImports = 0;
+			long rejected = 0;
+			long historicalReviews = 0;
+			for (MiningCandidate candidate : candidates) {
+				CandidateStatus status = candidate.getStatus();
+				if (isDiscarded(status)) {
+					if (status == CandidateStatus.REJECTED) {
+						rejected++;
+					} else if (status == CandidateStatus.SUPERSEDED && candidate.getTransitions().stream()
+							.anyMatch(transition -> "CandidateReviewIssues".equals(transition.actor()))) {
+						historicalReviews++;
+					}
+					continue;
+				}
+				if (status == CandidateStatus.READY_FOR_REVIEW) {
+					ready++;
+				}
+				CandidateVerification verification = candidate.getVerification();
+				if (verification != null) {
+					if (verification.stage() == CandidateVerification.Stage.DEPENDENCY_RESOLUTION) {
+						unresolvedImports++;
+					} else if (!verification.successful()) {
+						otherFailures++;
+					}
+				}
+			}
+			return new ReportSummary(ready, otherFailures, unresolvedImports, rejected, historicalReviews);
+		}
+
+		String toMarkdown() {
+			return "- Candidates ready for review: " + readyForReview
+					+ "\n- Other deterministic verification failures: " + otherFailures
+					+ "\n- Candidates with unresolved imports (invalid source or unavailable dependencies): " + unresolvedImports
+					+ "\n- Rejected candidates: " + rejected
+					+ "\n- Historical closed reviews: " + historicalReviews + "\n";
+		}
+	}
+
 	private static boolean isDiscarded(CandidateStatus status) {
 		return status == CandidateStatus.REJECTED
 				|| status == CandidateStatus.DUPLICATE
 				|| status == CandidateStatus.SUPERSEDED;
 	}
 
-	private static void writeReport(List<MiningCandidate> candidates, Path candidateDir,
+	private static ReportSummary writeReport(List<MiningCandidate> candidates, Path candidateDir,
 			Path reportDir) throws IOException {
-		Files.createDirectories(reportDir);
-		Files.writeString(reportDir.resolve("candidates.json"), //$NON-NLS-1$
-				GSON.toJson(candidates) + System.lineSeparator(), StandardCharsets.UTF_8);
-
 		Path reportCandidates = reportDir.resolve("candidates"); //$NON-NLS-1$
 		Files.createDirectories(reportCandidates);
-		for (MiningCandidate candidate : candidates) {
-			String fileName = candidate.toFileName();
-			Path source = candidateDir.resolve(fileName);
-			if (Files.isRegularFile(source)) {
-				Files.copy(source, reportCandidates.resolve(fileName),
-						StandardCopyOption.REPLACE_EXISTING);
-			}
+		if (Files.isDirectory(candidateDir) && Files.isSameFile(candidateDir, reportCandidates)) {
+			throw new IOException("Candidate reports must be separate from the staged candidates"); //$NON-NLS-1$
 		}
+		int candidateCount = candidates.size();
+		JsonArray index = new JsonArray(candidateCount);
+		Set<String> currentIds = HashSet.newHashSet(candidateCount);
+		for (MiningCandidate candidate : candidates) {
+			JsonObject entry = GSON.toJsonTree(candidate).getAsJsonObject();
+			if (entry.has("sourceRepo")) { //$NON-NLS-1$
+				entry.addProperty("sourceRepo", publicRepositoryUrl(candidate.getSourceRepo())); //$NON-NLS-1$
+			}
+			index.add(entry);
+			currentIds.add(candidate.getCandidateId());
+			byte[] json = (GSON.toJson(entry) + System.lineSeparator()).getBytes(StandardCharsets.UTF_8);
+			Files.copy(new ByteArrayInputStream(json), reportCandidates.resolve(candidate.toFileName()),
+					StandardCopyOption.REPLACE_EXISTING);
+		}
+		removeObsoleteCandidateReports(reportCandidates, currentIds);
+		Files.writeString(reportDir.resolve("candidates.json"), //$NON-NLS-1$
+				GSON.toJson(index) + System.lineSeparator(), StandardCharsets.UTF_8);
 		Files.writeString(reportDir.resolve("candidates.html"), buildHtml(candidates), //$NON-NLS-1$
 				StandardCharsets.UTF_8);
-		String summary = "- Candidates ready for review: " + count(candidates, CandidateStatus.READY_FOR_REVIEW)
-				+ "\n- Other deterministic verification failures: " + candidates.stream()
-						.filter(candidate -> !isDiscarded(candidate.getStatus()) && candidate.getVerification() != null
-								&& !candidate.getVerification().successful()
-								&& candidate.getVerification().stage() != CandidateVerification.Stage.DEPENDENCY_RESOLUTION).count()
-				+ "\n- Candidates with unresolved imports (invalid source or unavailable dependencies): " + candidates.stream()
-						.filter(candidate -> !isDiscarded(candidate.getStatus()) && candidate.getVerification() != null
-								&& candidate.getVerification().stage() == CandidateVerification.Stage.DEPENDENCY_RESOLUTION).count()
-				+ "\n- Rejected candidates: " + count(candidates, CandidateStatus.REJECTED)
-				+ "\n- Historical closed reviews: " + candidates.stream()
-						.filter(candidate -> candidate.getStatus() == CandidateStatus.SUPERSEDED
-								&& candidate.getTransitions().stream().anyMatch(transition ->
-										"CandidateReviewIssues".equals(transition.actor()))).count() + "\n";
-		Files.writeString(reportDir.resolve("candidate-summary.md"), summary, StandardCharsets.UTF_8);
+		ReportSummary summary = ReportSummary.from(candidates);
+		Files.writeString(reportDir.resolve("candidate-summary.md"), summary.toMarkdown(), StandardCharsets.UTF_8);
+		return summary;
 	}
 
-	private static long count(List<MiningCandidate> candidates, CandidateStatus status) {
-		return candidates.stream().filter(candidate -> candidate.getStatus() == status).count();
+	private static void removeObsoleteCandidateReports(Path directory, Set<String> currentIds) throws IOException {
+		String suffix = MiningCandidate.FILE_SUFFIX;
+		try (var entries = Files.newDirectoryStream(directory, "*" + suffix)) { //$NON-NLS-1$
+			for (Path entry : entries) {
+				String name = directory.relativize(entry).toString();
+				String id = name.substring(0, name.length() - suffix.length());
+				if (MiningCandidate.isValidCandidateId(id) && !currentIds.contains(id)
+						&& Files.isRegularFile(entry, LinkOption.NOFOLLOW_LINKS)) {
+					Files.delete(entry);
+				}
+			}
+		}
 	}
 
-	private static String buildHtml(List<MiningCandidate> candidates) {
+	private static String buildHtml(Iterable<MiningCandidate> candidates) {
 		StringBuilder html = new StringBuilder();
 		html.append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">") //$NON-NLS-1$
 				.append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">") //$NON-NLS-1$
@@ -392,19 +446,31 @@ public final class CandidateVerificationCli {
 		return html.append("</tbody></table></body></html>\n").toString(); //$NON-NLS-1$
 	}
 
-	private static String commitUrl(MiningCandidate candidate) {
-		String repo = candidate.getSourceRepo();
-		if (repo == null || candidate.getSourceCommit() == null) {
-			return null;
+	private static String publicRepositoryUrl(String repository) {
+		if (repository == null) {
+			return ""; //$NON-NLS-1$
 		}
 		try {
-			URI uri = new URI(repo);
-			if (uri.getHost() == null || !("https".equalsIgnoreCase(uri.getScheme()) //$NON-NLS-1$
+			URI uri = new URI(repository);
+			if (uri.getHost() != null && ("https".equalsIgnoreCase(uri.getScheme()) //$NON-NLS-1$
 					|| "http".equalsIgnoreCase(uri.getScheme()))) { //$NON-NLS-1$
-				return null;
+				// The raw path preserves encoded repository names without exposing transport credentials.
+				String port = uri.getPort() < 0 ? "" : ":" + uri.getPort(); //$NON-NLS-1$ //$NON-NLS-2$
+				return uri.getScheme() + "://" + uri.getHost() + port + uri.getRawPath(); //$NON-NLS-1$
 			}
 		} catch (URISyntaxException e) {
+			// An unparseable origin cannot be projected to a public web URL.
+		}
+		return ""; //$NON-NLS-1$
+	}
+
+	private static String commitUrl(MiningCandidate candidate) {
+		String repo = publicRepositoryUrl(candidate.getSourceRepo());
+		if (repo.isEmpty() || candidate.getSourceCommit() == null) {
 			return null;
+		}
+		while (repo.endsWith("/")) { //$NON-NLS-1$
+			repo = repo.substring(0, repo.length() - 1);
 		}
 		if (repo.endsWith(".git")) { //$NON-NLS-1$
 			repo = repo.substring(0, repo.length() - 4);

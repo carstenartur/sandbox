@@ -17,6 +17,7 @@
   <dependency><groupId>org.apache.commons</groupId><artifactId>commons-imaging</artifactId><version>1.0.0-alpha6</version><classifier>sources</classifier><scope>test</scope></dependency>
   <dependency><groupId>org.jcodec</groupId><artifactId>jcodec</artifactId><version>0.2.3</version><scope>test</scope></dependency>
   <dependency><groupId>org.jcodec</groupId><artifactId>jcodec</artifactId><version>0.2.3</version><classifier>sources</classifier><scope>test</scope></dependency>
+  <dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version><scope>test</scope></dependency>
   <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>6.0.0</version></dependency>
   <dependency><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId><version>1.85.2</version></dependency>
   <dependency><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId><version>1.85.2</version><classifier>sources</classifier></dependency>
@@ -34,7 +35,7 @@
     <proc>none</proc><compilerArgs><arg>-Xlint:all</arg><arg>-Werror</arg></compilerArgs><failOnWarning>true</failOnWarning>
    </configuration></execution>
    <execution><id>guarded-root-strict-tests</id><phase>process-test-classes</phase><goals><goal>testCompile</goal></goals><configuration>
-    <testIncludes combine.self="override"><testInclude>**/GuardedQuadraticRootSourceTest.java</testInclude><testInclude>**/NormalizedScalar*Test.java</testInclude><testInclude>**/FieldGuardFactsTest.java</testInclude><testInclude>**/SourceBackedConstantTest.java</testInclude><testInclude>**/JavaImmutableValueTest.java</testInclude><testInclude>**/JavaValueAlgebraProofTest.java</testInclude><testInclude>**/JavaValueInverseReuseTest.java</testInclude><testInclude>**/JavaValueReuseTest.java</testInclude><testInclude>**/BouncyCastleGuardedRootTest.java</testInclude><testInclude>**/GuardedRootBenchmarkTest.java</testInclude><testInclude>**/BouncyCastleRuntimeCorpusTest.java</testInclude></testIncludes>
+    <testIncludes combine.self="override"><testInclude>**/GuardedQuadraticRootSourceTest.java</testInclude><testInclude>**/NormalizedScalar*Test.java</testInclude><testInclude>**/FieldGuardFactsTest.java</testInclude><testInclude>**/SourceBackedConstantTest.java</testInclude><testInclude>**/JavaImmutableValueTest.java</testInclude><testInclude>**/JavaValueAlgebraProofTest.java</testInclude><testInclude>**/JavaValueInverseReuseTest.java</testInclude><testInclude>**/JavaValueReuseTest.java</testInclude><testInclude>**/BouncyCastleGuardedRootTest.java</testInclude><testInclude>**/GuardedRootBenchmarkTest.java</testInclude><testInclude>**/BouncyCastleRuntimeCorpusTest.java</testInclude><testInclude>**/BouncyCastleFixture.java</testInclude></testIncludes>
     <proc>none</proc><compilerArgs><arg>-Xlint:all</arg><arg>-Werror</arg></compilerArgs><failOnWarning>true</failOnWarning>
    </configuration></execution>
   </executions></plugin>

@@ -68,27 +68,30 @@ public final class StatementDispatcher<C, R> {
 	/**
 	 * A handler entry that combines type matching, condition checking, and action execution.
 	 */
-	private static class HandlerEntry<C, R> {
-		final Class<? extends ASTNode> nodeType;
+	private static class HandlerEntry<N extends ASTNode, C, R> {
+		final Class<N> nodeType;
 		final Predicate<C> condition;
-		final BiFunction<ASTNode, C, Optional<R>> handler;
+		final Predicate<N> nodeCondition;
+		final BiFunction<N, C, Optional<R>> handler;
 
-		HandlerEntry(Class<? extends ASTNode> nodeType, Predicate<C> condition, BiFunction<ASTNode, C, Optional<R>> handler) {
+		HandlerEntry(Class<N> nodeType, Predicate<C> condition, Predicate<N> nodeCondition,
+				BiFunction<N, C, Optional<R>> handler) {
 			this.nodeType = nodeType;
 			this.condition = condition;
+			this.nodeCondition = nodeCondition;
 			this.handler = handler;
 		}
 
-		boolean matches(ASTNode node, C context) {
-			return nodeType.isInstance(node) && (condition == null || condition.test(context));
-		}
-
 		Optional<R> handle(ASTNode node, C context) {
-			return handler.apply(node, context);
+			if (!nodeType.isInstance(node) || (condition != null && !condition.test(context))) {
+				return Optional.empty();
+			}
+			N typedNode = nodeType.cast(node);
+			return nodeCondition.test(typedNode) ? handler.apply(typedNode, context) : Optional.empty();
 		}
 	}
 
-	private final List<HandlerEntry<C, R>> handlers = new ArrayList<>();
+	private final List<HandlerEntry<?, C, R>> handlers = new ArrayList<>();
 	private BiFunction<ASTNode, C, Optional<R>> defaultHandler;
 
 	private StatementDispatcher() {
@@ -146,12 +149,10 @@ public final class StatementDispatcher<C, R> {
 	 * @return the result from the first matching handler, or empty if no handler matches
 	 */
 	public Optional<R> dispatch(ASTNode node, C context) {
-		for (HandlerEntry<C, R> entry : handlers) {
-			if (entry.matches(node, context)) {
-				Optional<R> result = entry.handle(node, context);
-				if (result.isPresent()) {
-					return result;
-				}
+		for (HandlerEntry<?, C, R> entry : handlers) {
+			Optional<R> result = entry.handle(node, context);
+			if (result.isPresent()) {
+				return result;
 			}
 		}
 		if (defaultHandler != null) {
@@ -187,7 +188,7 @@ public final class StatementDispatcher<C, R> {
 	/**
 	 * Internal method to add a handler.
 	 */
-	void addHandler(HandlerEntry<C, R> entry) {
+	void addHandler(HandlerEntry<?, C, R> entry) {
 		handlers.add(entry);
 	}
 
@@ -202,6 +203,7 @@ public final class StatementDispatcher<C, R> {
 		private final StatementDispatcher<C, R> dispatcher;
 		private final Class<N> nodeType;
 		private Predicate<C> condition;
+		private Predicate<N> nodeCondition = node -> true;
 
 		HandlerBuilder(StatementDispatcher<C, R> dispatcher, Class<N> nodeType) {
 			this.dispatcher = dispatcher;
@@ -226,9 +228,9 @@ public final class StatementDispatcher<C, R> {
 		 * @return this builder for chaining
 		 */
 		public HandlerBuilder<N, C, R> matching(Predicate<N> nodeCondition) {
-			// Create a combined condition that checks both the context and the node
-			// Note: nodeCondition is stored for later application in the handler
-			// We'll need to apply this in the handler instead
+			if (nodeCondition != null) {
+				this.nodeCondition = this.nodeCondition.and(nodeCondition);
+			}
 			return this;
 		}
 
@@ -239,9 +241,7 @@ public final class StatementDispatcher<C, R> {
 		 * @return the dispatcher for chaining
 		 */
 		public StatementDispatcher<C, R> then(BiFunction<N, C, Optional<R>> handler) {
-			@SuppressWarnings("unchecked")
-			BiFunction<ASTNode, C, Optional<R>> wrappedHandler = (node, ctx) -> handler.apply((N) node, ctx);
-			dispatcher.addHandler(new HandlerEntry<>(nodeType, condition, wrappedHandler));
+			dispatcher.addHandler(new HandlerEntry<>(nodeType, condition, nodeCondition, handler));
 			return dispatcher;
 		}
 

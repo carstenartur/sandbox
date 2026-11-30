@@ -22,9 +22,7 @@ import javax.tools.ToolProvider;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import org.eclipse.core.runtime.FileLocator;
 import org.eclipse.core.runtime.NullProgressMonitor;
-import org.eclipse.core.runtime.Platform;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.dom.*;
 import org.eclipse.jface.text.Document;
@@ -47,7 +45,7 @@ class BouncyCastleRuntimeCorpusTest {
 
     @Test void realProductionClassesAreOptimizedCompiledAndRunWithoutChangingConstants() throws Exception {
         Map<String, String> sources = productionSources();
-        Path dependency = dependency();
+        Path dependency = BouncyCastleFixture.BINARY.path();
         Path before = temporary.resolve("before"), after = temporary.resolve("after");
         int changed = 0;
         for (String name : FILES) {
@@ -147,7 +145,11 @@ class BouncyCastleRuntimeCorpusTest {
         var current = mapper.readTree(sdk.resolve("qualification.json").toFile());
         var historical = mapper.readTree(sdk.resolve("qualification-0.5.3.json").toFile());
         var previous = mapper.readTree(sdk.resolve("qualification-2026-11-26-guarded-field.json").toFile());
+        var parity = mapper.readTree(sdk.resolve("qualification-2026-11-27-parity-observations.json").toFile());
+        var byteTable = mapper.readTree(sdk.resolve("qualification-2026-11-28-byte-table.json").toFile());
         var qualified = screenshotQualifications(sdk, current);
+        assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(byteTable)), qualified, "byte table capture");
+        assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(parity)), qualified, "parity observation capture");
         assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(current)), qualified, "current capture");
         assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(historical)), qualified, "historical capture");
         assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(previous)), qualified, "previous source pin capture");
@@ -172,7 +174,11 @@ class BouncyCastleRuntimeCorpusTest {
         var mapper = new ObjectMapper();
         var historical = mapper.readTree(sdk.resolve("qualification-0.5.3.json").toFile());
         var previous = mapper.readTree(sdk.resolve("qualification-2026-11-26-guarded-field.json").toFile());
-        return List.of(SdkIdentity.fromQualification(currentQualification), SdkIdentity.fromQualification(previous), SdkIdentity.fromQualification(historical));
+        var parity = mapper.readTree(sdk.resolve("qualification-2026-11-27-parity-observations.json").toFile());
+        var byteTable = mapper.readTree(sdk.resolve("qualification-2026-11-28-byte-table.json").toFile());
+        return List.of(SdkIdentity.fromQualification(currentQualification), SdkIdentity.fromQualification(byteTable),
+                SdkIdentity.fromQualification(parity),
+                SdkIdentity.fromQualification(previous), SdkIdentity.fromQualification(historical));
     }
 
     private static JsonNode screenshotEvidence(SdkIdentity sdk) {
@@ -197,17 +203,9 @@ class BouncyCastleRuntimeCorpusTest {
     private static Map<String, String> productionSources() throws Exception {
         Path fixture = checkout().resolve("sandbox_math_cleanup_test/fixtures/bcprov-1.85.2");
         var provenance = new com.fasterxml.jackson.databind.ObjectMapper().readTree(fixture.resolve("provenance.json").toFile());
-        String configured = System.getProperty("sandbox.math.bc.sourceArchive");
-        Path archive;
-        if (configured != null) archive = Path.of(configured);
-        else {
-            var bundle = Platform.getBundle("bcprov.source");
-            assertNotNull(bundle, "The pinned source bundle must be installed for production qualification");
-            archive = FileLocator.getBundleFileLocation(bundle).orElseThrow().toPath();
-        }
-        // Eclipse repackages the archive; the source-entry hashes below are identical.
-        String hashKey = configured == null ? "sourceArchiveSha256" : "mavenSourceArchiveSha256";
-        assertEquals(provenance.get(hashKey).asText(), digest(Files.readAllBytes(archive)));
+        Path archive = BouncyCastleFixture.SOURCES.path();
+        assertTrue(Set.of(provenance.required("sourceArchiveSha256").asText(), provenance.required("mavenSourceArchiveSha256").asText())
+                .contains(digest(Files.readAllBytes(archive))), "Expected a pinned Orbit or Maven 1.85.2 source archive");
         Map<String, String> sources = new java.util.LinkedHashMap<>();
         try (var jar = new JarFile(archive.toFile())) {
             for (String name : FILES) {
@@ -284,14 +282,6 @@ class BouncyCastleRuntimeCorpusTest {
         byte[] output = new byte[(Integer) type.getMethod("getDigestSize").invoke(digest)];
         type.getMethod("doFinal", byte[].class, int.class).invoke(digest, output, 0);
         return output;
-    }
-    private static Path dependency() throws Exception {
-        String configured = System.getProperty("sandbox.math.bc.jar");
-        if (configured != null) return Path.of(configured);
-        Class<?> digest = Class.forName("org.bouncycastle.crypto.Digest");
-        var bundle = FrameworkUtil.getBundle(digest);
-        if (bundle != null) return FileLocator.getBundleFileLocation(bundle).orElseThrow().toPath();
-        return Path.of(digest.getProtectionDomain().getCodeSource().getLocation().toURI());
     }
     private static Path checkout() {
         String configured = System.getProperty("sandbox.repository.root");

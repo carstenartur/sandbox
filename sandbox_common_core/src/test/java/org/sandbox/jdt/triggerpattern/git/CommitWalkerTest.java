@@ -14,109 +14,62 @@
 package org.sandbox.jdt.triggerpattern.git;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 
+import org.eclipse.jgit.api.Git;
+import org.eclipse.jgit.api.errors.GitAPIException;
+import org.eclipse.jgit.lib.PersonIdent;
+import org.eclipse.jgit.revwalk.RevCommit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * Tests for {@link CommitWalker}.
- *
- * <p>Tests the batch iteration logic without a real Git repository.</p>
- */
+/** Exercises batch iteration against a local repository with deterministic commit times. */
 class CommitWalkerTest {
 
 	@TempDir
-	Path tempDir;
+	Path repoDir;
 
 	@Test
-	void testNextBatchOnEmptyRepo() throws Exception {
-		// Initialize a bare git repo with at least one commit
-		Path repoDir = tempDir.resolve("test-repo");
-		Files.createDirectories(repoDir);
-
-		ProcessBuilder pb = new ProcessBuilder("git", "init", repoDir.toString());
-		pb.redirectErrorStream(true);
-		Process initProcess = pb.start();
-		initProcess.getInputStream().readAllBytes();
-		assertEquals(0, initProcess.waitFor());
-
-		// Create an initial commit
-		Path testFile = repoDir.resolve("README.md");
-		Files.writeString(testFile, "# Test");
-		exec(repoDir, "git", "add", ".");
-		exec(repoDir, "git", "-c", "user.name=Test", "-c", "user.email=test@test.com",
-				"commit", "-m", "Initial commit");
-
+	void readsInitialCommit() throws Exception {
+		RevCommit initial;
+		try (Git git = Git.init().setDirectory(repoDir.toFile()).call()) {
+			initial = commit(git, 0);
+		}
 		try (CommitWalker walker = new CommitWalker(repoDir)) {
-			List<?> batch = walker.nextBatch(null, null, 10);
-			assertNotNull(batch);
-			assertTrue(batch.size() >= 1);
+			assertEquals(List.of(initial), walker.nextBatch(null, null, 10));
 		}
 	}
 
 	@Test
 	void testNextBatchWithDateFilter() throws Exception {
-		Path repoDir = tempDir.resolve("date-repo");
-		Files.createDirectories(repoDir);
-
-		exec(repoDir, "git", "init", ".");
-		Files.writeString(repoDir.resolve("file.txt"), "content");
-		exec(repoDir, "git", "add", ".");
-		// Create a commit with a fixed date in the past using GIT_COMMITTER_DATE
-		ProcessBuilder pb = new ProcessBuilder("git", "-c", "user.name=Test",
-				"-c", "user.email=test@test.com",
-				"commit", "-m", "First commit",
-				"--date", "2020-01-01T00:00:00");
-		pb.directory(repoDir.toFile());
-		pb.environment().put("GIT_COMMITTER_DATE", "2020-01-01T00:00:00");
-		pb.redirectErrorStream(true);
-		Process p = pb.start();
-		p.getInputStream().readAllBytes();
-		assertEquals(0, p.waitFor());
-
+		try (Git git = Git.init().setDirectory(repoDir.toFile()).call()) {
+			commit(git, 0);
+		}
 		try (CommitWalker walker = new CommitWalker(repoDir)) {
-			// Date after the commit should return nothing
-			List<?> batch = walker.nextBatch(null, "2021-01-01", 10);
-			assertNotNull(batch);
-			assertEquals(0, batch.size());
+			assertEquals(List.of(), walker.nextBatch(null, "2021-01-01", 10));
 		}
 	}
 
 	@Test
 	void testBatchSizeLimiting() throws Exception {
-		Path repoDir = tempDir.resolve("batch-repo");
-		Files.createDirectories(repoDir);
-
-		exec(repoDir, "git", "init", ".");
-
-		// Create multiple commits
-		for (int i = 0; i < 5; i++) {
-			Files.writeString(repoDir.resolve("file" + i + ".txt"), "content " + i);
-			exec(repoDir, "git", "add", ".");
-			exec(repoDir, "git", "-c", "user.name=Test", "-c", "user.email=test@test.com",
-					"commit", "-m", "Commit " + i);
+		try (Git git = Git.init().setDirectory(repoDir.toFile()).call()) {
+			for (int i = 0; i < 5; i++) {
+				commit(git, i);
+			}
 		}
-
 		try (CommitWalker walker = new CommitWalker(repoDir)) {
-			List<?> batch = walker.nextBatch(null, null, 3);
-			assertNotNull(batch);
-			assertEquals(3, batch.size());
+			assertEquals(3, walker.nextBatch(null, null, 3).size());
 		}
 	}
 
-	private static void exec(Path workDir, String... cmd) throws IOException, InterruptedException {
-		ProcessBuilder pb = new ProcessBuilder(cmd);
-		pb.directory(workDir.toFile());
-		pb.redirectErrorStream(true);
-		Process p = pb.start();
-		p.getInputStream().readAllBytes();
-		assertEquals(0, p.waitFor());
+	private static RevCommit commit(Git git, int sequence) throws GitAPIException {
+		PersonIdent identity = new PersonIdent("Test", "test@example.org",
+				Instant.parse("2020-01-01T00:00:00Z").plusSeconds(sequence), ZoneOffset.UTC);
+		return git.commit().setAllowEmpty(true).setMessage("Commit " + sequence)
+				.setAuthor(identity).setCommitter(identity).call();
 	}
 }

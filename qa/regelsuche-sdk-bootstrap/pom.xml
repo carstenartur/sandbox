@@ -16,6 +16,20 @@
     <dependency><groupId>org.apache.maven.shared</groupId><artifactId>maven-invoker</artifactId><version>3.3.0</version></dependency>
     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.13.4</version><scope>test</scope></dependency>
   </dependencies>
+  <profiles>
+    <profile>
+      <id>published-sdk</id>
+      <activation><property><name>qualified.sdk.version</name></property></activation>
+      <dependencies>
+        <dependency>
+          <groupId>io.github.carstenartur</groupId>
+          <artifactId>regelsuche-optimization-sdk</artifactId>
+          <version>${qualified.sdk.version}</version>
+          <scope>runtime</scope>
+        </dependency>
+      </dependencies>
+    </profile>
+  </profiles>
   <build>
     <plugins>
       <plugin>
@@ -32,6 +46,10 @@
             <argument>${session.localRepository.basedir}</argument>
             <argument>${session.request.userSettingsFile.absolutePath}</argument>
             <argument>${session.request.globalSettingsFile.absolutePath}</argument>
+            <!-- A literal prefix keeps Maven's Boolean/List settings as String[] arguments. -->
+            <argument>offline=${session.request.offline}</argument>
+            <argument>profiles=${session.request.activeProfiles}</argument>
+            <argument>profiles=${session.request.inactiveProfiles}</argument>
           </arguments>
         </configuration>
       </plugin>

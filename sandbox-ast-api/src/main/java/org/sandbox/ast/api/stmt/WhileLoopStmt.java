@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.ast.api.stmt;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.expr.ASTExpr;
@@ -49,8 +50,8 @@ public record WhileLoopStmt(
 	 * @param body the loop body statement
 	 */
 	public WhileLoopStmt {
-		condition = condition == null ? Optional.empty() : condition;
-		body = body == null ? Optional.empty() : body;
+		condition = Objects.requireNonNullElse(condition, Optional.empty());
+		body = Objects.requireNonNullElse(body, Optional.empty());
 	}
 	
 	/**
@@ -78,9 +79,7 @@ public record WhileLoopStmt(
 	 * @return true if condition has this type
 	 */
 	public boolean conditionHasType(String qualifiedTypeName) {
-		return condition.flatMap(ASTExpr::type)
-		                .map(t -> t.is(qualifiedTypeName))
-		                .orElse(false);
+		return condition.flatMap(ASTExpr::type).filter(type -> type.is(qualifiedTypeName)).isPresent();
 	}
 	
 	/**
@@ -89,7 +88,7 @@ public record WhileLoopStmt(
 	 * @return true if the condition is present and has type {@code boolean}
 	 */
 	public boolean hasBooleanTypedCondition() {
-		return condition.map(c -> c.hasType("boolean")).orElse(false);
+		return condition.filter(c -> c.hasType("boolean")).isPresent();
 	}
 	
 	/**

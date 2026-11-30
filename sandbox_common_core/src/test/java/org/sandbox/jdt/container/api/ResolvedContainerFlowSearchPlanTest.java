@@ -11,6 +11,7 @@
 package org.sandbox.jdt.container.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -18,6 +19,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.sandbox.jdt.container.api.ContainerFlowSearchPlan.SearchKind;
+import org.sandbox.jdt.container.api.ContainerFlowSearchPlan.SearchSeed;
 import org.sandbox.jdt.container.api.ResolvedContainerFlowSearchPlan.ResolvedSearchTarget;
 import org.sandbox.jdt.container.api.ResolvedContainerFlowSearchPlan.TargetKind;
 
@@ -41,6 +43,28 @@ class ResolvedContainerFlowSearchPlanTest {
 
 		assertThrows(IllegalArgumentException.class,
 				() -> new ResolvedContainerFlowSearchPlan(List.of(target, target)));
+	}
+
+	@Test
+	void resolvedTargetKeepsOpaqueNodeIdAndHandleSeparate() {
+		String separator= "|METHOD_CALLERS|METHOD|"; //$NON-NLS-1$
+		ResolvedSearchTarget first= methodTarget("first" + separator + "second", //$NON-NLS-1$ //$NON-NLS-2$
+				SearchKind.METHOD_CALLERS, "third"); //$NON-NLS-1$
+		ResolvedSearchTarget second= methodTarget("first", SearchKind.METHOD_CALLERS, //$NON-NLS-1$
+				"second" + separator + "third"); //$NON-NLS-1$ //$NON-NLS-2$
+
+		assertEquals(List.of(first, second), new ResolvedContainerFlowSearchPlan(List.of(first, second)).targets());
+	}
+
+	@Test
+	void searchSeedKeepsBindingAndOwnerSeparate() {
+		assertNotEquals(fieldSearch("a|b", "c").stableKey(), fieldSearch("a", "b|c").stableKey()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		assertNotEquals(fieldSearch("a\\", "b|c").stableKey(), fieldSearch("a|b\\", "c").stableKey()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		assertEquals("FIELD_REFERENCES|binding|owner|field|-1", fieldSearch("binding", "owner").stableKey()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+	}
+
+	private static SearchSeed fieldSearch(String binding, String owner) {
+		return new SearchSeed("node", SearchKind.FIELD_REFERENCES, binding, owner, "field", -1, "search"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 	}
 
 	@Test
@@ -76,8 +100,12 @@ class ResolvedContainerFlowSearchPlanTest {
 	}
 
 	private static ResolvedSearchTarget methodTarget(SearchKind kind, String handle) {
+		return methodTarget("parameter:method:0", kind, handle); //$NON-NLS-1$
+	}
+
+	private static ResolvedSearchTarget methodTarget(String sourceNodeId, SearchKind kind, String handle) {
 		return new ResolvedSearchTarget(
-				"parameter:method:0", //$NON-NLS-1$
+				sourceNodeId,
 				kind,
 				TargetKind.METHOD,
 				"parameter-binding", //$NON-NLS-1$

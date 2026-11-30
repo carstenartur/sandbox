@@ -17,15 +17,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.sandbox.mining.core.config.MiningState;
 import org.sandbox.mining.core.config.MiningState.DeferredCommit;
 import org.sandbox.mining.core.config.MiningState.RepoState;
@@ -37,6 +44,160 @@ class MiningStateTest {
 
 @TempDir
 Path tempDir;
+
+@Test
+void queueAndCategoryViewsReflectStateUpdatesAndProtectTheirStructure() {
+	MiningState mining = new MiningState();
+	var repositories = mining.getRepositories();
+	RepoState state = mining.getRepoState("repo");
+	var deferred = state.getDeferredCommits();
+	var skipped = state.getPermanentlySkipped();
+	var counts = state.getCategoryHitCounts();
+
+	state.addDeferredCommit(new DeferredCommit("abc", "message", 5, "deferred", null, 0, 1));
+	assertEquals(1, deferred.size());
+	assertThrows(UnsupportedOperationException.class, deferred::clear);
+	state.moveToPermanentlySkipped("abc");
+	assertTrue(deferred.isEmpty());
+	assertEquals(List.of("abc"), skipped);
+	assertThrows(UnsupportedOperationException.class, skipped::clear);
+	state.incrementCategoryHitCount("Collections");
+	assertEquals(Map.of("Collections", 1), counts);
+	assertThrows(UnsupportedOperationException.class, counts::clear);
+	assertEquals(state, repositories.get("repo"));
+	assertThrows(UnsupportedOperationException.class, repositories::clear);
+}
+
+@Test
+void stateOwnsCollectionsPassedToQueueAndCategorySetters() {
+	RepoState state = new RepoState();
+	var deferred = new ArrayList<DeferredCommit>();
+	var skipped = new ArrayList<String>();
+	var counts = new LinkedHashMap<String, Integer>();
+	state.setDeferredCommits(deferred);
+	state.setPermanentlySkipped(skipped);
+	state.setCategoryHitCounts(counts);
+	deferred.add(new DeferredCommit());
+	skipped.add("extra");
+	counts.put("extra", 7);
+	assertTrue(state.getDeferredCommits().isEmpty());
+	assertTrue(state.getPermanentlySkipped().isEmpty());
+	assertTrue(state.getCategoryHitCounts().isEmpty());
+}
+
+@Test
+void mutableEpochAndCategoryListsAreCopiedBeforeUse() {
+	RepoState state = new RepoState();
+	var epochs = new ArrayList<>(List.of("first"));
+	var categories = new ArrayList<>(List.of("Collections"));
+	state.setCompletedEpochs(epochs);
+	state.setExhaustedCategories(categories);
+
+	epochs.clear();
+	categories.clear();
+	state.getCompletedEpochs().add("next");
+	state.getExhaustedCategories().add("Performance");
+	assertEquals(List.of("first", "next"), state.getCompletedEpochs());
+	assertEquals(List.of("Collections", "Performance"), state.getExhaustedCategories());
+	assertTrue(epochs.isEmpty());
+	assertTrue(categories.isEmpty());
+}
+
+@Test
+void immutableCompletedEpochsStillAllowTrackingProgress() {
+	RepoState state = new RepoState();
+	state.setCompletedEpochs(List.of("first"));
+	state.getCompletedEpochs().add("next");
+	assertEquals(List.of("first", "next"), state.getCompletedEpochs());
+}
+
+@Test
+void nullCompletedEpochsStillAllowTrackingProgress() {
+	RepoState state = new RepoState();
+	state.setCompletedEpochs(null);
+	state.getCompletedEpochs().add("new");
+	assertEquals(List.of("new"), state.getCompletedEpochs());
+}
+
+@Test
+void immutableExhaustedCategoriesStillAllowTrackingProgress() {
+	RepoState state = new RepoState();
+	state.setExhaustedCategories(List.of("Collections"));
+	state.getExhaustedCategories().add("Performance");
+	assertEquals(List.of("Collections", "Performance"), state.getExhaustedCategories());
+}
+
+@Test
+void nullExhaustedCategoriesStillAllowTrackingProgress() {
+	RepoState state = new RepoState();
+	state.setExhaustedCategories(null);
+	state.getExhaustedCategories().add("Streams");
+	assertEquals(List.of("Streams"), state.getExhaustedCategories());
+}
+
+@ParameterizedTest
+@ValueSource(strings = {"{}", "{\"completedEpochs\":null,\"exhaustedCategories\":null}"})
+void resumesLegacyTrackingListsAndPersistsProgress(String repositoryJson) throws IOException {
+	Path file = tempDir.resolve("state.json");
+	Files.writeString(file, "{\"repositories\":{\"repo\":" + repositoryJson + "}}");
+	MiningState mining = MiningState.load(file);
+	RepoState state = mining.getRepoState("repo");
+	state.getCompletedEpochs().add("first");
+	state.getExhaustedCategories().add("Collections");
+	mining.save(file);
+
+	RepoState reloaded = MiningState.load(file).getRepoState("repo");
+	assertEquals(List.of("first"), reloaded.getCompletedEpochs());
+	assertEquals(List.of("Collections"), reloaded.getExhaustedCategories());
+}
+
+@Test
+void resumesNullRepositoryMapWithoutLosingGlobalProgress() throws IOException {
+	Path file = tempDir.resolve("state.json");
+	Files.writeString(file, """
+			{"globalTotalProcessed":7,"repositories":null}
+			""");
+	MiningState state = MiningState.load(file);
+	state.updateLastProcessedCommit("repo", "commit");
+	state.save(file);
+
+	MiningState reloaded = MiningState.load(file);
+	assertEquals(8, reloaded.getGlobalTotalProcessed());
+	assertEquals("commit", reloaded.getLastProcessedCommit("repo"));
+}
+
+@Test
+void resumesNullDeferredQueuesAndHitCountsWithoutLosingRepositoryProgress() throws IOException {
+	Path file = tempDir.resolve("state.json");
+	Files.writeString(file, """
+			{"repositories":{"repo":{"totalProcessed":4,"deferredCommits":null,
+			 "permanentlySkipped":null,"categoryHitCounts":null},"unknown":null,
+			 "retained":{"deferredCommits":[{"hash":"pending"}],"permanentlySkipped":["old"],
+			 "categoryHitCounts":{"Streams":2}}}}
+			""");
+	MiningState state = MiningState.load(file);
+	RepoState repo = state.getRepoState("repo");
+	assertEquals(0, state.getRepositories().get("unknown").getTotalProcessed());
+	assertTrue(repo.getDeferredCommits().isEmpty());
+	assertTrue(repo.getPermanentlySkipped().isEmpty());
+	assertTrue(repo.getCategoryHitCounts().isEmpty());
+	repo.addDeferredCommit(new DeferredCommit("abc", "message", 5, "deferred", null, 0, 1));
+	repo.moveToPermanentlySkipped("abc");
+	repo.incrementCategoryHitCount("Collections");
+	state.save(file);
+
+	MiningState restored = MiningState.load(file);
+	assertEquals(List.of("repo", "unknown", "retained"), new ArrayList<>(restored.getRepositories().keySet()));
+	RepoState retained = restored.getRepoState("retained");
+	assertEquals("pending", retained.getDeferredCommits().getFirst().getHash());
+	assertEquals(List.of("old"), retained.getPermanentlySkipped());
+	assertEquals(2, retained.getCategoryHitCounts().get("Streams"));
+	RepoState reloaded = restored.getRepoState("repo");
+	assertEquals(4, reloaded.getTotalProcessed());
+	assertTrue(reloaded.getDeferredCommits().isEmpty());
+	assertEquals(List.of("abc"), reloaded.getPermanentlySkipped());
+	assertEquals(1, reloaded.getCategoryHitCounts().get("Collections"));
+}
 
 @Test
 void testDeferredCommitCreationAndGetters() {

@@ -122,7 +122,7 @@ public interface ASTExpr extends ASTWrapper {
 	 * @return true if the expression has this type
 	 */
 	default boolean hasType(String qualifiedTypeName) {
-		return type().map(t -> t.is(qualifiedTypeName)).orElse(false);
+		return type().filter(t -> t.is(qualifiedTypeName)).isPresent();
 	}
 	
 	/**
@@ -132,6 +132,6 @@ public interface ASTExpr extends ASTWrapper {
 	 * @return true if the expression has this type
 	 */
 	default boolean hasType(Class<?> clazz) {
-		return type().map(t -> t.is(clazz)).orElse(false);
+		return type().filter(t -> t.is(clazz)).isPresent();
 	}
 }

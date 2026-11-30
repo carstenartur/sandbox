@@ -62,7 +62,7 @@ public final class ConcurrentMembershipAnalyzer {
 				return true;
 			}
 		});
-		Map<String, Field> results= new LinkedHashMap<>();
+		Map<String, Field> results= LinkedHashMap.newLinkedHashMap(seeds.size());
 		for (var entry : seeds.entrySet()) {
 			var uses= new ArrayList<Use>();
 			String[] rejection= { "" }; //$NON-NLS-1$

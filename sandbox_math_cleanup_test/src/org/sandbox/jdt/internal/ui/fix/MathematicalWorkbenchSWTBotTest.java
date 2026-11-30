@@ -166,7 +166,10 @@ public class MathematicalWorkbenchSWTBotTest {
   button(preferences.widget,"New...","New…").click();
   SWTBotShell create=bot.shell("New Profile");create.bot().textWithLabel("Profile name:").setText("Mathematics qualification");
   button(create.widget,"OK").click();SWTBotShell profile=bot.activeShell();profile.bot().tabItem(TAB).activate();size(profile.widget);
-  var enabled=profile.bot().checkBox(ENABLE);assertFalse(enabled.isChecked());enabled.select();
+  var enabled=profile.bot().checkBox(ENABLE);assertFalse(enabled.isChecked());
+  var rootGuard=profile.bot().checkBox("Check both quadratic-root orientations at a downstream observer");
+  assertFalse(rootGuard.isEnabled());assertFalse(rootGuard.isChecked());enabled.select();
+  assertTrue(rootGuard.isEnabled());rootGuard.select();assertTrue(rootGuard.isChecked());rootGuard.deselect();
   assertEquals("Only BigInteger",profile.bot().comboBoxWithLabel("Numeric type profile:").getText());
   assertEquals("Nontrivial changes",profile.bot().comboBoxWithLabel("Source explanations:").getText());
   profile.bot().comboBoxWithLabel("Source explanations:").setSelection("All changes");
@@ -183,7 +186,7 @@ public class MathematicalWorkbenchSWTBotTest {
   profile.bot().comboBoxWithLabel("Numeric type profile:").setSelection("float and double");
   assertTrue(profile.bot().checkBox("float").isChecked());assertTrue(profile.bot().checkBox("double").isChecked());
   profile.bot().comboBoxWithLabel("Safety profile:").setSelection("Guard with unchanged original fallback");
-  assertFalse(profile.bot().checkBox(CONSENT).isEnabled());
+  assertFalse(profile.bot().checkBox(CONSENT).isEnabled());assertFalse(rootGuard.isEnabled());
   profile.bot().comboBoxWithLabel("Safety profile:").setSelection("Checked: throw ArithmeticException");
   assertFalse(button(profile.widget,"OK").isEnabled());
   button(profile.widget,"Select All").click();assertFalse(profile.bot().checkBox(CONSENT).isChecked(),"Select All must not supply checked consent");
@@ -246,6 +249,60 @@ public class MathematicalWorkbenchSWTBotTest {
   change.initializeValidationData(MONITOR);assertFalse(change.isValid(MONITOR).hasFatalError());Change undo=performAndCheck(change, MONITOR, first, second);
   assertNotEquals(beforeFirst,first.getSource());assertNotEquals(beforeSecond,second.getSource());
   undo.perform(MONITOR);assertEquals(beforeFirst,first.getSource());assertEquals(beforeSecond,second.getSource());
+  verifyPrivateKernelChangeGroup();
+ }
+
+ private void verifyPrivateKernelChangeGroup() throws Exception {
+  String source = """
+    package example;
+    public class TableExample {
+      static byte[][] lookup;
+      void encode(byte[][] coefficients, byte[][] inputs, byte[][] outputs, int rows, int inputsUsed, int from, int count) {
+        byte[][] table = lookup;
+        for (int output = 0; output < rows; output++) {
+          byte[] dest = outputs[output];
+          byte[] coeff = coefficients[output];
+          for (int pos = from; pos < from + count; pos++) {
+            int value = 0;
+            for (int input = 0; input < inputsUsed; input++) {
+              byte[] data = inputs[input];
+              byte[] products = table[coeff[input] & 255];
+              value ^= products[data[pos] & 255];
+            }
+            dest[pos] = (byte) value;
+          }
+        }
+      }
+    }
+    """;
+  var unit = unit("TableExample.java", source);
+  var options = enabledOptions();
+  options.put(MathCleanUpOptions.KINDS, "BYTE,INT");
+  options.put(MathCleanUpOptions.WORK_BUDGET, "1000000");
+  options.put(MathCleanUpOptions.TIMEOUT_SECONDS, "30");
+  options.put(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE, "true");
+  persist(project, options);
+  var cleanup = new MathematicalCleanUpCore(options);
+  assertFalse(cleanup.checkPreConditions(project, new ICompilationUnit[]{unit}, MONITOR).hasFatalError());
+  var change = CleanUpRefactoring.calculateChange(new CleanUpContext(unit, parse(unit)),
+    new ICleanUp[]{cleanup}, new ArrayList<>(), new HashSet<>());
+  assertNotNull(change);
+  var groups = change.getTextEditChangeGroups();
+  assertEquals(1, groups.length);
+  groups[0].setEnabled(false);
+  assertEquals(source, change.getPreviewContent(MONITOR));
+  groups[0].setEnabled(true);
+  String preview = change.getPreviewContent(MONITOR);
+  assertTrue(preview.contains("private static void interchangeKernel("));
+  assertTrue(preview.contains("interchangeKernel(table, coefficients, inputs, inputsUsed, outputs, rows, from, tableEnd)"));
+  var undo = performAndCheck(change, MONITOR, unit);
+  assertEquals(preview, unit.getSource());
+  var repeated = new MathematicalCleanUpCore(options);
+  assertFalse(repeated.checkPreConditions(project, new ICompilationUnit[]{unit}, MONITOR).hasFatalError());
+  assertNull(repeated.createFix(new CleanUpContext(unit, parse(unit))));
+  assertNotNull(undo);
+  undo.perform(MONITOR);
+  assertEquals(source, unit.getSource());
  }
 
  @Test @Order(4) void aggregateGroupSelectionRetainsGuardsAndChangedPhasesAreSkipped() throws Exception {
@@ -344,8 +401,11 @@ public class MathematicalWorkbenchSWTBotTest {
   args[5]=classpath.toString();assertEquals(Integer.valueOf(1),application.start(context));assertArrayEquals(classpathContents,Files.readAllBytes(classpath));
   args[5]=report.toString();
   assertEquals(IApplication.EXIT_OK,application.start(context));assertEquals(before,unit.getSource());
-  var json=new ObjectMapper().readTree(Files.readString(report));assertEquals("analysis",json.path("mode").asText());assertEquals(15,json.path("requestedOptions").size());
+  var json=new ObjectMapper().readTree(Files.readString(report));assertEquals("analysis",json.path("mode").asText());assertEquals(18,json.path("requestedOptions").size());
+  assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.ROOT_OBSERVER_GUARD).asText());
   assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.FIELD_INVERSIONS).asText());
+  assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.ORDERED_INPUT_PREFIX).asText());
+  assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE).asText());
   assertEquals("false",json.path("requestedOptions").path("cleanup.mathematics.tailRecursion").asText());
   assertEquals("UNSPECIFIED",json.path("requestedOptions").path(MathCleanUpOptions.VALUE_RUNTIME).asText());
   assertEquals("5",json.path("requestedOptions").path(MathCleanUpOptions.TIMEOUT_SECONDS).asText());

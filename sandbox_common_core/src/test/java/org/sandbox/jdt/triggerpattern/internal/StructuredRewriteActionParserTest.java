@@ -138,6 +138,15 @@ class StructuredRewriteActionParserTest {
 	}
 
 	@Test
+	void returnsAnImmutableSingletonForOneAction() throws HintParseException {
+		List<StructuredRewriteAction> actions= StructuredRewriteActionParser.parse(
+				" removeDeclaration() ", 7, RewriteActionCatalog.standard()); //$NON-NLS-1$
+		assertEquals(1, actions.size());
+		assertEquals("removeDeclaration", actions.getFirst().name()); //$NON-NLS-1$
+		assertThrows(UnsupportedOperationException.class, actions::clear);
+	}
+
+	@Test
 	void rejectsUnknownMissingDuplicateAndMalformedActions() {
 		List<String> invalid= List.of(
 				"void $name()\n=>! unknown()\n;;", //$NON-NLS-1$

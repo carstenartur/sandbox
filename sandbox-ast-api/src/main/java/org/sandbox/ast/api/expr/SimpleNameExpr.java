@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.ast.api.expr;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import org.sandbox.ast.api.info.MethodInfo;
@@ -66,10 +67,10 @@ public record SimpleNameExpr(
 		if (identifier.isEmpty()) {
 			throw new IllegalArgumentException("Identifier cannot be empty");
 		}
-		variableBinding = variableBinding == null ? Optional.empty() : variableBinding;
-		methodBinding = methodBinding == null ? Optional.empty() : methodBinding;
-		typeBinding = typeBinding == null ? Optional.empty() : typeBinding;
-		type = type == null ? Optional.empty() : type;
+		variableBinding = Objects.requireNonNullElse(variableBinding, Optional.empty());
+		methodBinding = Objects.requireNonNullElse(methodBinding, Optional.empty());
+		typeBinding = Objects.requireNonNullElse(typeBinding, Optional.empty());
+		type = Objects.requireNonNullElse(type, Optional.empty());
 	}
 	
 	/**
@@ -132,7 +133,7 @@ public record SimpleNameExpr(
 	 * @return true if variable is final
 	 */
 	public boolean isFinalVariable() {
-		return variableBinding.map(VariableInfo::isFinal).orElse(false);
+		return variableBinding.filter(VariableInfo::isFinal).isPresent();
 	}
 	
 	/**
@@ -141,7 +142,7 @@ public record SimpleNameExpr(
 	 * @return true if variable is static
 	 */
 	public boolean isStaticVariable() {
-		return variableBinding.map(VariableInfo::isStatic).orElse(false);
+		return variableBinding.filter(VariableInfo::isStatic).isPresent();
 	}
 	
 	/**
@@ -150,7 +151,7 @@ public record SimpleNameExpr(
 	 * @return true if variable is a field
 	 */
 	public boolean isField() {
-		return variableBinding.map(VariableInfo::isField).orElse(false);
+		return variableBinding.filter(VariableInfo::isField).isPresent();
 	}
 	
 	/**
@@ -159,7 +160,7 @@ public record SimpleNameExpr(
 	 * @return true if variable is a parameter
 	 */
 	public boolean isParameter() {
-		return variableBinding.map(VariableInfo::isParameter).orElse(false);
+		return variableBinding.filter(VariableInfo::isParameter).isPresent();
 	}
 	
 	/**
@@ -168,7 +169,7 @@ public record SimpleNameExpr(
 	 * @return true if variable is a record component
 	 */
 	public boolean isRecordComponent() {
-		return variableBinding.map(VariableInfo::isRecordComponent).orElse(false);
+		return variableBinding.filter(VariableInfo::isRecordComponent).isPresent();
 	}
 	
 	/**
@@ -177,7 +178,7 @@ public record SimpleNameExpr(
 	 * @return true if variable is a local variable
 	 */
 	public boolean isLocalVariable() {
-		return variableBinding.map(VariableInfo::isLocalVariable).orElse(false);
+		return variableBinding.filter(VariableInfo::isLocalVariable).isPresent();
 	}
 	
 	/**
@@ -187,7 +188,7 @@ public record SimpleNameExpr(
 	 * @return true if variable has this type
 	 */
 	public boolean variableHasType(String qualifiedTypeName) {
-		return variableBinding.map(v -> v.hasType(qualifiedTypeName)).orElse(false);
+		return variableBinding.filter(v -> v.hasType(qualifiedTypeName)).isPresent();
 	}
 	
 	/**

@@ -71,6 +71,7 @@ public final class EmbeddedJavaCompiler {
 
 	/**
 	 * Result of compiling an embedded Java block.
+	 * The lists capture the compilation results in order and retain the original AST nodes.
 	 *
 	 * @param compilationUnit the parsed AST compilation unit
 	 * @param problems        compilation problems (errors and warnings)
@@ -90,6 +91,13 @@ public final class EmbeddedJavaCompiler {
 			String syntheticClassName,
 			List<SourceLineMapping> lineMappings,
 			int syntheticHeaderLength) {
+
+		public CompilationResult {
+			problems = problems == null ? null : Collections.unmodifiableList(new ArrayList<>(problems));
+			guardMethods = guardMethods == null ? null : Collections.unmodifiableList(new ArrayList<>(guardMethods));
+			fixMethods = fixMethods == null ? null : Collections.unmodifiableList(new ArrayList<>(fixMethods));
+			lineMappings = lineMappings == null ? null : Collections.unmodifiableList(new ArrayList<>(lineMappings));
+		}
 
 		/**
 		 * Backwards-compatible constructor without fixMethods, syntheticClassName,
@@ -193,11 +201,11 @@ public final class EmbeddedJavaCompiler {
 	static String buildSyntheticSource(String className, String embeddedCode) {
 		StringBuilder sb = new StringBuilder();
 		sb.append("package ").append(SYNTHETIC_PACKAGE).append(";\n"); //$NON-NLS-1$ //$NON-NLS-2$
-		sb.append("\n"); //$NON-NLS-1$
+		sb.append('\n');
 		sb.append("public class ").append(className).append(" {\n"); //$NON-NLS-1$ //$NON-NLS-2$
 		sb.append(embeddedCode);
 		if (!embeddedCode.endsWith("\n")) { //$NON-NLS-1$
-			sb.append("\n"); //$NON-NLS-1$
+			sb.append('\n');
 		}
 		sb.append("}\n"); //$NON-NLS-1$
 		return sb.toString();

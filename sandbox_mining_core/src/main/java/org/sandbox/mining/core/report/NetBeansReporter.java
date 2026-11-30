@@ -45,7 +45,7 @@ public class NetBeansReporter {
 	public String format(List<CommitEvaluation> evaluations) {
 		StringBuilder sb = new StringBuilder();
 		for (CommitEvaluation eval : evaluations) {
-			sb.append(formatLine(eval)).append("\n"); //$NON-NLS-1$
+			sb.append(formatLine(eval)).append('\n');
 		}
 		return sb.toString();
 	}

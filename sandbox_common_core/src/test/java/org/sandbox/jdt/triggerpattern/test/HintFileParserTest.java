@@ -21,9 +21,13 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.io.StringReader;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.sandbox.jdt.triggerpattern.api.GuardExpression;
 import org.sandbox.jdt.triggerpattern.api.HintFile;
 import org.sandbox.jdt.triggerpattern.api.PatternKind;
@@ -1636,6 +1640,24 @@ public class HintFileParserTest {
 		var block = hintFile.getEmbeddedJavaBlocks().get(0);
 		assertTrue(block.getStartOffset() >= 0);
 		assertTrue(block.getEndOffset() > block.getStartOffset());
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "\n", "\r\n", "\r" })
+	void preservesOriginalRangesOfAdjacentEmbeddedBlocks(String delimiter) throws HintParseException, IOException {
+		String first = "<? int a; ?>";
+		String second = "<?" + delimiter + "int b; ?>";
+		String third = "<? int c; ?>";
+		String content = "<!description: block locations>\r\n" + first + second + " " + third
+				+ delimiter + "$x.oldMethod()\n=> $x.newMethod()\r;;";
+
+		HintFile hints = parser.parse(new StringReader(content));
+		var blocks = hints.getEmbeddedJavaBlocks();
+		assertEquals(List.of(first, second, third), blocks.stream()
+				.map(block -> content.substring(block.getStartOffset(), block.getEndOffset())).toList());
+		assertEquals(List.of(2, 2, 3), blocks.stream().map(block -> block.getStartLine()).toList());
+		assertEquals(List.of(2, 3, 3), blocks.stream().map(block -> block.getEndLine()).toList());
+		assertEquals(1, hints.getRules().size());
 	}
 
 	@Test

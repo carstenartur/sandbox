@@ -13,6 +13,7 @@
  *******************************************************************************/
 package org.sandbox.jdt.triggerpattern.api;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -86,9 +87,9 @@ public final class TransformationRule {
 		this.sourcePattern = Objects.requireNonNull(sourcePattern, "Source pattern cannot be null"); //$NON-NLS-1$
 		this.sourceGuard = sourceGuard;
 		this.alternatives = alternatives != null
-				? Collections.unmodifiableList(alternatives)
-				: Collections.emptyList();
-		this.importDirective = importDirective;
+				? Collections.unmodifiableList(new ArrayList<>(alternatives))
+				: List.of();
+		this.importDirective = ImportDirective.snapshot(importDirective);
 		this.severity = severity;
 	}
 	
@@ -151,7 +152,7 @@ public final class TransformationRule {
 	}
 	
 	/**
-	 * Returns the import directive for this rule.
+	 * Returns the read-only import directive captured when this rule was created.
 	 * 
 	 * @return the import directive, or {@code null} if no imports are specified
 	 * @since 1.3.2

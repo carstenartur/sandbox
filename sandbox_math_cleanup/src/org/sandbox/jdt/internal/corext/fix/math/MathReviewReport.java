@@ -22,6 +22,8 @@ public final class MathReviewReport {
     }
 
     private static MathCandidateReview.Assessment assess(MathematicalAnalysis.VerifiedRegion region, MathCleanUpOptions options) {
+        if (region.tableLoopInterchange() != null) return unassessed(MathCleanUpOptions.TABLE_LOOP_CONTRACT);
+        if (region.orderedInputPrefix() != null) return unassessed(region.orderedInputPrefix().controlCost());
         if (region.constructorGuard() != null) return unassessed(region.constructorGuard().description());
         if (region.fieldInversion() != null) return unassessed(region.fieldInversion().description());
         if (region.fixedPower() != null) {

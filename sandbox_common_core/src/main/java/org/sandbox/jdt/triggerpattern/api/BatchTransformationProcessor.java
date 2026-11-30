@@ -27,30 +27,39 @@ import org.sandbox.jdt.triggerpattern.api.GuardContext.UnknownSemanticRequiremen
 import org.sandbox.jdt.triggerpattern.api.GuardExpression.Evaluation;
 import org.sandbox.jdt.triggerpattern.api.GuardExpression.TruthValue;
 
-/** Batch processor for applying all transformation rules from a {@link HintFile}. */
+/**
+ * Batch processor for applying transformation rules from a {@link HintFile}.
+ * The processor indexes the selected rules and captures the hint file's case
+ * sensitivity and binding policy at construction.
+ */
 public final class BatchTransformationProcessor {
 
 	private final HintFile hintFile;
 	private final PatternIndex patternIndex;
+	private final HintBindingPolicy bindingPolicy;
 
 	public BatchTransformationProcessor(HintFile hintFile) {
-		this.hintFile= hintFile;
-		this.patternIndex= new PatternIndex(hintFile.getRules());
-		this.patternIndex.setCaseInsensitive(hintFile.isCaseInsensitive());
+		this(hintFile, hintFile.getRules());
 	}
 
 	public BatchTransformationProcessor(HintFile hintFile, List<TransformationRule> resolvedRules) {
 		this.hintFile= hintFile;
+		this.bindingPolicy= hintFile.getBindingPolicy();
 		this.patternIndex= new PatternIndex(resolvedRules);
 		this.patternIndex.setCaseInsensitive(hintFile.isCaseInsensitive());
 	}
 
+	/** Returns the original hint file supplied at construction. */
 	public HintFile getHintFile() {
 		return hintFile;
 	}
 
 	public PatternIndex getPatternIndex() {
 		return patternIndex;
+	}
+
+	boolean requiresBindings(SemanticRewritePlan plan) {
+		return bindingPolicy == HintBindingPolicy.REQUIRED || !plan.isEmpty();
 	}
 
 	public List<TransformationResult> process(CompilationUnit cu) {
@@ -75,8 +84,7 @@ public final class BatchTransformationProcessor {
 		}
 
 		SemanticRewritePlan effectivePlan= semanticPlan == null ? SemanticRewritePlan.empty() : semanticPlan;
-		boolean requiredBindings= hintFile.getBindingPolicy() == HintBindingPolicy.REQUIRED
-				|| !effectivePlan.isEmpty();
+		boolean requiredBindings= requiresBindings(effectivePlan);
 		List<TransformationResult> results= new ArrayList<>();
 		for (Map.Entry<TransformationRule, List<Match>> entry : allMatches.entrySet()) {
 			SemanticRewritePlanContext.checkCanceled();

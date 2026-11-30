@@ -175,14 +175,16 @@ public final class CharsetConstructorMigration {
     private static IMethodBinding target(ClassInstanceCreation node) {
         IMethodBinding old= node.resolveConstructorBinding();
         if (old == null || old.isRecovered() || node.getAnonymousClassDeclaration() != null) return null;
+        ITypeBinding declaringType= old.getDeclaringClass();
+        if (declaringType == null) return null;
         ITypeBinding[] parameters= old.getParameterTypes();
         if (parameters.length == 0 || parameters.length > 3) return null;
-        String owner= old.getDeclaringClass().getQualifiedName();
+        String owner= declaringType.getQualifiedName();
         String source= parameters[0].getQualifiedName();
         if (!("java.util.Scanner".equals(owner) && "java.io.File".equals(source)) //$NON-NLS-1$ //$NON-NLS-2$
                 && !("java.util.Formatter".equals(owner) && ("java.io.File".equals(source) || "java.lang.String".equals(source)))) return null; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         if (parameters.length > 1 && !"java.lang.String".equals(parameters[1].getQualifiedName())) return null; //$NON-NLS-1$
-        for (IMethodBinding method : old.getDeclaringClass().getDeclaredMethods()) {
+        for (IMethodBinding method : declaringType.getDeclaredMethods()) {
             ITypeBinding[] types= method.getParameterTypes();
             if (method.isConstructor() && types.length == ("java.util.Scanner".equals(owner) ? 2 : 3) //$NON-NLS-1$
                     && source.equals(types[0].getQualifiedName()) && "java.nio.charset.Charset".equals(types[1].getQualifiedName())) return method; //$NON-NLS-1$

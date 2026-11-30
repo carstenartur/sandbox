@@ -419,6 +419,7 @@ class MiningCliRecoveryTest {
 				hashes.add(git.commit().setMessage("change " + i).setAuthor(author).setCommitter(author).call().getName());
 			}
 		}
+		String repoUrl = source.toString().replace('\\', '/');
 		Path config = tempDir.resolve("repos.yml");
 		Files.writeString(config, """
 				mining:
@@ -428,24 +429,24 @@ class MiningCliRecoveryTest {
 				  repositories:
 				    - url: '%s'
 				      branch: main
-				""".formatted(source.toString().replace('\\', '/')));
-		return new Fixture(source, config, tempDir.resolve("state.json"), tempDir.resolve("output"), hashes);
+				""".formatted(repoUrl));
+		return new Fixture(tempDir, repoUrl, config, tempDir.resolve("state.json"), hashes);
 	}
 
-	private record Fixture(Path source, Path config, Path state, Path output, List<String> hashes) {
-		String repoUrl() { return source.toString().replace('\\', '/'); }
+	private record Fixture(Path sandboxRoot, String repoUrl, Path config, Path state, List<String> hashes) {
+		Path output() { return sandboxRoot.resolve("output"); }
 		MiningState loadState() throws IOException { return MiningState.load(state); }
 		String[] arguments(int commitsPerRequest) {
 			return new String[] { "--config", config.toString(), "--state", state.toString(),
-					"--output", output.toString(), "--sandbox-root", source.getParent().toString(),
+					"--output", output().toString(), "--sandbox-root", sandboxRoot.toString(),
 					"--commits-per-request", Integer.toString(commitsPerRequest) };
 		}
 		List<String> evaluatedCommits() {
-			return new JsonReporter().loadExistingEvaluations(output.resolve("evaluations.json"))
+			return new JsonReporter().loadExistingEvaluations(output().resolve("evaluations.json"))
 					.stream().map(CommitEvaluation::commitHash).toList();
 		}
 		Set<String> candidateCommits() throws IOException {
-			List<MiningCandidate> candidates = new CandidateStore(source.getParent().resolve("mining-candidates")).loadAll();
+			List<MiningCandidate> candidates = new CandidateStore(sandboxRoot.resolve("mining-candidates")).loadAll();
 			assertTrue(candidates.stream().allMatch(candidate -> candidate.getStatus() == CandidateStatus.DSL_VALID));
 			assertTrue(candidates.stream().allMatch(candidate -> "17".equals(candidate.getSourceVersion())
 					&& candidate.getSourceEvidence() != null && candidate.getSourceEvidence().diffHunk() != null),
@@ -455,7 +456,7 @@ class MiningCliRecoveryTest {
 	}
 
 	private static List<CommitEvaluation> evaluations(List<String> hashes, List<String> messages, String repo) {
-		List<CommitEvaluation> results = new ArrayList<>();
+		List<CommitEvaluation> results = new ArrayList<>(hashes.size());
 		for (int i = 0; i < hashes.size(); i++) {
 			results.add(new CommitEvaluation(hashes.get(i), messages.get(i), repo, Instant.now(), null,
 					true, null, false, null, 8, 7, 3, TrafficLight.GREEN, "Collections", false, null, true,

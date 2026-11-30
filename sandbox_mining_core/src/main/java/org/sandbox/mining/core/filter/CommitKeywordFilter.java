@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -81,14 +82,18 @@ public class CommitKeywordFilter {
 	 * @throws IOException if the file cannot be read
 	 */
 	public CommitKeywordFilter(Path keywordFile) throws IOException {
-		this.keywords = new ArrayList<>();
+		List<String> loadedKeywords = new ArrayList<>();
 		for (String line : Files.readAllLines(keywordFile, StandardCharsets.UTF_8)) {
 			String trimmed = line.trim();
 			if (!trimmed.isEmpty() && !trimmed.startsWith("#")) { //$NON-NLS-1$
-				keywords.add(trimmed.toLowerCase(Locale.ROOT));
+				loadedKeywords.add(trimmed.toLowerCase(Locale.ROOT));
 			}
 		}
-		this.patterns = compilePatterns(this.keywords);
+		List<Pattern> compiledPatterns = compilePatterns(loadedKeywords);
+		// Finish fallible work before initializing an instance that a subclass could finalize.
+		super();
+		this.keywords = loadedKeywords;
+		this.patterns = compiledPatterns;
 	}
 
 	/**
@@ -112,7 +117,7 @@ public class CommitKeywordFilter {
 				|| keyword.contains("[") || keyword.contains("("); //$NON-NLS-1$ //$NON-NLS-2$
 	}
 
-	private static List<Pattern> compilePatterns(List<String> keywords) {
+	private static List<Pattern> compilePatterns(Collection<String> keywords) {
 		List<Pattern> result = new ArrayList<>(keywords.size());
 		for (String kw : keywords) {
 			if (isRegex(kw)) {

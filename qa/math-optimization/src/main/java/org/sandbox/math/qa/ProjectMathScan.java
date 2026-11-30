@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -86,7 +87,7 @@ public final class ProjectMathScan {
                     + "It is not the ordinary Apply output; the numerical contract, source premises and timing limitations remain in this report.");
             receipt.put("scope", "Source analysis and exact Apply/Undo only; no whole-library behavior, timing or constant-time qualification.");
             mapper.writerWithDefaultPrettyPrinter().writeValue(output.resolve("inputs.json").toFile(), receipt);
-            int parsed = 0, errors = 0, regions = 0, replacements = 0;
+            int parsed = 0, errors = 0, regions = 0, accepted = 0, textEdits = 0;
             var benchmark = new Properties();
             benchmark.setProperty("schema", "sandbox.generated-corpus-fixture/v1");
             benchmark.setProperty("binarySha256", binaryHash);
@@ -125,8 +126,17 @@ public final class ProjectMathScan {
                         throw new IOException("Definition differs from the supplied archive: " + dependency.identity());
                 }
                 row.put("sourceDependencies", analysis.sourceDependencies().receipts());
-                row.put("status", "ANALYZED"); row.put("acceptedRegions", analysis.replacements().size()); row.put("diagnostics", analysis.diagnostics());
-                replacements += analysis.replacements().size();
+                row.put("byteTableAccumulations", analysis.byteTableAccumulations());
+                var helperDeclarations = new HashSet<MathematicalAnalysis.Replacement>();
+                for (var verified : analysis.evidence()) {
+                    var interchange = verified.tableLoopInterchange();
+                    if (interchange != null && interchange.kernel() != null) helperDeclarations.add(interchange.kernel().member());
+                }
+                int edits = analysis.replacements().size();
+                int acceptedRegions = edits - helperDeclarations.size();
+                row.put("status", "ANALYZED"); row.put("acceptedRegions", acceptedRegions);
+                row.put("textEdits", edits); row.put("diagnostics", analysis.diagnostics());
+                accepted += acceptedRegions; textEdits += edits;
                 if (analysis.changed()) {
                     var document = new Document(source);
                     var undo = analysis.newEdit().apply(document, TextEdit.CREATE_UNDO);
@@ -152,14 +162,14 @@ public final class ProjectMathScan {
                     mapper.writerWithDefaultPrettyPrinter().writeValue(evidence.toFile(), analysis.evidence());
                 }
                 rows.add(row);
-                if (parsed % 50 == 0) System.out.println("parsed=" + parsed + " acceptedRegions=" + replacements);
+                if (parsed % 50 == 0) System.out.println("parsed=" + parsed + " acceptedRegions=" + accepted);
             }
             verifySourceSnapshot(sourceRoot, contextHashes);
             CorpusFiles.requireHash(archive, args[4]);
             if (!binaryHash.equals(CorpusFiles.sha256(binary)) || !profileHash.equals(CorpusFiles.sha256(profile)) || !runtime.equals(runtimeInputs()))
                 throw new IOException("Inputs or runtime changed during scan");
             receipt.put("finishedAt", Instant.now().toString()); receipt.put("parsedFiles", parsed); receipt.put("parseErrorFiles", errors);
-            receipt.put("extractedRegions", regions); receipt.put("acceptedRegions", replacements); receipt.put("files", rows);
+            receipt.put("extractedRegions", regions); receipt.put("acceptedRegions", accepted); receipt.put("textEdits", textEdits); receipt.put("files", rows);
             String status = errors == 0 ? "COMPLETED" : "COMPLETED_WITH_PARSE_ERRORS";
             receipt.put("status", status);
             mapper.writerWithDefaultPrettyPrinter().writeValue(output.resolve("review.json").toFile(), receipt);
@@ -168,7 +178,7 @@ public final class ProjectMathScan {
                 benchmark.store(writer, "Exact ordinary Apply sources; performance and timing behavior remain unmeasured");
             }
             Files.writeString(output.resolve("COMPLETED"), status + "\nInputs unchanged. Counts are not measured program speedups.\n");
-            System.out.println(status + " parsed=" + parsed + " parseErrorFiles=" + errors + " acceptedRegions=" + replacements);
+            System.out.println(status + " parsed=" + parsed + " parseErrorFiles=" + errors + " acceptedRegions=" + accepted);
         }
     }
 
@@ -227,6 +237,9 @@ public final class ProjectMathScan {
         var values = new HashMap<String, String>(); properties.forEach((key, value) -> values.put(key.toString(), value.toString()));
         // An older pinned profile never grants the new opt-in. Keep its original bytes usable.
         values.putIfAbsent(MathCleanUpOptions.FIELD_INVERSIONS, "false");
+        values.putIfAbsent(MathCleanUpOptions.ORDERED_INPUT_PREFIX, "false");
+        values.putIfAbsent(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE, "false");
+        values.putIfAbsent(MathCleanUpOptions.ROOT_OBSERVER_GUARD, "false");
         if (!values.keySet().equals(MathCleanUpOptions.defaults(java).toMap().keySet()))
             throw new IOException("Profile must explicitly specify every required mathematics option, without extra keys");
         var options = MathCleanUpOptions.parse(values, java);

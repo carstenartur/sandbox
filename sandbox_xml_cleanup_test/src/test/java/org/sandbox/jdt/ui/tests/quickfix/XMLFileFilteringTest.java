@@ -118,9 +118,9 @@ public class XMLFileFilteringTest {
 	 * Mirrors the logic in XMLPlugin.isPDERelevantFile()
 	 */
 	private boolean isPDEFileName(String fileName) {
-		return fileName.equals("plugin.xml") || 
-		       fileName.equals("feature.xml") || 
-		       fileName.equals("fragment.xml");
+		return "plugin.xml".equals(fileName)
+				|| "feature.xml".equals(fileName)
+				|| "fragment.xml".equals(fileName);
 	}
 
 	/**

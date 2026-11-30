@@ -401,3 +401,56 @@ Sandbox verifies the Java bindings and source bodies for fixed-round byte-field 
 The fast path starts at two elements or factors and requires an exact arithmetic receiver class. The original Java runs for smaller inputs, null receivers and subclasses. The rewrite preserves scratch array allocation and the order of potentially throwing share reads. The fast path uses primitive locals and branches only on receiver class and length. The report records arithmetic operation counts.
 
 Run the opt-in upstream comparison with `mvn -f qa/math-optimization/pom.xml -Dtest=BouncyCastleThresholdInversionTest -Dsandbox.math.bc.threshold.upstream=true test`. It checks out one exact Bouncy Castle commit, rewrites both loops through the production adapter, compiles both versions, and compares results and subclass calls.
+
+### Review byte-table XOR reductions
+
+With `BYTE` and `INT` enabled, the cleanup recognizes XOR reductions built from byte-table lookups.
+It checks both a zero-initialized accumulator with a final store and a store for input zero followed
+by XOR updates in later iterations. The Backblaze source corpus contains six table implementations
+across these forms. The source report records the iteration bounds, four array bindings, lookup
+orientation, and the ordered array reads and writes. The lookup table may contain arbitrary bytes.
+
+For a checked candidate, select **Expand the first four inputs in byte-table loops** under **Preserve Java behavior** and **Lower estimated runtime**, or set `cleanup.mathematics.orderedInputPrefix=true` in a profile. This option defaults to off. Ordinary Apply expands four input iterations when the count is at least four and keeps the residual loop. The generated program reads the arrays in their original order. Counts below four still run the original body and pay for two additional comparisons.
+
+To select a contiguous position loop, enable the private-helper byte-table option or set
+`cleanup.mathematics.tableLoopInterchange=true` under **Preserve Java behavior** and
+**Lower estimated runtime**. Enable this option only when the input, coefficients and
+lookup arrays remain stable throughout the call and the caller has exclusive access
+to the output matrix and its rows. The cleanup records this requirement in the generated
+Java and in the evidence. The setting also permits adding a private static method, which
+is visible to Java reflection and can appear in stack samples. The setting defaults to off.
+
+The SDK chooses input, output, position as the target order. Four of the six detected source
+implementations qualify. One already has that order and storage strategy. Another indexes the table
+with the input byte first and retains this orientation even for asymmetric tables. Each input row can be reused
+for all outputs, and the innermost loop reads and writes adjacent byte positions.
+The first input initializes each output byte, then later inputs accumulate with XOR.
+The Java guard verifies bounds and rules out overlap between output rows or with any
+array row read by the fast path. Short position ranges, empty dimensions, aliased rows
+and invalid accesses take the original source path, preserving partial writes and exceptions.
+For a named top-level class or a static nested class, the cleanup moves the hot loop
+to a private static helper. The source method retains the bounds and alias checks and
+the complete original fallback. The helper receives the same array references, counts
+and window limits. On a selection ending within the method, an unsupported host or an
+additional loop in the same class, the cleanup can keep the guarded kernel inline.
+A fresh workbench Apply verifies the bindings of the call and all eight arguments, the
+method signature and loop body, and the original fallback. Undo restores both edits.
+The [qualification protocol](../qa/math-optimization/results/backblaze-coding-loops/complete-region/interchange-kernel/PROTOCOL.md)
+compares each generated encoder to its original and to the fastest existing encoder. The
+[complete public encode results](../qa/math-optimization/results/backblaze-coding-loops/complete-region/interchange-kernel/README.md)
+give the medians and all JVM ranges for all four generated and twelve original implementations.
+
+
+For the earlier four-input prefix, the two generated encoders showed higher median throughput than their respective originals in all six comparisons. Three fork ranges were disjoint. The upstream default was faster on all three workloads. The qualification includes the exact patches and complete-call measurements. [Backblaze source and timing qualification](../qa/math-optimization/results/backblaze-coding-loops/complete-region/README.md)
+
+### Downstream observations of quadratic roots
+
+The cleanup profile option `cleanup.mathematics.rootObserverGuard=true` enables **Check both quadratic-root orientations at a downstream observer** under Preserve Java behavior and Lower estimated runtime. The option defaults to off. Use it when qualifying a downstream call for which the raw square root is visible only through a fresh local array.
+
+For the pinned G2 caller, enable Mathematics and the observer option, then set **Search work budget** to **3,000,000**. The default 100,000 units exhaust the file budget before an edit. The ordinary Eclipse defaults of 2,000 states and 5 seconds produced the qualified edit on the verification host. The [reusable G2 profile](../qa/math-optimization/profiles/bc-g2-observer.properties) allows 20,000 states and a 15-second deadline for slower machines. It uses BigInteger, Preserve Java behavior and Lower estimated runtime.
+
+The refactoring checks the original producer prefix before copying it. It accepts only operations whose dispatch, values and class initialization are independent of the originating method frame. A potentially nullable local receiver, an unverified helper or an observer of the caller or a local class prevents the rewrite. When a caller supplies a stable BigInteger local with an unknown runtime class, the original caller checks that it is nonnull and exactly the JDK class before calling the specialization. Other values take the original call.
+
+The analyzer follows the two possible root orientations through the caller’s selected branch. It checks the Java methods, their initialization and writes, the ownership of temporary arrays, and the complete result representation. The original factory constructs both representatives. An unchanged operand or target sign is evaluated once. If the complete results agree, the caller can use either one. Otherwise the caller executes the original scalar calculation and continuation. The method that exposes a raw root to other callers retains its exact contract.
+
+On the pinned Bouncy Castle source, the observation occurs after Montgomery multiplication, sign selection and conditional negation in `mapToCurveAndIso3`. The same Java analysis applies to other eligible source methods. The [upstream qualification and full-call measurements](https://github.com/carstenartur/sandbox/blob/21722c22978b26d661dc3fc38e05698b37c901f3/qa/math-optimization/results/2026-11-28-field-observer/README.md) include the raw square-root predecessor and the unmodified Java implementation.

@@ -43,14 +43,14 @@ final class StructuredRewriteActionParser {
 	}
 
 	private List<StructuredRewriteAction> parseSequence() throws HintParseException {
-		List<StructuredRewriteAction> actions= new ArrayList<>();
+		List<StructuredRewriteAction> actions= new ArrayList<>(2);
 		skipWhitespace();
 		while (!atEnd()) {
 			StructuredRewriteAction action= parseAction();
 			try {
 				catalog.validate(action);
 			} catch (IllegalArgumentException exception) {
-				throw error(exception.getMessage());
+				throw error(exception.getMessage(), exception);
 			}
 			actions.add(action);
 			skipWhitespace();
@@ -66,7 +66,7 @@ final class StructuredRewriteActionParser {
 		if (actions.isEmpty()) {
 			throw error("Structured rewrite alternative contains no action"); //$NON-NLS-1$
 		}
-		return List.copyOf(actions);
+		return actions.size() == 1 ? List.of(actions.getFirst()) : List.copyOf(actions);
 	}
 
 	private StructuredRewriteAction parseAction() throws HintParseException {
@@ -97,7 +97,7 @@ final class StructuredRewriteActionParser {
 		try {
 			return new StructuredRewriteAction(name, arguments, lineNumber);
 		} catch (IllegalArgumentException exception) {
-			throw error(exception.getMessage());
+			throw error(exception.getMessage(), exception);
 		}
 	}
 
@@ -129,7 +129,7 @@ final class StructuredRewriteActionParser {
 	private RewriteActionValue parseValueFunction(String function) throws HintParseException {
 		expect('(');
 		skipWhitespace();
-		List<RewriteActionValue> arguments= new ArrayList<>();
+		List<RewriteActionValue> arguments= new ArrayList<>(2);
 		if (!peek(')')) {
 			while (true) {
 				arguments.add(parseValue());
@@ -195,7 +195,7 @@ final class StructuredRewriteActionParser {
 			return RewriteActionValue.literal(
 					SemanticPlanValue.integer(Long.parseLong(source.substring(start, offset))));
 		} catch (NumberFormatException exception) {
-			throw error("Integer action value is out of range"); //$NON-NLS-1$
+			throw error("Integer action value is out of range", exception); //$NON-NLS-1$
 		}
 	}
 
@@ -288,6 +288,10 @@ final class StructuredRewriteActionParser {
 	}
 
 	private HintParseException error(String message) {
-		return new HintParseException(message + " at action offset " + offset, lineNumber); //$NON-NLS-1$
+		return error(message, null);
+	}
+
+	private HintParseException error(String message, Throwable cause) {
+		return new HintParseException(message + " at action offset " + offset, lineNumber, cause); //$NON-NLS-1$
 	}
 }

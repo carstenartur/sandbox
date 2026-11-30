@@ -312,7 +312,7 @@ public class NullabilityGuard {
 			return NullabilityResult.UNKNOWN;
 		}
 
-		List<String> evidence = new ArrayList<>();
+		List<String> evidence = new ArrayList<>(finder.nullCheckLocations.size());
 		boolean hasCheckBefore = false;
 		boolean hasCheckAfter = false;
 		boolean isInsideGuard = false;
@@ -476,10 +476,7 @@ public class NullabilityGuard {
 	// ---- Helper methods and inner classes ----
 
 	private static IVariableBinding resolveVariableBinding(SimpleName name) {
-		if (name.resolveBinding() instanceof IVariableBinding vb) {
-			return vb;
-		}
-		return null;
+		return name.resolveBinding() instanceof IVariableBinding binding ? binding : null;
 	}
 
 	private static boolean isStableLocal(IVariableBinding binding) {

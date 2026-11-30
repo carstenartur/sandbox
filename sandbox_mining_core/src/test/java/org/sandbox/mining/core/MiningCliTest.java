@@ -19,11 +19,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.PrintStream;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import java.time.Instant;
@@ -224,26 +224,11 @@ class MiningCliTest {
 
 	@Test
 	void testNewFlagsParsing() {
-		MiningCli cli = new MiningCli();
-		ByteArrayOutputStream errStream = new ByteArrayOutputStream();
-		PrintStream oldErr = System.err;
-		System.setErr(new PrintStream(errStream));
-		try {
-			cli.run(new String[] {
-					"--enrich-type-context",
-					"--comparison-mode",
-					"--output-format", "both",
-					"--strict-netbeans",
-					"--max-duration", "30"
-			});
-		} catch (Exception e) {
-			// Expected: config file not found or similar runtime error
-		} finally {
-			System.setErr(oldErr);
-		}
-		String errOutput = errStream.toString();
-		assertFalse(errOutput.contains("Unknown option"), //$NON-NLS-1$
-				"No flags should be reported as unknown, but got: " + errOutput); //$NON-NLS-1$
+		assertOptionsRecognized("--enrich-type-context",
+				"--comparison-mode",
+				"--output-format", "both",
+				"--strict-netbeans",
+				"--max-duration", "30");
 	}
 
 	@Test
@@ -252,20 +237,7 @@ class MiningCliTest {
 		Path commitList = tempDir.resolve("commit-list.txt");
 		Files.writeString(commitList, "abc123\ndef456\n");
 
-		MiningCli cli = new MiningCli();
-		ByteArrayOutputStream errStream = new ByteArrayOutputStream();
-		PrintStream oldErr = System.err;
-		System.setErr(new PrintStream(errStream));
-		try {
-			cli.run(new String[] { "--commit-list", commitList.toString() });
-		} catch (Exception e) {
-			// Expected: config file not found or similar runtime error
-		} finally {
-			System.setErr(oldErr);
-		}
-		String errOutput = errStream.toString();
-		assertFalse(errOutput.contains("Unknown option"), //$NON-NLS-1$
-				"--commit-list should be recognized, but got: " + errOutput); //$NON-NLS-1$
+		assertOptionsRecognized("--commit-list", commitList.toString());
 	}
 
 	@Test
@@ -274,20 +246,7 @@ class MiningCliTest {
 		Path keywordFile = tempDir.resolve("keywords.txt");
 		Files.writeString(keywordFile, "refactor\ncleanup\n");
 
-		MiningCli cli = new MiningCli();
-		ByteArrayOutputStream errStream = new ByteArrayOutputStream();
-		PrintStream oldErr = System.err;
-		System.setErr(new PrintStream(errStream));
-		try {
-			cli.run(new String[] { "--keyword-filter", keywordFile.toString() });
-		} catch (Exception e) {
-			// Expected: config file not found or similar runtime error
-		} finally {
-			System.setErr(oldErr);
-		}
-		String errOutput = errStream.toString();
-		assertFalse(errOutput.contains("Unknown option"), //$NON-NLS-1$
-				"--keyword-filter should be recognized, but got: " + errOutput); //$NON-NLS-1$
+		assertOptionsRecognized("--keyword-filter", keywordFile.toString());
 	}
 
 	@Test
@@ -297,23 +256,18 @@ class MiningCliTest {
 		Path keywordFile = tempDir.resolve("keywords.txt");
 		Files.writeString(keywordFile, "refactor\n");
 
-		MiningCli cli = new MiningCli();
-		ByteArrayOutputStream errStream = new ByteArrayOutputStream();
-		PrintStream oldErr = System.err;
-		System.setErr(new PrintStream(errStream));
-		try {
-			cli.run(new String[] {
-					"--commit-list", commitList.toString(),
-					"--keyword-filter", keywordFile.toString()
-			});
-		} catch (Exception e) {
-			// Expected: config file not found or similar runtime error
-		} finally {
-			System.setErr(oldErr);
-		}
-		String errOutput = errStream.toString();
-		assertFalse(errOutput.contains("Unknown option"), //$NON-NLS-1$
-				"Combined flags should be recognized, but got: " + errOutput); //$NON-NLS-1$
+		assertOptionsRecognized("--commit-list", commitList.toString(),
+				"--keyword-filter", keywordFile.toString());
+	}
+
+	private void assertOptionsRecognized(String... options) {
+		Path missingConfig = tempDir.resolve("missing-config.yml");
+		List<String> arguments = new ArrayList<>(List.of("--config", missingConfig.toString()));
+		arguments.addAll(List.of(options));
+		// Unknown options stop parsing before the CLI attempts to open the configured file.
+		NoSuchFileException error = assertThrows(NoSuchFileException.class,
+				() -> new MiningCli().run(arguments.toArray(String[]::new)));
+		assertEquals(missingConfig.toString(), error.getFile());
 	}
 
 	private static void exec(Path workDir, String... cmd) throws IOException, InterruptedException {

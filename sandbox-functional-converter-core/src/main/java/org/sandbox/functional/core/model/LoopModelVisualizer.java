@@ -94,7 +94,7 @@ public final class LoopModelVisualizer {
 		if (model.getSource() != null) {
 			SourceDescriptor src = model.getSource();
 			sb.append("║ Source: ").append(src.type()) //$NON-NLS-1$
-				.append(" \"").append(src.expression()).append("\"") //$NON-NLS-1$ //$NON-NLS-2$
+				.append(" \"").append(src.expression()).append('"') //$NON-NLS-1$
 				.append(" (").append(src.elementTypeName()).append(")\n"); //$NON-NLS-1$ //$NON-NLS-2$
 		} else {
 			sb.append("║ Source: [not set]\n"); //$NON-NLS-1$
@@ -212,7 +212,7 @@ public final class LoopModelVisualizer {
 		for (int i = 0; i < model.getOperations().size(); i++) {
 			Operation op = model.getOperations().get(i);
 			sb.append("  [").append(i).append("] ").append(op.operationType()) //$NON-NLS-1$ //$NON-NLS-2$
-				.append("(").append(op.expression()).append(")\n"); //$NON-NLS-1$ //$NON-NLS-2$
+				.append('(').append(op.expression()).append(")\n"); //$NON-NLS-1$
 
 			List<String> comments = getComments(op);
 			if (!comments.isEmpty()) {
@@ -281,7 +281,7 @@ public final class LoopModelVisualizer {
 		String connector = isLast ? "└── " : "├── "; //$NON-NLS-1$ //$NON-NLS-2$
 		sb.append(prefix).append(connector)
 			.append(node.getKind())
-			.append(" [").append(node.getDecision()).append("]"); //$NON-NLS-1$ //$NON-NLS-2$
+			.append(" [").append(node.getDecision()).append(']'); //$NON-NLS-1$
 
 		if (node.getLoopModel() != null) {
 			LoopModel m = node.getLoopModel();
@@ -345,13 +345,11 @@ public final class LoopModelVisualizer {
 	}
 
 	private static List<String> getComments(Operation op) {
-		if (op instanceof FilterOp f) {
-			return f.getComments();
-		}
-		if (op instanceof MapOp m) {
-			return m.getComments();
-		}
-		return List.of();
+		return switch (op) {
+			case FilterOp filter -> filter.getComments();
+			case MapOp map -> map.getComments();
+			default -> List.of();
+		};
 	}
 
 	private static String renderTerminal(TerminalOperation term) {

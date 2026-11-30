@@ -54,13 +54,11 @@ public record PlaceholderInfo(
      * @return the bare placeholder name
      */
     public String getBareName() {
-        String result = name;
-        if (result.startsWith("$")) { //$NON-NLS-1$
-            result = result.substring(1);
+        int start = name.startsWith("$") ? 1 : 0; //$NON-NLS-1$
+        int end = name.length();
+        if (end > start && name.endsWith("$")) { //$NON-NLS-1$
+            end--;
         }
-        if (result.endsWith("$")) { //$NON-NLS-1$
-            result = result.substring(0, result.length() - 1);
-        }
-        return result;
+        return name.substring(start, end);
     }
 }

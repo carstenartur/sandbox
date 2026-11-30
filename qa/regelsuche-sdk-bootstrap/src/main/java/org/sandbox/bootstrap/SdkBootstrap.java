@@ -9,6 +9,7 @@ import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -28,7 +29,7 @@ import org.eclipse.jgit.transport.RefSpec;
 import org.eclipse.jgit.transport.TagOpt;
 import org.eclipse.jgit.util.FileUtils;
 
-/** Provision the unpublished SDK for the Maven repository used by the Eclipse workbench. */
+/** Provision the qualified SDK in the Maven repository used by the Eclipse workbench or CI. */
 public final class SdkBootstrap {
     private static final String SDK = "regelsuche-optimization-sdk";
     private static final String PARENT = "regelsuche-parent";
@@ -38,7 +39,7 @@ public final class SdkBootstrap {
 
     private SdkBootstrap() {}
 
-    record Receipt(String revision, String tree, String timestamp, String compiler, String version,
+    record Receipt(boolean published, String revision, String tree, String timestamp, String compiler, String version,
             String sdkHash, Map<String, String> jars, Map<String, String> poms) {
         static Receipt read(Path path) throws IOException {
             var json = new ObjectMapper().readTree(path.toFile());
@@ -47,11 +48,17 @@ public final class SdkBootstrap {
             String version = json.path("version").asText();
             String timestamp = json.path("buildOutputTimestamp").asText();
             String sdkHash = json.path("jarSha256").asText();
-            Instant.parse(timestamp);
+            boolean published = switch (json.path("distribution").asText()) {
+                case "Maven Central" -> true;
+                case "commit-pinned source build" -> false;
+                default -> throw new IOException("Unknown Regelsuche distribution: " + path);
+            };
+            if (!published) Instant.parse(timestamp);
+            String versionPattern = "[0-9]+\\.[0-9]+\\.[0-9]+" + (published ? "" : "-SNAPSHOT");
             if (!UPSTREAM.equals(json.path("sourceRepository").asText()) || !revision.matches("[a-f0-9]{40}")
-                    || !tree.matches("[a-f0-9]{40}") || !version.matches("[0-9]+\\.[0-9]+\\.[0-9]+-SNAPSHOT")
+                    || !tree.matches("[a-f0-9]{40}") || !version.matches(versionPattern)
                     || !("io.github.carstenartur:" + SDK + ":" + version).equals(json.path("artifact").asText())) {
-                throw new IOException("Invalid Regelsuche source qualification: " + path);
+                throw new IOException("Invalid Regelsuche qualification: " + path);
             }
             var jars = new LinkedHashMap<String, String>();
             for (var entry : json.path("artifacts")) {
@@ -67,7 +74,7 @@ public final class SdkBootstrap {
                     || !poms.values().stream().allMatch(hash -> hash.matches("[0-9a-f]{64}"))) {
                 throw new IOException("Incomplete or inconsistent Regelsuche artifact qualification: " + path);
             }
-            return new Receipt(revision, tree, timestamp, json.path("javaCompiler").asText(), version,
+            return new Receipt(published, revision, tree, timestamp, json.path("javaCompiler").asText(), version,
                     sdkHash, jars, poms);
         }
 
@@ -107,14 +114,18 @@ public final class SdkBootstrap {
         if (!hash.equals(sha256(path))) throw new IOException("Qualified SHA-256 differs for " + path);
     }
 
-    static void ensure(Path repo, Map<String, String> contents, Acquisition acquire) throws Exception {
-        boolean missing = false;
+    static void ensure(Path repo, Map<String, String> contents, boolean refreshSourceSnapshot, Acquisition acquire) throws Exception {
+        boolean acquisitionNeeded = false;
         for (var entry : contents.entrySet()) {
             Path path = repo.resolve(entry.getKey());
-            if (Files.notExists(path)) missing = true;
-            else verify(path, entry.getValue());
+            if (Files.notExists(path)) {
+                acquisitionNeeded = true;
+            } else if (!entry.getValue().equals(sha256(path))) {
+                if (!refreshSourceSnapshot) throw new IOException("Qualified SHA-256 differs for " + path);
+                acquisitionNeeded = true;
+            }
         }
-        if (missing) {
+        if (acquisitionNeeded) {
             acquire.run();
             for (var entry : contents.entrySet()) verify(repo.resolve(entry.getKey()), entry.getValue());
         }
@@ -139,7 +150,17 @@ public final class SdkBootstrap {
         }
     }
 
-    record Maven(Path sandbox, Path repo, Path settings, Path globalSettings) {
+    static void addRequestedProfiles(List<String> target, String argument, String prefix) {
+        if (!argument.startsWith("profiles=[") || !argument.endsWith("]")) {
+            throw new IllegalArgumentException("Unexpected Maven profile list: " + argument);
+        }
+        String names = argument.substring("profiles=[".length(), argument.length() - 1);
+        if (!names.isEmpty()) {
+            for (String name : names.split(", ")) target.add(prefix + name);
+        }
+    }
+
+    record Maven(Path sandbox, Path repo, Path settings, Path globalSettings, List<String> profiles) {
         void run(Path cwd, List<String> goals, Map<String, String> properties, boolean reactor) throws Exception {
             var props = new Properties();
             props.putAll(properties);
@@ -151,8 +172,10 @@ public final class SdkBootstrap {
             request.setMavenHome(sandbox.toFile()).setMavenExecutable(sandbox.resolve(wrapper).toFile())
                     .setBaseDirectory(cwd.toFile())
                     .setJavaHome(Path.of(System.getProperty("java.home")).toFile()).setLocalRepositoryDirectory(repo.toFile())
-                    .setBatchMode(true).setNoTransferProgress(true).addArgs(goals).setProperties(props)
-                    .addShellEnvironment("MAVEN_USER_HOME", Path.of(System.getProperty("user.home"), ".m2").toString());
+                    .setBatchMode(true).setNoTransferProgress(true).addArgs(goals).setProperties(props).setProfiles(profiles);
+            if (System.getenv("MAVEN_USER_HOME") == null) {
+                request.addShellEnvironment("MAVEN_USER_HOME", Path.of(System.getProperty("user.home"), ".m2").toString());
+            }
             request.setTimeoutInSeconds(900);
             if (Files.isRegularFile(settings)) request.setUserSettingsFile(settings.toFile());
             if (Files.isRegularFile(globalSettings)) request.setGlobalSettingsFile(globalSettings.toFile());
@@ -165,10 +188,12 @@ public final class SdkBootstrap {
     }
 
     static void buildAndInstall(Maven maven, Receipt receipt, Path source) throws Exception {
-        if (!("Temurin " + Runtime.version().toString().replaceFirst("-LTS$", "")).equals(receipt.compiler())
-                || !"Eclipse Adoptium".equals(System.getProperty("java.vendor"))) {
+        String runtimeVersion = Runtime.version().toString();
+        String javaVendor = System.getProperty("java.vendor");
+        if (!("Temurin " + runtimeVersion.replaceFirst("-LTS$", "")).equals(receipt.compiler())
+                || !"Eclipse Adoptium".equals(javaVendor)) {
             throw new IOException("Building the qualified SDK requires " + receipt.compiler() + ", current JVM is "
-                    + System.getProperty("java.vendor") + " " + Runtime.version());
+                    + javaVendor + " " + runtimeVersion);
         }
         for (var entry : receipt.poms().entrySet()) verify(pom(source, entry.getKey()), entry.getValue());
         maven.run(source, List.of("package"), Map.of("skipTests", "true",
@@ -202,8 +227,26 @@ public final class SdkBootstrap {
         String override = System.getProperty("bootstrap.workbenchRepository", "");
         Path repo = Files.createDirectories(Path.of(override.isBlank() ? args[1] : override)).toRealPath();
         Receipt receipt = Receipt.read(sandbox.resolve("sandbox_math_cleanup/lib/qualification.json"));
-        var maven = new Maven(sandbox, repo, Path.of(args[2]), Path.of(args[3]));
-        ensure(repo, receipt.files(), () -> {
+        var profiles = new ArrayList<String>();
+        if (args.length > 6) {
+            addRequestedProfiles(profiles, args[5], "");
+            addRequestedProfiles(profiles, args[6], "!");
+        }
+        var maven = new Maven(sandbox, repo, Path.of(args[2]), Path.of(args[3]), profiles);
+        // CI caches can contain an earlier qualified source revision at the same SNAPSHOT coordinate.
+        boolean refreshSourceSnapshot = !receipt.published()
+                && Boolean.parseBoolean(System.getenv("REGELSUCHE_REFRESH_SOURCE_SNAPSHOT"));
+        boolean offline = args.length > 4 && "offline=true".equals(args[4]);
+        ensure(repo, receipt.files(), refreshSourceSnapshot, () -> {
+            if (offline) {
+                throw new IOException("The complete qualified Regelsuche SDK is required in the offline repository: " + repo);
+            }
+            if (receipt.published()) {
+                maven.run(sandbox.resolve("qa/regelsuche-sdk-bootstrap"),
+                        List.of("org.apache.maven.plugins:maven-dependency-plugin:3.11.0:resolve"),
+                        Map.of("qualified.sdk.version", receipt.version(), "includeScope", "runtime"), false);
+                return;
+            }
             var target = Files.createDirectories(sandbox.resolve("target"));
             var source = Files.createTempDirectory(target, "qualified-sdk-");
             try {

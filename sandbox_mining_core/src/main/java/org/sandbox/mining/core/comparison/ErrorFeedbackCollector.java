@@ -64,7 +64,7 @@ public class ErrorFeedbackCollector {
 			sb.append("- **").append(entry.getKey()).append("** (").append(entry.getValue()) //$NON-NLS-1$ //$NON-NLS-2$
 					.append(" occurrences)\n"); //$NON-NLS-1$
 		}
-		sb.append("\n"); //$NON-NLS-1$
+		sb.append('\n');
 		return sb.toString();
 	}
 

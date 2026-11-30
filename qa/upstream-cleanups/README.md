@@ -51,13 +51,17 @@ and checks the real cleanup registrations:
 ```
 
 For full qualification, build and package the Linux GTK product from a clean
-checkout using Bash:
+checkout using Bash and Temurin 25.0.5+8. Provision the qualified Regelsuche SDK
+before building the product; the Maven bootstrap verifies cached artifacts and
+builds the pinned SDK source when necessary:
 
 ```bash
 set -euo pipefail
 test -z "$(git status --porcelain)"
 artifact="$(mktemp -d)"
 git rev-parse HEAD > "$artifact/source-commit.txt"
+./mvnw --batch-mode --no-transfer-progress \
+  -f qa/regelsuche-sdk-bootstrap/pom.xml compile exec:java
 ./mvnw --batch-mode --no-transfer-progress -Pproduct -Dsandbox.tycho.linux-only=true \
   -DskipTests -Dspotbugs.skip=true -Dtycho.localArtifacts=ignore clean package
 git diff --exit-code HEAD

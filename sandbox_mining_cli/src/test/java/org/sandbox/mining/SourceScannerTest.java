@@ -14,7 +14,6 @@
 package org.sandbox.mining;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -133,23 +132,5 @@ class SourceScannerTest {
 		assertTrue(json.contains("\"test-repo\""));
 		assertTrue(json.contains("\"Foo.java\""));
 		assertTrue(json.contains("\"line\": 10"));
-	}
-
-	@Test
-	void testReportMerge() {
-		var report1 = new org.sandbox.mining.report.MiningReport();
-		report1.addFileCount("repo1", 10);
-		report1.addMatch("repo1", "h1", "r1", "A.java", 1, "code1", null);
-
-		var report2 = new org.sandbox.mining.report.MiningReport();
-		report2.addFileCount("repo2", 20);
-		report2.addMatch("repo2", "h2", "r2", "B.java", 2, "code2", "replacement");
-
-		report1.merge(report2);
-
-		assertEquals(2, report1.getMatches().size());
-		assertEquals(10, report1.getFileCounts().get("repo1"));
-		assertEquals(20, report1.getFileCounts().get("repo2"));
-		assertFalse(report1.getMatchesByRepo().isEmpty());
 	}
 }

@@ -188,7 +188,7 @@ public class BatchTransformationProcessorTest {
 		return TransformationRule.of(srcPattern, List.of(alt));
 	}
 
-	private HintFile createHintFile(List<TransformationRule> rules) {
+	private HintFile createHintFile(Iterable<TransformationRule> rules) {
 		HintFile hf = new HintFile();
 		hf.setId("test"); //$NON-NLS-1$
 		hf.setDescription("Test hint file"); //$NON-NLS-1$

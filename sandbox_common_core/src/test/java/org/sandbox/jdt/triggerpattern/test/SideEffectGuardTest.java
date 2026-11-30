@@ -193,7 +193,9 @@ class SideEffectGuardTest {
 	void objectEqualsMigrationNeverSilentlyChangesOverloadDispatch() throws Exception {
 		OverloadedEquality left= new OverloadedEquality();
 		OverloadedEquality right= new OverloadedEquality();
-		assertTrue((left == null && right == null) || (left != null && left.equals(right)));
+		assertTrue(nullSafeOverloadedEquals(null, null));
+		assertFalse(nullSafeOverloadedEquals(null, right));
+		assertTrue(nullSafeOverloadedEquals(left, right));
 		assertFalse(Objects.equals(left, right));
 		try (InputStream resource= getClass().getResourceAsStream(
 				"/org/sandbox/jdt/triggerpattern/internal/null-safety.sandbox-hint")) { //$NON-NLS-1$
@@ -204,6 +206,10 @@ class SideEffectGuardTest {
 			assertFalse(results.isEmpty());
 			assertTrue(results.stream().noneMatch(result -> result.hasReplacement() || result.hasStructuredActions()));
 		}
+	}
+
+	private static boolean nullSafeOverloadedEquals(OverloadedEquality left, OverloadedEquality right) {
+		return (left == null && right == null) || (left != null && left.equals(right));
 	}
 
 	private static final class OverloadedEquality {

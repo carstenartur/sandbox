@@ -171,13 +171,11 @@ public final class GuardExpressionParser {
 			if (matchKeyword(state, "instanceof")) { //$NON-NLS-1$
 				skipWhitespace(state);
 				String typeName = readToken(state);
-				// Handle array types: Type[]
-				skipWhitespace(state);
-				if (state.pos + 1 < state.input.length() && state.input.charAt(state.pos) == '[' && state.input.charAt(state.pos + 1) == ']') {
-					typeName = typeName + "[]"; //$NON-NLS-1$
-					state.pos += 2;
+				int dimensions = 0;
+				while (matchToken(state, "[]")) { //$NON-NLS-1$
+					dimensions++;
 				}
-				return new GuardExpression.FunctionCall("instanceof", List.of(placeholder, typeName)); //$NON-NLS-1$
+				return new GuardExpression.FunctionCall("instanceof", List.of(placeholder, typeName + "[]".repeat(dimensions))); //$NON-NLS-1$ //$NON-NLS-2$
 			}
 			
 			// Standalone placeholder treated as matchesAny($placeholder)
@@ -328,8 +326,7 @@ public final class GuardExpressionParser {
 	 */
 	private boolean matchToken(ParseState state, String token) {
 		skipWhitespace(state);
-		if (state.pos + token.length() <= state.input.length()
-				&& state.input.substring(state.pos, state.pos + token.length()).equals(token)) {
+		if (state.input.startsWith(token, state.pos)) {
 			state.pos += token.length();
 			return true;
 		}
@@ -341,8 +338,7 @@ public final class GuardExpressionParser {
 	 */
 	private boolean matchKeyword(ParseState state, String keyword) {
 		int savedPos = state.pos;
-		if (state.pos + keyword.length() <= state.input.length()
-				&& state.input.substring(state.pos, state.pos + keyword.length()).equals(keyword)) {
+		if (state.input.startsWith(keyword, state.pos)) {
 			int afterKeyword = state.pos + keyword.length();
 			if (afterKeyword >= state.input.length() || !isIdentifierPart(state.input.charAt(afterKeyword))) {
 				state.pos += keyword.length();
