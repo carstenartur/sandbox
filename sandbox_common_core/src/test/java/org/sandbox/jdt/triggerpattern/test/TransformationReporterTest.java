@@ -115,6 +115,17 @@ public class TransformationReporterTest {
 	}
 
 	@Test
+	public void preservesCarriageReturnInsideCsvField() throws IOException {
+		TransformationResult original = createResults().getFirst();
+		TransformationResult result = new TransformationResult(original.rule(), original.match(),
+				original.replacement(), original.importDirective(), "first\rsecond", original.lineNumber()); //$NON-NLS-1$
+		StringWriter writer = new StringWriter();
+		new TransformationReporter().generateCsvReport(List.of(result), writer);
+
+		assertTrue(writer.toString().contains(",\"first\rsecond\",")); //$NON-NLS-1$
+	}
+
+	@Test
 	public void testJsonReportContainsCorrectFields() throws IOException {
 		List<TransformationResult> results = createResults();
 		assertFalse(results.isEmpty(), "Should have results"); //$NON-NLS-1$

@@ -200,6 +200,32 @@ void resumesNullDeferredQueuesAndHitCountsWithoutLosingRepositoryProgress() thro
 }
 
 @Test
+void resumesDeferredQueueAfterEntriesWithoutCommitIdentity() throws IOException {
+	Path file = tempDir.resolve("state.json");
+	Files.writeString(file, """
+			{"repositories":{"repo":{"totalProcessed":7,
+			 "deferredCommits":[null,{"hash":"retained","retryCount":2},{},
+			 {"hash":" "},{"hash":"complete"},{"hash":"skip"}],
+			 "permanentlySkipped":["previous"]}}}
+			""");
+	MiningState state = MiningState.load(file);
+	RepoState repo = state.getRepoState("repo");
+	repo.addDeferredCommit(new DeferredCommit("retained", "duplicate", 0, null, null, 0, 3));
+	repo.addDeferredCommit(new DeferredCommit("previous", "skip", 0, null, null, 0, 3));
+	repo.addDeferredCommit(new DeferredCommit("new", "retry", 0, null, null, 0, 3));
+	repo.removeDeferredCommit("complete");
+	repo.moveToPermanentlySkipped("skip");
+	state.save(file);
+
+	RepoState restored = MiningState.load(file).getRepoState("repo");
+	assertEquals(7, restored.getTotalProcessed());
+	assertEquals(List.of("retained", "new"),
+			restored.getDeferredCommits().stream().map(DeferredCommit::getHash).toList());
+	assertEquals(2, restored.getDeferredCommits().getFirst().getRetryCount());
+	assertEquals(List.of("previous", "skip"), restored.getPermanentlySkipped());
+}
+
+@Test
 void testDeferredCommitCreationAndGetters() {
 DeferredCommit dc = new DeferredCommit("abc123", "Fix bug", 50,
 "too large", Instant.now().toString(), 0, 3);

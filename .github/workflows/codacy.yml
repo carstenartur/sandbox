@@ -184,6 +184,17 @@ jobs:
             done
           done
 
+      - name: Retain original Codacy SARIF
+        if: steps.split_sarif.outputs.spotbugs_run0 == 'true' || steps.split_sarif.outputs.checkstyle_run0 == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: codacy-sarif-${{ github.run_attempt }}
+          path: |
+            ${{ steps.split_sarif.outputs.spotbugs_run0 == 'true' && format('{0}/results-spotbugs.sarif', runner.temp) || '' }}
+            ${{ steps.split_sarif.outputs.checkstyle_run0 == 'true' && format('{0}/results-checkstyle.sarif', runner.temp) || '' }}
+          retention-days: 3
+
       - name: Upload SpotBugs SARIF run 0
         id: upload_spotbugs_0
         if: steps.split_sarif.outputs.spotbugs_run0 == 'true'

@@ -104,7 +104,8 @@ public class MiningState {
 		}
 
 		public void setDeferredCommits(List<DeferredCommit> deferredCommits) {
-			this.deferredCommits = deferredCommits != null ? new ArrayList<>(deferredCommits) : new ArrayList<>();
+			this.deferredCommits = new ArrayList<>(Objects.requireNonNullElse(deferredCommits, List.of()));
+			this.deferredCommits.removeIf(commit -> !hasCommitIdentity(commit));
 		}
 
 		public List<String> getPermanentlySkipped() {
@@ -192,13 +193,25 @@ public class MiningState {
 		 * Adds a deferred commit to this repository state.
 		 *
 		 * @param deferred the deferred commit to add
+		 * @throws IllegalArgumentException if the commit or its hash is missing
 		 */
 		public void addDeferredCommit(DeferredCommit deferred) {
-			boolean alreadyDeferred = deferredCommits.stream()
-					.anyMatch(d -> d.getHash().equals(deferred.getHash()));
-			if (!alreadyDeferred && !permanentlySkipped.contains(deferred.getHash())) {
+			if (!hasCommitIdentity(deferred)) {
+				throw new IllegalArgumentException("A deferred commit must have a hash"); //$NON-NLS-1$
+			}
+			String hash = deferred.getHash();
+			if (!permanentlySkipped.contains(hash)
+					&& deferredCommits.stream().noneMatch(commit -> hash.equals(commit.getHash()))) {
 				deferredCommits.add(deferred);
 			}
+		}
+
+		private static boolean hasCommitIdentity(DeferredCommit commit) {
+			if (commit == null) {
+				return false;
+			}
+			String hash = commit.getHash();
+			return hash != null && !hash.isBlank();
 		}
 
 		/**
@@ -207,7 +220,9 @@ public class MiningState {
 		 * @param hash the commit hash to remove
 		 */
 		public void removeDeferredCommit(String hash) {
-			deferredCommits.removeIf(d -> d.getHash().equals(hash));
+			if (hash != null) {
+				deferredCommits.removeIf(commit -> hash.equals(commit.getHash()));
+			}
 		}
 
 		/**
@@ -216,7 +231,7 @@ public class MiningState {
 		 * @param hash the commit hash to move
 		 */
 		public void moveToPermanentlySkipped(String hash) {
-			deferredCommits.removeIf(d -> d.getHash().equals(hash));
+			removeDeferredCommit(hash);
 			if (!permanentlySkipped.contains(hash)) {
 				permanentlySkipped.add(hash);
 			}
@@ -290,7 +305,7 @@ public class MiningState {
 				entry.setValue(new RepoState());
 				continue;
 			}
-			repo.deferredCommits = Objects.requireNonNullElseGet(repo.deferredCommits, ArrayList::new);
+			repo.setDeferredCommits(repo.deferredCommits);
 			repo.permanentlySkipped = Objects.requireNonNullElseGet(repo.permanentlySkipped, ArrayList::new);
 			repo.categoryHitCounts = Objects.requireNonNullElseGet(repo.categoryHitCounts, LinkedHashMap::new);
 		}
