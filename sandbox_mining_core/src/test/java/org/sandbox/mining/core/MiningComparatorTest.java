@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -60,7 +61,7 @@ class MiningComparatorTest {
 	void reportsMissedRelevantCommitWithoutReferenceTrafficLight(@TempDir Path tempDir) throws IOException {
 		Path referencesFile = Files.writeString(tempDir.resolve("references.json"), """
 				[{"commitHash":"abc1234","relevant":true}]
-				""");
+				""", StandardCharsets.UTF_8);
 		List<CommitEvaluation> references = new ExternalEvaluationImporter().importFromJson(referencesFile);
 
 		DeltaReport report = new MiningComparator().compare(List.of(), references);
@@ -209,9 +210,9 @@ class MiningComparatorTest {
 		report.writeToFiles(tempDir);
 		assertTrue(Files.exists(tempDir.resolve("delta-report.json")));
 		assertTrue(Files.exists(tempDir.resolve("delta-report.md")));
-		String jsonContent = Files.readString(tempDir.resolve("delta-report.json"));
+		String jsonContent = Files.readString(tempDir.resolve("delta-report.json"), StandardCharsets.UTF_8);
 		assertTrue(jsonContent.contains("totalGaps"));
-		String mdContent = Files.readString(tempDir.resolve("delta-report.md"));
+		String mdContent = Files.readString(tempDir.resolve("delta-report.md"), StandardCharsets.UTF_8);
 		assertTrue(mdContent.contains("# Delta Report"));
 	}
 
