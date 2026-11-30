@@ -14,6 +14,7 @@
 package org.sandbox.jdt.triggerpattern.api;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -341,7 +342,7 @@ public final class ImportDirective {
 	public static ImportDirective inferFromFqnPatterns(String sourcePattern, List<String> replacementPatterns) {
 		ImportDirective directive= inferImports(sourcePattern, replacementPatterns);
 		if (replacementPatterns != null && !replacementPatterns.isEmpty()) {
-			Map<String, ImportDirective> alternatives= new LinkedHashMap<>();
+			Map<String, ImportDirective> alternatives= LinkedHashMap.newLinkedHashMap(replacementPatterns.size());
 			for (String replacement : replacementPatterns) {
 				alternatives.put(replacement,
 						snapshot(inferImports(sourcePattern, Collections.singletonList(replacement))));
@@ -352,7 +353,7 @@ public final class ImportDirective {
 		return directive;
 	}
 
-	private static ImportDirective inferImports(String sourcePattern, List<String> replacementPatterns) {
+	private static ImportDirective inferImports(String sourcePattern, Collection<String> replacementPatterns) {
 		ImportDirective directive = new ImportDirective();
 		if (replacementPatterns == null || replacementPatterns.isEmpty()) {
 			return directive;
