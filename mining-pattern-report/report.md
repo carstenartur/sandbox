@@ -1,4 +1,4 @@
-# Refactoring Mining Report — 2026-11-27
+# Refactoring Mining Report — 2026-11-30
 
 ## Summary
 | Eclipse Project | Files | Matches | Rules |
@@ -9,7 +9,7 @@
 | eclipse.platform | 311 | 71 | 4 |
 | eclipse.platform.text | 0 | 0 | 0 |
 | eclipse.platform.debug | 0 | 0 | 0 |
-| sandbox | 2141 | 190 | 10 |
+| sandbox | 2191 | 192 | 10 |
 
 ## Details
 ### eclipse.jdt.core
@@ -298,7 +298,7 @@
 - `resources/bundles/org.eclipse.core.resources/src/org/eclipse/core/internal/watson/ElementTreeReaderImpl_1.java:59` — `data.clone()`
 - `resources/bundles/org.eclipse.core.resources/src/org/eclipse/core/internal/watson/ElementTree.java:167` — `data.clone()`
 - `resources/bundles/org.eclipse.core.resources/src/org/eclipse/core/internal/watson/ElementTree.java:714` — `oldData.clone()`
-- `resources/bundles/org.eclipse.core.resources/src/org/eclipse/core/internal/events/BuildManager.java:1157` — `prereqs.clone()`
+- `resources/bundles/org.eclipse.core.resources/src/org/eclipse/core/internal/events/BuildManager.java:1178` — `prereqs.clone()`
 - `resources/bundles/org.eclipse.core.resources/src/org/eclipse/core/internal/events/BuildContext.java:68` — `requestedBuilt.clone()`
 - `resources/bundles/org.eclipse.core.resources/src/org/eclipse/core/internal/events/BuildCommand.java:151` — `arguments.clone()`
 - `resources/bundles/org.eclipse.core.resources/src/org/eclipse/core/internal/events/InternalBuilder.java:108` — `((BuildCommand)command).clone()`
@@ -362,7 +362,7 @@
 - `sandbox_common/src/org/sandbox/jdt/cleanup/multifile/GeneratedNameAllocator.java:205` — `group.stream().map(NestedTypeRequest::requestId).filter(candidateId -> !candi...`
 
 #### Rule: `arrays` → `arrays.clone.review`
-- `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/JavaComputationTaskTest.java:195` — `v.clone()`
+- `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/JavaComputationTaskTest.java:193` — `v.clone()`
 - `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java:86` — `source.clone()`
 - `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java:86` — `up.clone()`
 - `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java:87` — `source.clone()`
@@ -386,8 +386,8 @@
 - `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/Pattern.java:149` — `constraints.clone()`
 - `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/git/UnifiedDiffFormatter.java:51` — `before.clone()`
 - `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/git/UnifiedDiffFormatter.java:52` — `after.clone()`
-- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/HintFileStore.java:343` — `BUNDLED_LIBRARIES.clone()`
-- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/HintFileStore.java:352` — `DISABLED_BUNDLED_LIBRARIES.clone()`
+- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/HintFileStore.java:352` — `BUNDLED_LIBRARIES.clone()`
+- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/HintFileStore.java:361` — `DISABLED_BUNDLED_LIBRARIES.clone()`
 - `sandbox_common_core/src/main/java/org/sandbox/jdt/cleanup/multifile/api/LineDelimiterPreserver.java:74` — `byteOrderMark.clone()`
 - `sandbox_common_core/src/main/java/org/sandbox/jdt/cleanup/multifile/api/LineDelimiterPreserver.java:79` — `byteOrderMark.clone()`
 - `sandbox_common_core/src/main/java/org/sandbox/jdt/cleanup/multifile/api/LineDelimiterPreserver.java:224` — `bytes.clone()`
@@ -422,6 +422,10 @@
 - `sandbox_common/src/org/sandbox/jdt/triggerpattern/cleanup/NlsAwareCleanUpFix.java:29` — `operations.clone()`
 - `sandbox_common/src/org/sandbox/jdt/cleanup/multifile/AbstractPlannedMultiFileCleanUp.java:177` — `compilationUnits.clone()`
 - `.github/probes/patched-jdt-ui/src/org/sandbox/jdt/ui/probe/ScopeExpansionProbeApplication.java:312` — `compilationUnits.clone()`
+- `qa/math-optimization/results/backblaze-coding-loops/baseline/ReedSolomonEncodingBaseline.java:38` — `buffers[set][index].clone()`
+- `qa/math-optimization/src/test/java/org/sandbox/math/qa/ReedSolomonRegionSemantics.java:289` — `originalTable[1].clone()`
+- `qa/math-optimization/src/test/java/org/sandbox/math/qa/ReedSolomonRegionSemantics.java:290` — `generatedTable[1].clone()`
+- `qa/math-optimization/src/test/java/org/sandbox/math/qa/MontgomeryObservationQualification.java:46` — `((long[])instrument.loadClass(OWNER).getField("coverage").get(null)).clone()`
 - `qa/math-optimization/src/test/java/org/sandbox/math/qa/SwtCurrentSourceRefinementTest.java:188` — `data.clone()`
 - `qa/math-optimization/src/test/java/org/sandbox/math/qa/SwtCurrentSourceRefinementTest.java:188` — `data.clone()`
 - `qa/math-optimization/src/test/java/org/sandbox/math/qa/SwtCurrentSourceRefinementTest.java:204` — `first.clone()`
@@ -440,7 +444,7 @@
 - `sandbox-maven-plugin/src/main/java/org/sandbox/maven/cleanup/MavenCleanupClasspath.java:44` — `project.clone()`
 
 #### Rule: `arrays` → `arrays.aslist-contains.review`
-- `sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/ui/fix/MathematicalWorkbenchSWTBotTest.java:456` — `Arrays.asList(labels).contains(control.getText().replace("&",""))`
+- `sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/ui/fix/MathematicalWorkbenchSWTBotTest.java:516` — `Arrays.asList(labels).contains(control.getText().replace("&",""))`
 - `org/eclipse/jdt/internal/corext/dom/ASTNodes.java:1591` — `Arrays.asList(additionalExpectedOperators).contains(actualOperator)`
 - `org/eclipse/jdt/internal/corext/dom/ASTNodes.java:3301` — `Arrays.asList(fieldNames).contains(node.getName().getIdentifier())`
 - `sandbox_junit_cleanup_test/src/org/eclipse/jdt/ui/tests/quickfix/Java8/ExternalResourceCallerScopeTest.java:86` — `Arrays.asList(provider.getJavaProject().getProject().getReferencingProjects()...`
@@ -454,39 +458,37 @@
 #### Rule: `arrays` → `arrays.arraycopy-full-copy.review`
 - `sandbox_common_core/src/test/java/org/sandbox/jdt/cleanup/multifile/api/LineDelimiterPreserverTest.java:115` — `System.arraycopy(bom,0,result,0,bom.length)`
 - `sandbox_common_core/src/test/java/org/sandbox/jdt/cleanup/multifile/api/LineDelimiterPreserverCompatibilityTest.java:93` — `System.arraycopy(prefix,0,result,0,prefix.length)`
-- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/HintFileStore.java:366` — `System.arraycopy(BUNDLED_LIBRARIES,0,result,0,BUNDLED_LIBRARIES.length)`
+- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/HintFileStore.java:375` — `System.arraycopy(BUNDLED_LIBRARIES,0,result,0,BUNDLED_LIBRARIES.length)`
 - `sandbox_common_core/src/main/java/org/sandbox/jdt/cleanup/multifile/api/LineDelimiterPreserver.java:196` — `System.arraycopy(bom,0,result,0,bom.length)`
 - `sandbox_test_commons/src/org/sandbox/jdt/ui/tests/quickfix/rules/EclipseBundleClasspath.java:134` — `System.arraycopy(current,0,updated,0,current.length)`
 - `sandbox_test_commons/src/org/sandbox/jdt/ui/tests/quickfix/rules/AbstractEclipseJava.java:456` — `System.arraycopy(prevNatures,0,newNatures,0,prevNatures.length)`
 - `sandbox_common/src/org/sandbox/jdt/triggerpattern/editor/SandboxHintSourceViewerConfiguration.java:122` — `System.arraycopy(defaults,0,result,0,defaults.length)`
+- `qa/math-optimization/src/test/java/org/sandbox/math/qa/ReedSolomonRegionSemantics.java:300` — `System.arraycopy(savedOriginal,0,originalTable[1],0,savedOriginal.length)`
+- `qa/math-optimization/src/test/java/org/sandbox/math/qa/ReedSolomonRegionSemantics.java:301` — `System.arraycopy(savedGenerated,0,generatedTable[1],0,savedGenerated.length)`
 
 #### Rule: `string-equals` → `string-equals.null-or-empty.review`
 - `sandbox_functional_converter/src/org/sandbox/jdt/internal/corext/fix/helper/JdtLoopExtractor.java:1328` — `commentList == null || commentList.isEmpty()`
 - `sandbox_functional_converter/src/org/sandbox/jdt/internal/corext/fix/helper/ASTStreamRenderer.java:1041` — `expressionText == null || expressionText.isEmpty()`
 - `sandbox_functional_converter/src/org/sandbox/jdt/internal/corext/fix/helper/EnhancedForHandler.java:491` — `targetVariable == null || targetVariable.isEmpty()`
-- `sandbox_mining_cli/src/main/java/org/sandbox/mining/scanner/SourceScanner.java:66` — `subPaths == null || subPaths.isEmpty()`
+- `sandbox_mining_cli/src/main/java/org/sandbox/mining/scanner/SourceScanner.java:70` — `subPaths == null || subPaths.isEmpty()`
 - `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/llm/OpenAiCompatibleClient.java:256` — `choices == null || choices.isEmpty()`
 - `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/llm/OpenAiCompatibleClient.java:293` — `choices == null || choices.isEmpty()`
 - `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/llm/GeminiClient.java:301` — `candidates == null || candidates.isEmpty()`
 - `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/llm/GeminiClient.java:322` — `parts == null || parts.isEmpty()`
-- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/llm/GeminiClient.java:525` — `candidates == null || candidates.isEmpty()`
-- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/llm/GeminiClient.java:548` — `parts == null || parts.isEmpty()`
-- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/llm/GeminiClient.java:607` — `json == null || json.isEmpty()`
-- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ExecutionTreeSnapshot.java:90` — `nodes == null || nodes.isEmpty()`
-- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ExecutionTreeSnapshot.java:97` — `attributes == null || attributes.isEmpty()`
+- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/llm/GeminiClient.java:528` — `candidates == null || candidates.isEmpty()`
+- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/llm/GeminiClient.java:551` — `parts == null || parts.isEmpty()`
+- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/llm/GeminiClient.java:612` — `json == null || json.isEmpty()`
 - `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/PatternIndex.java:216` — `entries == null || entries.isEmpty()`
 - `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/PatternIndex.java:246` — `entries == null || entries.isEmpty()`
-- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ImportDirective.java:240` — `replacementPattern == null || replacementPattern.isEmpty()`
-- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ImportDirective.java:284` — `sourcePattern == null || sourcePattern.isEmpty()`
-- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ImportDirective.java:327` — `replacementPatterns == null || replacementPatterns.isEmpty()`
-- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ImportDirective.java:383` — `pattern == null || pattern.isEmpty()`
-- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ImportDirective.java:415` — `pattern == null || pattern.isEmpty()`
-- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/EmbeddedJavaCompiler.java:349` — `input == null || input.isEmpty()`
-- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/HintFileParser.java:1325` — `text == null || text.isEmpty()`
+- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ImportDirective.java:260` — `sourcePattern == null || sourcePattern.isEmpty()`
+- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ImportDirective.java:303` — `replacementPatterns == null || replacementPatterns.isEmpty()`
+- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ImportDirective.java:385` — `pattern == null || pattern.isEmpty()`
+- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/Match.java:88` — `bindings == null || bindings.isEmpty()`
+- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/EmbeddedJavaCompiler.java:357` — `input == null || input.isEmpty()`
+- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/HintFileParser.java:1299` — `text == null || text.isEmpty()`
 - `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/PlaceholderInfo.java:41` — `name == null || name.isEmpty()`
 - `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/HintTypeDeclarationSourcePreprocessor.java:30` — `source == null || source.isEmpty()`
-- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/BuiltInGuards.java:1214` — `version == null || version.isEmpty()`
-- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/HintFileStore.java:518` — `hintFile.getTags() == null || hintFile.getTags().isEmpty()`
+- `sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/HintFileStore.java:538` — `hintFile.getTags() == null || hintFile.getTags().isEmpty()`
 - `sandbox_triggerpattern/src/org/sandbox/jdt/internal/ui/wizard/NewSandboxHintFileWizardPage.java:211` — `selection == null || selection.isEmpty()`
 - `sandbox_junit_cleanup/src/org/sandbox/jdt/internal/ui/fix/JUnitCleanUpCore.java:767` — `units == null || units.isEmpty()`
 - `sandbox_junit_cleanup/src/org/sandbox/jdt/internal/corext/fix/multifile/JUnitMigrationPlan.java:130` — `blockedRuleUnitHandles == null || blockedRuleUnitHandles.isEmpty()`
@@ -499,7 +501,7 @@
 - `sandbox_int_to_enum/src/org/sandbox/jdt/internal/corext/fix/helper/SwitchIntToEnumHelper.java:204` — `names == null || names.isEmpty()`
 - `sandbox_mining_core/src/main/java/org/sandbox/mining/core/report/StatisticsCollector.java:237` — `evaluations == null || evaluations.isEmpty()`
 - `sandbox_method_reuse/src/org/sandbox/jdt/internal/corext/fix/helper/lib/SideEffectAnalyzer.java:47` — `statements == null || statements.isEmpty()`
-- `sandbox_oomph/src/test/resources/probe/SetupProbe.java:1041` — `unsigned == null || unsigned.isEmpty()`
+- `sandbox_oomph/src/test/resources/probe/SetupProbe.java:1058` — `unsigned == null || unsigned.isEmpty()`
 - `sandbox_common/src/org/sandbox/jdt/triggerpattern/editor/SandboxHintHyperlinkDetector.java:56` — `word == null || word.isEmpty()`
 - `sandbox_common/src/org/sandbox/jdt/triggerpattern/cleanup/PlanAwareHintFileFixCore.java:80` — `plan == null || plan.isEmpty()`
 - `sandbox_common/src/org/sandbox/jdt/triggerpattern/cleanup/DslPluginRegistry.java:66` — `id == null || id.isEmpty()`

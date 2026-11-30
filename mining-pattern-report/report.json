@@ -1,6 +1,6 @@
 {
   "summary": {
-    "totalMatches": 460,
+    "totalMatches": 462,
     "repositories": {
       "eclipse.jdt.core": {
         "files": 227,
@@ -33,8 +33,8 @@
         "rules": 0
       },
       "sandbox": {
-        "files": 2141,
-        "matches": 190,
+        "files": 2191,
+        "matches": 192,
         "rules": 10
       }
     }
@@ -2071,7 +2071,7 @@
       "hintFile": "arrays",
       "rule": "arrays.clone.review",
       "file": "resources/bundles/org.eclipse.core.resources/src/org/eclipse/core/internal/events/BuildManager.java",
-      "line": 1157,
+      "line": 1178,
       "matchedCode": "prereqs.clone()"
     },
     {
@@ -2406,7 +2406,7 @@
       "hintFile": "arrays",
       "rule": "arrays.clone.review",
       "file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/JavaComputationTaskTest.java",
-      "line": 195,
+      "line": 193,
       "matchedCode": "v.clone()"
     },
     {
@@ -2526,7 +2526,7 @@
       "hintFile": "arrays",
       "rule": "arrays.aslist-contains.review",
       "file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/ui/fix/MathematicalWorkbenchSWTBotTest.java",
-      "line": 456,
+      "line": 516,
       "matchedCode": "Arrays.asList(labels).contains(control.getText().replace(\"&\",\"\"))"
     },
     {
@@ -2622,7 +2622,7 @@
       "hintFile": "arrays",
       "rule": "arrays.clone.review",
       "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/HintFileStore.java",
-      "line": 343,
+      "line": 352,
       "matchedCode": "BUNDLED_LIBRARIES.clone()"
     },
     {
@@ -2630,7 +2630,7 @@
       "hintFile": "arrays",
       "rule": "arrays.clone.review",
       "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/HintFileStore.java",
-      "line": 352,
+      "line": 361,
       "matchedCode": "DISABLED_BUNDLED_LIBRARIES.clone()"
     },
     {
@@ -2638,7 +2638,7 @@
       "hintFile": "arrays",
       "rule": "arrays.arraycopy-full-copy.review",
       "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/HintFileStore.java",
-      "line": 366,
+      "line": 375,
       "matchedCode": "System.arraycopy(BUNDLED_LIBRARIES,0,result,0,BUNDLED_LIBRARIES.length)"
     },
     {
@@ -3013,6 +3013,54 @@
       "repository": "sandbox",
       "hintFile": "arrays",
       "rule": "arrays.clone.review",
+      "file": "qa/math-optimization/results/backblaze-coding-loops/baseline/ReedSolomonEncodingBaseline.java",
+      "line": 38,
+      "matchedCode": "buffers[set][index].clone()"
+    },
+    {
+      "repository": "sandbox",
+      "hintFile": "arrays",
+      "rule": "arrays.clone.review",
+      "file": "qa/math-optimization/src/test/java/org/sandbox/math/qa/ReedSolomonRegionSemantics.java",
+      "line": 289,
+      "matchedCode": "originalTable[1].clone()"
+    },
+    {
+      "repository": "sandbox",
+      "hintFile": "arrays",
+      "rule": "arrays.clone.review",
+      "file": "qa/math-optimization/src/test/java/org/sandbox/math/qa/ReedSolomonRegionSemantics.java",
+      "line": 290,
+      "matchedCode": "generatedTable[1].clone()"
+    },
+    {
+      "repository": "sandbox",
+      "hintFile": "arrays",
+      "rule": "arrays.arraycopy-full-copy.review",
+      "file": "qa/math-optimization/src/test/java/org/sandbox/math/qa/ReedSolomonRegionSemantics.java",
+      "line": 300,
+      "matchedCode": "System.arraycopy(savedOriginal,0,originalTable[1],0,savedOriginal.length)"
+    },
+    {
+      "repository": "sandbox",
+      "hintFile": "arrays",
+      "rule": "arrays.arraycopy-full-copy.review",
+      "file": "qa/math-optimization/src/test/java/org/sandbox/math/qa/ReedSolomonRegionSemantics.java",
+      "line": 301,
+      "matchedCode": "System.arraycopy(savedGenerated,0,generatedTable[1],0,savedGenerated.length)"
+    },
+    {
+      "repository": "sandbox",
+      "hintFile": "arrays",
+      "rule": "arrays.clone.review",
+      "file": "qa/math-optimization/src/test/java/org/sandbox/math/qa/MontgomeryObservationQualification.java",
+      "line": 46,
+      "matchedCode": "((long[])instrument.loadClass(OWNER).getField(\"coverage\").get(null)).clone()"
+    },
+    {
+      "repository": "sandbox",
+      "hintFile": "arrays",
+      "rule": "arrays.clone.review",
       "file": "qa/math-optimization/src/test/java/org/sandbox/math/qa/SwtCurrentSourceRefinementTest.java",
       "line": 188,
       "matchedCode": "data.clone()"
@@ -3174,7 +3222,7 @@
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
       "file": "sandbox_mining_cli/src/main/java/org/sandbox/mining/scanner/SourceScanner.java",
-      "line": 66,
+      "line": 70,
       "matchedCode": "subPaths == null || subPaths.isEmpty()"
     },
     {
@@ -3214,7 +3262,7 @@
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
       "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/llm/GeminiClient.java",
-      "line": 525,
+      "line": 528,
       "matchedCode": "candidates == null || candidates.isEmpty()"
     },
     {
@@ -3222,7 +3270,7 @@
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
       "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/llm/GeminiClient.java",
-      "line": 548,
+      "line": 551,
       "matchedCode": "parts == null || parts.isEmpty()"
     },
     {
@@ -3230,24 +3278,8 @@
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
       "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/llm/GeminiClient.java",
-      "line": 607,
+      "line": 612,
       "matchedCode": "json == null || json.isEmpty()"
-    },
-    {
-      "repository": "sandbox",
-      "hintFile": "string-equals",
-      "rule": "string-equals.null-or-empty.review",
-      "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ExecutionTreeSnapshot.java",
-      "line": 90,
-      "matchedCode": "nodes == null || nodes.isEmpty()"
-    },
-    {
-      "repository": "sandbox",
-      "hintFile": "string-equals",
-      "rule": "string-equals.null-or-empty.review",
-      "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ExecutionTreeSnapshot.java",
-      "line": 97,
-      "matchedCode": "attributes == null || attributes.isEmpty()"
     },
     {
       "repository": "sandbox",
@@ -3270,15 +3302,7 @@
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
       "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ImportDirective.java",
-      "line": 240,
-      "matchedCode": "replacementPattern == null || replacementPattern.isEmpty()"
-    },
-    {
-      "repository": "sandbox",
-      "hintFile": "string-equals",
-      "rule": "string-equals.null-or-empty.review",
-      "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ImportDirective.java",
-      "line": 284,
+      "line": 260,
       "matchedCode": "sourcePattern == null || sourcePattern.isEmpty()"
     },
     {
@@ -3286,7 +3310,7 @@
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
       "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ImportDirective.java",
-      "line": 327,
+      "line": 303,
       "matchedCode": "replacementPatterns == null || replacementPatterns.isEmpty()"
     },
     {
@@ -3294,23 +3318,23 @@
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
       "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ImportDirective.java",
-      "line": 383,
+      "line": 385,
       "matchedCode": "pattern == null || pattern.isEmpty()"
     },
     {
       "repository": "sandbox",
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
-      "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ImportDirective.java",
-      "line": 415,
-      "matchedCode": "pattern == null || pattern.isEmpty()"
+      "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/Match.java",
+      "line": 88,
+      "matchedCode": "bindings == null || bindings.isEmpty()"
     },
     {
       "repository": "sandbox",
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
       "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/EmbeddedJavaCompiler.java",
-      "line": 349,
+      "line": 357,
       "matchedCode": "input == null || input.isEmpty()"
     },
     {
@@ -3318,7 +3342,7 @@
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
       "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/HintFileParser.java",
-      "line": 1325,
+      "line": 1299,
       "matchedCode": "text == null || text.isEmpty()"
     },
     {
@@ -3341,16 +3365,8 @@
       "repository": "sandbox",
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
-      "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/BuiltInGuards.java",
-      "line": 1214,
-      "matchedCode": "version == null || version.isEmpty()"
-    },
-    {
-      "repository": "sandbox",
-      "hintFile": "string-equals",
-      "rule": "string-equals.null-or-empty.review",
       "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/internal/HintFileStore.java",
-      "line": 518,
+      "line": 538,
       "matchedCode": "hintFile.getTags() == null || hintFile.getTags().isEmpty()"
     },
     {
@@ -3454,7 +3470,7 @@
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
       "file": "sandbox_oomph/src/test/resources/probe/SetupProbe.java",
-      "line": 1041,
+      "line": 1058,
       "matchedCode": "unsigned == null || unsigned.isEmpty()"
     },
     {
