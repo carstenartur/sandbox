@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DSL_PARSE",
     "message": "Candidate DSL must contain only one rule and optional per-rule metadata; file metadata, includes, and embedded Java are not promotable",
-    "verifiedAt": "2026-11-29T02:24:14.906154549Z",
+    "verifiedAt": "2026-11-30T02:21:16.047892107Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

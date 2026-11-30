@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "AFTER_REWRITE",
     "message": "Transformed source is invalid: Java compile error at line 16: The method getLineNumber() is undefined for the type JavaElementLine",
-    "verifiedAt": "2026-11-29T02:24:15.579963621Z",
+    "verifiedAt": "2026-11-30T02:21:16.723439614Z",
     "verifierVersion": "9",
     "matches": 1,
     "replacements": 1
