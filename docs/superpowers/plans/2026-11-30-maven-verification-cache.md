@@ -44,5 +44,18 @@ own dependency and Wrapper caches (job `141639173997`). The same PR exposed the
 same incomplete-cache failure in the pinned JDT contract job `141638858570`:
 Tycho's target-platform-validation plugin was missing, and Maven retained the
 earlier Central HTTP 429 failure. Apply the same cache policy to that contract
-job, retaining its existing commands and checks. No unrelated workflow is
-changed.
+job, retaining its existing commands and checks.
+
+The next revision exposed the same failure in quality job `141644075513`, which
+could not resolve the bootstrap exec/surefire plugins, and patched JDT preview
+job `141644063164`, whose CodeQL seed lacked the upstream Tycho 5.0.0 extension.
+Give these jobs the same independent-cache policy. Keep the quality schedule
+gate on both new steps. The patched preview key also covers its upstream pins
+and build script; a successful native preview can now retain dependencies that
+the CodeQL build never uses. Its previous restore-only fallback could not save
+those additions after the generic setup-java cache's exact hit.
+
+Independent review identified the upstream `.env` pins, generated-reactor XML
+and repository publisher script as further dependency selectors; all three are
+included. The stock-target compatibility comparison intentionally keeps its
+separate temporary Maven repository and may still need network downloads.

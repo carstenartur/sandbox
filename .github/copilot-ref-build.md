@@ -72,7 +72,8 @@ A green lightweight inventory gate does not replace Maven, distribution, or SWTB
 ## Maven dependency caches
 
 The Maven verification workflow gives its reactor build and Oomph job separate
-dependency-cache keys. The pinned JDT contract validation uses the same policy.
+dependency-cache keys. The pinned JDT contract validation, quality reactor and
+patched JDT preview use the same policy, with distinct job namespaces.
 These jobs restore the most recent cache for their own job first;
 on a cold job cache, they can reuse the existing CodeQL Maven cache. Each job saves
 its own completed dependency set. This prevents a small core-only build from
