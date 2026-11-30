@@ -22,7 +22,8 @@
 - [x] Replace the two generic dependency-cache declarations in `.github/workflows/maven.yml` with separate Wrapper and job-specific dependency caches.
 - [x] Document the restore order and immutable-cache limitation in `.github/copilot-ref-build.md`.
 - [x] Check YAML structure, existing Maven policy tests where locally available, and the exact changed-file scope; obtain independent review.
-- [ ] Validate the cache restoration and SDK bootstrap in the hosted Maven/Oomph jobs and integrate through a normal main-based PR.
+- [x] Validate the cache restoration, SDK bootstrap and cache saving in the hosted Oomph job.
+- [ ] Validate the remaining hosted Maven/JDT contract jobs and integrate through a normal main-based PR.
 
 Configuration validation and real hosted runs supply the evidence for this repair; no new test framework or tests that merely duplicate YAML literals are introduced.
 
@@ -36,3 +37,12 @@ source as additional dependency selectors. Both are included in the primary
 cache key, together with Maven configuration, so a new SDK pin or an updated
 bootstrap plugin version can populate a fresh cache. The CodeQL fallback keys
 remain byte-for-byte compatible with their existing producer.
+
+The first hosted Oomph verification succeeded on `c320ac14`: it restored the
+CodeQL fallback, ran the SDK and fresh/update workspace checks, and saved its
+own dependency and Wrapper caches (job `141639173997`). The same PR exposed the
+same incomplete-cache failure in the pinned JDT contract job `141638858570`:
+Tycho's target-platform-validation plugin was missing, and Maven retained the
+earlier Central HTTP 429 failure. Apply the same cache policy to that contract
+job, retaining its existing commands and checks. No unrelated workflow is
+changed.
