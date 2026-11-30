@@ -1,4 +1,4 @@
-/*******************************************************************************
+/*
  * Copyright (c) 2025 Carsten Hammer.
  *
  * This program and the accompanying materials
@@ -15,6 +15,7 @@ package org.sandbox.mining.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.sandbox.jdt.triggerpattern.llm.CommitEvaluation;
 import org.sandbox.jdt.triggerpattern.llm.CommitEvaluation.TrafficLight;
 import org.sandbox.mining.core.comparison.DeltaReport;
+import org.sandbox.mining.core.comparison.ExternalEvaluationImporter;
 import org.sandbox.mining.core.comparison.GapCategory;
 import org.sandbox.mining.core.comparison.MiningComparator;
 
@@ -52,6 +54,22 @@ class MiningComparatorTest {
 		DeltaReport report = comparator.compare(List.of(), List.of(ref));
 		assertEquals(1, report.getTotalGaps());
 		assertEquals(GapCategory.MISSED_RELEVANT, report.getGaps().get(0).category());
+	}
+
+	@Test
+	void reportsMissedRelevantCommitWithoutReferenceTrafficLight(@TempDir Path tempDir) throws IOException {
+		Path referencesFile = Files.writeString(tempDir.resolve("references.json"), """
+				[{"commitHash":"abc1234","relevant":true}]
+				""");
+		List<CommitEvaluation> references = new ExternalEvaluationImporter().importFromJson(referencesFile);
+
+		DeltaReport report = new MiningComparator().compare(List.of(), references);
+
+		assertEquals(1, report.getTotalGaps());
+		var gap = report.getGaps().getFirst();
+		assertEquals("abc1234", gap.commitHash());
+		assertEquals(GapCategory.MISSED_RELEVANT, gap.category());
+		assertNull(gap.referenceValue());
 	}
 
 	@Test

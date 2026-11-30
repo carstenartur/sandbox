@@ -1,4 +1,4 @@
-/*******************************************************************************
+/*
  * Copyright (c) 2025 Carsten Hammer.
  *
  * This program and the accompanying materials
@@ -49,9 +49,10 @@ public class MiningComparator {
 
 			if (mining == null) {
 				if (ref.relevant()) {
+					var referenceLight = ref.trafficLight();
 					report.addGap(new GapEntry(ref.commitHash(),
 							GapCategory.MISSED_RELEVANT, null,
-							ref.trafficLight().name(),
+							referenceLight == null ? null : referenceLight.name(),
 							"Commit was not evaluated by mining pipeline")); //$NON-NLS-1$
 				}
 				continue;
