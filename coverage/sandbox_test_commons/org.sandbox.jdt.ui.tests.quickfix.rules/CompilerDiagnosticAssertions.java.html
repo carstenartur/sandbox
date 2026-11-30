@@ -223,76 +223,102 @@ public final class CompilerDiagnosticAssertions {
 <span class="fc" id="L223">			assertNoNewCompilerDiagnostics(units, before);</span>
 <span class="fc" id="L224">		}</span>
 
+		/** Checks the complete current scope; newly created units have an empty baseline. */
+		public void assertNoNewDiagnostics(ICompilationUnit... currentUnits) {
+<span class="nc" id="L228">			assertNoNewCompilerDiagnostics(currentUnits, before);</span>
+<span class="nc" id="L229">		}</span>
+
+		/** Number of error occurrences in the complete original compilation units. */
+		public long baselineErrors() {
+<span class="nc" id="L233">			return before.values().stream().flatMap(problems -&gt; problems.entrySet().stream())</span>
+<span class="nc" id="L234">					.filter(entry -&gt; entry.getKey().error()).mapToLong(Map.Entry::getValue).sum();</span>
+		}
+
+		/** Number of warning occurrences with all optional diagnostics enabled. */
+		public long baselineWarnings() {
+<span class="nc" id="L239">			return before.values().stream().flatMap(problems -&gt; problems.entrySet().stream())</span>
+<span class="nc bnc" id="L240" title="All 2 branches missed.">					.filter(entry -&gt; !entry.getKey().error()).mapToLong(Map.Entry::getValue).sum();</span>
+		}
+
+		/** Error identities for diagnosing an incomplete upstream project baseline. */
+		public List&lt;String&gt; baselineErrorDetails() {
+<span class="nc" id="L245">			return before.entrySet().stream().flatMap(unit -&gt; unit.getValue().entrySet().stream()</span>
+<span class="nc" id="L246">					.filter(problem -&gt; problem.getKey().error())</span>
+<span class="nc" id="L247">					.map(problem -&gt; unit.getKey().getPath().toPortableString() + &quot; id=&quot; + problem.getKey().id() //$NON-NLS-1$</span>
+<span class="nc" id="L248">							+ &quot; arguments=&quot; + problem.getKey().arguments() + &quot; occurrences=&quot; + problem.getValue())) //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L249">					.sorted().toList();</span>
+		}
+
 		public void assertRestored() {
-<span class="fc" id="L227">			assertEquals(before, captureCompilerDiagnostics(units), &quot;Undo must restore the original Java warning and error set&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L228">		}</span>
+<span class="fc" id="L253">			assertEquals(before, captureCompilerDiagnostics(units), &quot;Undo must restore the original Java warning and error set&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L254">		}</span>
 	}
 
 	/** Performs a direct LTK change and checks every supplied unit against its own baseline. */
 	public static Change performAndCheck(Change change, IProgressMonitor monitor, ICompilationUnit... units) throws CoreException {
-<span class="fc" id="L233">		Snapshot before= capture(units);</span>
-<span class="fc" id="L234">		Change undo= change.perform(monitor);</span>
-<span class="fc" id="L235">		before.assertNoNewDiagnostics();</span>
-<span class="fc" id="L236">		return undo;</span>
+<span class="fc" id="L259">		Snapshot before= capture(units);</span>
+<span class="fc" id="L260">		Change undo= change.perform(monitor);</span>
+<span class="fc" id="L261">		before.assertNoNewDiagnostics();</span>
+<span class="fc" id="L262">		return undo;</span>
 	}
 
 	static Map&lt;ICompilationUnit, Map&lt;CompilerProblemKey, Long&gt;&gt; captureCompilerDiagnostics(
 			ICompilationUnit[] units) {
-<span class="fc" id="L241">		Map&lt;ICompilationUnit, Map&lt;CompilerProblemKey, Long&gt;&gt; result= new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L242" title="All 2 branches covered.">		for (ICompilationUnit unit : units) {</span>
-<span class="fc" id="L243">			result.put(unit, compilerDiagnostics(unit));</span>
+<span class="fc" id="L267">		Map&lt;ICompilationUnit, Map&lt;CompilerProblemKey, Long&gt;&gt; result= new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L268" title="All 2 branches covered.">		for (ICompilationUnit unit : units) {</span>
+<span class="fc" id="L269">			result.put(unit, compilerDiagnostics(unit));</span>
 		}
-<span class="fc" id="L245">		return result;</span>
+<span class="fc" id="L271">		return result;</span>
 	}
 
 	private static Map&lt;CompilerProblemKey, Long&gt; compilerDiagnostics(ICompilationUnit unit) {
-<span class="fc" id="L249">		ASTParser parser= ASTParser.newParser(IASTSharedValues.SHARED_AST_LEVEL);</span>
-<span class="fc" id="L250">		parser.setSource(unit);</span>
-<span class="fc" id="L251">		var options= unit.getJavaProject().getOptions(true);</span>
+<span class="fc" id="L275">		ASTParser parser= ASTParser.newParser(IASTSharedValues.SHARED_AST_LEVEL);</span>
+<span class="fc" id="L276">		parser.setSource(unit);</span>
+<span class="fc" id="L277">		var options= unit.getJavaProject().getOptions(true);</span>
 		// Test diagnostics include optional compiler warnings even when the cleanup
 		// fixture itself uses a lenient workspace profile. Keep project errors and its language level.
-<span class="fc bfc" id="L254" title="All 2 branches covered.">		options.replaceAll((key, severity) -&gt; key.startsWith(JavaCore.PLUGIN_ID + &quot;.compiler.problem.&quot;) //$NON-NLS-1$</span>
-<span class="fc bfc" id="L255" title="All 4 branches covered.">				&amp;&amp; (JavaCore.IGNORE.equals(severity) || JavaCore.INFO.equals(severity)) ? JavaCore.WARNING : severity);</span>
+<span class="fc bfc" id="L280" title="All 2 branches covered.">		options.replaceAll((key, severity) -&gt; key.startsWith(JavaCore.PLUGIN_ID + &quot;.compiler.problem.&quot;) //$NON-NLS-1$</span>
+<span class="fc bfc" id="L281" title="All 4 branches covered.">				&amp;&amp; (JavaCore.IGNORE.equals(severity) || JavaCore.INFO.equals(severity)) ? JavaCore.WARNING : severity);</span>
 		// Compare the complete multiset: truncation can hide regressions or expose
 		// previously omitted warnings after a cleanup removes an earlier problem.
-<span class="fc" id="L258">		options.put(JavaCore.COMPILER_PB_MAX_PER_UNIT, &quot;0&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L259">		parser.setCompilerOptions(options);</span>
-<span class="fc" id="L260">		parser.setResolveBindings(true);</span>
-<span class="fc" id="L261">		CompilationUnit root= (CompilationUnit) parser.createAST(null);</span>
-<span class="fc" id="L262">		return Arrays.stream(root.getProblems())</span>
-<span class="pc bpc" id="L263" title="1 of 4 branches missed.">				.filter(problem -&gt; problem.isError() || problem.isWarning())</span>
-<span class="fc" id="L264">				.collect(Collectors.groupingBy(problem -&gt; CompilerProblemKey.of(problem, root), LinkedHashMap::new, Collectors.counting()));</span>
+<span class="fc" id="L284">		options.put(JavaCore.COMPILER_PB_MAX_PER_UNIT, &quot;0&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L285">		parser.setCompilerOptions(options);</span>
+<span class="fc" id="L286">		parser.setResolveBindings(true);</span>
+<span class="fc" id="L287">		CompilationUnit root= (CompilationUnit) parser.createAST(null);</span>
+<span class="fc" id="L288">		return Arrays.stream(root.getProblems())</span>
+<span class="pc bpc" id="L289" title="1 of 4 branches missed.">				.filter(problem -&gt; problem.isError() || problem.isWarning())</span>
+<span class="fc" id="L290">				.collect(Collectors.groupingBy(problem -&gt; CompilerProblemKey.of(problem, root), LinkedHashMap::new, Collectors.counting()));</span>
 	}
 
 	static void assertNoNewCompilerDiagnostics(ICompilationUnit[] units,
 			Map&lt;ICompilationUnit, Map&lt;CompilerProblemKey, Long&gt;&gt; before) {
-<span class="fc" id="L269">		StringBuilder differences= new StringBuilder();</span>
-<span class="fc bfc" id="L270" title="All 2 branches covered.">		for (ICompilationUnit unit : units) {</span>
-<span class="fc" id="L271">			Map&lt;CompilerProblemKey, Long&gt; baseline= before.getOrDefault(unit, Map.of());</span>
-<span class="fc" id="L272">			Map&lt;CompilerProblemKey, Long&gt; after= compilerDiagnostics(unit);</span>
-<span class="fc bfc" id="L273" title="All 2 branches covered.">			for (Map.Entry&lt;CompilerProblemKey, Long&gt; entry : after.entrySet()) {</span>
-<span class="fc" id="L274">				CompilerProblemKey key= entry.getKey();</span>
-<span class="fc" id="L275">				long previous= baseline.getOrDefault(key, 0L);</span>
-<span class="pc bpc" id="L276" title="1 of 6 branches missed.">				if (previous == 0 &amp;&amp; key.junit4Arguments() != null &amp;&amp; !key.arguments().equals(key.junit4Arguments())) {</span>
+<span class="fc" id="L295">		StringBuilder differences= new StringBuilder();</span>
+<span class="fc bfc" id="L296" title="All 2 branches covered.">		for (ICompilationUnit unit : units) {</span>
+<span class="fc" id="L297">			Map&lt;CompilerProblemKey, Long&gt; baseline= before.getOrDefault(unit, Map.of());</span>
+<span class="fc" id="L298">			Map&lt;CompilerProblemKey, Long&gt; after= compilerDiagnostics(unit);</span>
+<span class="fc bfc" id="L299" title="All 2 branches covered.">			for (Map.Entry&lt;CompilerProblemKey, Long&gt; entry : after.entrySet()) {</span>
+<span class="fc" id="L300">				CompilerProblemKey key= entry.getKey();</span>
+<span class="fc" id="L301">				long previous= baseline.getOrDefault(key, 0L);</span>
+<span class="pc bpc" id="L302" title="1 of 6 branches missed.">				if (previous == 0 &amp;&amp; key.junit4Arguments() != null &amp;&amp; !key.arguments().equals(key.junit4Arguments())) {</span>
 					// Credit a pre-existing missing super call only across one unambiguous JUnit migration.
-<span class="fc" id="L278">					CompilerProblemKey legacy= new CompilerProblemKey(key.error(), key.id(), key.junit4Arguments(), key.junit4Arguments());</span>
-<span class="fc bfc" id="L279" title="All 2 branches covered.">					if (baseline.containsKey(legacy) &amp;&amp; after.keySet().stream()</span>
-<span class="pc bpc" id="L280" title="1 of 2 branches missed.">							.filter(candidate -&gt; key.junit4Arguments().equals(candidate.junit4Arguments())).count() == 1) {</span>
-<span class="fc" id="L281">						previous= baseline.get(legacy);</span>
+<span class="fc" id="L304">					CompilerProblemKey legacy= new CompilerProblemKey(key.error(), key.id(), key.junit4Arguments(), key.junit4Arguments());</span>
+<span class="fc bfc" id="L305" title="All 2 branches covered.">					if (baseline.containsKey(legacy) &amp;&amp; after.keySet().stream()</span>
+<span class="pc bpc" id="L306" title="1 of 2 branches missed.">							.filter(candidate -&gt; key.junit4Arguments().equals(candidate.junit4Arguments())).count() == 1) {</span>
+<span class="fc" id="L307">						previous= baseline.get(legacy);</span>
 					}
 				}
-<span class="fc bfc" id="L284" title="All 2 branches covered.">				if (entry.getValue() &gt; previous) {</span>
-<span class="fc" id="L285">					CompilerProblemKey problem= entry.getKey();</span>
-<span class="fc" id="L286">					differences.append(unit.getElementName() + &quot; gained compiler diagnostic: &quot; + problem.severity() //$NON-NLS-1$</span>
-<span class="fc" id="L287">							+ &quot; id=&quot; + problem.id() + &quot; arguments=&quot; + problem.arguments() //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="fc" id="L288">							+ &quot; before=&quot; + previous + &quot; after=&quot; + entry.getValue()).append('\n'); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc bfc" id="L310" title="All 2 branches covered.">				if (entry.getValue() &gt; previous) {</span>
+<span class="fc" id="L311">					CompilerProblemKey problem= entry.getKey();</span>
+<span class="fc" id="L312">					differences.append(unit.getElementName() + &quot; gained compiler diagnostic: &quot; + problem.severity() //$NON-NLS-1$</span>
+<span class="fc" id="L313">							+ &quot; id=&quot; + problem.id() + &quot; arguments=&quot; + problem.arguments() //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L314">							+ &quot; before=&quot; + previous + &quot; after=&quot; + entry.getValue()).append('\n'); //$NON-NLS-1$ //$NON-NLS-2$</span>
 				}
 			}
 		}
-<span class="fc bfc" id="L292" title="All 2 branches covered.">		if (!differences.isEmpty()) {</span>
-<span class="nc" id="L293">			fail(differences.toString());</span>
+<span class="fc bfc" id="L318" title="All 2 branches covered.">		if (!differences.isEmpty()) {</span>
+<span class="nc" id="L319">			fail(differences.toString());</span>
 		}
-<span class="fc" id="L295">	}</span>
+<span class="fc" id="L321">	}</span>
 
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -40,9 +40,9 @@ public class ExternalEvaluationImporter {
 
 	private final Gson gson;
 
-<span class="nc" id="L43">	public ExternalEvaluationImporter() {</span>
-<span class="nc" id="L44">		this.gson = new GsonBuilder()</span>
-<span class="nc" id="L45">				.registerTypeAdapter(Instant.class, new TypeAdapter&lt;Instant&gt;() {</span>
+<span class="fc" id="L43">	public ExternalEvaluationImporter() {</span>
+<span class="fc" id="L44">		this.gson = new GsonBuilder()</span>
+<span class="fc" id="L45">				.registerTypeAdapter(Instant.class, new TypeAdapter&lt;Instant&gt;() {</span>
 					@Override
 					public void write(JsonWriter out, Instant value) throws IOException {
 <span class="nc bnc" id="L48" title="All 2 branches missed.">						out.value(value == null ? null : value.toString());</span>
@@ -57,8 +57,8 @@ public class ExternalEvaluationImporter {
 <span class="nc bnc" id="L57" title="All 2 branches missed.">						return s == null ? null : Instant.parse(s);</span>
 					}
 				})
-<span class="nc" id="L60">				.create();</span>
-<span class="nc" id="L61">	}</span>
+<span class="fc" id="L60">				.create();</span>
+<span class="fc" id="L61">	}</span>
 
 	/**
 	 * Imports evaluations from a JSON file.
@@ -68,10 +68,10 @@ public class ExternalEvaluationImporter {
 	 * @throws IOException if the file cannot be read
 	 */
 	public List&lt;CommitEvaluation&gt; importFromJson(Path jsonFile) throws IOException {
-<span class="nc" id="L71">		String content = Files.readString(jsonFile, StandardCharsets.UTF_8);</span>
-<span class="nc" id="L72">		List&lt;CommitEvaluation&gt; result = gson.fromJson(content,</span>
-<span class="nc" id="L73">				new TypeToken&lt;List&lt;CommitEvaluation&gt;&gt;() {}.getType());</span>
-<span class="nc bnc" id="L74" title="All 2 branches missed.">		return result != null ? result : new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L71">		String content = Files.readString(jsonFile, StandardCharsets.UTF_8);</span>
+<span class="fc" id="L72">		List&lt;CommitEvaluation&gt; result = gson.fromJson(content,</span>
+<span class="fc" id="L73">				new TypeToken&lt;List&lt;CommitEvaluation&gt;&gt;() {}.getType());</span>
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">		return result != null ? result : new ArrayList&lt;&gt;();</span>
 	}
 
 	/**

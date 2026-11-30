@@ -187,10 +187,11 @@ import org.sandbox.jdt.triggerpattern.api.BatchTransformationProcessor.Transform
 <span class="pc bpc" id="L187" title="1 of 2 branches missed.">		if (value == null) {</span>
 <span class="nc" id="L188">			return &quot;&quot;; //$NON-NLS-1$</span>
 		}
-<span class="pc bpc" id="L190" title="3 of 6 branches missed.">		if (value.contains(&quot;,&quot;) || value.contains(&quot;\&quot;&quot;) || value.contains(&quot;\n&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
-<span class="nc" id="L191">			return &quot;\&quot;&quot; + value.replace(&quot;\&quot;&quot;, &quot;\&quot;\&quot;&quot;) + &quot;\&quot;&quot;; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$</span>
+<span class="pc bpc" id="L190" title="2 of 4 branches missed.">		if (value.indexOf(',') &gt;= 0 || value.indexOf('&quot;') &gt;= 0</span>
+<span class="pc bpc" id="L191" title="1 of 4 branches missed.">				|| value.indexOf('\n') &gt;= 0 || value.indexOf('\r') &gt;= 0) {</span>
+<span class="fc" id="L192">			return &quot;\&quot;&quot; + value.replace(&quot;\&quot;&quot;, &quot;\&quot;\&quot;&quot;) + &quot;\&quot;&quot;; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$</span>
 		}
-<span class="fc" id="L193">		return value;</span>
+<span class="fc" id="L194">		return value;</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
