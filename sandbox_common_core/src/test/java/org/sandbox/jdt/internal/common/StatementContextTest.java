@@ -37,8 +37,6 @@ import org.junit.jupiter.api.Test;
 @DisplayName("StatementContext Tests")
 public class StatementContextTest {
 
-	private CompilationUnit cu;
-
 	@BeforeEach
 	void setUp() {
 		// Common setup if needed
@@ -73,7 +71,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Statement stmt = getFirstStatementFromMethod(cu);
 			StatementContext ctx = StatementContext.forSingle(stmt);
@@ -97,7 +95,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -122,7 +120,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			AtomicInteger count = new AtomicInteger(0);
@@ -147,7 +145,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			AtomicInteger count = new AtomicInteger(0);
@@ -175,7 +173,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			
@@ -202,7 +200,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -223,7 +221,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -244,7 +242,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -264,7 +262,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Statement stmt = getFirstStatementFromMethod(cu);
 			StatementContext ctx = StatementContext.forSingle(stmt);
@@ -284,7 +282,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -306,7 +304,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -328,7 +326,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -349,7 +347,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -370,7 +368,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -391,7 +389,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -412,7 +410,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -438,7 +436,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -461,7 +459,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Statement stmt = getFirstStatementFromMethod(cu);
 			StatementContext ctx = StatementContext.forSingle(stmt);
@@ -480,7 +478,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -503,7 +501,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Statement stmt = getFirstStatementFromMethod(cu);
 			StatementContext ctx = StatementContext.forSingle(stmt);
@@ -523,7 +521,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -548,7 +546,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -571,7 +569,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Statement stmt = getFirstStatementFromMethod(cu);
 			StatementContext ctx = StatementContext.forSingle(stmt);
@@ -597,7 +595,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -621,7 +619,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Statement stmt = getFirstStatementFromMethod(cu);
 			StatementContext ctx = StatementContext.forSingle(stmt);
@@ -641,7 +639,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -665,7 +663,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Statement stmt = getFirstStatementFromMethod(cu);
 			StatementContext ctx = StatementContext.forSingle(stmt);
@@ -689,7 +687,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -715,7 +713,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -740,7 +738,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -765,7 +763,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -789,7 +787,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Statement stmt = getFirstStatementFromMethod(cu);
 			StatementContext ctx = StatementContext.forSingle(stmt);
@@ -815,7 +813,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Statement stmt = getFirstStatementFromMethod(cu);
 			StatementContext ctx = StatementContext.forSingle(stmt);
@@ -837,7 +835,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -859,7 +857,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -881,7 +879,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -903,7 +901,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")
@@ -930,7 +928,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Statement stmt = getFirstStatementFromMethod(cu);
 			StatementContext ctx = StatementContext.forSingle(stmt);
@@ -951,7 +949,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Statement stmt = getFirstStatementFromMethod(cu);
 			StatementContext ctx = StatementContext.forSingle(stmt);
@@ -970,7 +968,7 @@ public class StatementContextTest {
 					}
 				}
 				""";
-			cu = parseSource(source);
+			CompilationUnit cu = parseSource(source);
 			
 			Block block = getMethodBody(cu);
 			@SuppressWarnings("unchecked")

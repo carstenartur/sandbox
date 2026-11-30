@@ -87,7 +87,8 @@ public final class SdkBootstrap {
             poms.forEach((id, hash) -> {
                 String base = "io/github/carstenartur/" + id + "/" + version + "/" + baseName(id);
                 result.put(base + ".pom", hash);
-                if (jars.containsKey(id)) result.put(base + ".jar", jars.get(id));
+                String jarHash = jars.get(id);
+                if (jarHash != null) result.put(base + ".jar", jarHash);
             });
             return result;
         }

@@ -144,6 +144,39 @@ class InfixExprTest {
 		assertThat(expr.hasExtendedOperands()).isTrue();
 		assertThat(expr.extendedOperands()).containsExactly(c, d);
 		assertThat(expr.allOperands()).containsExactly(a, b, c, d);
+		assertThat(expr.isNumeric()).isTrue();
+		assertThat(expr.isStringConcatenation()).isFalse();
+	}
+
+	@Test
+	void recognizesStringConcatenationInExtendedOperands() {
+		SimpleNameExpr number = SimpleNameExpr.builder().identifier("n").type(intType).build();
+		SimpleNameExpr text = SimpleNameExpr.builder().identifier("text").type(stringType).build();
+		InfixExpr expr = InfixExpr.builder()
+				.leftOperand(number)
+				.rightOperand(number)
+				.addExtendedOperand(number)
+				.addExtendedOperand(text)
+				.operator(InfixOperator.PLUS)
+				.type(stringType)
+				.build();
+
+		assertThat(expr.isStringConcatenation()).isTrue();
+		assertThat(expr.isNumeric()).isFalse();
+	}
+
+	@Test
+	void doesNotClassifyAnUnknownExtendedOperandAsNumeric() {
+		SimpleNameExpr number = SimpleNameExpr.builder().identifier("n").type(intType).build();
+		InfixExpr expr = InfixExpr.builder()
+				.leftOperand(number)
+				.rightOperand(number)
+				.addExtendedOperand(SimpleNameExpr.of("unresolved"))
+				.operator(InfixOperator.PLUS)
+				.build();
+
+		assertThat(expr.isNumeric()).isFalse();
+		assertThat(expr.isStringConcatenation()).isFalse();
 	}
 	
 	@Test

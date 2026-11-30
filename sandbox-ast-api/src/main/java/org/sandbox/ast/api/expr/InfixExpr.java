@@ -106,17 +106,19 @@ public record InfixExpr(
 	 */
 	public boolean isStringConcatenation() {
 		return operator == InfixOperator.PLUS && 
-		       (leftOperand.hasType(String.class) || rightOperand.hasType(String.class));
+		       (leftOperand.hasType(String.class) || rightOperand.hasType(String.class) ||
+		        extendedOperands.stream().anyMatch(operand -> operand.hasType(String.class)));
 	}
 	
 	/**
-	 * Checks if this is a numeric operation (both operands are numbers).
+	 * Checks if this is a numeric operation (all operands are numbers).
 	 * 
 	 * @return true if numeric
 	 */
 	public boolean isNumeric() {
 		return leftOperand.type().filter(TypeInfo::isNumeric).isPresent() &&
-		       rightOperand.type().filter(TypeInfo::isNumeric).isPresent();
+		       rightOperand.type().filter(TypeInfo::isNumeric).isPresent() &&
+		       extendedOperands.stream().allMatch(operand -> operand.type().filter(TypeInfo::isNumeric).isPresent());
 	}
 	
 	/**

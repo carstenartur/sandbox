@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -72,6 +73,30 @@ public class ImportDirectiveTest {
 		ImportDirective directive = ImportDirective.inferFromFqnPatterns(source,
 				List.of("repl.One.member(repl.Two.run())")); //$NON-NLS-1$
 		assertEquals(Map.of("pkg.Type", "repl.One", "next.Other", "repl.Two"), directive.getReplaceStaticImports()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+	}
+
+	@Test
+	public void explicitMergeKeepsNullNoOpAndSelfAppendBehavior() {
+		ImportDirective directive= new ImportDirective(List.of("added.Type"), List.of("removed.Type"), //$NON-NLS-1$ //$NON-NLS-2$
+				List.of("added.Type.member"), List.of("removed.Type.member")); //$NON-NLS-1$ //$NON-NLS-2$
+		directive.replaceStaticImport("old.Type", "new.Type"); //$NON-NLS-1$ //$NON-NLS-2$
+		directive.merge(null);
+		directive.merge(directive);
+		assertEquals(List.of("added.Type", "added.Type"), directive.getAddImports()); //$NON-NLS-1$ //$NON-NLS-2$
+		assertEquals(List.of("removed.Type", "removed.Type"), directive.getRemoveImports()); //$NON-NLS-1$ //$NON-NLS-2$
+		assertEquals(List.of("added.Type.member", "added.Type.member"), directive.getAddStaticImports()); //$NON-NLS-1$ //$NON-NLS-2$
+		assertEquals(List.of("removed.Type.member", "removed.Type.member"), directive.getRemoveStaticImports()); //$NON-NLS-1$ //$NON-NLS-2$
+		assertEquals(Map.of("old.Type", "new.Type"), directive.getReplaceStaticImports()); //$NON-NLS-1$ //$NON-NLS-2$
+	}
+
+	@Test
+	public void inferredImportsAcceptNullAndDuplicateReplacementEntries() {
+		String replacement= "chosen.Target.call($x)"; //$NON-NLS-1$
+		ImportDirective directive= ImportDirective.inferFromFqnPatterns("old.Legacy.call($x)", //$NON-NLS-1$
+				Arrays.asList(null, replacement, replacement));
+		assertEquals(List.of("chosen.Target"), directive.getAddImports()); //$NON-NLS-1$
+		assertEquals(List.of("old.Legacy"), directive.getRemoveImports()); //$NON-NLS-1$
+		assertEquals(Map.of("old.Legacy", "chosen.Target"), directive.getReplaceStaticImports()); //$NON-NLS-1$ //$NON-NLS-2$
 	}
 
 	@Test

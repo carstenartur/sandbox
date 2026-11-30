@@ -71,15 +71,15 @@ public final class AppendOnlyArraySeedDetector {
 
 	/** Finds deterministic, source-ordered append-only array seeds. */
 	public List<ContainerUsageProfile> findSeeds(CompilationUnit compilationUnit) {
-		return findSeeds(compilationUnit, false);
+		return collectSeeds(compilationUnit, false);
 	}
 
 	/** Includes rejected primitive append patterns for read-only reports. */
 	public List<ContainerUsageProfile> findReportSeeds(CompilationUnit compilationUnit) {
-		return findSeeds(compilationUnit, true);
+		return collectSeeds(compilationUnit, true);
 	}
 
-	private static List<ContainerUsageProfile> findSeeds(CompilationUnit compilationUnit, boolean includePrimitive) {
+	private static List<ContainerUsageProfile> collectSeeds(CompilationUnit compilationUnit, boolean includePrimitive) {
 		Objects.requireNonNull(compilationUnit, "compilationUnit"); //$NON-NLS-1$
 
 		List<ContainerUsageProfile> profiles= new ArrayList<>();

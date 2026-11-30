@@ -23,6 +23,7 @@ package org.sandbox.jdt.internal.common;
 
 import java.util.Arrays;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -709,6 +710,16 @@ public enum VisitorEnum {
 	 */
 	private static final Map<Integer, VisitorEnum> values = Arrays.stream(values())
 			.collect(Collectors.toMap(VisitorEnum::getValue, Function.identity()));
+
+	static VisitorEnum visitorType(Class<? extends ASTNode> nodeType) {
+		Objects.requireNonNull(nodeType, "nodeType"); //$NON-NLS-1$
+		try {
+			return VisitorEnum.valueOf(nodeType.getSimpleName());
+		} catch (IllegalArgumentException exception) {
+			throw new IllegalArgumentException(
+					"No HelperVisitor dispatch is available for " + nodeType.getName(), exception); //$NON-NLS-1$
+		}
+	}
 
 	/**
 	 * Returns the VisitorEnum value for the given ASTNode type constant.

@@ -13,7 +13,6 @@ package org.sandbox.jdt.internal.common;
 import java.util.Objects;
 
 import org.eclipse.jdt.core.JavaCore;
-import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.ASTParser;
 import org.eclipse.jdt.core.dom.Javadoc;
 
@@ -50,15 +49,5 @@ public final class AstProcessing {
 	/** Creates independent visitors when callbacks need no shared reference holder. */
 	public static IndependentAstProcessorBuilder<Void, Void> independent() {
 		return independent(ReferenceHolder.create());
-	}
-
-	static VisitorEnum visitorType(Class<? extends ASTNode> nodeType) {
-		Objects.requireNonNull(nodeType, "nodeType"); //$NON-NLS-1$
-		try {
-			return VisitorEnum.valueOf(nodeType.getSimpleName());
-		} catch (IllegalArgumentException exception) {
-			throw new IllegalArgumentException(
-					"No HelperVisitor dispatch is available for " + nodeType.getName(), exception); //$NON-NLS-1$
-		}
 	}
 }

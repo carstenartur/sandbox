@@ -153,7 +153,7 @@ class ComparisonRunTest {
 	 * the evaluation is logically inconsistent and must be fixed (either
 	 * provide a DSL rule or downgrade to YELLOW).</p>
 	 */
-	private void validateGreenEvaluations(List<CommitEvaluation> evaluations) {
+	private void validateGreenEvaluations(Iterable<CommitEvaluation> evaluations) {
 		for (CommitEvaluation eval : evaluations) {
 			if (eval.trafficLight() == TrafficLight.GREEN) {
 				assertNotNull(eval.dslRule(),

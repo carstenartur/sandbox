@@ -229,6 +229,24 @@ public class HintFileCleanUpBridgeTest {
 	}
 
 	@Test
+	public void testSelectedAlternativeImportsReachCleanupWithoutUnusedFallback() throws Exception {
+		String hintContent= """
+				<!id: selected-imports>
+				$x + 0
+				=> java.lang.Integer.valueOf($x)
+				=> missing.unavailable.Fallback.valueOf($x) :: otherwise
+				;;
+				"""; //$NON-NLS-1$
+		registry.loadFromString("selected-imports", hintContent); //$NON-NLS-1$
+		HintFile hints= registry.getHintFile("selected-imports"); //$NON-NLS-1$
+		var results= new BatchTransformationProcessor(hints, registry.resolveIncludes(hints))
+				.process(parseCode("class Test { Number value = 1 + 0; }")); //$NON-NLS-1$
+		assertEquals(1, results.size());
+		assertEquals("java.lang.Integer.valueOf(1)", results.getFirst().replacement()); //$NON-NLS-1$
+		assertEquals(List.of("java.lang.Integer"), results.getFirst().importDirective().getAddImports()); //$NON-NLS-1$
+	}
+
+	@Test
 	public void testBundledLibrariesLoad() {
 		List<String> loaded = registry.loadBundledLibraries(HintFileCleanUpBridgeTest.class.getClassLoader());
 
