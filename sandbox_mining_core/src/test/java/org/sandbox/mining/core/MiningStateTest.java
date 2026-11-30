@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -139,7 +140,7 @@ void nullExhaustedCategoriesStillAllowTrackingProgress() {
 @ValueSource(strings = {"{}", "{\"completedEpochs\":null,\"exhaustedCategories\":null}"})
 void resumesLegacyTrackingListsAndPersistsProgress(String repositoryJson) throws IOException {
 	Path file = tempDir.resolve("state.json");
-	Files.writeString(file, "{\"repositories\":{\"repo\":" + repositoryJson + "}}");
+	Files.writeString(file, ("{\"repositories\":{\"repo\":" + repositoryJson + "}}"), StandardCharsets.UTF_8);
 	MiningState mining = MiningState.load(file);
 	RepoState state = mining.getRepoState("repo");
 	state.getCompletedEpochs().add("first");
@@ -156,7 +157,7 @@ void resumesNullRepositoryMapWithoutLosingGlobalProgress() throws IOException {
 	Path file = tempDir.resolve("state.json");
 	Files.writeString(file, """
 			{"globalTotalProcessed":7,"repositories":null}
-			""");
+			""", StandardCharsets.UTF_8);
 	MiningState state = MiningState.load(file);
 	state.updateLastProcessedCommit("repo", "commit");
 	state.save(file);
@@ -174,7 +175,7 @@ void resumesNullDeferredQueuesAndHitCountsWithoutLosingRepositoryProgress() thro
 			 "permanentlySkipped":null,"categoryHitCounts":null},"unknown":null,
 			 "retained":{"deferredCommits":[{"hash":"pending"}],"permanentlySkipped":["old"],
 			 "categoryHitCounts":{"Streams":2}}}}
-			""");
+			""", StandardCharsets.UTF_8);
 	MiningState state = MiningState.load(file);
 	RepoState repo = state.getRepoState("repo");
 	assertEquals(0, state.getRepositories().get("unknown").getTotalProcessed());
@@ -207,7 +208,7 @@ void resumesDeferredQueueAfterEntriesWithoutCommitIdentity() throws IOException 
 			 "deferredCommits":[null,{"hash":"retained","retryCount":2},{},
 			 {"hash":" "},{"hash":"complete"},{"hash":"skip"}],
 			 "permanentlySkipped":["previous"]}}}
-			""");
+			""", StandardCharsets.UTF_8);
 	MiningState state = MiningState.load(file);
 	RepoState repo = state.getRepoState("repo");
 	repo.addDeferredCommit(new DeferredCommit("retained", "duplicate", 0, null, null, 0, 3));
