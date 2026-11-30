@@ -22,31 +22,31 @@ public final class RewriteActionCatalog {
 <span class="fc" id="L22">	private static final Set&lt;String&gt; TARGET= Set.of(&quot;target&quot;); //$NON-NLS-1$</span>
 
 <span class="fc" id="L24">	private static final RewriteActionCatalog STANDARD= builder()</span>
-<span class="fc" id="L25">			.register(schema(&quot;addAnnotation&quot;, Set.of(&quot;annotation&quot;), Set.of(&quot;target&quot;, &quot;value&quot;), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$</span>
+<span class="fc" id="L25">			.register(createSchema(&quot;addAnnotation&quot;, Set.of(&quot;annotation&quot;), Set.of(&quot;target&quot;, &quot;value&quot;), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$</span>
 					&quot;Add a marker, single-value or array annotation to the primary match or an explicit target&quot;)) //$NON-NLS-1$
-<span class="fc" id="L27">			.register(schema(&quot;removeAnnotation&quot;, Set.of(&quot;annotation&quot;), TARGET, //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L27">			.register(createSchema(&quot;removeAnnotation&quot;, Set.of(&quot;annotation&quot;), TARGET, //$NON-NLS-1$ //$NON-NLS-2$</span>
 					&quot;Remove one validated annotation from the primary match or an explicit target&quot;)) //$NON-NLS-1$
-<span class="fc" id="L29">			.register(schema(&quot;addModifier&quot;, Set.of(&quot;modifier&quot;), TARGET, //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L29">			.register(createSchema(&quot;addModifier&quot;, Set.of(&quot;modifier&quot;), TARGET, //$NON-NLS-1$ //$NON-NLS-2$</span>
 					&quot;Add one Java declaration modifier&quot;)) //$NON-NLS-1$
-<span class="fc" id="L31">			.register(schema(&quot;removeModifier&quot;, Set.of(&quot;modifier&quot;), TARGET, //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L31">			.register(createSchema(&quot;removeModifier&quot;, Set.of(&quot;modifier&quot;), TARGET, //$NON-NLS-1$ //$NON-NLS-2$</span>
 					&quot;Remove one Java declaration modifier&quot;)) //$NON-NLS-1$
-<span class="fc" id="L33">			.register(schema(&quot;removeSupertype&quot;, Set.of(&quot;type&quot;), TARGET, //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L33">			.register(createSchema(&quot;removeSupertype&quot;, Set.of(&quot;type&quot;), TARGET, //$NON-NLS-1$ //$NON-NLS-2$</span>
 					&quot;Remove one binding-validated superclass or interface&quot;)) //$NON-NLS-1$
-<span class="fc" id="L35">			.register(schema(&quot;replaceSupertype&quot;, Set.of(&quot;type&quot;, &quot;replacement&quot;), TARGET, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
+<span class="fc" id="L35">			.register(createSchema(&quot;replaceSupertype&quot;, Set.of(&quot;type&quot;, &quot;replacement&quot;), TARGET, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
 					&quot;Replace one binding-validated superclass or interface&quot;)) //$NON-NLS-1$
-<span class="fc" id="L37">			.register(schema(&quot;removeDeclaration&quot;, Set.of(), TARGET, //$NON-NLS-1$</span>
+<span class="fc" id="L37">			.register(createSchema(&quot;removeDeclaration&quot;, Set.of(), TARGET, //$NON-NLS-1$</span>
 					&quot;Remove the primary matched declaration or an explicit target&quot;)) //$NON-NLS-1$
-<span class="fc" id="L39">			.register(schema(&quot;qualifyInvocation&quot;, Set.of(&quot;owner&quot;), TARGET, //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L39">			.register(createSchema(&quot;qualifyInvocation&quot;, Set.of(&quot;owner&quot;), TARGET, //$NON-NLS-1$ //$NON-NLS-2$</span>
 					&quot;Qualify one exact static method invocation&quot;)) //$NON-NLS-1$
-<span class="fc" id="L41">			.register(schema(&quot;renameDeclaration&quot;, Set.of(&quot;name&quot;), TARGET, //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L41">			.register(createSchema(&quot;renameDeclaration&quot;, Set.of(&quot;name&quot;), TARGET, //$NON-NLS-1$ //$NON-NLS-2$</span>
 					&quot;Rename one exact planned method or field declaration&quot;)) //$NON-NLS-1$
-<span class="fc" id="L43">			.register(schema(&quot;replaceFieldType&quot;, Set.of(&quot;type&quot;), TARGET, //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L43">			.register(createSchema(&quot;replaceFieldType&quot;, Set.of(&quot;type&quot;), TARGET, //$NON-NLS-1$ //$NON-NLS-2$</span>
 					&quot;Replace the type of one single-fragment planned field&quot;)) //$NON-NLS-1$
-<span class="fc" id="L45">			.register(schema(&quot;addParameter&quot;, Set.of(&quot;type&quot;, &quot;name&quot;), Set.of(&quot;target&quot;, &quot;index&quot;), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$</span>
+<span class="fc" id="L45">			.register(createSchema(&quot;addParameter&quot;, Set.of(&quot;type&quot;, &quot;name&quot;), Set.of(&quot;target&quot;, &quot;index&quot;), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$</span>
 					&quot;Add one parameter to an exact planned method or constructor&quot;)) //$NON-NLS-1$
-<span class="fc" id="L47">			.register(schema(&quot;removeParameter&quot;, Set.of(), Set.of(&quot;target&quot;, &quot;name&quot;, &quot;index&quot;), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$</span>
+<span class="fc" id="L47">			.register(createSchema(&quot;removeParameter&quot;, Set.of(), Set.of(&quot;target&quot;, &quot;name&quot;, &quot;index&quot;), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$</span>
 					&quot;Remove one parameter selected by stable name or, as an escape hatch, index&quot;)) //$NON-NLS-1$
-<span class="fc" id="L49">			.register(schema(&quot;replaceParameterType&quot;, Set.of(&quot;type&quot;), Set.of(&quot;target&quot;, &quot;name&quot;, &quot;index&quot;), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$</span>
+<span class="fc" id="L49">			.register(createSchema(&quot;replaceParameterType&quot;, Set.of(&quot;type&quot;), Set.of(&quot;target&quot;, &quot;name&quot;, &quot;index&quot;), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$</span>
 					&quot;Replace one parameter type selected by stable name or index&quot;)) //$NON-NLS-1$
 <span class="fc" id="L51">			.build();</span>
 
@@ -92,7 +92,7 @@ public final class RewriteActionCatalog {
 <span class="fc" id="L92">		schema.validate(action);</span>
 <span class="fc" id="L93">	}</span>
 
-	private static RewriteActionSchema schema(String name, Set&lt;String&gt; required,
+	private static RewriteActionSchema createSchema(String name, Set&lt;String&gt; required,
 			Set&lt;String&gt; optional, String description) {
 <span class="fc" id="L97">		return new RewriteActionSchema(name, required, optional, description);</span>
 	}

@@ -94,7 +94,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 		public VisitorConfigData object;
 	}
 
-	private final LinkedHashMap&lt;VisitorEnum, NodeHolder&gt; nodetypelist;
+	private final LinkedHashMap&lt;VisitorEnum, NodeHolder&gt; visitorsByType;
 
 	E dataholder;
 
@@ -110,7 +110,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="fc" id="L110">	public ASTProcessor(E dataholder, Set&lt;ASTNode&gt; nodesprocessed) {</span>
 <span class="fc" id="L111">		this.dataholder= dataholder;</span>
 <span class="fc" id="L112">		this.nodesprocessed= nodesprocessed;</span>
-<span class="fc" id="L113">		this.nodetypelist= new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L113">		this.visitorsByType= new LinkedHashMap&lt;&gt;();</span>
 <span class="fc" id="L114">	}</span>
 
 	/**
@@ -123,7 +123,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 * @return a reference to this object
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callVisitor(VisitorEnum visitorType, BiPredicate&lt;ASTNode, E&gt; bs) {
-<span class="fc" id="L126">		nodetypelist.put(visitorType, new NodeHolder(bs, null));</span>
+<span class="fc" id="L126">		visitorsByType.put(visitorType, new NodeHolder(bs, null));</span>
 <span class="fc" id="L127">		return this;</span>
 	}
 
@@ -144,7 +144,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callAnnotationTypeDeclarationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L147">		nodetypelist.put(VisitorEnum.AnnotationTypeDeclaration, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L147">		visitorsByType.put(VisitorEnum.AnnotationTypeDeclaration, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L148">		return this;</span>
 	}
 
@@ -165,7 +165,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callAnnotationTypeMemberDeclarationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L168">		nodetypelist.put(VisitorEnum.AnnotationTypeMemberDeclaration, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L168">		visitorsByType.put(VisitorEnum.AnnotationTypeMemberDeclaration, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L169">		return this;</span>
 	}
 
@@ -186,7 +186,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callAnonymousClassDeclarationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L189">		nodetypelist.put(VisitorEnum.AnonymousClassDeclaration, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L189">		visitorsByType.put(VisitorEnum.AnonymousClassDeclaration, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L190">		return this;</span>
 	}
 
@@ -207,7 +207,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callArrayAccessVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L210">		nodetypelist.put(VisitorEnum.ArrayAccess, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L210">		visitorsByType.put(VisitorEnum.ArrayAccess, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L211">		return this;</span>
 	}
 
@@ -228,7 +228,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callArrayCreationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L231">		nodetypelist.put(VisitorEnum.ArrayCreation, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L231">		visitorsByType.put(VisitorEnum.ArrayCreation, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L232">		return this;</span>
 	}
 
@@ -249,7 +249,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callArrayInitializerVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L252">		nodetypelist.put(VisitorEnum.ArrayInitializer, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L252">		visitorsByType.put(VisitorEnum.ArrayInitializer, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L253">		return this;</span>
 	}
 
@@ -269,7 +269,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 * @return a reference to this object.
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callArrayTypeVisitor(BiPredicate&lt;ASTNode, E&gt; bs, Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L272">		nodetypelist.put(VisitorEnum.ArrayType, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L272">		visitorsByType.put(VisitorEnum.ArrayType, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L273">		return this;</span>
 	}
 
@@ -290,7 +290,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callAssertStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L293">		nodetypelist.put(VisitorEnum.AssertStatement, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L293">		visitorsByType.put(VisitorEnum.AssertStatement, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L294">		return this;</span>
 	}
 
@@ -311,7 +311,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callAssignmentVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L314">		nodetypelist.put(VisitorEnum.Assignment, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L314">		visitorsByType.put(VisitorEnum.Assignment, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L315">		return this;</span>
 	}
 
@@ -326,7 +326,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="fc" id="L326">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="fc" id="L327">				.operator(operator.toString())</span>
 <span class="fc" id="L328">				.build();</span>
-<span class="fc" id="L329">		nodetypelist.put(VisitorEnum.Assignment, new NodeHolder(bs, null, config));</span>
+<span class="fc" id="L329">		visitorsByType.put(VisitorEnum.Assignment, new NodeHolder(bs, null, config));</span>
 <span class="fc" id="L330">		return this;</span>
 	}
 
@@ -343,7 +343,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="nc" id="L343">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="nc" id="L344">				.operator(operator.toString())</span>
 <span class="nc" id="L345">				.build();</span>
-<span class="nc" id="L346">		nodetypelist.put(VisitorEnum.Assignment, new NodeHolder(bs, navigate, config));</span>
+<span class="nc" id="L346">		visitorsByType.put(VisitorEnum.Assignment, new NodeHolder(bs, navigate, config));</span>
 <span class="nc" id="L347">		return this;</span>
 	}
 
@@ -362,7 +362,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 * @return a reference to this object.
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callBlockVisitor(BiConsumer&lt;ASTNode, E&gt; bc) {
-<span class="nc" id="L365">		nodetypelist.put(VisitorEnum.Block, new NodeHolder(bc));</span>
+<span class="nc" id="L365">		visitorsByType.put(VisitorEnum.Block, new NodeHolder(bc));</span>
 <span class="nc" id="L366">		return this;</span>
 	}
 
@@ -373,7 +373,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 * @return a reference to this object.
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callBlockVisitor(BiPredicate&lt;ASTNode, E&gt; bs, Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L376">		nodetypelist.put(VisitorEnum.Block, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L376">		visitorsByType.put(VisitorEnum.Block, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L377">		return this;</span>
 	}
 
@@ -394,7 +394,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callBlockCommentVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L397">		nodetypelist.put(VisitorEnum.BlockComment, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L397">		visitorsByType.put(VisitorEnum.BlockComment, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L398">		return this;</span>
 	}
 
@@ -415,7 +415,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callBooleanLiteralVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L418">		nodetypelist.put(VisitorEnum.BooleanLiteral, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L418">		visitorsByType.put(VisitorEnum.BooleanLiteral, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L419">		return this;</span>
 	}
 
@@ -436,7 +436,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callBreakStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L439">		nodetypelist.put(VisitorEnum.BreakStatement, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L439">		visitorsByType.put(VisitorEnum.BreakStatement, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L440">		return this;</span>
 	}
 
@@ -457,7 +457,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callCastExpressionVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L460">		nodetypelist.put(VisitorEnum.CastExpression, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L460">		visitorsByType.put(VisitorEnum.CastExpression, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L461">		return this;</span>
 	}
 
@@ -478,7 +478,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callCatchClauseVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L481">		nodetypelist.put(VisitorEnum.CatchClause, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L481">		visitorsByType.put(VisitorEnum.CatchClause, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L482">		return this;</span>
 	}
 
@@ -493,7 +493,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="fc" id="L493">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="fc" id="L494">				.exceptionType(exceptionType)</span>
 <span class="fc" id="L495">				.build();</span>
-<span class="fc" id="L496">		nodetypelist.put(VisitorEnum.CatchClause, new NodeHolder(bs, null, config));</span>
+<span class="fc" id="L496">		visitorsByType.put(VisitorEnum.CatchClause, new NodeHolder(bs, null, config));</span>
 <span class="fc" id="L497">		return this;</span>
 	}
 
@@ -510,7 +510,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="nc" id="L510">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="nc" id="L511">				.exceptionType(exceptionType)</span>
 <span class="nc" id="L512">				.build();</span>
-<span class="nc" id="L513">		nodetypelist.put(VisitorEnum.CatchClause, new NodeHolder(bs, navigate, config));</span>
+<span class="nc" id="L513">		visitorsByType.put(VisitorEnum.CatchClause, new NodeHolder(bs, navigate, config));</span>
 <span class="nc" id="L514">		return this;</span>
 	}
 
@@ -531,7 +531,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callCharacterLiteralVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L534">		nodetypelist.put(VisitorEnum.CharacterLiteral, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L534">		visitorsByType.put(VisitorEnum.CharacterLiteral, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L535">		return this;</span>
 	}
 
@@ -554,7 +554,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="fc" id="L554">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="fc" id="L555">				.typeof(typeof)</span>
 <span class="fc" id="L556">				.build();</span>
-<span class="fc" id="L557">		nodetypelist.put(VisitorEnum.ClassInstanceCreation, new NodeHolder(bs, null, config));</span>
+<span class="fc" id="L557">		visitorsByType.put(VisitorEnum.ClassInstanceCreation, new NodeHolder(bs, null, config));</span>
 <span class="fc" id="L558">		return this;</span>
 	}
 
@@ -573,7 +573,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="nc" id="L573">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="nc" id="L574">				.typeofByName(qualifiedTypeName)</span>
 <span class="nc" id="L575">				.build();</span>
-<span class="nc" id="L576">		nodetypelist.put(VisitorEnum.ClassInstanceCreation, new NodeHolder(bs, null, config));</span>
+<span class="nc" id="L576">		visitorsByType.put(VisitorEnum.ClassInstanceCreation, new NodeHolder(bs, null, config));</span>
 <span class="nc" id="L577">		return this;</span>
 	}
 
@@ -585,7 +585,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callClassInstanceCreationVisitor(BiPredicate&lt;ClassInstanceCreation, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L588">		nodetypelist.put(VisitorEnum.ClassInstanceCreation, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L588">		visitorsByType.put(VisitorEnum.ClassInstanceCreation, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L589">		return this;</span>
 	}
 
@@ -602,7 +602,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="fc" id="L602">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="fc" id="L603">				.typeof(typeof)</span>
 <span class="fc" id="L604">				.build();</span>
-<span class="fc" id="L605">		nodetypelist.put(VisitorEnum.ClassInstanceCreation, new NodeHolder(bs, navigate, config));</span>
+<span class="fc" id="L605">		visitorsByType.put(VisitorEnum.ClassInstanceCreation, new NodeHolder(bs, navigate, config));</span>
 <span class="fc" id="L606">		return this;</span>
 	}
 
@@ -623,7 +623,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="fc" id="L623">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="fc" id="L624">				.typeofByName(qualifiedTypeName)</span>
 <span class="fc" id="L625">				.build();</span>
-<span class="fc" id="L626">		nodetypelist.put(VisitorEnum.ClassInstanceCreation, new NodeHolder(bs, navigate, config));</span>
+<span class="fc" id="L626">		visitorsByType.put(VisitorEnum.ClassInstanceCreation, new NodeHolder(bs, navigate, config));</span>
 <span class="fc" id="L627">		return this;</span>
 	}
 
@@ -644,7 +644,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callCompilationUnitVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L647">		nodetypelist.put(VisitorEnum.CompilationUnit, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L647">		visitorsByType.put(VisitorEnum.CompilationUnit, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L648">		return this;</span>
 	}
 
@@ -665,7 +665,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callConditionalExpressionVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L668">		nodetypelist.put(VisitorEnum.ConditionalExpression, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L668">		visitorsByType.put(VisitorEnum.ConditionalExpression, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L669">		return this;</span>
 	}
 
@@ -686,7 +686,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callConstructorInvocationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L689">		nodetypelist.put(VisitorEnum.ConstructorInvocation, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L689">		visitorsByType.put(VisitorEnum.ConstructorInvocation, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L690">		return this;</span>
 	}
 
@@ -707,7 +707,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callContinueStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L710">		nodetypelist.put(VisitorEnum.ContinueStatement, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L710">		visitorsByType.put(VisitorEnum.ContinueStatement, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L711">		return this;</span>
 	}
 
@@ -728,7 +728,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callCreationReferenceVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L731">		nodetypelist.put(VisitorEnum.CreationReference, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L731">		visitorsByType.put(VisitorEnum.CreationReference, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L732">		return this;</span>
 	}
 
@@ -748,7 +748,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 * @return a reference to this object.
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callDimensionVisitor(BiPredicate&lt;ASTNode, E&gt; bs, Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L751">		nodetypelist.put(VisitorEnum.Dimension, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L751">		visitorsByType.put(VisitorEnum.Dimension, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L752">		return this;</span>
 	}
 
@@ -769,7 +769,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callDoStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L772">		nodetypelist.put(VisitorEnum.DoStatement, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L772">		visitorsByType.put(VisitorEnum.DoStatement, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L773">		return this;</span>
 	}
 
@@ -790,7 +790,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callEmptyStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L793">		nodetypelist.put(VisitorEnum.EmptyStatement, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L793">		visitorsByType.put(VisitorEnum.EmptyStatement, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L794">		return this;</span>
 	}
 
@@ -811,7 +811,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callEnhancedForStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L814">		nodetypelist.put(VisitorEnum.EnhancedForStatement, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L814">		visitorsByType.put(VisitorEnum.EnhancedForStatement, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L815">		return this;</span>
 	}
 
@@ -832,7 +832,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callEnumConstantDeclarationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L835">		nodetypelist.put(VisitorEnum.EnumConstantDeclaration, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L835">		visitorsByType.put(VisitorEnum.EnumConstantDeclaration, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L836">		return this;</span>
 	}
 
@@ -853,7 +853,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callEnumDeclarationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L856">		nodetypelist.put(VisitorEnum.EnumDeclaration, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L856">		visitorsByType.put(VisitorEnum.EnumDeclaration, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L857">		return this;</span>
 	}
 
@@ -874,7 +874,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callExportsDirectiveVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L877">		nodetypelist.put(VisitorEnum.ExportsDirective, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L877">		visitorsByType.put(VisitorEnum.ExportsDirective, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L878">		return this;</span>
 	}
 
@@ -895,7 +895,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callExpressionMethodReferenceVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L898">		nodetypelist.put(VisitorEnum.ExpressionMethodReference, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L898">		visitorsByType.put(VisitorEnum.ExpressionMethodReference, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L899">		return this;</span>
 	}
 
@@ -916,7 +916,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callExpressionStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L919">		nodetypelist.put(VisitorEnum.ExpressionStatement, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L919">		visitorsByType.put(VisitorEnum.ExpressionStatement, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L920">		return this;</span>
 	}
 
@@ -937,7 +937,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callFieldAccessVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L940">		nodetypelist.put(VisitorEnum.FieldAccess, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L940">		visitorsByType.put(VisitorEnum.FieldAccess, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L941">		return this;</span>
 	}
 
@@ -958,7 +958,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callFieldDeclarationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L961">		nodetypelist.put(VisitorEnum.FieldDeclaration, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L961">		visitorsByType.put(VisitorEnum.FieldDeclaration, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L962">		return this;</span>
 	}
 
@@ -973,7 +973,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="fc" id="L973">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="fc" id="L974">				.typeof(typeof)</span>
 <span class="fc" id="L975">				.build();</span>
-<span class="fc" id="L976">		nodetypelist.put(VisitorEnum.FieldDeclaration, new NodeHolder(bs, null, config));</span>
+<span class="fc" id="L976">		visitorsByType.put(VisitorEnum.FieldDeclaration, new NodeHolder(bs, null, config));</span>
 <span class="fc" id="L977">		return this;</span>
 	}
 
@@ -990,7 +990,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="nc" id="L990">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="nc" id="L991">				.typeof(typeof)</span>
 <span class="nc" id="L992">				.build();</span>
-<span class="nc" id="L993">		nodetypelist.put(VisitorEnum.FieldDeclaration, new NodeHolder(bs, navigate, config));</span>
+<span class="nc" id="L993">		visitorsByType.put(VisitorEnum.FieldDeclaration, new NodeHolder(bs, navigate, config));</span>
 <span class="nc" id="L994">		return this;</span>
 	}
 
@@ -1011,7 +1011,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callForStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1014">		nodetypelist.put(VisitorEnum.ForStatement, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1014">		visitorsByType.put(VisitorEnum.ForStatement, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1015">		return this;</span>
 	}
 
@@ -1026,7 +1026,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="fc" id="L1026">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="fc" id="L1027">				.typeof(typeof)</span>
 <span class="fc" id="L1028">				.build();</span>
-<span class="fc" id="L1029">		nodetypelist.put(VisitorEnum.ForStatement, new NodeHolder(bs, null, config));</span>
+<span class="fc" id="L1029">		visitorsByType.put(VisitorEnum.ForStatement, new NodeHolder(bs, null, config));</span>
 <span class="fc" id="L1030">		return this;</span>
 	}
 
@@ -1043,7 +1043,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="nc" id="L1043">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="nc" id="L1044">				.typeof(typeof)</span>
 <span class="nc" id="L1045">				.build();</span>
-<span class="nc" id="L1046">		nodetypelist.put(VisitorEnum.ForStatement, new NodeHolder(bs, navigate, config));</span>
+<span class="nc" id="L1046">		visitorsByType.put(VisitorEnum.ForStatement, new NodeHolder(bs, navigate, config));</span>
 <span class="nc" id="L1047">		return this;</span>
 	}
 
@@ -1064,7 +1064,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callIfStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L1067">		nodetypelist.put(VisitorEnum.IfStatement, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L1067">		visitorsByType.put(VisitorEnum.IfStatement, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L1068">		return this;</span>
 	}
 
@@ -1085,7 +1085,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callImportDeclarationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L1088">		nodetypelist.put(VisitorEnum.ImportDeclaration, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L1088">		visitorsByType.put(VisitorEnum.ImportDeclaration, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L1089">		return this;</span>
 	}
 
@@ -1106,7 +1106,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callInfixExpressionVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1109">		nodetypelist.put(VisitorEnum.InfixExpression, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1109">		visitorsByType.put(VisitorEnum.InfixExpression, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1110">		return this;</span>
 	}
 
@@ -1121,7 +1121,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="fc" id="L1121">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="fc" id="L1122">				.operator(operator.toString())</span>
 <span class="fc" id="L1123">				.build();</span>
-<span class="fc" id="L1124">		nodetypelist.put(VisitorEnum.InfixExpression, new NodeHolder(bs, null, config));</span>
+<span class="fc" id="L1124">		visitorsByType.put(VisitorEnum.InfixExpression, new NodeHolder(bs, null, config));</span>
 <span class="fc" id="L1125">		return this;</span>
 	}
 
@@ -1138,7 +1138,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="nc" id="L1138">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="nc" id="L1139">				.operator(operator.toString())</span>
 <span class="nc" id="L1140">				.build();</span>
-<span class="nc" id="L1141">		nodetypelist.put(VisitorEnum.InfixExpression, new NodeHolder(bs, navigate, config));</span>
+<span class="nc" id="L1141">		visitorsByType.put(VisitorEnum.InfixExpression, new NodeHolder(bs, navigate, config));</span>
 <span class="nc" id="L1142">		return this;</span>
 	}
 
@@ -1159,7 +1159,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callInitializerVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1162">		nodetypelist.put(VisitorEnum.Initializer, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1162">		visitorsByType.put(VisitorEnum.Initializer, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1163">		return this;</span>
 	}
 
@@ -1180,7 +1180,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callInstanceofExpressionVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1183">		nodetypelist.put(VisitorEnum.InstanceofExpression, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1183">		visitorsByType.put(VisitorEnum.InstanceofExpression, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1184">		return this;</span>
 	}
 
@@ -1201,7 +1201,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callIntersectionTypeVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1204">		nodetypelist.put(VisitorEnum.IntersectionType, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1204">		visitorsByType.put(VisitorEnum.IntersectionType, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1205">		return this;</span>
 	}
 
@@ -1221,7 +1221,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 * @return a reference to this object.
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callJavadocVisitor(BiPredicate&lt;ASTNode, E&gt; bs, Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1224">		nodetypelist.put(VisitorEnum.Javadoc, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1224">		visitorsByType.put(VisitorEnum.Javadoc, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1225">		return this;</span>
 	}
 
@@ -1244,7 +1244,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callJavaDocRegionVisitor(BiPredicate&lt;ASTNode, E&gt; predicate,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1247">		nodetypelist.put(VisitorEnum.JavaDocRegion, new NodeHolder(predicate, navigate));</span>
+<span class="nc" id="L1247">		visitorsByType.put(VisitorEnum.JavaDocRegion, new NodeHolder(predicate, navigate));</span>
 <span class="nc" id="L1248">		return this;</span>
 	}
 
@@ -1267,7 +1267,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callJavaDocTextElementVisitor(BiPredicate&lt;ASTNode, E&gt; predicate,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1270">		nodetypelist.put(VisitorEnum.JavaDocTextElement, new NodeHolder(predicate, navigate));</span>
+<span class="nc" id="L1270">		visitorsByType.put(VisitorEnum.JavaDocTextElement, new NodeHolder(predicate, navigate));</span>
 <span class="nc" id="L1271">		return this;</span>
 	}
 
@@ -1288,7 +1288,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callLabeledStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1291">		nodetypelist.put(VisitorEnum.LabeledStatement, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1291">		visitorsByType.put(VisitorEnum.LabeledStatement, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1292">		return this;</span>
 	}
 
@@ -1309,7 +1309,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callLambdaExpressionVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1312">		nodetypelist.put(VisitorEnum.LambdaExpression, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1312">		visitorsByType.put(VisitorEnum.LambdaExpression, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1313">		return this;</span>
 	}
 
@@ -1330,7 +1330,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callLineCommentVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1333">		nodetypelist.put(VisitorEnum.LineComment, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1333">		visitorsByType.put(VisitorEnum.LineComment, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1334">		return this;</span>
 	}
 
@@ -1351,7 +1351,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callMarkerAnnotationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1354">		nodetypelist.put(VisitorEnum.MarkerAnnotation, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1354">		visitorsByType.put(VisitorEnum.MarkerAnnotation, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1355">		return this;</span>
 	}
 
@@ -1371,7 +1371,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 * @return a reference to this object.
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callMemberRefVisitor(BiPredicate&lt;ASTNode, E&gt; bs, Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1374">		nodetypelist.put(VisitorEnum.MemberRef, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1374">		visitorsByType.put(VisitorEnum.MemberRef, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1375">		return this;</span>
 	}
 
@@ -1392,7 +1392,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callMemberValuePairVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1395">		nodetypelist.put(VisitorEnum.MemberValuePair, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1395">		visitorsByType.put(VisitorEnum.MemberValuePair, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1396">		return this;</span>
 	}
 
@@ -1412,7 +1412,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 * @return a reference to this object.
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callMethodRefVisitor(BiPredicate&lt;ASTNode, E&gt; bs, Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1415">		nodetypelist.put(VisitorEnum.MethodRef, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1415">		visitorsByType.put(VisitorEnum.MethodRef, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1416">		return this;</span>
 	}
 
@@ -1433,7 +1433,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callMethodRefParameterVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1436">		nodetypelist.put(VisitorEnum.MethodRefParameter, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1436">		visitorsByType.put(VisitorEnum.MethodRefParameter, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1437">		return this;</span>
 	}
 
@@ -1454,7 +1454,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callMethodDeclarationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L1457">		nodetypelist.put(VisitorEnum.MethodDeclaration, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L1457">		visitorsByType.put(VisitorEnum.MethodDeclaration, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L1458">		return this;</span>
 	}
 
@@ -1469,7 +1469,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="fc" id="L1469">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="fc" id="L1470">				.methodName(methodName)</span>
 <span class="fc" id="L1471">				.build();</span>
-<span class="fc" id="L1472">		nodetypelist.put(VisitorEnum.MethodDeclaration, new NodeHolder(bs, null, config));</span>
+<span class="fc" id="L1472">		visitorsByType.put(VisitorEnum.MethodDeclaration, new NodeHolder(bs, null, config));</span>
 <span class="fc" id="L1473">		return this;</span>
 	}
 
@@ -1486,7 +1486,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="nc" id="L1486">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="nc" id="L1487">				.methodName(methodName)</span>
 <span class="nc" id="L1488">				.build();</span>
-<span class="nc" id="L1489">		nodetypelist.put(VisitorEnum.MethodDeclaration, new NodeHolder(bs, navigate, config));</span>
+<span class="nc" id="L1489">		visitorsByType.put(VisitorEnum.MethodDeclaration, new NodeHolder(bs, navigate, config));</span>
 <span class="nc" id="L1490">		return this;</span>
 	}
 
@@ -1507,7 +1507,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callMethodInvocationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L1510">		nodetypelist.put(VisitorEnum.MethodInvocation, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L1510">		visitorsByType.put(VisitorEnum.MethodInvocation, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L1511">		return this;</span>
 	}
 
@@ -1520,7 +1520,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="fc" id="L1520">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="fc" id="L1521">				.methodName(methodname)</span>
 <span class="fc" id="L1522">				.build();</span>
-<span class="fc" id="L1523">		nodetypelist.put(VisitorEnum.MethodInvocation, new NodeHolder(bs, null, config));</span>
+<span class="fc" id="L1523">		visitorsByType.put(VisitorEnum.MethodInvocation, new NodeHolder(bs, null, config));</span>
 <span class="fc" id="L1524">		return this;</span>
 	}
 
@@ -1533,7 +1533,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="nc" id="L1533">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="nc" id="L1534">				.typeof(typeof)</span>
 <span class="nc" id="L1535">				.build();</span>
-<span class="nc" id="L1536">		nodetypelist.put(VisitorEnum.MethodInvocation, new NodeHolder(bs, null, config));</span>
+<span class="nc" id="L1536">		visitorsByType.put(VisitorEnum.MethodInvocation, new NodeHolder(bs, null, config));</span>
 <span class="nc" id="L1537">		return this;</span>
 	}
 
@@ -1559,7 +1559,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="fc" id="L1559">				.methodName(methodname)</span>
 <span class="fc" id="L1560">				.typeof(typeof)</span>
 <span class="fc" id="L1561">				.build();</span>
-<span class="fc" id="L1562">		nodetypelist.put(VisitorEnum.MethodInvocation, new NodeHolder(bs, navigate, config));</span>
+<span class="fc" id="L1562">		visitorsByType.put(VisitorEnum.MethodInvocation, new NodeHolder(bs, navigate, config));</span>
 <span class="fc" id="L1563">		return this;</span>
 	}
 
@@ -1574,7 +1574,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="nc" id="L1574">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="nc" id="L1575">				.methodName(methodname)</span>
 <span class="nc" id="L1576">				.build();</span>
-<span class="nc" id="L1577">		nodetypelist.put(VisitorEnum.MethodInvocation, new NodeHolder(bs, navigate, config));</span>
+<span class="nc" id="L1577">		visitorsByType.put(VisitorEnum.MethodInvocation, new NodeHolder(bs, navigate, config));</span>
 <span class="nc" id="L1578">		return this;</span>
 	}
 
@@ -1594,7 +1594,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 * @return a reference to this object.
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callModifierVisitor(BiPredicate&lt;ASTNode, E&gt; bs, Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1597">		nodetypelist.put(VisitorEnum.Modifier, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1597">		visitorsByType.put(VisitorEnum.Modifier, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1598">		return this;</span>
 	}
 
@@ -1615,7 +1615,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callModuleDeclarationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1618">		nodetypelist.put(VisitorEnum.ModuleDeclaration, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1618">		visitorsByType.put(VisitorEnum.ModuleDeclaration, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1619">		return this;</span>
 	}
 
@@ -1636,7 +1636,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callModuleModifierVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1639">		nodetypelist.put(VisitorEnum.ModuleModifier, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1639">		visitorsByType.put(VisitorEnum.ModuleModifier, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1640">		return this;</span>
 	}
 
@@ -1657,7 +1657,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callNameQualifiedTypeVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1660">		nodetypelist.put(VisitorEnum.NameQualifiedType, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1660">		visitorsByType.put(VisitorEnum.NameQualifiedType, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1661">		return this;</span>
 	}
 
@@ -1678,7 +1678,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callNormalAnnotationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1681">		nodetypelist.put(VisitorEnum.NormalAnnotation, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1681">		visitorsByType.put(VisitorEnum.NormalAnnotation, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1682">		return this;</span>
 	}
 
@@ -1699,7 +1699,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callNullLiteralVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1702">		nodetypelist.put(VisitorEnum.NullLiteral, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1702">		visitorsByType.put(VisitorEnum.NullLiteral, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1703">		return this;</span>
 	}
 
@@ -1720,7 +1720,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callNumberLiteralVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1723">		nodetypelist.put(VisitorEnum.NumberLiteral, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1723">		visitorsByType.put(VisitorEnum.NumberLiteral, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1724">		return this;</span>
 	}
 
@@ -1741,7 +1741,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callOpensDirectiveVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1744">		nodetypelist.put(VisitorEnum.OpensDirective, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1744">		visitorsByType.put(VisitorEnum.OpensDirective, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1745">		return this;</span>
 	}
 
@@ -1762,7 +1762,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callPackageDeclarationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1765">		nodetypelist.put(VisitorEnum.PackageDeclaration, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1765">		visitorsByType.put(VisitorEnum.PackageDeclaration, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1766">		return this;</span>
 	}
 
@@ -1783,7 +1783,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callParameterizedTypeVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L1786">		nodetypelist.put(VisitorEnum.ParameterizedType, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L1786">		visitorsByType.put(VisitorEnum.ParameterizedType, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L1787">		return this;</span>
 	}
 
@@ -1804,7 +1804,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callParenthesizedExpressionVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1807">		nodetypelist.put(VisitorEnum.ParenthesizedExpression, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1807">		visitorsByType.put(VisitorEnum.ParenthesizedExpression, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1808">		return this;</span>
 	}
 
@@ -1825,7 +1825,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callPatternInstanceofExpressionVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1828">		nodetypelist.put(VisitorEnum.PatternInstanceofExpression, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1828">		visitorsByType.put(VisitorEnum.PatternInstanceofExpression, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1829">		return this;</span>
 	}
 
@@ -1846,7 +1846,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callPostfixExpressionVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L1849">		nodetypelist.put(VisitorEnum.PostfixExpression, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L1849">		visitorsByType.put(VisitorEnum.PostfixExpression, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L1850">		return this;</span>
 	}
 
@@ -1867,7 +1867,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callPrefixExpressionVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1870">		nodetypelist.put(VisitorEnum.PrefixExpression, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1870">		visitorsByType.put(VisitorEnum.PrefixExpression, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1871">		return this;</span>
 	}
 
@@ -1888,7 +1888,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callProvidesDirectiveVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1891">		nodetypelist.put(VisitorEnum.ProvidesDirective, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1891">		visitorsByType.put(VisitorEnum.ProvidesDirective, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1892">		return this;</span>
 	}
 
@@ -1909,7 +1909,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callPrimitiveTypeVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1912">		nodetypelist.put(VisitorEnum.PrimitiveType, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1912">		visitorsByType.put(VisitorEnum.PrimitiveType, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1913">		return this;</span>
 	}
 
@@ -1930,7 +1930,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callQualifiedNameVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1933">		nodetypelist.put(VisitorEnum.QualifiedName, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1933">		visitorsByType.put(VisitorEnum.QualifiedName, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1934">		return this;</span>
 	}
 
@@ -1951,7 +1951,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callQualifiedTypeVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1954">		nodetypelist.put(VisitorEnum.QualifiedType, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1954">		visitorsByType.put(VisitorEnum.QualifiedType, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1955">		return this;</span>
 	}
 
@@ -1972,7 +1972,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callModuleQualifiedNameVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1975">		nodetypelist.put(VisitorEnum.ModuleQualifiedName, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1975">		visitorsByType.put(VisitorEnum.ModuleQualifiedName, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1976">		return this;</span>
 	}
 
@@ -1993,7 +1993,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callRequiresDirectiveVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L1996">		nodetypelist.put(VisitorEnum.RequiresDirective, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L1996">		visitorsByType.put(VisitorEnum.RequiresDirective, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L1997">		return this;</span>
 	}
 
@@ -2014,7 +2014,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callRecordDeclarationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2017">		nodetypelist.put(VisitorEnum.RecordDeclaration, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2017">		visitorsByType.put(VisitorEnum.RecordDeclaration, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2018">		return this;</span>
 	}
 
@@ -2035,7 +2035,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callReturnStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L2038">		nodetypelist.put(VisitorEnum.ReturnStatement, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L2038">		visitorsByType.put(VisitorEnum.ReturnStatement, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L2039">		return this;</span>
 	}
 
@@ -2056,7 +2056,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callSimpleNameVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L2059">		nodetypelist.put(VisitorEnum.SimpleName, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L2059">		visitorsByType.put(VisitorEnum.SimpleName, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L2060">		return this;</span>
 	}
 
@@ -2077,7 +2077,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callSimpleTypeVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L2080">		nodetypelist.put(VisitorEnum.SimpleType, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L2080">		visitorsByType.put(VisitorEnum.SimpleType, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L2081">		return this;</span>
 	}
 
@@ -2098,7 +2098,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callSingleMemberAnnotationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2101">		nodetypelist.put(VisitorEnum.SingleMemberAnnotation, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2101">		visitorsByType.put(VisitorEnum.SingleMemberAnnotation, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2102">		return this;</span>
 	}
 
@@ -2119,7 +2119,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callSingleVariableDeclarationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L2122">		nodetypelist.put(VisitorEnum.SingleVariableDeclaration, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L2122">		visitorsByType.put(VisitorEnum.SingleVariableDeclaration, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L2123">		return this;</span>
 	}
 
@@ -2140,7 +2140,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callStringLiteralVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2143">		nodetypelist.put(VisitorEnum.StringLiteral, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2143">		visitorsByType.put(VisitorEnum.StringLiteral, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2144">		return this;</span>
 	}
 
@@ -2161,7 +2161,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callSuperConstructorInvocationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2164">		nodetypelist.put(VisitorEnum.SuperConstructorInvocation, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2164">		visitorsByType.put(VisitorEnum.SuperConstructorInvocation, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2165">		return this;</span>
 	}
 
@@ -2182,7 +2182,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callSuperFieldAccessVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2185">		nodetypelist.put(VisitorEnum.SuperFieldAccess, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2185">		visitorsByType.put(VisitorEnum.SuperFieldAccess, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2186">		return this;</span>
 	}
 
@@ -2203,7 +2203,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callSuperMethodInvocationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L2206">		nodetypelist.put(VisitorEnum.SuperMethodInvocation, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L2206">		visitorsByType.put(VisitorEnum.SuperMethodInvocation, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L2207">		return this;</span>
 	}
 
@@ -2218,7 +2218,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="fc" id="L2218">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="fc" id="L2219">				.methodName(methodName)</span>
 <span class="fc" id="L2220">				.build();</span>
-<span class="fc" id="L2221">		nodetypelist.put(VisitorEnum.SuperMethodInvocation, new NodeHolder(bs, null, config));</span>
+<span class="fc" id="L2221">		visitorsByType.put(VisitorEnum.SuperMethodInvocation, new NodeHolder(bs, null, config));</span>
 <span class="fc" id="L2222">		return this;</span>
 	}
 
@@ -2235,7 +2235,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="nc" id="L2235">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="nc" id="L2236">				.methodName(methodName)</span>
 <span class="nc" id="L2237">				.build();</span>
-<span class="nc" id="L2238">		nodetypelist.put(VisitorEnum.SuperMethodInvocation, new NodeHolder(bs, navigate, config));</span>
+<span class="nc" id="L2238">		visitorsByType.put(VisitorEnum.SuperMethodInvocation, new NodeHolder(bs, navigate, config));</span>
 <span class="nc" id="L2239">		return this;</span>
 	}
 
@@ -2256,7 +2256,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callSuperMethodReferenceVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2259">		nodetypelist.put(VisitorEnum.SuperMethodReference, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2259">		visitorsByType.put(VisitorEnum.SuperMethodReference, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2260">		return this;</span>
 	}
 
@@ -2277,7 +2277,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callSwitchCaseVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2280">		nodetypelist.put(VisitorEnum.SwitchCase, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2280">		visitorsByType.put(VisitorEnum.SwitchCase, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2281">		return this;</span>
 	}
 
@@ -2298,7 +2298,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callSwitchExpressionVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2301">		nodetypelist.put(VisitorEnum.SwitchExpression, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2301">		visitorsByType.put(VisitorEnum.SwitchExpression, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2302">		return this;</span>
 	}
 
@@ -2319,7 +2319,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callSwitchStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2322">		nodetypelist.put(VisitorEnum.SwitchStatement, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2322">		visitorsByType.put(VisitorEnum.SwitchStatement, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2323">		return this;</span>
 	}
 
@@ -2340,7 +2340,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callSynchronizedStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2343">		nodetypelist.put(VisitorEnum.SynchronizedStatement, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2343">		visitorsByType.put(VisitorEnum.SynchronizedStatement, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2344">		return this;</span>
 	}
 
@@ -2361,7 +2361,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callTagElementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2364">		nodetypelist.put(VisitorEnum.TagElement, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2364">		visitorsByType.put(VisitorEnum.TagElement, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2365">		return this;</span>
 	}
 
@@ -2384,7 +2384,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callTagPropertyVisitor(BiPredicate&lt;ASTNode, E&gt; predicate,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2387">		nodetypelist.put(VisitorEnum.TagProperty, new NodeHolder(predicate, navigate));</span>
+<span class="nc" id="L2387">		visitorsByType.put(VisitorEnum.TagProperty, new NodeHolder(predicate, navigate));</span>
 <span class="nc" id="L2388">		return this;</span>
 	}
 
@@ -2404,7 +2404,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 * @return a reference to this object.
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callTextBlockVisitor(BiPredicate&lt;ASTNode, E&gt; bs, Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2407">		nodetypelist.put(VisitorEnum.TextBlock, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2407">		visitorsByType.put(VisitorEnum.TextBlock, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2408">		return this;</span>
 	}
 
@@ -2425,7 +2425,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callTextElementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2428">		nodetypelist.put(VisitorEnum.TextElement, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2428">		visitorsByType.put(VisitorEnum.TextElement, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2429">		return this;</span>
 	}
 
@@ -2446,7 +2446,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callThisExpressionVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2449">		nodetypelist.put(VisitorEnum.ThisExpression, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2449">		visitorsByType.put(VisitorEnum.ThisExpression, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2450">		return this;</span>
 	}
 
@@ -2467,7 +2467,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callThrowStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2470">		nodetypelist.put(VisitorEnum.ThrowStatement, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2470">		visitorsByType.put(VisitorEnum.ThrowStatement, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2471">		return this;</span>
 	}
 
@@ -2488,7 +2488,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callTryStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2491">		nodetypelist.put(VisitorEnum.TryStatement, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2491">		visitorsByType.put(VisitorEnum.TryStatement, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2492">		return this;</span>
 	}
 
@@ -2509,7 +2509,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callTypeDeclarationVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L2512">		nodetypelist.put(VisitorEnum.TypeDeclaration, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L2512">		visitorsByType.put(VisitorEnum.TypeDeclaration, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L2513">		return this;</span>
 	}
 
@@ -2524,7 +2524,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="fc" id="L2524">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="fc" id="L2525">				.typeName(typeName)</span>
 <span class="fc" id="L2526">				.build();</span>
-<span class="fc" id="L2527">		nodetypelist.put(VisitorEnum.TypeDeclaration, new NodeHolder(bs, null, config));</span>
+<span class="fc" id="L2527">		visitorsByType.put(VisitorEnum.TypeDeclaration, new NodeHolder(bs, null, config));</span>
 <span class="fc" id="L2528">		return this;</span>
 	}
 
@@ -2541,7 +2541,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="nc" id="L2541">		VisitorConfigData config = VisitorConfigData.builder()</span>
 <span class="nc" id="L2542">				.typeName(typeName)</span>
 <span class="nc" id="L2543">				.build();</span>
-<span class="nc" id="L2544">		nodetypelist.put(VisitorEnum.TypeDeclaration, new NodeHolder(bs, navigate, config));</span>
+<span class="nc" id="L2544">		visitorsByType.put(VisitorEnum.TypeDeclaration, new NodeHolder(bs, navigate, config));</span>
 <span class="nc" id="L2545">		return this;</span>
 	}
 
@@ -2562,7 +2562,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callTypeDeclarationStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2565">		nodetypelist.put(VisitorEnum.TypeDeclarationStatement, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2565">		visitorsByType.put(VisitorEnum.TypeDeclarationStatement, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2566">		return this;</span>
 	}
 
@@ -2583,7 +2583,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callTypeLiteralVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2586">		nodetypelist.put(VisitorEnum.TypeLiteral, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2586">		visitorsByType.put(VisitorEnum.TypeLiteral, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2587">		return this;</span>
 	}
 
@@ -2604,7 +2604,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callTypeMethodReferenceVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2607">		nodetypelist.put(VisitorEnum.TypeMethodReference, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2607">		visitorsByType.put(VisitorEnum.TypeMethodReference, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2608">		return this;</span>
 	}
 
@@ -2625,7 +2625,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callTypeParameterVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2628">		nodetypelist.put(VisitorEnum.TypeParameter, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2628">		visitorsByType.put(VisitorEnum.TypeParameter, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2629">		return this;</span>
 	}
 
@@ -2645,7 +2645,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 * @return a reference to this object.
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callUnionTypeVisitor(BiPredicate&lt;ASTNode, E&gt; bs, Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2648">		nodetypelist.put(VisitorEnum.UnionType, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2648">		visitorsByType.put(VisitorEnum.UnionType, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2649">		return this;</span>
 	}
 
@@ -2666,7 +2666,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callUsesDirectiveVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2669">		nodetypelist.put(VisitorEnum.UsesDirective, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2669">		visitorsByType.put(VisitorEnum.UsesDirective, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2670">		return this;</span>
 	}
 
@@ -2687,7 +2687,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callVariableDeclarationExpressionVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2690">		nodetypelist.put(VisitorEnum.VariableDeclarationExpression, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2690">		visitorsByType.put(VisitorEnum.VariableDeclarationExpression, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2691">		return this;</span>
 	}
 
@@ -2708,7 +2708,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callVariableDeclarationStatementVisitor(Class&lt;?&gt; class1, BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L2711">		nodetypelist.put(VisitorEnum.VariableDeclarationStatement, new NodeHolder(bs, navigate, VisitorConfigData.builder().typeof(class1).build()));</span>
+<span class="fc" id="L2711">		visitorsByType.put(VisitorEnum.VariableDeclarationStatement, new NodeHolder(bs, navigate, VisitorConfigData.builder().typeof(class1).build()));</span>
 <span class="fc" id="L2712">		return this;</span>
 	}
 
@@ -2718,7 +2718,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 * @return a reference to this object.
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callVariableDeclarationStatementVisitor(Class&lt;?&gt; class1, BiPredicate&lt;ASTNode, E&gt; bs) {
-<span class="fc" id="L2721">		nodetypelist.put(VisitorEnum.VariableDeclarationStatement, new NodeHolder(bs, null, VisitorConfigData.builder().typeof(class1).build()));</span>
+<span class="fc" id="L2721">		visitorsByType.put(VisitorEnum.VariableDeclarationStatement, new NodeHolder(bs, null, VisitorConfigData.builder().typeof(class1).build()));</span>
 <span class="fc" id="L2722">		return this;</span>
 	}
 
@@ -2730,7 +2730,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callVariableDeclarationStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L2733">		nodetypelist.put(VisitorEnum.VariableDeclarationStatement, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L2733">		visitorsByType.put(VisitorEnum.VariableDeclarationStatement, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L2734">		return this;</span>
 	}
 
@@ -2751,7 +2751,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callVariableDeclarationFragmentVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L2754">		nodetypelist.put(VisitorEnum.VariableDeclarationFragment, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L2754">		visitorsByType.put(VisitorEnum.VariableDeclarationFragment, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L2755">		return this;</span>
 	}
 
@@ -2772,7 +2772,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callWhileStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="fc" id="L2775">		nodetypelist.put(VisitorEnum.WhileStatement, new NodeHolder(bs, navigate));</span>
+<span class="fc" id="L2775">		visitorsByType.put(VisitorEnum.WhileStatement, new NodeHolder(bs, navigate));</span>
 <span class="fc" id="L2776">		return this;</span>
 	}
 
@@ -2793,7 +2793,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callWildcardTypeVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2796">		nodetypelist.put(VisitorEnum.WildcardType, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2796">		visitorsByType.put(VisitorEnum.WildcardType, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2797">		return this;</span>
 	}
 
@@ -2814,7 +2814,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 */
 	public ASTProcessor&lt;E, V, T&gt; callYieldStatementVisitor(BiPredicate&lt;ASTNode, E&gt; bs,
 			Function&lt;ASTNode, ASTNode&gt; navigate) {
-<span class="nc" id="L2817">		nodetypelist.put(VisitorEnum.YieldStatement, new NodeHolder(bs, navigate));</span>
+<span class="nc" id="L2817">		visitorsByType.put(VisitorEnum.YieldStatement, new NodeHolder(bs, navigate));</span>
 <span class="nc" id="L2818">		return this;</span>
 	}
 
@@ -2823,7 +2823,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 	 * @param node
 	 */
 	public void build(ASTNode node) {
-<span class="fc" id="L2826">		nodetypekeylist= new LinkedList&lt;&gt;(nodetypelist.keySet());</span>
+<span class="fc" id="L2826">		nodetypekeylist= new LinkedList&lt;&gt;(visitorsByType.keySet());</span>
 <span class="fc" id="L2827">		process(node, 0);</span>
 <span class="fc" id="L2828">	}</span>
 
@@ -2832,7 +2832,7 @@ public class ASTProcessor&lt;E extends HelperVisitorProvider&lt;V, T, E&gt;, V, 
 <span class="fc" id="L2832">			return;</span>
 		}
 <span class="fc" id="L2834">		final VisitorEnum next= nodetypekeylist.get(i);</span>
-<span class="fc" id="L2835">		ASTProcessor&lt;E, V, T&gt;.NodeHolder nodeHolder= nodetypelist.get(next);</span>
+<span class="fc" id="L2835">		ASTProcessor&lt;E, V, T&gt;.NodeHolder nodeHolder= visitorsByType.get(next);</span>
 <span class="fc" id="L2836">		BiPredicate&lt;ASTNode, E&gt; biPredicate= nodeHolder.callee;</span>
 <span class="fc" id="L2837">		BiConsumer&lt;ASTNode, E&gt; bcConsumer= nodeHolder.callee_end;</span>
 <span class="fc" id="L2838">		HelperVisitor&lt;E, V, T&gt; hv= new HelperVisitor&lt;&gt;(nodesprocessed, dataholder);</span>

@@ -13,7 +13,6 @@ package org.sandbox.jdt.internal.common;
 import java.util.Objects;
 
 import org.eclipse.jdt.core.JavaCore;
-import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.ASTParser;
 import org.eclipse.jdt.core.dom.Javadoc;
 
@@ -39,27 +38,17 @@ public final class AstProcessing {
 
 	/** Creates an ordered, scoped semantic processing pipeline. */
 	public static &lt;V, T&gt; ScopedAstProcessorBuilder&lt;V, T&gt; scoped(ReferenceHolder&lt;V, T&gt; holder) {
-<span class="fc" id="L42">		return new ScopedAstProcessorBuilder&lt;&gt;(Objects.requireNonNull(holder, &quot;holder&quot;)); //$NON-NLS-1$</span>
+<span class="fc" id="L41">		return new ScopedAstProcessorBuilder&lt;&gt;(Objects.requireNonNull(holder, &quot;holder&quot;)); //$NON-NLS-1$</span>
 	}
 
 	/** Creates a group of visitors that each inspect the complete configured root. */
 	public static &lt;V, T&gt; IndependentAstProcessorBuilder&lt;V, T&gt; independent(ReferenceHolder&lt;V, T&gt; holder) {
-<span class="fc" id="L47">		return new IndependentAstProcessorBuilder&lt;&gt;(Objects.requireNonNull(holder, &quot;holder&quot;)); //$NON-NLS-1$</span>
+<span class="fc" id="L46">		return new IndependentAstProcessorBuilder&lt;&gt;(Objects.requireNonNull(holder, &quot;holder&quot;)); //$NON-NLS-1$</span>
 	}
 
 	/** Creates independent visitors when callbacks need no shared reference holder. */
 	public static IndependentAstProcessorBuilder&lt;Void, Void&gt; independent() {
-<span class="fc" id="L52">		return independent(ReferenceHolder.create());</span>
-	}
-
-	static VisitorEnum visitorType(Class&lt;? extends ASTNode&gt; nodeType) {
-<span class="fc" id="L56">		Objects.requireNonNull(nodeType, &quot;nodeType&quot;); //$NON-NLS-1$</span>
-		try {
-<span class="fc" id="L58">			return VisitorEnum.valueOf(nodeType.getSimpleName());</span>
-<span class="nc" id="L59">		} catch (IllegalArgumentException exception) {</span>
-<span class="nc" id="L60">			throw new IllegalArgumentException(</span>
-<span class="nc" id="L61">					&quot;No HelperVisitor dispatch is available for &quot; + nodeType.getName(), exception); //$NON-NLS-1$</span>
-		}
+<span class="fc" id="L51">		return independent(ReferenceHolder.create());</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

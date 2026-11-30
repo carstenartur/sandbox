@@ -79,6 +79,14 @@ public final class PatternIndex {
 <span class="fc" id="L79">		this.rulesByKind = buildIndex(rules);</span>
 <span class="fc" id="L80">	}</span>
 
+	/** Copies matching options while sharing private, read-only parsed entries. */
+<span class="fc" id="L83">	PatternIndex(PatternIndex source) {</span>
+<span class="fc" id="L84">		this.parser = source.parser;</span>
+<span class="fc" id="L85">		this.typeParser = source.typeParser;</span>
+<span class="fc" id="L86">		this.rulesByKind = source.rulesByKind;</span>
+<span class="fc" id="L87">		this.caseInsensitive = source.caseInsensitive;</span>
+<span class="fc" id="L88">	}</span>
+
 	/**
 	 * Sets whether string literal matching should be case-insensitive.
 	 *
@@ -86,27 +94,27 @@ public final class PatternIndex {
 	 * @since 1.3.8
 	 */
 	public void setCaseInsensitive(boolean caseInsensitive) {
-<span class="fc" id="L89">		this.caseInsensitive = caseInsensitive;</span>
-<span class="fc" id="L90">	}</span>
+<span class="fc" id="L97">		this.caseInsensitive = caseInsensitive;</span>
+<span class="fc" id="L98">	}</span>
 
 	private Map&lt;PatternKind, List&lt;IndexEntry&gt;&gt; buildIndex(List&lt;TransformationRule&gt; rules) {
-<span class="fc" id="L93">		Map&lt;PatternKind, List&lt;IndexEntry&gt;&gt; index = new EnumMap&lt;&gt;(PatternKind.class);</span>
+<span class="fc" id="L101">		Map&lt;PatternKind, List&lt;IndexEntry&gt;&gt; index = new EnumMap&lt;&gt;(PatternKind.class);</span>
 
-<span class="fc bfc" id="L95" title="All 2 branches covered.">		for (TransformationRule rule : rules) {</span>
-<span class="fc" id="L96">			Pattern sourcePattern = rule.sourcePattern();</span>
-<span class="fc bfc" id="L97" title="All 2 branches covered.">			ASTNode patternNode = sourcePattern.getKind() == PatternKind.TYPE_DECLARATION</span>
-<span class="fc" id="L98">					? typeParser.parse(sourcePattern.getValue())</span>
-<span class="fc" id="L99">					: parser.parse(sourcePattern);</span>
-<span class="fc bfc" id="L100" title="All 2 branches covered.">			if (patternNode == null) {</span>
-<span class="fc" id="L101">				continue;</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">		for (TransformationRule rule : rules) {</span>
+<span class="fc" id="L104">			Pattern sourcePattern = rule.sourcePattern();</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">			ASTNode patternNode = sourcePattern.getKind() == PatternKind.TYPE_DECLARATION</span>
+<span class="fc" id="L106">					? typeParser.parse(sourcePattern.getValue())</span>
+<span class="fc" id="L107">					: parser.parse(sourcePattern);</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">			if (patternNode == null) {</span>
+<span class="fc" id="L109">				continue;</span>
 			}
 
-<span class="fc" id="L104">			PatternKind kind = sourcePattern.getKind();</span>
-<span class="fc" id="L105">			index.computeIfAbsent(kind, ignored -&gt; new ArrayList&lt;&gt;())</span>
-<span class="fc" id="L106">					.add(new IndexEntry(rule, sourcePattern, patternNode));</span>
-<span class="fc" id="L107">		}</span>
+<span class="fc" id="L112">			PatternKind kind = sourcePattern.getKind();</span>
+<span class="fc" id="L113">			index.computeIfAbsent(kind, ignored -&gt; new ArrayList&lt;&gt;())</span>
+<span class="fc" id="L114">					.add(new IndexEntry(rule, sourcePattern, patternNode));</span>
+<span class="fc" id="L115">		}</span>
 
-<span class="fc" id="L109">		return index;</span>
+<span class="fc" id="L117">		return index;</span>
 	}
 
 	/**
@@ -115,7 +123,7 @@ public final class PatternIndex {
 	 * @return the total number of rules in the index
 	 */
 	public int size() {
-<span class="fc" id="L118">		return rulesByKind.values().stream().mapToInt(List::size).sum();</span>
+<span class="fc" id="L126">		return rulesByKind.values().stream().mapToInt(List::size).sum();</span>
 	}
 
 	/**
@@ -124,7 +132,7 @@ public final class PatternIndex {
 	 * @return the number of distinct pattern kinds
 	 */
 	public int kindCount() {
-<span class="fc" id="L127">		return rulesByKind.size();</span>
+<span class="fc" id="L135">		return rulesByKind.size();</span>
 	}
 
 	/**
@@ -134,8 +142,8 @@ public final class PatternIndex {
 	 * @return unmodifiable list of transformation rules for the given kind
 	 */
 	public List&lt;TransformationRule&gt; getRulesForKind(PatternKind kind) {
-<span class="fc" id="L137">		List&lt;IndexEntry&gt; entries = rulesByKind.getOrDefault(kind, Collections.emptyList());</span>
-<span class="fc" id="L138">		return entries.stream().map(IndexEntry::rule).toList();</span>
+<span class="fc" id="L145">		List&lt;IndexEntry&gt; entries = rulesByKind.getOrDefault(kind, Collections.emptyList());</span>
+<span class="fc" id="L146">		return entries.stream().map(IndexEntry::rule).toList();</span>
 	}
 
 	/**
@@ -149,21 +157,21 @@ public final class PatternIndex {
 	 * @return map from each rule that had matches to its list of matches
 	 */
 	public Map&lt;TransformationRule, List&lt;Match&gt;&gt; findAllMatches(CompilationUnit cu) {
-<span class="pc bpc" id="L152" title="1 of 4 branches missed.">		if (cu == null || rulesByKind.isEmpty()) {</span>
-<span class="fc" id="L153">			return Collections.emptyMap();</span>
+<span class="pc bpc" id="L160" title="1 of 4 branches missed.">		if (cu == null || rulesByKind.isEmpty()) {</span>
+<span class="fc" id="L161">			return Collections.emptyMap();</span>
 		}
 
-<span class="fc" id="L156">		Map&lt;TransformationRule, List&lt;Match&gt;&gt; results = new java.util.LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L164">		Map&lt;TransformationRule, List&lt;Match&gt;&gt; results = new java.util.LinkedHashMap&lt;&gt;();</span>
 
-<span class="fc" id="L158">		cu.accept(new ASTVisitor() {</span>
+<span class="fc" id="L166">		cu.accept(new ASTVisitor() {</span>
 			@Override
 			public void preVisit(ASTNode node) {
-<span class="fc" id="L161">				SemanticRewritePlanContext.checkCanceled();</span>
-<span class="fc" id="L162">				checkNodeAgainstIndex(node, results);</span>
-<span class="fc" id="L163">			}</span>
+<span class="fc" id="L169">				SemanticRewritePlanContext.checkCanceled();</span>
+<span class="fc" id="L170">				checkNodeAgainstIndex(node, results);</span>
+<span class="fc" id="L171">			}</span>
 		});
 
-<span class="fc" id="L166">		return results;</span>
+<span class="fc" id="L174">		return results;</span>
 	}
 
 	/**
@@ -171,128 +179,128 @@ public final class PatternIndex {
 	 */
 	private void checkNodeAgainstIndex(ASTNode node, Map&lt;TransformationRule, List&lt;Match&gt;&gt; results) {
 		// Determine which pattern kinds could match this node type
-<span class="fc bfc" id="L174" title="All 2 branches covered.">		if (node instanceof Expression) {</span>
-<span class="fc" id="L175">			matchAgainstKind(node, PatternKind.EXPRESSION, results);</span>
+<span class="fc bfc" id="L182" title="All 2 branches covered.">		if (node instanceof Expression) {</span>
+<span class="fc" id="L183">			matchAgainstKind(node, PatternKind.EXPRESSION, results);</span>
 		}
-<span class="fc bfc" id="L177" title="All 2 branches covered.">		if (node instanceof MethodInvocation) {</span>
-<span class="fc" id="L178">			matchAgainstKind(node, PatternKind.METHOD_CALL, results);</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">		if (node instanceof MethodInvocation) {</span>
+<span class="fc" id="L186">			matchAgainstKind(node, PatternKind.METHOD_CALL, results);</span>
 		}
-<span class="fc bfc" id="L180" title="All 2 branches covered.">		if (node instanceof ClassInstanceCreation) {</span>
-<span class="fc" id="L181">			matchAgainstKind(node, PatternKind.CONSTRUCTOR, results);</span>
+<span class="fc bfc" id="L188" title="All 2 branches covered.">		if (node instanceof ClassInstanceCreation) {</span>
+<span class="fc" id="L189">			matchAgainstKind(node, PatternKind.CONSTRUCTOR, results);</span>
 		}
-<span class="fc bfc" id="L183" title="All 2 branches covered.">		if (node instanceof Statement) {</span>
-<span class="fc" id="L184">			matchAgainstKind(node, PatternKind.STATEMENT, results);</span>
+<span class="fc bfc" id="L191" title="All 2 branches covered.">		if (node instanceof Statement) {</span>
+<span class="fc" id="L192">			matchAgainstKind(node, PatternKind.STATEMENT, results);</span>
 		}
-<span class="fc bfc" id="L186" title="All 2 branches covered.">		if (node instanceof Annotation) {</span>
-<span class="fc" id="L187">			matchAgainstKind(node, PatternKind.ANNOTATION, results);</span>
+<span class="fc bfc" id="L194" title="All 2 branches covered.">		if (node instanceof Annotation) {</span>
+<span class="fc" id="L195">			matchAgainstKind(node, PatternKind.ANNOTATION, results);</span>
 		}
-<span class="fc bfc" id="L189" title="All 2 branches covered.">		if (node instanceof ImportDeclaration) {</span>
-<span class="fc" id="L190">			matchAgainstKind(node, PatternKind.IMPORT, results);</span>
+<span class="fc bfc" id="L197" title="All 2 branches covered.">		if (node instanceof ImportDeclaration) {</span>
+<span class="fc" id="L198">			matchAgainstKind(node, PatternKind.IMPORT, results);</span>
 		}
-<span class="fc bfc" id="L192" title="All 2 branches covered.">		if (node instanceof FieldDeclaration) {</span>
-<span class="fc" id="L193">			matchAgainstKind(node, PatternKind.FIELD, results);</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">		if (node instanceof FieldDeclaration) {</span>
+<span class="fc" id="L201">			matchAgainstKind(node, PatternKind.FIELD, results);</span>
 		}
-<span class="fc bfc" id="L195" title="All 2 branches covered.">		if (node instanceof MethodDeclaration) {</span>
-<span class="fc" id="L196">			matchAgainstKind(node, PatternKind.METHOD_DECLARATION, results);</span>
+<span class="fc bfc" id="L203" title="All 2 branches covered.">		if (node instanceof MethodDeclaration) {</span>
+<span class="fc" id="L204">			matchAgainstKind(node, PatternKind.METHOD_DECLARATION, results);</span>
 		}
-<span class="fc bfc" id="L198" title="All 2 branches covered.">		if (node instanceof AbstractTypeDeclaration) {</span>
-<span class="fc" id="L199">			matchAgainstKind(node, PatternKind.TYPE_DECLARATION, results);</span>
+<span class="fc bfc" id="L206" title="All 2 branches covered.">		if (node instanceof AbstractTypeDeclaration) {</span>
+<span class="fc" id="L207">			matchAgainstKind(node, PatternKind.TYPE_DECLARATION, results);</span>
 		}
-<span class="fc bfc" id="L201" title="All 2 branches covered.">		if (node instanceof VariableDeclarationStatement) {</span>
-<span class="fc" id="L202">			matchAgainstKind(node, PatternKind.DECLARATION, results);</span>
+<span class="fc bfc" id="L209" title="All 2 branches covered.">		if (node instanceof VariableDeclarationStatement) {</span>
+<span class="fc" id="L210">			matchAgainstKind(node, PatternKind.DECLARATION, results);</span>
 		}
-<span class="fc bfc" id="L204" title="All 2 branches covered.">		if (node instanceof Block block) {</span>
-<span class="fc" id="L205">			matchAgainstKind(node, PatternKind.BLOCK, results);</span>
-<span class="fc" id="L206">			matchStatementSequences(block, results);</span>
+<span class="fc bfc" id="L212" title="All 2 branches covered.">		if (node instanceof Block block) {</span>
+<span class="fc" id="L213">			matchAgainstKind(node, PatternKind.BLOCK, results);</span>
+<span class="fc" id="L214">			matchStatementSequences(block, results);</span>
 		}
-<span class="fc" id="L208">	}</span>
+<span class="fc" id="L216">	}</span>
 
 	/**
 	 * Attempts to match a node against all rules of the given pattern kind.
 	 */
 	private void matchAgainstKind(ASTNode node, PatternKind kind,
 			Map&lt;TransformationRule, List&lt;Match&gt;&gt; results) {
-<span class="fc" id="L215">		List&lt;IndexEntry&gt; entries = rulesByKind.get(kind);</span>
-<span class="pc bpc" id="L216" title="1 of 4 branches missed.">		if (entries == null || entries.isEmpty()) {</span>
-<span class="fc" id="L217">			return;</span>
+<span class="fc" id="L223">		List&lt;IndexEntry&gt; entries = rulesByKind.get(kind);</span>
+<span class="pc bpc" id="L224" title="1 of 4 branches missed.">		if (entries == null || entries.isEmpty()) {</span>
+<span class="fc" id="L225">			return;</span>
 		}
 
-<span class="fc bfc" id="L220" title="All 2 branches covered.">		for (IndexEntry entry : entries) {</span>
+<span class="fc bfc" id="L228" title="All 2 branches covered.">		for (IndexEntry entry : entries) {</span>
 			PlaceholderAstMatcher matcher;
-<span class="fc bfc" id="L222" title="All 2 branches covered.">			if (kind == PatternKind.TYPE_DECLARATION) {</span>
-<span class="fc" id="L223">				matcher = new TypeDeclarationHeaderMatcher();</span>
-<span class="pc bpc" id="L224" title="1 of 4 branches missed.">			} else if (entry.patternNode() instanceof Annotation annotation &amp;&amp; kind == PatternKind.ANNOTATION) {</span>
-<span class="fc" id="L225">				matcher = new FqnAwarePlaceholderAstMatcher(annotation, entry.sourcePattern().getQualifiedType());</span>
+<span class="fc bfc" id="L230" title="All 2 branches covered.">			if (kind == PatternKind.TYPE_DECLARATION) {</span>
+<span class="fc" id="L231">				matcher = new TypeDeclarationHeaderMatcher();</span>
+<span class="pc bpc" id="L232" title="1 of 4 branches missed.">			} else if (entry.patternNode() instanceof Annotation annotation &amp;&amp; kind == PatternKind.ANNOTATION) {</span>
+<span class="fc" id="L233">				matcher = new FqnAwarePlaceholderAstMatcher(annotation, entry.sourcePattern().getQualifiedType());</span>
 			} else {
-<span class="fc" id="L227">				matcher = new FqnAwarePlaceholderAstMatcher();</span>
+<span class="fc" id="L235">				matcher = new FqnAwarePlaceholderAstMatcher();</span>
 			}
-<span class="fc" id="L229">			matcher.setCaseInsensitive(caseInsensitive);</span>
-<span class="fc bfc" id="L230" title="All 2 branches covered.">			if (entry.patternNode().subtreeMatch(matcher, node)) {</span>
-<span class="fc" id="L231">				Match match = PatternMatchSupport.createMatch(node, matcher.getBindings(),</span>
-<span class="fc" id="L232">						node.getStartPosition(), node.getLength(), matcher.getUnknownSemanticRequirements());</span>
-<span class="fc bfc" id="L233" title="All 2 branches covered.">				if (PatternMatchSupport.satisfiesConstraints(entry.sourcePattern(), match)) {</span>
-<span class="fc" id="L234">					results.computeIfAbsent(entry.rule(), ignored -&gt; new ArrayList&lt;&gt;()).add(match);</span>
+<span class="fc" id="L237">			matcher.setCaseInsensitive(caseInsensitive);</span>
+<span class="fc bfc" id="L238" title="All 2 branches covered.">			if (entry.patternNode().subtreeMatch(matcher, node)) {</span>
+<span class="fc" id="L239">				Match match = PatternMatchSupport.createMatch(node, matcher.getBindings(),</span>
+<span class="fc" id="L240">						node.getStartPosition(), node.getLength(), matcher.getUnknownSemanticRequirements());</span>
+<span class="fc bfc" id="L241" title="All 2 branches covered.">				if (PatternMatchSupport.satisfiesConstraints(entry.sourcePattern(), match)) {</span>
+<span class="fc" id="L242">					results.computeIfAbsent(entry.rule(), ignored -&gt; new ArrayList&lt;&gt;()).add(match);</span>
 				}
 			}
-<span class="fc" id="L237">		}</span>
-<span class="fc" id="L238">	}</span>
+<span class="fc" id="L245">		}</span>
+<span class="fc" id="L246">	}</span>
 
 	/**
 	 * Attempts statement sequence matching for all STATEMENT_SEQUENCE rules.
 	 */
 	private void matchStatementSequences(Block block,
 			Map&lt;TransformationRule, List&lt;Match&gt;&gt; results) {
-<span class="fc" id="L245">		List&lt;IndexEntry&gt; entries = rulesByKind.get(PatternKind.STATEMENT_SEQUENCE);</span>
-<span class="pc bpc" id="L246" title="1 of 4 branches missed.">		if (entries == null || entries.isEmpty()) {</span>
-<span class="fc" id="L247">			return;</span>
+<span class="fc" id="L253">		List&lt;IndexEntry&gt; entries = rulesByKind.get(PatternKind.STATEMENT_SEQUENCE);</span>
+<span class="pc bpc" id="L254" title="1 of 4 branches missed.">		if (entries == null || entries.isEmpty()) {</span>
+<span class="fc" id="L255">			return;</span>
 		}
 
 		@SuppressWarnings(&quot;unchecked&quot;)
-<span class="fc" id="L251">		List&lt;Statement&gt; statements = block.statements();</span>
-<span class="fc" id="L252">		FqnAwarePlaceholderAstMatcher matcher = new FqnAwarePlaceholderAstMatcher();</span>
-<span class="fc" id="L253">		matcher.setCaseInsensitive(caseInsensitive);</span>
+<span class="fc" id="L259">		List&lt;Statement&gt; statements = block.statements();</span>
+<span class="fc" id="L260">		FqnAwarePlaceholderAstMatcher matcher = new FqnAwarePlaceholderAstMatcher();</span>
+<span class="fc" id="L261">		matcher.setCaseInsensitive(caseInsensitive);</span>
 
-<span class="fc bfc" id="L255" title="All 2 branches covered.">		for (IndexEntry entry : entries) {</span>
-<span class="fc" id="L256">			ASTNode patternNode = entry.patternNode();</span>
-<span class="pc bpc" id="L257" title="1 of 2 branches missed.">			if (!(patternNode instanceof Block patternBlock)) {</span>
+<span class="fc bfc" id="L263" title="All 2 branches covered.">		for (IndexEntry entry : entries) {</span>
+<span class="fc" id="L264">			ASTNode patternNode = entry.patternNode();</span>
+<span class="pc bpc" id="L265" title="1 of 2 branches missed.">			if (!(patternNode instanceof Block patternBlock)) {</span>
 				continue;
 			}
 			@SuppressWarnings(&quot;unchecked&quot;)
-<span class="fc" id="L261">			List&lt;Statement&gt; patternStatements = patternBlock.statements();</span>
-<span class="fc" id="L262">			int minimumSize = matcher.minimumStatementCount(patternStatements);</span>
-<span class="fc bfc" id="L263" title="All 2 branches covered.">			boolean variadic = minimumSize != patternStatements.size();</span>
+<span class="fc" id="L269">			List&lt;Statement&gt; patternStatements = patternBlock.statements();</span>
+<span class="fc" id="L270">			int minimumSize = matcher.minimumStatementCount(patternStatements);</span>
+<span class="fc bfc" id="L271" title="All 2 branches covered.">			boolean variadic = minimumSize != patternStatements.size();</span>
 			// Empty source ranges have no anchor and cannot be rewritten.
-<span class="fc" id="L265">			minimumSize = Math.max(1, minimumSize);</span>
-<span class="pc bpc" id="L266" title="1 of 4 branches missed.">			if (patternStatements.isEmpty() || minimumSize &gt; statements.size()) {</span>
-<span class="fc" id="L267">				continue;</span>
+<span class="fc" id="L273">			minimumSize = Math.max(1, minimumSize);</span>
+<span class="pc bpc" id="L274" title="1 of 4 branches missed.">			if (patternStatements.isEmpty() || minimumSize &gt; statements.size()) {</span>
+<span class="fc" id="L275">				continue;</span>
 			}
 
-<span class="fc bfc" id="L270" title="All 2 branches covered.">			for (int start = 0; start &lt;= statements.size() - minimumSize; start++) {</span>
-<span class="fc" id="L271">				SemanticRewritePlanContext.checkCanceled();</span>
-<span class="fc bfc" id="L272" title="All 2 branches covered.">				int maximumSize = variadic ? statements.size() - start : minimumSize;</span>
-<span class="fc bfc" id="L273" title="All 2 branches covered.">				for (int size = minimumSize; size &lt;= maximumSize; size++) {</span>
-<span class="fc" id="L274">					SemanticRewritePlanContext.checkCanceled();</span>
-<span class="fc" id="L275">					matcher.clearBindings();</span>
+<span class="fc bfc" id="L278" title="All 2 branches covered.">			for (int start = 0; start &lt;= statements.size() - minimumSize; start++) {</span>
+<span class="fc" id="L279">				SemanticRewritePlanContext.checkCanceled();</span>
+<span class="fc bfc" id="L280" title="All 2 branches covered.">				int maximumSize = variadic ? statements.size() - start : minimumSize;</span>
+<span class="fc bfc" id="L281" title="All 2 branches covered.">				for (int size = minimumSize; size &lt;= maximumSize; size++) {</span>
+<span class="fc" id="L282">					SemanticRewritePlanContext.checkCanceled();</span>
+<span class="fc" id="L283">					matcher.clearBindings();</span>
 					// Match the original list: copying subtrees would discard bindings,
 					// parent/import context and source-node identity used by guards.
-<span class="fc bfc" id="L278" title="All 2 branches covered.">					if (matcher.matchStatementsWithMultiPlaceholders(patternStatements,</span>
-<span class="fc" id="L279">							statements.subList(start, start + size))) {</span>
-<span class="fc" id="L280">						Statement first = statements.get(start);</span>
-<span class="fc" id="L281">						Statement last = statements.get(start + size - 1);</span>
-<span class="fc" id="L282">						int offset = first.getStartPosition();</span>
-<span class="fc" id="L283">						int length = last.getStartPosition() + last.getLength() - offset;</span>
-<span class="fc" id="L284">						Match match = PatternMatchSupport.createMatch(first, matcher.getBindings(), offset, length,</span>
-<span class="fc" id="L285">								matcher.getUnknownSemanticRequirements());</span>
-<span class="pc bpc" id="L286" title="1 of 2 branches missed.">						if (PatternMatchSupport.satisfiesConstraints(entry.sourcePattern(), match)) {</span>
-<span class="fc" id="L287">							results.computeIfAbsent(entry.rule(), ignored -&gt; new ArrayList&lt;&gt;()).add(match);</span>
+<span class="fc bfc" id="L286" title="All 2 branches covered.">					if (matcher.matchStatementsWithMultiPlaceholders(patternStatements,</span>
+<span class="fc" id="L287">							statements.subList(start, start + size))) {</span>
+<span class="fc" id="L288">						Statement first = statements.get(start);</span>
+<span class="fc" id="L289">						Statement last = statements.get(start + size - 1);</span>
+<span class="fc" id="L290">						int offset = first.getStartPosition();</span>
+<span class="fc" id="L291">						int length = last.getStartPosition() + last.getLength() - offset;</span>
+<span class="fc" id="L292">						Match match = PatternMatchSupport.createMatch(first, matcher.getBindings(), offset, length,</span>
+<span class="fc" id="L293">								matcher.getUnknownSemanticRequirements());</span>
+<span class="pc bpc" id="L294" title="1 of 2 branches missed.">						if (PatternMatchSupport.satisfiesConstraints(entry.sourcePattern(), match)) {</span>
+<span class="fc" id="L295">							results.computeIfAbsent(entry.rule(), ignored -&gt; new ArrayList&lt;&gt;()).add(match);</span>
 						}
 					}
 				}
 			}
-<span class="fc" id="L292">		}</span>
-<span class="fc" id="L293">	}</span>
+<span class="fc" id="L300">		}</span>
+<span class="fc" id="L301">	}</span>
 
-<span class="fc" id="L295">	private record IndexEntry(TransformationRule rule, Pattern sourcePattern, ASTNode patternNode) {</span>
+<span class="fc" id="L303">	private record IndexEntry(TransformationRule rule, Pattern sourcePattern, ASTNode patternNode) {</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

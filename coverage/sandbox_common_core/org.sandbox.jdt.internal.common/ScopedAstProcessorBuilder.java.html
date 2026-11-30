@@ -221,7 +221,7 @@ public final class ScopedAstProcessorBuilder&lt;V, T&gt; {
 <span class="fc" id="L221">		Objects.requireNonNull(matcher, &quot;matcher&quot;); //$NON-NLS-1$</span>
 <span class="fc" id="L222">		Objects.requireNonNull(handler, &quot;handler&quot;); //$NON-NLS-1$</span>
 <span class="fc" id="L223">		Objects.requireNonNull(nextScope, &quot;nextScope&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L224">		VisitorEnum visitorType= AstProcessing.visitorType(nodeType);</span>
+<span class="fc" id="L224">		VisitorEnum visitorType= VisitorEnum.visitorType(nodeType);</span>
 <span class="fc" id="L225">		stages.add(new Stage&lt;&gt;(</span>
 				nodeType,
 				visitorType,

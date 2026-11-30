@@ -1227,7 +1227,7 @@ sandbox_coverage/sandbox-ast-api,org.sandbox.ast.api.expr,MethodInvocationExpr,3
 sandbox_coverage/sandbox-ast-api,org.sandbox.ast.api.expr,FieldAccessExpr,50,36,3,3,7,8,9,2,6,2
 sandbox_coverage/sandbox-ast-api,org.sandbox.ast.api.expr,SimpleNameExpr.Builder,0,58,0,0,0,16,0,7,0,7
 sandbox_coverage/sandbox-ast-api,org.sandbox.ast.api.expr,SimpleNameExpr,12,122,0,4,2,24,2,17,2,15
-sandbox_coverage/sandbox-ast-api,org.sandbox.ast.api.expr,InfixExpr,3,130,5,15,0,24,5,14,0,9
+sandbox_coverage/sandbox-ast-api,org.sandbox.ast.api.expr,InfixExpr,3,152,5,19,0,26,5,18,0,11
 sandbox_coverage/sandbox-ast-api,org.sandbox.ast.api.expr,CastExpr,67,22,8,2,11,5,13,1,8,1
 sandbox_coverage/sandbox-ast-api,org.sandbox.ast.api.expr,FieldAccessExpr.Builder,12,31,0,0,4,8,2,4,2,4
 sandbox_coverage/sandbox-ast-api,org.sandbox.ast.api.expr,CastExpr.Builder,32,0,0,0,9,0,5,0,5,0
@@ -1369,7 +1369,7 @@ sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,RuleExam
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,RuleExampleVerifier.new ASTVisitor() {...},0,16,0,0,0,2,0,2,0,2
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,RuleMatchDiagnostics.Candidate,7,291,3,25,2,40,3,14,0,3
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,ExecutionTreeComparator.Comparison,2,25,1,1,0,5,1,1,0,1
-sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,ImportDirective,68,557,15,71,14,119,11,58,1,25
+sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,ImportDirective,67,739,14,100,13,159,10,75,1,27
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,RewriteActionCatalog,2,172,1,3,0,31,1,11,0,10
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,PatternMatchSupport,60,307,24,56,14,68,20,28,0,8
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,PreviewGenerator,2,323,4,12,1,70,4,10,0,6
@@ -1435,7 +1435,7 @@ sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,RuleMatc
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,SemanticRewritePlanContext.Scope,0,17,1,1,0,7,1,2,0,2
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,GuardExpression.Evaluation,0,9,0,0,0,1,0,1,0,1
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,RewriteActionValue.Binding,0,9,0,0,0,3,0,1,0,1
-sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,PatternIndex,0,482,7,65,0,103,7,42,0,13
+sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,PatternIndex,0,501,7,65,0,109,7,43,0,14
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,SemanticRewritePlan.NodeKey,79,276,19,47,11,52,19,25,0,11
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,SemanticRewritePlan.NodeKind,0,33,0,0,0,6,0,1,0,1
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,SemanticPlanValue,4,74,3,11,0,13,3,10,0,6
@@ -1449,10 +1449,10 @@ sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,Match.Bi
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,SemanticPlanValue.NodeValue,0,11,0,0,0,4,0,2,0,2
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,RuleExampleSuite,5,194,6,22,1,35,6,13,0,5
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,SemanticPlanRelation,13,76,4,6,3,14,5,6,1,5
-sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,BatchTransformationProcessor,10,395,6,54,2,83,6,39,0,15
+sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,BatchTransformationProcessor,3,412,5,55,1,85,5,40,0,15
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,SemanticPlanValue.BooleanValue,0,8,0,0,0,2,0,2,0,2
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,HintBindingPolicy,7,185,3,23,2,46,3,13,0,3
-sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,DryRunReporter,152,508,30,52,37,104,25,29,2,9
+sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.api,DryRunReporter,149,515,29,51,37,105,24,29,2,9
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.nullability,ReportFilter,0,109,0,20,0,31,0,16,0,6
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.nullability,NullStatus,0,27,0,0,0,5,0,1,0,1
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.triggerpattern.nullability,ConfidenceScorer,10,167,2,18,1,27,2,15,0,6
@@ -1665,15 +1665,15 @@ sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,AnnotationV
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,ImportNameBindings,33,14,7,1,7,2,5,2,1,2
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,MethodCallVisitorBuilder,102,104,11,5,20,24,12,11,6,9
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,SimpleMethodCallVisitorBuilder,0,66,1,3,0,17,1,6,0,5
-sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,HelperVisitor,2825,532,0,0,553,126,309,51,309,51
-sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,ReferenceHolder,26,22,4,0,7,7,6,6,4,6
+sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,HelperVisitor,2803,556,0,0,547,132,306,54,306,54
+sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,ReferenceHolder,19,22,4,0,5,7,4,6,2,6
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,ClassInstanceCreationVisitorBuilder,0,52,2,8,0,10,2,6,0,3
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,AstProcessorBuilder,1419,423,30,4,227,74,213,56,197,55
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,PdeManifestImportUpdater.Exporter,0,78,0,14,0,10,0,9,0,2
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,MigrationSupportProvider,37,145,11,23,3,25,10,12,0,5
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,ImportNameBindings.new ASTVisitor() {...},18,0,2,0,4,0,3,0,2,0
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,IndependentAstProcessorBuilder.Stage,0,9,0,0,0,1,0,1,0,1
-sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,VisitorEnum,0,791,0,0,0,118,0,6,0,6
+sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,VisitorEnum,0,808,0,0,0,123,0,7,0,7
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,VisitorConfigData.Builder,1,62,1,1,0,21,1,11,0,11
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,StatementContext,1,316,4,36,0,68,4,44,0,28
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,ASTProcessor,1819,864,3,11,323,174,187,71,185,66
@@ -1693,7 +1693,7 @@ sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,ScopedAstPr
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,HelperVisitorBuilder,0,58,0,2,0,21,0,9,0,8
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,StatementDispatcher,20,68,1,5,5,16,4,9,3,7
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,StatementDispatcher.HandlerEntry,0,50,0,8,0,10,0,6,0,2
-sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,AstProcessing,9,27,0,0,3,5,0,4,0,4
+sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,AstProcessing,0,19,0,0,0,3,0,3,0,3
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,StatementDispatcher.HandlerBuilder,6,67,1,1,1,16,3,9,2,9
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.internal.common,NodeMatcher,15,487,27,57,1,96,27,60,1,44
 sandbox_coverage/sandbox_common_core,org.sandbox.jdt.cleanup.multifile.api,LineDelimiterPreserver.Bom,14,58,2,8,2,13,2,6,0,3
