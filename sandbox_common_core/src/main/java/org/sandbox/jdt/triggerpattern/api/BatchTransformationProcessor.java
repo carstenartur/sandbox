@@ -54,8 +54,9 @@ public final class BatchTransformationProcessor {
 		return hintFile;
 	}
 
+	/** Returns an index whose matching options can be changed independently of this processor. */
 	public PatternIndex getPatternIndex() {
-		return patternIndex;
+		return new PatternIndex(patternIndex);
 	}
 
 	boolean requiresBindings(SemanticRewritePlan plan) {
@@ -121,7 +122,8 @@ public final class BatchTransformationProcessor {
 						: null;
 				List<StructuredRewriteAction> actions= alternative
 						.map(RewriteAlternative::structuredActions).orElse(List.of());
-				ImportDirective imports= rule.hasImportDirective() ? rule.getImportDirective() : null;
+				ImportDirective imports= rule.hasImportDirective() ? rule.getImportDirective()
+						.forReplacement(alternative.map(RewriteAlternative::replacementPattern).orElse(null)) : null;
 				results.add(new TransformationResult(rule, match, replacement, actions, imports,
 						rule.getDescription(), computeLineNumber(cu, match), List.of()));
 			}

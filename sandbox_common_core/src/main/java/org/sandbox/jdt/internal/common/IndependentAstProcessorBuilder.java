@@ -54,7 +54,7 @@ public final class IndependentAstProcessorBuilder<V, T> {
 			BiPredicate<? super N, ReferenceHolder<V, T>> handler) {
 		Objects.requireNonNull(nodeType, "nodeType"); //$NON-NLS-1$
 		Objects.requireNonNull(handler, "handler"); //$NON-NLS-1$
-		VisitorEnum visitorType= AstProcessing.visitorType(nodeType);
+		VisitorEnum visitorType= VisitorEnum.visitorType(nodeType);
 		stages.add(new Stage<>(visitorType,
 				(node, data) -> handler.test(nodeType.cast(node), data)));
 		return this;

@@ -285,6 +285,19 @@ class ExplicitAstProcessingTest {
 	}
 
 	@Test
+	void independentProcessingRejectsUnsupportedNodeTypes() {
+		assertThrows(IllegalArgumentException.class,
+				() -> AstProcessing.independent().visit(ASTNode.class, node -> { }));
+	}
+
+	@Test
+	void scopedProcessingRejectsUnsupportedNodeTypes() {
+		assertThrows(IllegalArgumentException.class,
+				() -> AstProcessing.scoped(ReferenceHolder.create())
+						.find(ASTNode.class, node -> true, (node, holder) -> { }));
+	}
+
+	@Test
 	void consumerPropagatesFailureAndRejectsNullCallback() {
 		var visitor= AstProcessing.independent();
 		assertNullCallbackRejected(visitor, null);

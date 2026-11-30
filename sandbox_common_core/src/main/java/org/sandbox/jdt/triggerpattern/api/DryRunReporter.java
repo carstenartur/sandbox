@@ -109,12 +109,14 @@ public final class DryRunReporter {
 
 				// Determine replacement if available
 				String suggestedReplacement = null;
+				ImportDirective imports= null;
 				if (!unresolved && !rule.isHintOnly()) {
 					Optional<RewriteAlternative> alt= rule.findMatchingAlternative(guardCtx);
 					if (alt.isPresent()) {
 						String pattern= alt.get().replacementPattern();
 						if (pattern != null) {
 							suggestedReplacement = substitutePlaceholders(pattern, match.getBindings());
+							imports= rule.hasImportDirective() ? rule.getImportDirective().forReplacement(pattern) : null;
 						}
 					}
 				}
@@ -131,7 +133,7 @@ public final class DryRunReporter {
 						description,
 						severity,
 						sourcePattern.getValue(),
-						suggestedReplacement != null && rule.hasImportDirective() ? rule.getImportDirective() : null));
+						imports));
 			}
 		}
 

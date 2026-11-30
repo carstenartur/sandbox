@@ -72,6 +72,9 @@ public final class ImportDirective {
 	private final List<String> addStaticImports;
 	private final List<String> removeStaticImports;
 	private final Map<String, String> replaceStaticImports;
+	// Inferred alternatives are immutable; later public mutations remain explicit requests.
+	private Map<String, ImportDirective> inferredAlternatives;
+	private ImportDirective explicitDirectives;
 	
 	/**
 	 * Creates an empty import directive.
@@ -105,11 +108,33 @@ public final class ImportDirective {
 		addStaticImports = source.addStaticImports.stream().toList();
 		removeStaticImports = source.removeStaticImports.stream().toList();
 		replaceStaticImports = Collections.unmodifiableMap(new LinkedHashMap<>(source.replaceStaticImports));
+		inferredAlternatives = source.inferredAlternatives;
+		explicitDirectives = snapshot(source.explicitDirectives);
 	}
 
 	/** Captures the directives once when a rule or report takes ownership. */
 	static ImportDirective snapshot(ImportDirective source) {
 		return source == null || source.readOnly ? source : new ImportDirective(source);
+	}
+
+	/** Selects original-pattern inference while preserving explicit caller directives. */
+	ImportDirective forReplacement(String replacementPattern) {
+		if (inferredAlternatives == null) {
+			return this;
+		}
+		ImportDirective selected= replacementPattern == null ? null : inferredAlternatives.get(replacementPattern);
+		ImportDirective result= selected == null ? new ImportDirective()
+				: new ImportDirective(selected.addImports, selected.removeImports,
+						selected.addStaticImports, selected.removeStaticImports);
+		if (selected != null) {
+			result.replaceStaticImports.putAll(selected.replaceStaticImports);
+		}
+		result.addImports.addAll(explicitDirectives.addImports);
+		result.removeImports.addAll(explicitDirectives.removeImports);
+		result.addStaticImports.addAll(explicitDirectives.addStaticImports);
+		result.removeStaticImports.addAll(explicitDirectives.removeStaticImports);
+		result.replaceStaticImports.putAll(explicitDirectives.replaceStaticImports);
+		return snapshot(result);
 	}
 
 	/**
@@ -119,6 +144,9 @@ public final class ImportDirective {
 	 */
 	public void addImport(String qualifiedName) {
 		addImports.add(qualifiedName);
+		if (explicitDirectives != null) {
+			explicitDirectives.addImport(qualifiedName);
+		}
 	}
 	
 	/**
@@ -128,6 +156,9 @@ public final class ImportDirective {
 	 */
 	public void removeImport(String qualifiedName) {
 		removeImports.add(qualifiedName);
+		if (explicitDirectives != null) {
+			explicitDirectives.removeImport(qualifiedName);
+		}
 	}
 	
 	/**
@@ -138,6 +169,9 @@ public final class ImportDirective {
 	 */
 	public void addStaticImport(String qualifiedName) {
 		addStaticImports.add(qualifiedName);
+		if (explicitDirectives != null) {
+			explicitDirectives.addStaticImport(qualifiedName);
+		}
 	}
 	
 	/**
@@ -147,6 +181,9 @@ public final class ImportDirective {
 	 */
 	public void removeStaticImport(String qualifiedName) {
 		removeStaticImports.add(qualifiedName);
+		if (explicitDirectives != null) {
+			explicitDirectives.removeStaticImport(qualifiedName);
+		}
 	}
 	
 	/**
@@ -164,6 +201,9 @@ public final class ImportDirective {
 	 */
 	public void replaceStaticImport(String oldType, String newType) {
 		replaceStaticImports.put(oldType, newType);
+		if (explicitDirectives != null) {
+			explicitDirectives.replaceStaticImport(oldType, newType);
+		}
 	}
 	
 	/**
@@ -299,6 +339,20 @@ public final class ImportDirective {
 	 * @return an {@link ImportDirective} with all inferred import directives
 	 */
 	public static ImportDirective inferFromFqnPatterns(String sourcePattern, List<String> replacementPatterns) {
+		ImportDirective directive= inferImports(sourcePattern, replacementPatterns);
+		if (replacementPatterns != null && !replacementPatterns.isEmpty()) {
+			Map<String, ImportDirective> alternatives= new LinkedHashMap<>();
+			for (String replacement : replacementPatterns) {
+				alternatives.put(replacement,
+						snapshot(inferImports(sourcePattern, Collections.singletonList(replacement))));
+			}
+			directive.inferredAlternatives= Collections.unmodifiableMap(alternatives);
+			directive.explicitDirectives= new ImportDirective();
+		}
+		return directive;
+	}
+
+	private static ImportDirective inferImports(String sourcePattern, List<String> replacementPatterns) {
 		ImportDirective directive = new ImportDirective();
 		if (replacementPatterns == null || replacementPatterns.isEmpty()) {
 			return directive;
@@ -412,11 +466,17 @@ public final class ImportDirective {
 		if (other == null) {
 			return;
 		}
+		if (other == this) {
+			other= new ImportDirective(other);
+		}
 		addImports.addAll(other.addImports);
 		removeImports.addAll(other.removeImports);
 		addStaticImports.addAll(other.addStaticImports);
 		removeStaticImports.addAll(other.removeStaticImports);
 		replaceStaticImports.putAll(other.replaceStaticImports);
+		if (explicitDirectives != null) {
+			explicitDirectives.merge(other);
+		}
 	}
 	
 	@Override

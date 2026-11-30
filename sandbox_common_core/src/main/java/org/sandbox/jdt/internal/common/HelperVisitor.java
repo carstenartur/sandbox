@@ -21,6 +21,7 @@ package org.sandbox.jdt.internal.common;
  */
 
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -125,18 +126,24 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 
 	/**
 	 *
-	 * @return predicatemap
+	 * Returns a read-only live view of registered visit predicates.
+	 * Register callbacks through the visitor methods so their filters remain in sync.
+	 *
+	 * @return the registered predicates
 	 */
 	public Map<VisitorEnum, BiPredicate<? extends ASTNode, E>> getSuppliermap() {
-		return predicatemap;
+		return Collections.unmodifiableMap(predicatemap);
 	}
 
 	/**
 	 *
-	 * @return consumermap
+	 * Returns a read-only live view of registered end-visit consumers.
+	 * Register callbacks through the visitor methods so their filters remain in sync.
+	 *
+	 * @return the registered consumers
 	 */
 	public Map<VisitorEnum, BiConsumer<? extends ASTNode, E>> getConsumermap() {
-		return consumermap;
+		return Collections.unmodifiableMap(consumermap);
 	}
 
 	/**

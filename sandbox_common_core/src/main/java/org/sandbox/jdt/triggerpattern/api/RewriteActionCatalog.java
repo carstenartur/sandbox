@@ -22,31 +22,31 @@ public final class RewriteActionCatalog {
 	private static final Set<String> TARGET= Set.of("target"); //$NON-NLS-1$
 
 	private static final RewriteActionCatalog STANDARD= builder()
-			.register(schema("addAnnotation", Set.of("annotation"), Set.of("target", "value"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+			.register(createSchema("addAnnotation", Set.of("annotation"), Set.of("target", "value"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 					"Add a marker, single-value or array annotation to the primary match or an explicit target")) //$NON-NLS-1$
-			.register(schema("removeAnnotation", Set.of("annotation"), TARGET, //$NON-NLS-1$ //$NON-NLS-2$
+			.register(createSchema("removeAnnotation", Set.of("annotation"), TARGET, //$NON-NLS-1$ //$NON-NLS-2$
 					"Remove one validated annotation from the primary match or an explicit target")) //$NON-NLS-1$
-			.register(schema("addModifier", Set.of("modifier"), TARGET, //$NON-NLS-1$ //$NON-NLS-2$
+			.register(createSchema("addModifier", Set.of("modifier"), TARGET, //$NON-NLS-1$ //$NON-NLS-2$
 					"Add one Java declaration modifier")) //$NON-NLS-1$
-			.register(schema("removeModifier", Set.of("modifier"), TARGET, //$NON-NLS-1$ //$NON-NLS-2$
+			.register(createSchema("removeModifier", Set.of("modifier"), TARGET, //$NON-NLS-1$ //$NON-NLS-2$
 					"Remove one Java declaration modifier")) //$NON-NLS-1$
-			.register(schema("removeSupertype", Set.of("type"), TARGET, //$NON-NLS-1$ //$NON-NLS-2$
+			.register(createSchema("removeSupertype", Set.of("type"), TARGET, //$NON-NLS-1$ //$NON-NLS-2$
 					"Remove one binding-validated superclass or interface")) //$NON-NLS-1$
-			.register(schema("replaceSupertype", Set.of("type", "replacement"), TARGET, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			.register(createSchema("replaceSupertype", Set.of("type", "replacement"), TARGET, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 					"Replace one binding-validated superclass or interface")) //$NON-NLS-1$
-			.register(schema("removeDeclaration", Set.of(), TARGET, //$NON-NLS-1$
+			.register(createSchema("removeDeclaration", Set.of(), TARGET, //$NON-NLS-1$
 					"Remove the primary matched declaration or an explicit target")) //$NON-NLS-1$
-			.register(schema("qualifyInvocation", Set.of("owner"), TARGET, //$NON-NLS-1$ //$NON-NLS-2$
+			.register(createSchema("qualifyInvocation", Set.of("owner"), TARGET, //$NON-NLS-1$ //$NON-NLS-2$
 					"Qualify one exact static method invocation")) //$NON-NLS-1$
-			.register(schema("renameDeclaration", Set.of("name"), TARGET, //$NON-NLS-1$ //$NON-NLS-2$
+			.register(createSchema("renameDeclaration", Set.of("name"), TARGET, //$NON-NLS-1$ //$NON-NLS-2$
 					"Rename one exact planned method or field declaration")) //$NON-NLS-1$
-			.register(schema("replaceFieldType", Set.of("type"), TARGET, //$NON-NLS-1$ //$NON-NLS-2$
+			.register(createSchema("replaceFieldType", Set.of("type"), TARGET, //$NON-NLS-1$ //$NON-NLS-2$
 					"Replace the type of one single-fragment planned field")) //$NON-NLS-1$
-			.register(schema("addParameter", Set.of("type", "name"), Set.of("target", "index"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+			.register(createSchema("addParameter", Set.of("type", "name"), Set.of("target", "index"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 					"Add one parameter to an exact planned method or constructor")) //$NON-NLS-1$
-			.register(schema("removeParameter", Set.of(), Set.of("target", "name", "index"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+			.register(createSchema("removeParameter", Set.of(), Set.of("target", "name", "index"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 					"Remove one parameter selected by stable name or, as an escape hatch, index")) //$NON-NLS-1$
-			.register(schema("replaceParameterType", Set.of("type"), Set.of("target", "name", "index"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+			.register(createSchema("replaceParameterType", Set.of("type"), Set.of("target", "name", "index"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
 					"Replace one parameter type selected by stable name or index")) //$NON-NLS-1$
 			.build();
 
@@ -92,7 +92,7 @@ public final class RewriteActionCatalog {
 		schema.validate(action);
 	}
 
-	private static RewriteActionSchema schema(String name, Set<String> required,
+	private static RewriteActionSchema createSchema(String name, Set<String> required,
 			Set<String> optional, String description) {
 		return new RewriteActionSchema(name, required, optional, description);
 	}

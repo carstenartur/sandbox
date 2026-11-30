@@ -18,8 +18,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 
 import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTNode;
@@ -27,6 +30,7 @@ import org.eclipse.jdt.core.dom.ASTParser;
 import org.eclipse.jdt.core.dom.Annotation;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.ImportDeclaration;
+import org.eclipse.jdt.core.dom.MethodInvocation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -62,6 +66,60 @@ public class HelperVisitorFluentApiTest {
         parser.setStatementsRecovery(true);
         parser.setUnitName("Test.java"); //$NON-NLS-1$
         return (CompilationUnit) parser.createAST(null);
+    }
+
+    @Test
+    void predicateRegistryCannotReplaceFilteredCallbacks() {
+        cu = parseSource("class Test { void call() { first(); second(); } void first() {} void second() {} }"); //$NON-NLS-1$
+        var holder = ReferenceHolder.<Integer, String>create();
+        var visitor = new HelperVisitor<>(nodesprocessed, holder);
+        var callbacks = visitor.getSuppliermap();
+        BiPredicate<MethodInvocation, ReferenceHolder<Integer, String>> callback = (node, state) -> {
+            state.put(state.size(), node.getName().getIdentifier());
+            return true;
+        };
+        visitor.add(VisitorEnum.TypeDeclaration, (node, state) -> true);
+        visitor.addMethodInvocation("first", callback); //$NON-NLS-1$
+        assertSame(callback, callbacks.get(VisitorEnum.MethodInvocation));
+        assertEquals(List.of(VisitorEnum.TypeDeclaration, VisitorEnum.MethodInvocation), List.copyOf(callbacks.keySet()));
+
+        assertAll(
+                () -> assertThrows(UnsupportedOperationException.class,
+                        () -> callbacks.put(VisitorEnum.MethodInvocation, (node, state) -> false)),
+                () -> assertThrows(UnsupportedOperationException.class,
+                        () -> callbacks.entrySet().iterator().next().setValue((node, state) -> false)),
+                () -> assertThrows(UnsupportedOperationException.class, callbacks::clear));
+
+        visitor.build(cu);
+        assertEquals(Map.of(0, "first"), holder); //$NON-NLS-1$
+        visitor.removeVisitor(VisitorEnum.MethodInvocation);
+        assertFalse(callbacks.containsKey(VisitorEnum.MethodInvocation));
+    }
+
+    @Test
+    void consumerRegistryCannotReplaceFilteredCallbacks() {
+        cu = parseSource("class Test { void call() { first(); second(); } void first() {} void second() {} }"); //$NON-NLS-1$
+        var holder = ReferenceHolder.<Integer, String>create();
+        var visitor = new HelperVisitor<>(nodesprocessed, holder);
+        var callbacks = visitor.getConsumermap();
+        BiConsumer<MethodInvocation, ReferenceHolder<Integer, String>> callback = (node, state) ->
+                state.put(state.size(), node.getName().getIdentifier());
+        visitor.addEnd(VisitorEnum.TypeDeclaration, (node, state) -> {});
+        visitor.addMethodInvocation("first", callback); //$NON-NLS-1$
+        assertSame(callback, callbacks.get(VisitorEnum.MethodInvocation));
+        assertEquals(List.of(VisitorEnum.TypeDeclaration, VisitorEnum.MethodInvocation), List.copyOf(callbacks.keySet()));
+
+        assertAll(
+                () -> assertThrows(UnsupportedOperationException.class,
+                        () -> callbacks.put(VisitorEnum.MethodInvocation, (node, state) -> {})),
+                () -> assertThrows(UnsupportedOperationException.class,
+                        () -> callbacks.entrySet().iterator().next().setValue((node, state) -> {})),
+                () -> assertThrows(UnsupportedOperationException.class, callbacks::clear));
+
+        visitor.build(cu);
+        assertEquals(Map.of(0, "first"), holder); //$NON-NLS-1$
+        visitor.removeVisitor(VisitorEnum.MethodInvocation);
+        assertFalse(callbacks.containsKey(VisitorEnum.MethodInvocation));
     }
 
     @Test

@@ -79,6 +79,14 @@ public final class PatternIndex {
 		this.rulesByKind = buildIndex(rules);
 	}
 
+	/** Copies matching options while sharing private, read-only parsed entries. */
+	PatternIndex(PatternIndex source) {
+		this.parser = source.parser;
+		this.typeParser = source.typeParser;
+		this.rulesByKind = source.rulesByKind;
+		this.caseInsensitive = source.caseInsensitive;
+	}
+
 	/**
 	 * Sets whether string literal matching should be case-insensitive.
 	 *

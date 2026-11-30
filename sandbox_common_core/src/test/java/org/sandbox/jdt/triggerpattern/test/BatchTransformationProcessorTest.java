@@ -16,6 +16,7 @@ package org.sandbox.jdt.triggerpattern.test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -26,10 +27,13 @@ import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTParser;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.sandbox.jdt.triggerpattern.api.BatchTransformationProcessor;
 import org.sandbox.jdt.triggerpattern.api.BatchTransformationProcessor.TransformationResult;
 import org.sandbox.jdt.triggerpattern.api.HintFile;
 import org.sandbox.jdt.triggerpattern.api.Pattern;
+import org.sandbox.jdt.triggerpattern.api.PatternIndex;
 import org.sandbox.jdt.triggerpattern.api.PatternKind;
 import org.sandbox.jdt.triggerpattern.api.RewriteAlternative;
 import org.sandbox.jdt.triggerpattern.api.TransformationRule;
@@ -178,6 +182,42 @@ public class BatchTransformationProcessorTest {
 
 		assertEquals(hintFile, processor.getHintFile());
 		assertNotNull(processor.getPatternIndex());
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "false, false, 1", "true, false, 2", "false, true, 1", "true, true, 2" })
+	void detachedPatternIndexCannotChangeCapturedMatchingMode(boolean caseInsensitive,
+			boolean useResolvedRules, int expectedMatches) {
+		TransformationRule selected = TransformationRule.of(
+				Pattern.of("log(\"Hello\")", PatternKind.METHOD_CALL), List.of()); //$NON-NLS-1$
+		TransformationRule other = TransformationRule.of(
+				Pattern.of("unrelated()", PatternKind.METHOD_CALL), List.of()); //$NON-NLS-1$
+		HintFile hints = createHintFile(List.of(useResolvedRules ? other : selected));
+		hints.setCaseInsensitive(caseInsensitive);
+		BatchTransformationProcessor processor = useResolvedRules
+				? new BatchTransformationProcessor(hints, List.of(selected))
+				: new BatchTransformationProcessor(hints);
+		CompilationUnit cu = parseCode("""
+				class Test {
+				    void m() { log("Hello"); log("hello"); }
+				    void log(String message) {}
+				}
+				"""); //$NON-NLS-1$
+		List<TransformationResult> original = processor.process(cu);
+		assertEquals(expectedMatches, original.size());
+
+		hints.setCaseInsensitive(!caseInsensitive);
+		PatternIndex detached = processor.getPatternIndex();
+		assertSame(selected, detached.getRulesForKind(PatternKind.METHOD_CALL).getFirst());
+		var matches = detached.findAllMatches(cu).get(selected);
+		assertEquals(expectedMatches, matches.size());
+		assertSame(original.getFirst().match().getMatchedNode(), matches.getFirst().getMatchedNode());
+		assertSame(cu, matches.getFirst().getMatchedNode().getRoot());
+
+		detached.setCaseInsensitive(!caseInsensitive);
+		assertEquals(3 - expectedMatches, detached.findAllMatches(cu).get(selected).size());
+		assertEquals(expectedMatches, processor.process(cu).size());
+		assertEquals(expectedMatches, processor.getPatternIndex().findAllMatches(cu).get(selected).size());
 	}
 
 	// --- Helper methods ---

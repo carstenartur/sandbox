@@ -140,26 +140,4 @@ public class ReferenceHolder<V,T> extends ConcurrentHashMap<V,T> implements Help
 		this.hv=hv;
 	}
 
-	/**
-	 * Returns the hash code value for this reference holder.
-	 * Delegates to the superclass implementation.
-	 * 
-	 * @return the hash code value
-	 */
-	@Override
-	public int hashCode() {
-		return super.hashCode();
-	}
-
-	/**
-	 * Compares the specified object with this reference holder for equality.
-	 * Delegates to the superclass implementation.
-	 * 
-	 * @param o the object to be compared for equality
-	 * @return true if the specified object is equal to this reference holder
-	 */
-	@Override
-	public boolean equals(Object o) {
-		return super.equals(o);
-	}
 }
