@@ -70,6 +70,9 @@ class GuardOperandValidationTest {
 			paramCount | !paramCount(invalid)
 			argsCount | !argsCount($x, invalid)
 			methodNameMatches | !methodNameMatches($x, "[")
+			isInLoop | !isInLoop("extra")
+			isInConstructor | !isInConstructor("extra")
+			isAssignedToLocalVariable | !isAssignedToLocalVariable("extra")
 			""") //$NON-NLS-1$
 	void malformedGuardsCannotAuthorizeStrictRewrites(String guardName, String expression) throws Exception {
 		assertMalformedGuard(guardName, expression);
@@ -111,6 +114,8 @@ class GuardOperandValidationTest {
 			"!isNullable($x)", //$NON-NLS-1$
 			"!isNullable($x, 2147483647)", //$NON-NLS-1$
 			"!isInLoop()", //$NON-NLS-1$
+			"!isInConstructor()", //$NON-NLS-1$
+			"!isAssignedToLocalVariable()", //$NON-NLS-1$
 			"!isPublic()", //$NON-NLS-1$
 			"inPackage(\"\")", //$NON-NLS-1$
 			"parentMatches(\"\")", //$NON-NLS-1$

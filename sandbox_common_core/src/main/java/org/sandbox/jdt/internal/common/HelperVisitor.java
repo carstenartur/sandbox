@@ -196,6 +196,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiPredicate assigned to key
 	 */
 	public BiPredicate<? extends ASTNode, E> add(VisitorEnum key, BiPredicate<? extends ASTNode, E> bs) {
+		predicatedata.remove(key);
 		return predicatemap.put(key, bs);
 	}
 
@@ -217,6 +218,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiConsumer assigned to key
 	 */
 	public BiConsumer<? extends ASTNode, E> addEnd(VisitorEnum key, BiConsumer<? extends ASTNode, E> bc) {
+		consumerdata.remove(key);
 		return consumermap.put(key, bc);
 	}
 
@@ -227,8 +229,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @param bc
 	 */
 	public void add(VisitorEnum key, BiPredicate<ASTNode, E> bs, BiConsumer<? extends ASTNode, E> bc) {
-		predicatemap.put(key, bs);
-		consumermap.put(key, bc);
+		add(key, bs);
+		addEnd(key, bc);
 	}
 
 	/**
@@ -289,6 +291,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @param ve the visitor enum key to remove
 	 */
 	public void removeVisitor(VisitorEnum ve) {
+		predicatedata.remove(ve);
+		consumerdata.remove(ve);
 		this.predicatemap.remove(ve);
 		this.consumermap.remove(ve);
 	}
@@ -390,7 +394,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiPredicate assigned for nodetype
 	 */
 	public BiPredicate<? extends ASTNode, E> addAssignment(BiPredicate<Assignment, E> bs) {
-		return predicatemap.put(VisitorEnum.Assignment, bs);
+		return add(VisitorEnum.Assignment, bs);
 	}
 
 	/**
@@ -444,7 +448,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiPredicate assigned for nodetype
 	 */
 	public BiPredicate<? extends ASTNode, E> addCatchClause(BiPredicate<CatchClause, E> bs) {
-		return predicatemap.put(VisitorEnum.CatchClause, bs);
+		return add(VisitorEnum.CatchClause, bs);
 	}
 
 	/**
@@ -462,7 +466,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiPredicate assigned for nodetype
 	 */
 	public BiPredicate<? extends ASTNode, E> addClassInstanceCreation(BiPredicate<ClassInstanceCreation, E> bs) {
-		return predicatemap.put(VisitorEnum.ClassInstanceCreation, bs);
+		return add(VisitorEnum.ClassInstanceCreation, bs);
 	}
 
 	/**
@@ -640,7 +644,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiPredicate assigned for nodetype
 	 */
 	public BiPredicate<? extends ASTNode, E> addFieldDeclaration(BiPredicate<FieldDeclaration, E> bs) {
-		return predicatemap.put(VisitorEnum.FieldDeclaration, bs);
+		return add(VisitorEnum.FieldDeclaration, bs);
 	}
 
 	/**
@@ -663,7 +667,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiPredicate assigned for nodetype
 	 */
 	public BiPredicate<? extends ASTNode, E> addForStatement(BiPredicate<ForStatement, E> bs) {
-		return predicatemap.put(VisitorEnum.ForStatement, bs);
+		return add(VisitorEnum.ForStatement, bs);
 	}
 
 	/**
@@ -681,7 +685,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiPredicate assigned for nodetype
 	 */
 	public BiPredicate<? extends ASTNode, E> addImportDeclaration(BiPredicate<ImportDeclaration, E> bs) {
-		return predicatemap.put(VisitorEnum.ImportDeclaration, bs);
+		return add(VisitorEnum.ImportDeclaration, bs);
 	}
 
 	/**
@@ -702,7 +706,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiPredicate assigned for nodetype
 	 */
 	public BiPredicate<? extends ASTNode, E> addInfixExpression(BiPredicate<InfixExpression, E> bs) {
-		return predicatemap.put(VisitorEnum.InfixExpression, bs);
+		return add(VisitorEnum.InfixExpression, bs);
 	}
 
 	/**
@@ -794,7 +798,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiPredicate assigned for nodetype
 	 */
 	public BiPredicate<? extends ASTNode, E> addMarkerAnnotation(BiPredicate<MarkerAnnotation, E> bs) {
-		return predicatemap.put(VisitorEnum.MarkerAnnotation, bs);
+		return add(VisitorEnum.MarkerAnnotation, bs);
 	}
 
 	/**
@@ -851,7 +855,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiPredicate assigned for nodetype
 	 */
 	public BiPredicate<? extends ASTNode, E> addMethodDeclaration(BiPredicate<MethodDeclaration, E> bs) {
-		return predicatemap.put(VisitorEnum.MethodDeclaration, bs);
+		return add(VisitorEnum.MethodDeclaration, bs);
 	}
 
 	/**
@@ -860,7 +864,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiPredicate assigned for nodetype
 	 */
 	public BiPredicate<? extends ASTNode, E> addMethodInvocation(BiPredicate<MethodInvocation, E> bs) {
-		return predicatemap.put(VisitorEnum.MethodInvocation, bs);
+		return add(VisitorEnum.MethodInvocation, bs);
 	}
 
 	/**
@@ -968,7 +972,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiPredicate assigned for nodetype
 	 */
 	public BiPredicate<? extends ASTNode, E> addNormalAnnotation(BiPredicate<NormalAnnotation, E> bs) {
-		return predicatemap.put(VisitorEnum.NormalAnnotation, bs);
+		return add(VisitorEnum.NormalAnnotation, bs);
 	}
 
 	/**
@@ -1160,7 +1164,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiPredicate assigned for nodetype
 	 */
 	public BiPredicate<? extends ASTNode, E> addSingleMemberAnnotation(BiPredicate<SingleMemberAnnotation, E> bs) {
-		return predicatemap.put(VisitorEnum.SingleMemberAnnotation, bs);
+		return add(VisitorEnum.SingleMemberAnnotation, bs);
 	}
 	
 	/**
@@ -1219,7 +1223,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiPredicate assigned for nodetype
 	 */
 	public BiPredicate<? extends ASTNode, E> addSuperMethodInvocation(BiPredicate<SuperMethodInvocation, E> bs) {
-		return predicatemap.put(VisitorEnum.SuperMethodInvocation, bs);
+		return add(VisitorEnum.SuperMethodInvocation, bs);
 	}
 
 	/**
@@ -1337,7 +1341,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiPredicate assigned for nodetype
 	 */
 	public BiPredicate<? extends ASTNode, E> addTypeDeclaration(BiPredicate<TypeDeclaration, E> bs) {
-		return predicatemap.put(VisitorEnum.TypeDeclaration, bs);
+		return add(VisitorEnum.TypeDeclaration, bs);
 	}
 
 	/**
@@ -1422,7 +1426,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 */
 	public BiPredicate<? extends ASTNode, E> addVariableDeclarationStatement(
 			BiPredicate<VariableDeclarationStatement, E> bs) {
-		return predicatemap.put(VisitorEnum.VariableDeclarationStatement, bs);
+		return add(VisitorEnum.VariableDeclarationStatement, bs);
 	}
 
 	/**
@@ -1900,7 +1904,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiConsumer assigned for nodetype
 	 */
 	public BiConsumer<? extends ASTNode, E> addMarkerAnnotation(BiConsumer<MarkerAnnotation, E> bc) {
-		return consumermap.put(VisitorEnum.MarkerAnnotation, bc);
+		return addEnd(VisitorEnum.MarkerAnnotation, bc);
 	}
 
 	/**
@@ -1954,7 +1958,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiConsumer assigned for nodetype
 	 */
 	public BiConsumer<? extends ASTNode, E> addMethodInvocation(BiConsumer<MethodInvocation, E> bc) {
-		return consumermap.put(VisitorEnum.MethodInvocation, bc);
+		return addEnd(VisitorEnum.MethodInvocation, bc);
 	}
 
 	/**
@@ -2012,7 +2016,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @return old BiConsumer assigned for nodetype
 	 */
 	public BiConsumer<? extends ASTNode, E> addNormalAnnotation(BiConsumer<NormalAnnotation, E> bc) {
-		return consumermap.put(VisitorEnum.NormalAnnotation, bc);
+		return addEnd(VisitorEnum.NormalAnnotation, bc);
 	}
 
 	/**
@@ -2431,7 +2435,7 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 */
 	public BiConsumer<? extends ASTNode, E> addVariableDeclarationStatement(
 			BiConsumer<VariableDeclarationStatement, E> bc) {
-		return consumermap.put(VisitorEnum.VariableDeclarationStatement, bc);
+		return addEnd(VisitorEnum.VariableDeclarationStatement, bc);
 	}
 
 	/**
@@ -2577,8 +2581,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @param bc
 	 */
 	public void addAssignment(BiPredicate<Assignment, E> bs, BiConsumer<Assignment, E> bc) {
-		predicatemap.put(VisitorEnum.Assignment, bs);
-		consumermap.put(VisitorEnum.Assignment, bc);
+		add(VisitorEnum.Assignment, bs);
+		addEnd(VisitorEnum.Assignment, bc);
 	}
 
 	/**
@@ -2637,8 +2641,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @param bc
 	 */
 	public void addCatchClause(BiPredicate<CatchClause, E> bs, BiConsumer<CatchClause, E> bc) {
-		predicatemap.put(VisitorEnum.CatchClause, bs);
-		consumermap.put(VisitorEnum.CatchClause, bc);
+		add(VisitorEnum.CatchClause, bs);
+		addEnd(VisitorEnum.CatchClause, bc);
 	}
 
 	/**
@@ -2658,8 +2662,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 */
 	public void addClassInstanceCreation(BiPredicate<ClassInstanceCreation, E> bs,
 			BiConsumer<ClassInstanceCreation, E> bc) {
-		predicatemap.put(VisitorEnum.ClassInstanceCreation, bs);
-		consumermap.put(VisitorEnum.ClassInstanceCreation, bc);
+		add(VisitorEnum.ClassInstanceCreation, bs);
+		addEnd(VisitorEnum.ClassInstanceCreation, bc);
 	}
 
 	/**
@@ -2823,8 +2827,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @param bc
 	 */
 	public void addFieldDeclaration(BiPredicate<FieldDeclaration, E> bs, BiConsumer<FieldDeclaration, E> bc) {
-		predicatemap.put(VisitorEnum.FieldDeclaration, bs);
-		consumermap.put(VisitorEnum.FieldDeclaration, bc);
+		add(VisitorEnum.FieldDeclaration, bs);
+		addEnd(VisitorEnum.FieldDeclaration, bc);
 	}
 
 	/**
@@ -2833,8 +2837,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @param bc
 	 */
 	public void addForStatement(BiPredicate<ForStatement, E> bs, BiConsumer<ForStatement, E> bc) {
-		predicatemap.put(VisitorEnum.ForStatement, bs);
-		consumermap.put(VisitorEnum.ForStatement, bc);
+		add(VisitorEnum.ForStatement, bs);
+		addEnd(VisitorEnum.ForStatement, bc);
 	}
 
 	/**
@@ -2853,8 +2857,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @param bc
 	 */
 	public void addImportDeclaration(BiPredicate<ImportDeclaration, E> bs, BiConsumer<ImportDeclaration, E> bc) {
-		predicatemap.put(VisitorEnum.ImportDeclaration, bs);
-		consumermap.put(VisitorEnum.ImportDeclaration, bc);
+		add(VisitorEnum.ImportDeclaration, bs);
+		addEnd(VisitorEnum.ImportDeclaration, bc);
 	}
 
 	/**
@@ -2863,8 +2867,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @param bc
 	 */
 	public void addInfixExpression(BiPredicate<InfixExpression, E> bs, BiConsumer<InfixExpression, E> bc) {
-		predicatemap.put(VisitorEnum.InfixExpression, bs);
-		consumermap.put(VisitorEnum.InfixExpression, bc);
+		add(VisitorEnum.InfixExpression, bs);
+		addEnd(VisitorEnum.InfixExpression, bc);
 	}
 
 	/**
@@ -2966,8 +2970,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @param bc
 	 */
 	public void addMarkerAnnotation(BiPredicate<MarkerAnnotation, E> bs, BiConsumer<MarkerAnnotation, E> bc) {
-		predicatemap.put(VisitorEnum.MarkerAnnotation, bs);
-		consumermap.put(VisitorEnum.MarkerAnnotation, bc);
+		add(VisitorEnum.MarkerAnnotation, bs);
+		addEnd(VisitorEnum.MarkerAnnotation, bc);
 	}
 
 	/**
@@ -3016,8 +3020,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @param bc
 	 */
 	public void addMethodDeclaration(BiPredicate<MethodDeclaration, E> bs, BiConsumer<MethodDeclaration, E> bc) {
-		predicatemap.put(VisitorEnum.MethodDeclaration, bs);
-		consumermap.put(VisitorEnum.MethodDeclaration, bc);
+		add(VisitorEnum.MethodDeclaration, bs);
+		addEnd(VisitorEnum.MethodDeclaration, bc);
 	}
 
 	/**
@@ -3061,8 +3065,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @param bc
 	 */
 	public void addMethodInvocation(BiPredicate<MethodInvocation, E> bs, BiConsumer<MethodInvocation, E> bc) {
-		predicatemap.put(VisitorEnum.MethodInvocation, bs);
-		consumermap.put(VisitorEnum.MethodInvocation, bc);
+		add(VisitorEnum.MethodInvocation, bs);
+		addEnd(VisitorEnum.MethodInvocation, bc);
 	}
 
 	/**
@@ -3111,8 +3115,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @param bc
 	 */
 	public void addNormalAnnotation(BiPredicate<NormalAnnotation, E> bs, BiConsumer<NormalAnnotation, E> bc) {
-		predicatemap.put(VisitorEnum.NormalAnnotation, bs);
-		consumermap.put(VisitorEnum.NormalAnnotation, bc);
+		add(VisitorEnum.NormalAnnotation, bs);
+		addEnd(VisitorEnum.NormalAnnotation, bc);
 	}
 
 	/**
@@ -3315,8 +3319,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 */
 	public void addSingleMemberAnnotation(BiPredicate<SingleMemberAnnotation, E> bs,
 			BiConsumer<SingleMemberAnnotation, E> bc) {
-		predicatemap.put(VisitorEnum.SingleMemberAnnotation, bs);
-		consumermap.put(VisitorEnum.SingleMemberAnnotation, bc);
+		add(VisitorEnum.SingleMemberAnnotation, bs);
+		addEnd(VisitorEnum.SingleMemberAnnotation, bc);
 	}
 
 	/**
@@ -3368,8 +3372,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 */
 	public void addSuperMethodInvocation(BiPredicate<SuperMethodInvocation, E> bs,
 			BiConsumer<SuperMethodInvocation, E> bc) {
-		predicatemap.put(VisitorEnum.SuperMethodInvocation, bs);
-		consumermap.put(VisitorEnum.SuperMethodInvocation, bc);
+		add(VisitorEnum.SuperMethodInvocation, bs);
+		addEnd(VisitorEnum.SuperMethodInvocation, bc);
 	}
 
 	/**
@@ -3501,8 +3505,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 * @param bc
 	 */
 	public void addTypeDeclaration(BiPredicate<TypeDeclaration, E> bs, BiConsumer<TypeDeclaration, E> bc) {
-		predicatemap.put(VisitorEnum.TypeDeclaration, bs);
-		consumermap.put(VisitorEnum.TypeDeclaration, bc);
+		add(VisitorEnum.TypeDeclaration, bs);
+		addEnd(VisitorEnum.TypeDeclaration, bc);
 	}
 
 	/**
@@ -3584,8 +3588,8 @@ public class HelperVisitor<E extends HelperVisitorProvider<V, T, E>,V,T> {
 	 */
 	public void addVariableDeclarationStatement(BiPredicate<VariableDeclarationStatement, E> bs,
 			BiConsumer<VariableDeclarationStatement, E> bc) {
-		predicatemap.put(VisitorEnum.VariableDeclarationStatement, bs);
-		consumermap.put(VisitorEnum.VariableDeclarationStatement, bc);
+		add(VisitorEnum.VariableDeclarationStatement, bs);
+		addEnd(VisitorEnum.VariableDeclarationStatement, bc);
 	}
 
 	/**
