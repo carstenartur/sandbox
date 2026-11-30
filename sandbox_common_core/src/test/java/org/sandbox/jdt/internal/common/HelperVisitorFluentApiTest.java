@@ -45,7 +45,6 @@ import org.junit.jupiter.params.provider.ValueSource;
  */
 public class HelperVisitorFluentApiTest {
 
-    private CompilationUnit cu;
     private Set<ASTNode> nodesprocessed;
 
     @BeforeEach
@@ -70,7 +69,7 @@ public class HelperVisitorFluentApiTest {
 
     @Test
     void predicateRegistryCannotReplaceFilteredCallbacks() {
-        cu = parseSource("class Test { void call() { first(); second(); } void first() {} void second() {} }"); //$NON-NLS-1$
+        CompilationUnit cu = parseSource("class Test { void call() { first(); second(); } void first() {} void second() {} }"); //$NON-NLS-1$
         var holder = ReferenceHolder.<Integer, String>create();
         var visitor = new HelperVisitor<>(nodesprocessed, holder);
         var callbacks = visitor.getSuppliermap();
@@ -98,7 +97,7 @@ public class HelperVisitorFluentApiTest {
 
     @Test
     void consumerRegistryCannotReplaceFilteredCallbacks() {
-        cu = parseSource("class Test { void call() { first(); second(); } void first() {} void second() {} }"); //$NON-NLS-1$
+        CompilationUnit cu = parseSource("class Test { void call() { first(); second(); } void first() {} void second() {} }"); //$NON-NLS-1$
         var holder = ReferenceHolder.<Integer, String>create();
         var visitor = new HelperVisitor<>(nodesprocessed, holder);
         var callbacks = visitor.getConsumermap();
@@ -124,7 +123,7 @@ public class HelperVisitorFluentApiTest {
 
     @Test
     void constructorExclusionSkipsOnlyTheSelectedNodeNotItsChildren() {
-        cu = parseSource("class Test { Object text = new String(new String()); }"); //$NON-NLS-1$
+        CompilationUnit cu = parseSource("class Test { Object text = new String(new String()); }"); //$NON-NLS-1$
         var nodes = new java.util.ArrayList<org.eclipse.jdt.core.dom.ClassInstanceCreation>();
         cu.accept(new org.eclipse.jdt.core.dom.ASTVisitor() {
             @Override public boolean visit(org.eclipse.jdt.core.dom.ClassInstanceCreation node) {
@@ -139,19 +138,19 @@ public class HelperVisitorFluentApiTest {
 
     @Test
     void constructorFilterDoesNotMatchAnUnrelatedClassWithTheSameSimpleName() {
-        cu = parseSource("class String { } class Test { Object text = new String(); }"); //$NON-NLS-1$
+        CompilationUnit cu = parseSource("class String { } class Test { Object text = new String(); }"); //$NON-NLS-1$
         assertTrue(HelperVisitorFactory.forClassInstanceCreation(String.class).in(cu).collect().isEmpty());
     }
 
     @Test
     void constructorFilterRetainsTheActualJdkConstructor() {
-        cu = parseSource("class Test { Object text = new String(); }"); //$NON-NLS-1$
+        CompilationUnit cu = parseSource("class Test { Object text = new String(); }"); //$NON-NLS-1$
         assertEquals(1, HelperVisitorFactory.forClassInstanceCreation(String.class).in(cu).collect().size());
     }
 
     @Test
     void replacingMethodCallbacksAlsoReplacesTheirFilters() {
-        cu = parseSource("class Test { void call() { first(); second(); } void first() {} void second() {} }"); //$NON-NLS-1$
+        CompilationUnit cu = parseSource("class Test { void call() { first(); second(); } void first() {} void second() {} }"); //$NON-NLS-1$
         var visitor = new HelperVisitor<>(nodesprocessed, ReferenceHolder.<Integer, String>create());
         List<String> registrations = new ArrayList<>();
         visitor.addMethodInvocation("first", (node, holder) -> { //$NON-NLS-1$
@@ -176,7 +175,7 @@ public class HelperVisitorFluentApiTest {
 
     @Test
     void replacingGenericMethodDeclarationFilterWithTypedCallback() {
-        cu = parseSource("class Test { void first() {} void second() {} }"); //$NON-NLS-1$
+        CompilationUnit cu = parseSource("class Test { void first() {} void second() {} }"); //$NON-NLS-1$
         var visitor = new HelperVisitor<>(nodesprocessed, ReferenceHolder.<Integer, String>create());
         var names = new ArrayList<String>();
         visitor.add(VisitorConfigData.builder().methodName("first").build(), //$NON-NLS-1$
@@ -199,7 +198,7 @@ public class HelperVisitorFluentApiTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void replacingAnnotationEndCallbackDropsItsProtectedFilter(boolean normal) {
-        cu = parseSource(normal
+        CompilationUnit cu = parseSource(normal
                 ? "@Deprecated(since=\"1\") class Test { @SuppressWarnings(value=\"unused\") void call() {} }" //$NON-NLS-1$
                 : "@Deprecated class Test { @Override public String toString() { return \"\"; } }"); //$NON-NLS-1$
         var visitor = new HelperVisitor<>(nodesprocessed, ReferenceHolder.<Integer, String>create());
@@ -239,7 +238,7 @@ public class HelperVisitorFluentApiTest {
                     public void myMethod() {}
                 }
                 """;
-            cu = parseSource(source);
+            CompilationUnit cu = parseSource(source);
             
             ReferenceHolder<Integer, TestHolder> dataHolder = new ReferenceHolder<>();
             AtomicInteger callCount = new AtomicInteger(0);
@@ -274,7 +273,7 @@ public class HelperVisitorFluentApiTest {
                     public void method2() {}
                 }
                 """;
-            cu = parseSource(source);
+            CompilationUnit cu = parseSource(source);
             
             // Mark first annotation manually as "processed"
             cu.accept(new org.eclipse.jdt.core.dom.ASTVisitor() {
@@ -313,7 +312,7 @@ public class HelperVisitorFluentApiTest {
                     public void myMethod() {}
                 }
                 """;
-            cu = parseSource(source);
+            CompilationUnit cu = parseSource(source);
             
             AtomicInteger annotationCount = new AtomicInteger(0);
             AtomicInteger importCount = new AtomicInteger(0);
@@ -351,7 +350,7 @@ public class HelperVisitorFluentApiTest {
                     }
                 }
                 """;
-            cu = parseSource(source);
+            CompilationUnit cu = parseSource(source);
             
             ReferenceHolder<Integer, TestHolder> dataHolder = new ReferenceHolder<>();
             AtomicInteger callCount = new AtomicInteger(0);
@@ -385,7 +384,7 @@ public class HelperVisitorFluentApiTest {
                     }
                 }
                 """;
-            cu = parseSource(source);
+            CompilationUnit cu = parseSource(source);
             
             ReferenceHolder<Integer, TestHolder> dataHolder = new ReferenceHolder<>();
             AtomicInteger nodeCount = new AtomicInteger(0);
@@ -419,7 +418,7 @@ public class HelperVisitorFluentApiTest {
                     public String myField;
                 }
                 """;
-            cu = parseSource(source);
+            CompilationUnit cu = parseSource(source);
             
             ReferenceHolder<Integer, TestHolder> dataHolder = new ReferenceHolder<>();
             AtomicInteger callCount = new AtomicInteger(0);
@@ -455,7 +454,7 @@ public class HelperVisitorFluentApiTest {
                 import java.util.ArrayList;
                 public class MyClass {}
                 """;
-            cu = parseSource(source);
+            CompilationUnit cu = parseSource(source);
             
             ReferenceHolder<Integer, TestHolder> dataHolder = new ReferenceHolder<>();
             AtomicInteger callCount = new AtomicInteger(0);
@@ -490,7 +489,7 @@ public class HelperVisitorFluentApiTest {
                 import java.util.Map;
                 public class MyClass {}
                 """;
-            cu = parseSource(source);
+            CompilationUnit cu = parseSource(source);
             
             var nodes = HelperVisitorFactory.forImport("java.util.List")
                 .in(cu)
@@ -539,7 +538,7 @@ public class HelperVisitorFluentApiTest {
                     public String toString() { return ""; }
                 }
                 """;
-            cu = parseSource(source);
+            CompilationUnit cu = parseSource(source);
             
             ReferenceHolder<Integer, TestHolder> dataHolder = new ReferenceHolder<>();
             AtomicInteger index = new AtomicInteger(0);
@@ -573,7 +572,7 @@ public class HelperVisitorFluentApiTest {
                 import java.util.Map;
                 public class MyClass {}
                 """;
-            cu = parseSource(source);
+            CompilationUnit cu = parseSource(source);
             
             ReferenceHolder<Integer, TestHolder> dataHolder = new ReferenceHolder<>();
             AtomicInteger index = new AtomicInteger(0);
@@ -611,7 +610,7 @@ public class HelperVisitorFluentApiTest {
                 import java.util.List;
                 public class MyClass {}
                 """;
-            cu = parseSource(source);
+            CompilationUnit cu = parseSource(source);
             
             ReferenceHolder<Integer, TestHolder> dataHolder = new ReferenceHolder<>();
             

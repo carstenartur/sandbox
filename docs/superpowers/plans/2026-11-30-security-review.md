@@ -67,8 +67,8 @@ Files: ComparisonRunTest.java, AstProcessing.java, VisitorEnum.java and private 
 
 - [x] Record all 149 alert IDs, rules, source evidence, decisions and exact dismissal reasons in one review ledger.
 - [x] Keep source-fix alerts open until the normal scanner verifies their merged code.
-- [ ] Close reviewed false positives and accepted design/compatibility tradeoffs with evidence in GitHub; do not call these source fixes.
-- [ ] Independently review the combined patch, verify the meaningful Maven suites and diff size, and create one ordinary PR against main.
+- [x] Close reviewed false positives and accepted design/compatibility tradeoffs with evidence in GitHub; do not call these source fixes.
+- [x] Independently review the combined patch, verify the meaningful Maven suites and diff size, and create one ordinary PR against main.
 - [ ] Verify hosted required checks and current review requirements before integration; request any still-required approval only with the concrete tested PR ready.
 
 ## Review follow-up: selected-alternative import isolation
@@ -80,3 +80,9 @@ Independent source review of #3898 reproduced a real adjacent defect: parser-inf
 The #3618/#3540 source review found that InfixExpr ignored extended operands in string/numeric classification. Two new JUnit tests failed before the fix and now pass; full AST API/JDT adapter verification passes 232 tests. The public ordered List APIs stay unchanged. Both follow-up patches received independent source review.
 
 Final review follow-up: ImportDirective.merge now preserves explicit provenance, including self-merge snapshots and read-only rejection order. Two RED regression failures became GREEN; 70 focused and all 1,719 common-core tests pass. Independent final review approves the exact follow-up.
+
+## Hosted scanner follow-up
+
+The initial PR #2044 scan at `248d9b3` verifies all eleven repair findings absent. It also exposes five new test/style findings and relocates #3898's parameter advisory into a new private helper. Address these concrete findings on the same PR: use Collection only for the private helper, presize the alternatives map, make test compilation units local, replace direct accessor lambdas with method references, and split the null/self-merge cases while retaining their assertions. Verify the affected common-core suite, independently review the diff, and compare the final hosted SARIF without changing detector settings. The main Linux retry has passed; no further retry is needed.
+
+The follow-up passed independent source review, 92 focused tests, and all 1,720 common-core tests under Java 25. Public ImportDirective bytecode API comparison is unchanged. Final hosted checks and raw SARIF confirmation remain the integration gate.

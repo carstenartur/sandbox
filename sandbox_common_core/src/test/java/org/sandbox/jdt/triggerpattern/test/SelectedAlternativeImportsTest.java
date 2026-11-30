@@ -40,6 +40,7 @@ import org.sandbox.jdt.triggerpattern.api.GuardFunction;
 import org.sandbox.jdt.triggerpattern.api.GuardFunctionResolverHolder;
 import org.sandbox.jdt.triggerpattern.api.HintFile;
 import org.sandbox.jdt.triggerpattern.api.ImportDirective;
+import org.sandbox.jdt.triggerpattern.api.RewriteAlternative;
 import org.sandbox.jdt.triggerpattern.api.TransformationRule;
 import org.sandbox.jdt.triggerpattern.internal.BuiltInGuards;
 import org.sandbox.jdt.triggerpattern.internal.HintFileParser;
@@ -100,7 +101,7 @@ class SelectedAlternativeImportsTest {
 		TransformationRule rule= hints.getRules().getFirst();
 		ImportDirective imports= inferred
 				? ImportDirective.inferFromFqnPatterns(rule.sourcePattern().getValue(),
-						rule.alternatives().stream().map(alt -> alt.replacementPattern()).toList())
+						rule.alternatives().stream().map(RewriteAlternative::replacementPattern).toList())
 				: new ImportDirective();
 		ImportDirective explicit= merged ? new ImportDirective() : imports;
 		// An explicit request can name a type that also occurs in an unselected alternative.
@@ -146,7 +147,7 @@ class SelectedAlternativeImportsTest {
 	void inferredSelfMergeCopiesOriginalPayloadAndReadOnlyRuleRejectsFurtherMerges() throws Exception {
 		TransformationRule rule= staticAlternatives().getRules().getFirst();
 		ImportDirective imports= ImportDirective.inferFromFqnPatterns(rule.sourcePattern().getValue(),
-				rule.alternatives().stream().map(alt -> alt.replacementPattern()).toList());
+				rule.alternatives().stream().map(RewriteAlternative::replacementPattern).toList());
 		imports.addImport("explicit.Keep");
 		List<String> expected= new ArrayList<>(List.of("java.lang.Long", "explicit.Keep"));
 		expected.addAll(imports.getAddImports());
