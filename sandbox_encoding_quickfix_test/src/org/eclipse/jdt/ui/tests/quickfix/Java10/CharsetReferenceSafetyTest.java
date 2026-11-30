@@ -25,6 +25,7 @@ import java.util.stream.Stream;
 import javax.tools.ToolProvider;
 
 import org.eclipse.core.resources.IProject;
+import org.eclipse.core.resources.IWorkspace;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.JavaCore;
@@ -126,21 +127,28 @@ class CharsetReferenceSafetyTest {
         ICompilationUnit unit = unit(before, "probe", JavaCore.VERSION_1_8);
         CompilationUnit root = parse(unit);
         var javaProject = unit.getJavaProject();
-        javaProject.setOption(JavaCore.COMPILER_COMPLIANCE, version);
-        javaProject.setOption(JavaCore.COMPILER_SOURCE, version);
-        javaProject.setOption(JavaCore.COMPILER_CODEGEN_TARGET_PLATFORM, version);
-        assertEquals(version, javaProject.getOption(JavaCore.COMPILER_COMPLIANCE, true));
-        assertEquals(version, javaProject.getOption(JavaCore.COMPILER_SOURCE, true));
-        var operations = new java.util.LinkedHashSet<org.eclipse.jdt.internal.corext.fix.CompilationUnitRewriteOperationsFixCore.CompilationUnitRewriteOperation>();
-        var behavior = mode.equals(MYCleanUpConstants.EXPLICITENCODING_KEEP_BEHAVIOR)
-                ? org.sandbox.jdt.internal.corext.fix.helper.ChangeBehavior.KEEP_BEHAVIOR
-                : mode.equals(MYCleanUpConstants.EXPLICITENCODING_INSERT_UTF8)
-                        ? org.sandbox.jdt.internal.corext.fix.helper.ChangeBehavior.ENFORCE_UTF8
-                        : org.sandbox.jdt.internal.corext.fix.helper.ChangeBehavior.ENFORCE_UTF8_AGGREGATE;
-        org.sandbox.jdt.internal.corext.fix.UseExplicitEncodingFixCore.CHARSET.findOperations(
-                root, operations, new java.util.HashSet<>(), behavior);
-        assertEquals(changed ? 1 : 0, operations.size());
-        assertEquals(before, unit.getSource());
+        // Keep resource refresh from reloading the parsing level while the legacy
+        // preferences are being applied and exercised by production discovery.
+        ResourcesPlugin.getWorkspace().run(monitor -> {
+            Map<String, String> options = javaProject.getOptions(false);
+            options.put(JavaCore.COMPILER_COMPLIANCE, version);
+            options.put(JavaCore.COMPILER_SOURCE, version);
+            options.put(JavaCore.COMPILER_CODEGEN_TARGET_PLATFORM, version);
+            javaProject.setOptions(options);
+            assertEquals(version, javaProject.getOption(JavaCore.COMPILER_COMPLIANCE, true));
+            assertEquals(version, javaProject.getOption(JavaCore.COMPILER_SOURCE, true));
+            assertEquals(version, javaProject.getOption(JavaCore.COMPILER_CODEGEN_TARGET_PLATFORM, true));
+            var operations = new java.util.LinkedHashSet<org.eclipse.jdt.internal.corext.fix.CompilationUnitRewriteOperationsFixCore.CompilationUnitRewriteOperation>();
+            var behavior = mode.equals(MYCleanUpConstants.EXPLICITENCODING_KEEP_BEHAVIOR)
+                    ? org.sandbox.jdt.internal.corext.fix.helper.ChangeBehavior.KEEP_BEHAVIOR
+                    : mode.equals(MYCleanUpConstants.EXPLICITENCODING_INSERT_UTF8)
+                            ? org.sandbox.jdt.internal.corext.fix.helper.ChangeBehavior.ENFORCE_UTF8
+                            : org.sandbox.jdt.internal.corext.fix.helper.ChangeBehavior.ENFORCE_UTF8_AGGREGATE;
+            org.sandbox.jdt.internal.corext.fix.UseExplicitEncodingFixCore.CHARSET.findOperations(
+                    root, operations, new java.util.HashSet<>(), behavior);
+            assertEquals(changed ? 1 : 0, operations.size());
+            assertEquals(before, unit.getSource());
+        }, project, IWorkspace.AVOID_UPDATE, null);
     }
 
     private ICompilationUnit unit(String source, String packageName, String version) throws Exception {
