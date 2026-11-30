@@ -15,7 +15,9 @@ package org.sandbox.jdt.internal.common;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -85,6 +87,31 @@ public class HelperVisitorFluentApiTest {
     void constructorFilterRetainsTheActualJdkConstructor() {
         cu = parseSource("class Test { Object text = new String(); }"); //$NON-NLS-1$
         assertEquals(1, HelperVisitorFactory.forClassInstanceCreation(String.class).in(cu).collect().size());
+    }
+
+    @Test
+    void replacingMethodCallbacksAlsoReplacesTheirFilters() {
+        cu = parseSource("class Test { void call() { first(); second(); } void first() {} void second() {} }"); //$NON-NLS-1$
+        var visitor = new HelperVisitor<>(nodesprocessed, ReferenceHolder.<Integer, String>create());
+        List<String> registrations = new ArrayList<>();
+        visitor.addMethodInvocation("first", (node, holder) -> { //$NON-NLS-1$
+            registrations.add("old enter"); //$NON-NLS-1$
+            return true;
+        }, (node, holder) -> registrations.add("old exit")); //$NON-NLS-1$
+        visitor.build(cu);
+        assertEquals(List.of("old enter", "old exit"), registrations); //$NON-NLS-1$ //$NON-NLS-2$
+        registrations.clear();
+
+        visitor.addMethodInvocation((node, holder) -> {
+            registrations.add("enter " + node.getName().getIdentifier()); //$NON-NLS-1$
+            return true;
+        });
+        visitor.addMethodInvocation((node, holder) -> {
+            registrations.add("exit " + node.getName().getIdentifier()); //$NON-NLS-1$
+        });
+        visitor.build(cu);
+
+        assertEquals(List.of("enter first", "exit first", "enter second", "exit second"), registrations); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
     }
 
     @Nested
