@@ -627,8 +627,8 @@ public class LambdaASTVisitor&lt;E extends HelperVisitorProvider&lt;V,T,E&gt;, V
 <span class="fc" id="L627">			VisitorConfigData config = this.helperVisitor.getSupplierData().get(VisitorEnum.MethodDeclaration);</span>
 <span class="fc bfc" id="L628" title="All 2 branches covered.">			if(config != null) {</span>
 <span class="fc" id="L629">				String methodName = config.getMethodName();</span>
-<span class="pc bpc" id="L630" title="2 of 4 branches missed.">				if(methodName != null &amp;&amp; !node.getName().getIdentifier().equals(methodName)) {</span>
-<span class="nc" id="L631">					return true;</span>
+<span class="pc bpc" id="L630" title="1 of 4 branches missed.">				if(methodName != null &amp;&amp; !node.getName().getIdentifier().equals(methodName)) {</span>
+<span class="fc" id="L631">					return true;</span>
 				}
 			}
 <span class="fc" id="L634">			return this.helperVisitor.testPredicate(VisitorEnum.MethodDeclaration, node);</span>
@@ -1586,16 +1586,16 @@ public class LambdaASTVisitor&lt;E extends HelperVisitorProvider&lt;V,T,E&gt;, V
 
 	@Override
 	public void endVisit(MarkerAnnotation node) {
-<span class="pc bpc" id="L1589" title="1 of 2 branches missed.">		if (this.helperVisitor.hasConsumer(VisitorEnum.MarkerAnnotation)) {</span>
-<span class="nc" id="L1590">			VisitorConfigData config = this.helperVisitor.getConsumerData().get(VisitorEnum.MarkerAnnotation);</span>
-<span class="nc bnc" id="L1591" title="All 2 branches missed.">			if(config != null) {</span>
-<span class="nc" id="L1592">				String data = config.getAnnotationName();</span>
-<span class="nc" id="L1593">				String fullyQualifiedName = resolveAnnotationName(node);</span>
-<span class="nc bnc" id="L1594" title="All 4 branches missed.">				if ((data!= null) &amp;&amp; !fullyQualifiedName.equals(data)) {</span>
-<span class="nc" id="L1595">					return;</span>
+<span class="fc bfc" id="L1589" title="All 2 branches covered.">		if (this.helperVisitor.hasConsumer(VisitorEnum.MarkerAnnotation)) {</span>
+<span class="fc" id="L1590">			VisitorConfigData config = this.helperVisitor.getConsumerData().get(VisitorEnum.MarkerAnnotation);</span>
+<span class="fc bfc" id="L1591" title="All 2 branches covered.">			if(config != null) {</span>
+<span class="fc" id="L1592">				String data = config.getAnnotationName();</span>
+<span class="fc" id="L1593">				String fullyQualifiedName = resolveAnnotationName(node);</span>
+<span class="pc bpc" id="L1594" title="1 of 4 branches missed.">				if ((data!= null) &amp;&amp; !fullyQualifiedName.equals(data)) {</span>
+<span class="fc" id="L1595">					return;</span>
 				}
 			}
-<span class="nc" id="L1598">			this.helperVisitor.acceptConsumer(VisitorEnum.MarkerAnnotation, node);</span>
+<span class="fc" id="L1598">			this.helperVisitor.acceptConsumer(VisitorEnum.MarkerAnnotation, node);</span>
 		}
 <span class="fc" id="L1600">	}</span>
 
@@ -1638,20 +1638,20 @@ public class LambdaASTVisitor&lt;E extends HelperVisitorProvider&lt;V,T,E&gt;, V
 	public void endVisit(MethodInvocation node) {
 <span class="fc bfc" id="L1639" title="All 2 branches covered.">		if (this.helperVisitor.hasConsumer(VisitorEnum.MethodInvocation)) {</span>
 <span class="fc" id="L1640">			VisitorConfigData config = this.helperVisitor.getConsumerData().get(VisitorEnum.MethodInvocation);</span>
-<span class="pc bpc" id="L1641" title="1 of 2 branches missed.">			if(config != null) {</span>
-<span class="nc" id="L1642">				String data = config.getMethodName();</span>
-<span class="nc bnc" id="L1643" title="All 4 branches missed.">				if ((data!= null) &amp;&amp; !node.getName().getIdentifier().equals(data)) {</span>
-<span class="nc" id="L1644">					return;</span>
+<span class="fc bfc" id="L1641" title="All 2 branches covered.">			if(config != null) {</span>
+<span class="fc" id="L1642">				String data = config.getMethodName();</span>
+<span class="pc bpc" id="L1643" title="1 of 4 branches missed.">				if ((data!= null) &amp;&amp; !node.getName().getIdentifier().equals(data)) {</span>
+<span class="fc" id="L1644">					return;</span>
 				}
-<span class="nc" id="L1646">				Class&lt;?&gt; typeof = config.getTypeof();</span>
-<span class="nc" id="L1647">				String typeofByName = config.getTypeofByName();</span>
-<span class="nc" id="L1648">				String canonicaltype = null;</span>
-<span class="nc bnc" id="L1649" title="All 2 branches missed.">				if(typeof != null) {</span>
+<span class="fc" id="L1646">				Class&lt;?&gt; typeof = config.getTypeof();</span>
+<span class="fc" id="L1647">				String typeofByName = config.getTypeofByName();</span>
+<span class="fc" id="L1648">				String canonicaltype = null;</span>
+<span class="pc bpc" id="L1649" title="1 of 2 branches missed.">				if(typeof != null) {</span>
 <span class="nc" id="L1650">					canonicaltype = typeof.getCanonicalName();</span>
-<span class="nc bnc" id="L1651" title="All 2 branches missed.">				} else if(typeofByName != null) {</span>
+<span class="pc bpc" id="L1651" title="1 of 2 branches missed.">				} else if(typeofByName != null) {</span>
 <span class="nc" id="L1652">					canonicaltype = typeofByName;</span>
 				}
-<span class="nc bnc" id="L1654" title="All 2 branches missed.">				if(canonicaltype != null) {</span>
+<span class="pc bpc" id="L1654" title="1 of 2 branches missed.">				if(canonicaltype != null) {</span>
 <span class="nc bnc" id="L1655" title="All 2 branches missed.">					if (!usesGivenSignature(node, canonicaltype, data)) {</span>
 <span class="nc" id="L1656">						return;</span>
 					}
@@ -1691,16 +1691,16 @@ public class LambdaASTVisitor&lt;E extends HelperVisitorProvider&lt;V,T,E&gt;, V
 
 	@Override
 	public void endVisit(NormalAnnotation node) {
-<span class="pc bpc" id="L1694" title="1 of 2 branches missed.">		if (this.helperVisitor.hasConsumer(VisitorEnum.NormalAnnotation)) {</span>
-<span class="nc" id="L1695">			VisitorConfigData config = this.helperVisitor.getConsumerData().get(VisitorEnum.NormalAnnotation);</span>
-<span class="nc bnc" id="L1696" title="All 2 branches missed.">			if(config != null) {</span>
-<span class="nc" id="L1697">				String data = config.getAnnotationName();</span>
-<span class="nc" id="L1698">				String fullyQualifiedName = resolveAnnotationName(node);</span>
-<span class="nc bnc" id="L1699" title="All 4 branches missed.">				if ((data!= null) &amp;&amp; !fullyQualifiedName.equals(data)) {</span>
-<span class="nc" id="L1700">					return;</span>
+<span class="fc bfc" id="L1694" title="All 2 branches covered.">		if (this.helperVisitor.hasConsumer(VisitorEnum.NormalAnnotation)) {</span>
+<span class="fc" id="L1695">			VisitorConfigData config = this.helperVisitor.getConsumerData().get(VisitorEnum.NormalAnnotation);</span>
+<span class="fc bfc" id="L1696" title="All 2 branches covered.">			if(config != null) {</span>
+<span class="fc" id="L1697">				String data = config.getAnnotationName();</span>
+<span class="fc" id="L1698">				String fullyQualifiedName = resolveAnnotationName(node);</span>
+<span class="pc bpc" id="L1699" title="1 of 4 branches missed.">				if ((data!= null) &amp;&amp; !fullyQualifiedName.equals(data)) {</span>
+<span class="fc" id="L1700">					return;</span>
 				}
 			}
-<span class="nc" id="L1703">			this.helperVisitor.acceptConsumer(VisitorEnum.NormalAnnotation, node);</span>
+<span class="fc" id="L1703">			this.helperVisitor.acceptConsumer(VisitorEnum.NormalAnnotation, node);</span>
 		}
 <span class="fc" id="L1705">	}</span>
 
