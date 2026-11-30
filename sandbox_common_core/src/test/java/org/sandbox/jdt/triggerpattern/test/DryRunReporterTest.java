@@ -163,6 +163,16 @@ public class DryRunReporterTest {
 	}
 
 	@Test
+	public void preservesCarriageReturnInsideCsvField() {
+		ReportEntry entry = new ReportEntry(1, 2, 3, "code", "replacement", //$NON-NLS-1$ //$NON-NLS-2$
+				"first\rsecond", "info", "pattern", null); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+
+		String csv = new DryRunReporter().toCsv(List.of(entry));
+
+		assertTrue(csv.endsWith("1,2,3,code,replacement,\"first\rsecond\",info,pattern\n")); //$NON-NLS-1$
+	}
+
+	@Test
 	public void testEmptyInput() {
 		DryRunReporter reporter = new DryRunReporter();
 

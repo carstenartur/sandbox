@@ -1608,6 +1608,9 @@ public final class BuiltInGuards {
 	 * @since 1.4.1
 	 */
 	private static boolean evaluateIsInLoop(GuardContext ctx, Object... args) {
+		if (!validateArguments(ctx, "isInLoop", args, 0, 0)) { //$NON-NLS-1$
+			return false;
+		}
 		ASTNode node = ctx.getMatchedNode();
 		if (node == null) {
 			return false;
@@ -1905,6 +1908,9 @@ public final class BuiltInGuards {
 	 * @since 1.4.2
 	 */
 	private static boolean evaluateIsInConstructor(GuardContext ctx, Object... args) {
+		if (!validateArguments(ctx, "isInConstructor", args, 0, 0)) { //$NON-NLS-1$
+			return false;
+		}
 		ASTNode node = ctx.getMatchedNode();
 		if (node == null) {
 			return false;
@@ -2002,6 +2008,9 @@ public final class BuiltInGuards {
 	 * Args: (none)
 	 */
 	private static boolean evaluateIsAssignedToLocalVariable(GuardContext ctx, Object... args) {
+		if (!validateArguments(ctx, "isAssignedToLocalVariable", args, 0, 0)) { //$NON-NLS-1$
+			return false;
+		}
 		ASTNode node = ctx.getMatchedNode();
 		if (node == null) {
 			return false;

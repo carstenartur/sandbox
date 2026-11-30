@@ -15,7 +15,9 @@ package org.sandbox.jdt.internal.common;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -29,6 +31,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Systematic tests for the HelperVisitor Fluent API.
@@ -85,6 +89,82 @@ public class HelperVisitorFluentApiTest {
     void constructorFilterRetainsTheActualJdkConstructor() {
         cu = parseSource("class Test { Object text = new String(); }"); //$NON-NLS-1$
         assertEquals(1, HelperVisitorFactory.forClassInstanceCreation(String.class).in(cu).collect().size());
+    }
+
+    @Test
+    void replacingMethodCallbacksAlsoReplacesTheirFilters() {
+        cu = parseSource("class Test { void call() { first(); second(); } void first() {} void second() {} }"); //$NON-NLS-1$
+        var visitor = new HelperVisitor<>(nodesprocessed, ReferenceHolder.<Integer, String>create());
+        List<String> registrations = new ArrayList<>();
+        visitor.addMethodInvocation("first", (node, holder) -> { //$NON-NLS-1$
+            registrations.add("old enter"); //$NON-NLS-1$
+            return true;
+        }, (node, holder) -> registrations.add("old exit")); //$NON-NLS-1$
+        visitor.build(cu);
+        assertEquals(List.of("old enter", "old exit"), registrations); //$NON-NLS-1$ //$NON-NLS-2$
+        registrations.clear();
+
+        visitor.addMethodInvocation((node, holder) -> {
+            registrations.add("enter " + node.getName().getIdentifier()); //$NON-NLS-1$
+            return true;
+        });
+        visitor.addMethodInvocation((node, holder) -> {
+            registrations.add("exit " + node.getName().getIdentifier()); //$NON-NLS-1$
+        });
+        visitor.build(cu);
+
+        assertEquals(List.of("enter first", "exit first", "enter second", "exit second"), registrations); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+    }
+
+    @Test
+    void replacingGenericMethodDeclarationFilterWithTypedCallback() {
+        cu = parseSource("class Test { void first() {} void second() {} }"); //$NON-NLS-1$
+        var visitor = new HelperVisitor<>(nodesprocessed, ReferenceHolder.<Integer, String>create());
+        var names = new ArrayList<String>();
+        visitor.add(VisitorConfigData.builder().methodName("first").build(), //$NON-NLS-1$
+                VisitorEnum.MethodDeclaration, (node, holder) -> {
+                    names.add("old"); //$NON-NLS-1$
+                    return true;
+                });
+        visitor.build(cu);
+        assertEquals(List.of("old"), names); //$NON-NLS-1$
+        names.clear();
+
+        visitor.addMethodDeclaration((node, holder) -> {
+            names.add(node.getName().getIdentifier());
+            return true;
+        });
+        visitor.build(cu);
+        assertEquals(List.of("first", "second"), names); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void replacingAnnotationEndCallbackDropsItsProtectedFilter(boolean normal) {
+        cu = parseSource(normal
+                ? "@Deprecated(since=\"1\") class Test { @SuppressWarnings(value=\"unused\") void call() {} }" //$NON-NLS-1$
+                : "@Deprecated class Test { @Override public String toString() { return \"\"; } }"); //$NON-NLS-1$
+        var visitor = new HelperVisitor<>(nodesprocessed, ReferenceHolder.<Integer, String>create());
+        var names = new ArrayList<String>();
+        VisitorEnum type = normal ? VisitorEnum.NormalAnnotation : VisitorEnum.MarkerAnnotation;
+        visitor.addEnd(type, (node, holder) -> names.add("old")); //$NON-NLS-1$
+        visitor.getConsumerData().put(type, VisitorConfigData.builder()
+                .annotationName("java.lang.Deprecated").build()); //$NON-NLS-1$
+        visitor.build(cu);
+        assertEquals(List.of("old"), names); //$NON-NLS-1$
+        names.clear();
+
+        if (normal) {
+            visitor.addNormalAnnotation((node, holder) -> {
+                names.add(node.getTypeName().getFullyQualifiedName());
+            });
+        } else {
+            visitor.addMarkerAnnotation((node, holder) -> {
+                names.add(node.getTypeName().getFullyQualifiedName());
+            });
+        }
+        visitor.build(cu);
+        assertEquals(List.of("Deprecated", normal ? "SuppressWarnings" : "Override"), names); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
     }
 
     @Nested
