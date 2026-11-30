@@ -69,6 +69,22 @@ CI verifies that the required Eclipse desktop runtime is present before starting
 
 A green lightweight inventory gate does not replace Maven, distribution, or SWTBot evidence.
 
+## Maven dependency caches
+
+The Maven verification workflow gives its reactor build and Oomph job separate
+dependency-cache keys. Both restore the most recent cache for their own job first;
+on a cold job cache, they can reuse the existing CodeQL Maven cache. Each job saves
+its own completed dependency set. This prevents a small core-only build from
+occupying the same immutable cache key while omitting the SDK bootstrap or Oomph
+plugins. The Maven Wrapper distribution has a separate key based only on its
+properties, so changing a POM does not require downloading Maven again.
+
+A cache hit does not establish dependency completeness or replace a Maven command.
+Declared versions are still resolved, qualified SDK hashes are still checked, and
+new or missing dependencies may still require network access. An exact cache hit
+cannot be extended in place; the job-specific keys include the dependency and
+workflow configuration so changes to those inputs create a new cache entry.
+
 ## Build outputs
 
 - Product archives: `sandbox_product/target/products/`
