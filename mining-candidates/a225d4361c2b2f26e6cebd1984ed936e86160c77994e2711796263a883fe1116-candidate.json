@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 2: The import org.eclipse.jface.text.contentassist cannot be resolved",
-    "verifiedAt": "2026-11-30T02:21:18.511469261Z",
+    "verifiedAt": "2026-12-01T02:26:38.021261033Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
