@@ -84,6 +84,15 @@ class VerificationMavenWrapperContractTest {
             "upstream-jdt-migration-qa.yml" })
     void wrapperChangesTriggerVerification(String file) throws IOException {
         String workflow = workflow(file);
+        if ("codacy.yml".equals(file) || "codeql.yml".equals(file)) {
+            var pullRequest = Pattern.compile("(?m)^  pull_request:\\R((?:^ {4}.*\\R)*)").matcher(workflow);
+            assertTrue(pullRequest.find(), file);
+            String trigger = pullRequest.group(1);
+            assertTrue(trigger.contains("branches: [ main,"), file);
+            assertFalse(trigger.contains("    paths:"), "Required scans must run on every main pull request: " + file);
+            assertFalse(trigger.contains("    paths-ignore:"), file);
+            return;
+        }
         int pathLists = switch (file) {
             case "distribution-smoke.yml", "patched-jdt-ui-bundle.yml" -> 2;
             default -> 1;

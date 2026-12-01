@@ -24,6 +24,25 @@ Require the GitHub Actions check **Build and verify/publish metrics** alongside 
 
 When replacing a native **Restrict code coverage** rule, first validate this implementation in CI and add the coverage job as a required status check. Only then remove the native rule: its 63% threshold is enforced by the required JaCoCo check. **Require code scanning results** and **Require code quality results** are separate rules and do not enable coverage uploads.
 
+## Required code findings
+
+The technical ruleset requires **CodeQL**, **Spotbugs (reported by Codacy)** and
+**Checkstyle (reported by Codacy)**, with alerts and security alerts set to
+**All**. CodeQL and Codacy run for every pull request to `main`, including
+documentation changes. Codacy's scanner runs without a project token on forks;
+publishing a report never substitutes for the required analysis result.
+
+The required Maven and metrics checks also execute the local Java occurrence
+gate described in [the build reference](../.github/copilot-ref-build.md).
+Native compiler, SpotBugs and Checkstyle failures block verification. Existing
+source-specific findings are versioned legacy debt, not repaired vulnerabilities;
+new occurrences and incomplete evidence are rejected. Cleanup fixtures retain
+their independent before/after compiler-diagnostic assertions.
+
+Technical quality requirements have no administrator bypass. Formal approval is
+maintained by the separate review ruleset. Required-status branch freshness stays
+disabled, avoiding a full base rebuild after every unrelated merge.
+
 ## Build and report publication
 
 The workflow runs the complete verification with:

@@ -41,6 +41,7 @@
 		<!-- JaCoCo prepends its agent before Tycho reads this execution-time property. -->
 		<tycho.testArgLine>${tycho.platformArgLine}</tycho.testArgLine>
 		<spotbugs-version>4.10.5.0</spotbugs-version>
+		<quality.root>${maven.multiModuleProjectDirectory}</quality.root>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<maven.compiler.source>${java-version}</maven.compiler.source>
 		<maven.compiler.target>${java-version}</maven.compiler.target>
@@ -75,6 +76,8 @@
 		<snakeyaml.version>2.7</snakeyaml.version>
 	</properties>
 	<modules>
+		<module>qa/code-quality</module>
+		<module>qa/regelsuche-sdk-bootstrap</module>
 		<module>sandbox-functional-converter-core</module>
 		<module>sandbox_common_core</module>
 		<module>sandbox_mining_cli</module>
@@ -324,7 +327,23 @@
 				<version>${maven-compiler-plugin.version}</version>
 				<configuration>
 					<release>${java-version}</release>
+                    <fork>true</fork>
+                    <showWarnings>true</showWarnings>
+                    <compilerArgs>
+                        <arg>-J-Duser.language=en</arg><arg>-J-Duser.country=US</arg>
+                        <arg>-Xlint:all</arg><arg>-Xmaxwarns</arg><arg>0</arg><arg>-verbose</arg>
+                        <arg>-Xstdout</arg><arg>${project.build.directory}/quality-javac-main.log</arg>
+                    </compilerArgs>
 				</configuration>
+                <executions>
+                    <execution><id>default-testCompile</id><configuration>
+                        <compilerArgs combine.self="override">
+                            <arg>-J-Duser.language=en</arg><arg>-J-Duser.country=US</arg>
+                            <arg>-Xlint:all</arg><arg>-Xmaxwarns</arg><arg>0</arg><arg>-verbose</arg>
+                            <arg>-Xstdout</arg><arg>${project.build.directory}/quality-javac-test.log</arg>
+                        </compilerArgs>
+                    </configuration></execution>
+                </executions>
 			</plugin>
 			<plugin>
 				<groupId>com.github.spotbugs</groupId>
@@ -337,7 +356,7 @@
 					<maxHeap>2000</maxHeap>
 					<threshold>medium</threshold>
 					<failOnError>true</failOnError>
-					<excludeFilterFile>../spotbugs-exclude.xml</excludeFilterFile>
+					<excludeFilterFile>${quality.root}/spotbugs-exclude.xml</excludeFilterFile>
 				</configuration>
 				<executions>
 					<execution>
@@ -348,6 +367,20 @@
 							<goal>check</goal>
 						</goals>
 					</execution>
+
+                    <execution>
+                        <id>quality-report</id><phase>verify</phase><goals><goal>spotbugs</goal></goals>
+                        <!-- The strict inventory deliberately does not inherit legacy family filters. -->
+                        <configuration combine.self="override">
+                            <effort>Max</effort><threshold>Low</threshold><includeTests>true</includeTests>
+                            <failOnError>true</failOnError><maxHeap>2000</maxHeap>
+                            <spotbugsXmlOutputFilename>quality-spotbugs.xml</spotbugsXmlOutputFilename>
+                            <plugins>
+                                <plugin><groupId>com.h3xstream.findsecbugs</groupId><artifactId>findsecbugs-plugin</artifactId><version>1.14.0</version></plugin>
+                                <plugin><groupId>com.mebigfatguy.sb-contrib</groupId><artifactId>sb-contrib</artifactId><version>7.7.4</version></plugin>
+                            </plugins>
+                        </configuration>
+                    </execution>
 				</executions>
 			</plugin>
 			<plugin>
@@ -367,6 +400,43 @@
 				<artifactId>tycho-packaging-plugin</artifactId>
 				<version>${tycho-version}</version>
 			</plugin>
+            <plugin>
+                <groupId>org.eclipse.tycho</groupId><artifactId>tycho-compiler-plugin</artifactId><version>${tycho-version}</version>
+                <configuration>
+                    <showWarnings>true</showWarnings><useProjectSettings>true</useProjectSettings><log>xml</log>
+                    <logDirectory>${project.build.directory}/quality-ecj-main</logDirectory>
+                    <compilerArgs><arg>-warn:+raw,unchecked</arg><arg>-maxProblems</arg><arg>2000000</arg></compilerArgs>
+                </configuration>
+                <executions><execution><id>default-testCompile</id><configuration>
+                    <logDirectory>${project.build.directory}/quality-ecj-test</logDirectory>
+                </configuration></execution></executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId><artifactId>maven-checkstyle-plugin</artifactId><version>3.6.0</version>
+                <dependencies><dependency><groupId>com.puppycrawl.tools</groupId><artifactId>checkstyle</artifactId><version>14.1.0</version></dependency></dependencies>
+                <configuration>
+                    <configLocation>${quality.root}/checkstyle.xml</configLocation>
+                    <includeTestSourceDirectory>true</includeTestSourceDirectory>
+                    <includeResources>false</includeResources><includeTestResources>false</includeTestResources>
+                    <violationSeverity>info</violationSeverity><failOnViolation>true</failOnViolation>
+                </configuration>
+                <executions><execution><id>quality-checkstyle</id><phase>verify</phase><goals><goal>check</goal></goals></execution></executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId><artifactId>exec-maven-plugin</artifactId><version>3.6.4</version>
+                <executions><execution><id>quality-gate</id><phase>verify</phase><goals><goal>exec</goal></goals>
+                    <configuration combine.self="override">
+                        <executable>${java.home}/bin/java</executable>
+                        <arguments>
+                            <argument>${quality.root}/qa/code-quality/src/main/java/org/sandbox/quality/QualityGate.java</argument>
+                            <argument>verify</argument><argument>${quality.root}</argument><argument>${project.basedir}</argument>
+                            <argument>${project.build.directory}</argument><argument>${project.build.outputDirectory}</argument>
+                            <argument>${project.build.testOutputDirectory}</argument><argument>${project.packaging}</argument>
+                            <argument>${project.build.sourceDirectory}</argument><argument>${project.build.testSourceDirectory}</argument>
+                        </arguments>
+                    </configuration>
+                </execution></executions>
+            </plugin>
 		</plugins>
 	</build>
 	<reporting>

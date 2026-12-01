@@ -10,9 +10,11 @@ on:
       - '.project'
       - '.classpath'
       - '.settings/**'
+      - '.codacy.yml'
       - 'pom.xml'
       - '.mvn/**'
       - 'sandbox*/**'
+      - 'qa/code-quality/**'
       - 'qa/regelsuche-sdk-bootstrap/**'
       - 'features/**'
       - 'plugins/**'
@@ -22,6 +24,8 @@ on:
       - '.github/actions/cleanup-action/**'
       - '.github/actions/verify-eclipse-desktop-runtime/**'
       - '.github/actions/provision-regelsuche/**'
+      - '.github/workflows/codacy.yml'
+      - '.github/workflows/codeql.yml'
       - '.github/workflows/maven.yml'
       - '.github/workflows/cleanup-workflow-runs.yml'
       - '.github/scripts/cleanup-workflow-runs.cjs'
@@ -69,12 +73,15 @@ jobs:
             exit 1
           fi
 
+          changed_paths="$RUNNER_TEMP/maven-changed-paths"
+          git diff --no-renames --name-only -z "$BASE_SHA"...HEAD > "$changed_paths"
           relevant=false
           oomph=false
-          while IFS= read -r path; do
+          while IFS= read -r -d '' path; do
             case "$path" in
-              mvnw|mvnw.cmd|.gitattributes|.project|.classpath|.settings/*|pom.xml|.mvn/*|sandbox*/*|qa/regelsuche-sdk-bootstrap/*|features/*|plugins/*|org/*|*.xml|*.properties|\
+              mvnw|mvnw.cmd|.gitattributes|.project|.classpath|.settings/*|.codacy.yml|pom.xml|.mvn/*|sandbox*/*|qa/code-quality/*|qa/regelsuche-sdk-bootstrap/*|features/*|plugins/*|org/*|*.xml|*.properties|\
               .github/actions/cleanup-action/*|.github/actions/verify-eclipse-desktop-runtime/*|.github/actions/provision-regelsuche/*|\
+              .github/workflows/codacy.yml|.github/workflows/codeql.yml|\
               .github/workflows/maven.yml|.github/workflows/cleanup-workflow-runs.yml|\
               .github/scripts/cleanup-workflow-runs.cjs|.github/scripts/cleanup-workflow-runs.test.cjs)
                 relevant=true
@@ -85,7 +92,7 @@ jobs:
               */pom.xml|*/build.properties|*/META-INF/MANIFEST.MF|pom.xml|.github/workflows/maven.yml|.github/actions/provision-regelsuche/*)
                 oomph=true ;;
             esac
-          done < <(git diff --name-only --diff-filter=ACDMRT "$BASE_SHA"...HEAD)
+          done < "$changed_paths"
 
           echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
           echo "oomph=$oomph" >> "$GITHUB_OUTPUT"
@@ -208,6 +215,20 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
+      - name: Upload Java quality diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: java-quality-diagnostics-${{ github.run_attempt }}
+          path: |
+            **/target/quality-spotbugs.xml
+            **/target/checkstyle-result.xml
+            **/target/quality-javac-*.log
+            **/target/quality-ecj-*/**
+            **/target/quality-current.tsv
+          retention-days: 14
+          if-no-files-found: ignore
+
   oomph:
     name: Official Oomph workspace
     needs: changes
@@ -254,7 +275,7 @@ jobs:
           fi
           dpkg-query -W "$package"
       - name: Verify the isolated source SDK bootstrap
-        run: ./mvnw --batch-mode --no-transfer-progress -f qa/regelsuche-sdk-bootstrap/pom.xml test
+        run: ./mvnw --batch-mode --no-transfer-progress -f qa/regelsuche-sdk-bootstrap/pom.xml clean verify
       - name: Verify fresh provisioning and manual setup after restart
         env:
           CANDIDATE_REF: ${{ github.head_ref || github.ref_name }}

@@ -69,6 +69,35 @@ CI verifies that the required Eclipse desktop runtime is present before starting
 
 A green lightweight inventory gate does not replace Maven, distribution, or SWTBot evidence.
 
+### Preventing new Java findings
+
+Run `./mvnw clean verify` with Java 25. At `verify`, each module checks its native
+javac/ECJ diagnostics and an unfiltered SpotBugs report against the reviewed
+occurrence inventory in `qa/code-quality/baseline/<module>/findings.tsv`.
+Checkstyle runs the repository configuration for production and test sources at
+severity `info` or higher. Ordinary Maven test classes and PDE test bundles are
+included. The compatibility support module retains its Java 21 release target.
+
+The strict SpotBugs scan uses engine 4.10.5, Find Security Bugs 1.14.0 and
+sb-contrib 7.7.4 at Low priority, with test bytecode and complete dependencies.
+This is broader than the hosted Codacy configuration. Existing compile-phase
+filters do not carry into this strict report. The new gate itself has no legacy
+allowances.
+
+New identities, additional equal occurrences, analyzer errors, missing classes,
+and missing or inconsistent reports fail the build. Removed findings require
+deleting their obsolete allowances so they cannot be reintroduced later.
+`target/quality-current.tsv` records the measured inventory; it never approves
+itself. Baseline additions require an explicit source-specific review and a
+recorded rationale. Do not replace a baseline merely to make a build pass.
+
+Use a clean compilation for authoritative results. `package` and `test` do not
+run the verify-phase gate. Quick checks of the gate implementation itself use
+`./mvnw -f qa/code-quality/pom.xml clean verify`. For diagnosis, native reports
+remain under each module's `target/quality-*`; Maven CI archives them on failure.
+The explicit Java `inventory` command writes candidates only. It does not edit
+the versioned baseline or turn a failing verification into a success.
+
 ## Maven dependency caches
 
 The Maven verification workflow gives its reactor build and Oomph job separate

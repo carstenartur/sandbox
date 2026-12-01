@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <groupId>org.sandbox</groupId>
   <artifactId>regelsuche-sdk-bootstrap</artifactId>
@@ -8,18 +7,45 @@
   <properties>
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <quality.root>${maven.multiModuleProjectDirectory}</quality.root>
   </properties>
   <dependencies>
-    <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId><version>2.23.0</version></dependency>
-    <dependency><groupId>org.eclipse.jgit</groupId><artifactId>org.eclipse.jgit</artifactId><version>7.8.1.202611041320-r</version></dependency>
-    <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-simple</artifactId><version>2.0.20</version><scope>runtime</scope></dependency>
-    <dependency><groupId>org.apache.maven.shared</groupId><artifactId>maven-invoker</artifactId><version>3.3.0</version></dependency>
-    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.13.4</version><scope>test</scope></dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>2.23.0</version>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.jgit</groupId>
+      <artifactId>org.eclipse.jgit</artifactId>
+      <version>7.8.1.202611041320-r</version>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-simple</artifactId>
+      <version>2.0.20</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.maven.shared</groupId>
+      <artifactId>maven-invoker</artifactId>
+      <version>3.3.0</version>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>5.13.4</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
   <profiles>
     <profile>
       <id>published-sdk</id>
-      <activation><property><name>qualified.sdk.version</name></property></activation>
+      <activation>
+        <property>
+          <name>qualified.sdk.version</name>
+        </property>
+      </activation>
       <dependencies>
         <dependency>
           <groupId>io.github.carstenartur</groupId>
@@ -33,12 +59,115 @@
   <build>
     <plugins>
       <plugin>
-        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.16.0</version>
-        <configuration><compilerArgs><arg>-Xlint:all</arg><arg>-Werror</arg></compilerArgs></configuration>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.16.0</version>
+        <configuration>
+          <release>${maven.compiler.release}</release>
+          <fork>true</fork>
+          <showWarnings>true</showWarnings>
+          <compilerArgs>
+            <arg>-J-Duser.language=en</arg>
+            <arg>-J-Duser.country=US</arg>
+            <arg>-Xlint:all</arg>
+            <arg>-Xmaxwarns</arg>
+            <arg>0</arg>
+            <arg>-verbose</arg>
+            <arg>-Xstdout</arg>
+            <arg>${project.build.directory}/quality-javac-main.log</arg>
+          </compilerArgs>
+          <failOnWarning>true</failOnWarning>
+        </configuration>
+        <executions>
+          <execution>
+            <id>default-testCompile</id>
+            <configuration>
+              <compilerArgs combine.self="override">
+                <arg>-J-Duser.language=en</arg>
+                <arg>-J-Duser.country=US</arg>
+                <arg>-Xlint:all</arg>
+                <arg>-Xmaxwarns</arg>
+                <arg>0</arg>
+                <arg>-verbose</arg>
+                <arg>-Xstdout</arg>
+                <arg>${project.build.directory}/quality-javac-test.log</arg>
+              </compilerArgs>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
-      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.6.0</version></plugin>
       <plugin>
-        <groupId>org.codehaus.mojo</groupId><artifactId>exec-maven-plugin</artifactId><version>3.6.4</version>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.6.0</version>
+      </plugin>
+      <plugin>
+        <groupId>com.github.spotbugs</groupId>
+        <artifactId>spotbugs-maven-plugin</artifactId>
+        <version>4.10.5.0</version>
+        <executions>
+          <execution>
+            <id>quality-report</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>spotbugs</goal>
+            </goals>
+            <configuration combine.self="override">
+              <effort>Max</effort>
+              <threshold>Low</threshold>
+              <includeTests>true</includeTests>
+              <failOnError>true</failOnError>
+              <maxHeap>2000</maxHeap>
+              <spotbugsXmlOutputFilename>quality-spotbugs.xml</spotbugsXmlOutputFilename>
+              <plugins>
+                <plugin>
+                  <groupId>com.h3xstream.findsecbugs</groupId>
+                  <artifactId>findsecbugs-plugin</artifactId>
+                  <version>1.14.0</version>
+                </plugin>
+                <plugin>
+                  <groupId>com.mebigfatguy.sb-contrib</groupId>
+                  <artifactId>sb-contrib</artifactId>
+                  <version>7.7.4</version>
+                </plugin>
+              </plugins>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-checkstyle-plugin</artifactId>
+        <version>3.6.0</version>
+        <dependencies>
+          <dependency>
+            <groupId>com.puppycrawl.tools</groupId>
+            <artifactId>checkstyle</artifactId>
+            <version>14.1.0</version>
+          </dependency>
+        </dependencies>
+        <configuration>
+          <configLocation>${quality.root}/checkstyle.xml</configLocation>
+          <includeTestSourceDirectory>true</includeTestSourceDirectory>
+          <includeResources>false</includeResources>
+          <includeTestResources>false</includeTestResources>
+          <violationSeverity>info</violationSeverity>
+          <failOnViolation>true</failOnViolation>
+        </configuration>
+        <executions>
+          <execution>
+            <id>quality-checkstyle</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.6.4</version>
         <configuration>
           <mainClass>org.sandbox.bootstrap.SdkBootstrap</mainClass>
           <arguments>
@@ -52,6 +181,30 @@
             <argument>profiles=${session.request.inactiveProfiles}</argument>
           </arguments>
         </configuration>
+        <executions>
+          <execution>
+            <id>quality-gate</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>exec</goal>
+            </goals>
+            <configuration combine.self="override">
+              <executable>${java.home}/bin/java</executable>
+              <arguments>
+                <argument>${quality.root}/qa/code-quality/src/main/java/org/sandbox/quality/QualityGate.java</argument>
+                <argument>verify</argument>
+                <argument>${quality.root}</argument>
+                <argument>${project.basedir}</argument>
+                <argument>${project.build.directory}</argument>
+                <argument>${project.build.outputDirectory}</argument>
+                <argument>${project.build.testOutputDirectory}</argument>
+                <argument>${project.packaging}</argument>
+                <argument>${project.build.sourceDirectory}</argument>
+                <argument>${project.build.testSourceDirectory}</argument>
+              </arguments>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
   </build>

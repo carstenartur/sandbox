@@ -5,16 +5,6 @@ on:
     branches: [ main, 2022-12, 2022-09, 2022-06 ]
   pull_request:
     branches: [ main, 2022-12, 2022-09, 2022-06 ]
-    paths:
-      - '**/*.java'
-      - '**/pom.xml'
-      - '.codacy.yml'
-      - 'checkstyle.xml'
-      - 'ruleset.xml'
-      - 'mvnw'
-      - 'mvnw.cmd'
-      - '.mvn/**'
-      - '.github/workflows/codacy.yml'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -56,9 +46,8 @@ jobs:
       - name: Verify pinned Maven Wrapper
         run: ./mvnw --batch-mode --no-transfer-progress --version
 
-      # This is the authoritative analysis gate. The parent POM binds the
-      # SpotBugs Maven plugin with failOnError=true to the compile phase, so
-      # source or bytecode findings still fail the job without Codacy/Docker.
+      # Prepare bytecode for reporting. The required Maven verification job
+      # runs the full local quality gate independently of SARIF publication.
       - name: Build and run Maven analysis
         run: ./mvnw -B -DskipTests package
 
@@ -83,9 +72,8 @@ jobs:
           echo "::warning::Could not pre-pull $CODACY_CLI_IMAGE after five attempts."
           exit 1
 
-      # Codacy is a reporting integration after the Maven gate, not a second
-      # build authority. Registry outages therefore produce a warning rather
-      # than hiding a successful, locally reproducible Maven result.
+      # The action uses local configuration and defaults when a fork PR has
+      # no project token. Reporting failures are visible in the warning steps.
       - name: Run Codacy Analysis CLI (spotbugs)
         id: codacy_spotbugs
         continue-on-error: true
@@ -104,7 +92,7 @@ jobs:
       - name: Report unavailable SpotBugs result
         if: steps.codacy_spotbugs.outcome == 'failure'
         run: |
-          echo "::warning::Codacy SpotBugs reporting failed after the authoritative Maven build succeeded."
+          echo "::warning::Codacy SpotBugs reporting failed after the Maven package build succeeded."
           echo "::warning::No SpotBugs SARIF will be uploaded in this run."
 
       - name: Run Codacy Analysis CLI (checkstyle)
@@ -125,7 +113,7 @@ jobs:
       - name: Report unavailable Checkstyle result
         if: steps.codacy_checkstyle.outcome == 'failure'
         run: |
-          echo "::warning::Codacy Checkstyle reporting failed after the authoritative Maven build succeeded."
+          echo "::warning::Codacy Checkstyle reporting failed after the Maven package build succeeded."
           echo "::warning::No Checkstyle SARIF will be uploaded in this run."
 
       # hashFiles() searches only GITHUB_WORKSPACE, not runner.temp. Explicit

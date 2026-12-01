@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE compiler PUBLIC "-//Eclipse.org//DTD Eclipse JDT 3.2.006 Compiler//EN" "https://www.eclipse.org/jdt/core/compiler_32_006.dtd">
+<compiler copyright="Copyright IBM Corp 2000, 2020. All rights reserved." name="Eclipse Compiler for Java(TM)" version="v20260826-1225, 3.46.100">
+	<sources>
+		<source output="target" package="tests" path="SOURCE_PATH">
+			<problems errors="0" infos="0" problems="2" warnings="2">
+				<problem categoryID="130" charEnd="95" charStart="74" id="UnsafeRawMethodInvocation" line="3" optionKey="org.eclipse.jdt.core.compiler.problem.uncheckedTypeOperation" problemID="16777747" severity="WARNING">
+					<message value="Type safety: The method add(Object) belongs to the raw type ArrayList. References to generic type ArrayList&lt;E&gt; should be parameterized"/>
+					<source_context sourceEnd="52" sourceStart="31" value="class DirtyTest { void run() { new ArrayList().add(1); } }"/>
+					<arguments>
+						<argument value="add"/>
+						<argument value="java.lang.Object"/>
+						<argument value="java.util.ArrayList"/>
+						<argument value="java.util.ArrayList&lt;E&gt;"/>
+					</arguments>
+				</problem>
+				<problem categoryID="130" charEnd="86" charStart="78" id="RawTypeReference" line="3" optionKey="org.eclipse.jdt.core.compiler.problem.rawTypeReference" problemID="16777788" severity="WARNING">
+					<message value="ArrayList is a raw type. References to generic type ArrayList&lt;E&gt; should be parameterized"/>
+					<source_context sourceEnd="43" sourceStart="35" value="class DirtyTest { void run() { new ArrayList().add(1); } }"/>
+					<arguments>
+						<argument value="java.util.ArrayList"/>
+						<argument value="java.util.ArrayList&lt;E&gt;"/>
+					</arguments>
+				</problem>
+			</problems>
+			<classfile path="CLASS_PATH"/>
+		</source>
+	</sources>
+	<stats>
+		<problem_summary errors="0" infos="0" problems="2" tasks="0" warnings="2"/>
+	</stats>
+</compiler>
