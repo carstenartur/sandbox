@@ -1,6 +1,6 @@
 {
   "summary": {
-    "totalMatches": 462,
+    "totalMatches": 466,
     "repositories": {
       "eclipse.jdt.core": {
         "files": 227,
@@ -33,8 +33,8 @@
         "rules": 0
       },
       "sandbox": {
-        "files": 2191,
-        "matches": 192,
+        "files": 2196,
+        "matches": 196,
         "rules": 10
       }
     }
@@ -2942,7 +2942,7 @@
       "hintFile": "arrays",
       "rule": "arrays.clone.review",
       "file": "sandbox_test_commons/integration-src/org/sandbox/jdt/ui/tests/quickfix/rules/CompilerDiagnosticRegressionTest.java",
-      "line": 431,
+      "line": 442,
       "matchedCode": "source.clone()"
     },
     {
@@ -3104,6 +3104,38 @@
       "file": "qa/math-optimization/src/test/java/org/sandbox/math/qa/SwtCurrentSourceRefinementTest.java",
       "line": 239,
       "matchedCode": "first.clone()"
+    },
+    {
+      "repository": "sandbox",
+      "hintFile": "arrays",
+      "rule": "arrays.aslist-contains.review",
+      "file": "qa/upstream-cleanups/src/testFixtures/CorpusApplication.java",
+      "line": 277,
+      "matchedCode": "Arrays.asList(description.getNatureIds()).contains(JavaCore.NATURE_ID)"
+    },
+    {
+      "repository": "sandbox",
+      "hintFile": "arrays",
+      "rule": "arrays.clone.review",
+      "file": "qa/upstream-cleanups/src/testFixtures/CorpusApplication.java",
+      "line": 649,
+      "matchedCode": "classpath.clone()"
+    },
+    {
+      "repository": "sandbox",
+      "hintFile": "arrays",
+      "rule": "arrays.clone.review",
+      "file": "qa/upstream-cleanups/src/testFixtures/CorpusApplication.java",
+      "line": 665,
+      "matchedCode": "classpath.clone()"
+    },
+    {
+      "repository": "sandbox",
+      "hintFile": "arrays",
+      "rule": "arrays.clone.review",
+      "file": "qa/upstream-cleanups/src/testFixtures/CorpusApplication.java",
+      "line": 1195,
+      "matchedCode": "arguments.clone()"
     },
     {
       "repository": "sandbox",
@@ -3286,7 +3318,7 @@
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
       "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/PatternIndex.java",
-      "line": 216,
+      "line": 224,
       "matchedCode": "entries == null || entries.isEmpty()"
     },
     {
@@ -3294,7 +3326,7 @@
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
       "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/PatternIndex.java",
-      "line": 246,
+      "line": 254,
       "matchedCode": "entries == null || entries.isEmpty()"
     },
     {
@@ -3302,7 +3334,7 @@
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
       "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ImportDirective.java",
-      "line": 260,
+      "line": 301,
       "matchedCode": "sourcePattern == null || sourcePattern.isEmpty()"
     },
     {
@@ -3310,7 +3342,7 @@
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
       "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ImportDirective.java",
-      "line": 303,
+      "line": 358,
       "matchedCode": "replacementPatterns == null || replacementPatterns.isEmpty()"
     },
     {
@@ -3318,7 +3350,7 @@
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
       "file": "sandbox_common_core/src/main/java/org/sandbox/jdt/triggerpattern/api/ImportDirective.java",
-      "line": 385,
+      "line": 440,
       "matchedCode": "pattern == null || pattern.isEmpty()"
     },
     {
