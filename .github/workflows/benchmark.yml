@@ -5,6 +5,7 @@ on:
     branches:
       - main
     paths:
+      - 'pom.xml'
       - 'sandbox-benchmarks/**'
       - 'qa/math-optimization/**'
       - 'qa/upstream-cleanups/**'
@@ -94,7 +95,8 @@ jobs:
             --jq '.[] | (.filename, (.previous_filename // empty))')
           benchmark_paths='^(sandbox-benchmarks|qa/math-optimization|qa/upstream-cleanups|sandbox_math_cleanup|sandbox_math_cleanup_test|sandbox-functional-converter-core|sandbox-ast-api)/'
           policy_paths='^sandbox_common_test/src/org/sandbox/jdt/triggerpattern/test/policy/(JUnitXmlInventoryComparator|PinnedGitRepository)[^/]*\.java$'
-          if grep -Eq -e '^\.github/actions/provision-regelsuche/' -e "$benchmark_paths" -e "$policy_paths" -e '^\.github/workflows/benchmark\.yml$' <<< "$files"; then
+          if grep -Eq -e '^pom\.xml$' -e '^\.github/actions/provision-regelsuche/' \
+            -e "$benchmark_paths" -e "$policy_paths" -e '^\.github/workflows/benchmark\.yml$' <<< "$files"; then
             printf 'run=true\n' >> "$GITHUB_OUTPUT"
           fi
 

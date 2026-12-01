@@ -85,6 +85,13 @@
 						</path>
 					</annotationProcessorPaths>
 				</configuration>
+				<executions>
+					<execution>
+						<id>default-testCompile</id>
+						<!-- JMH generates the main benchmark harness. The tests use JUnit at runtime. -->
+						<configuration><proc>none</proc></configuration>
+					</execution>
+				</executions>
 			</plugin>
 			
 			<!-- Maven Shade Plugin to create uber-jar -->
