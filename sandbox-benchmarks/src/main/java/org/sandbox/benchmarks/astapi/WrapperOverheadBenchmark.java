@@ -102,15 +102,15 @@ public class WrapperOverheadBenchmark {
 	@Benchmark
 	public boolean rawCollectionCheck(QueryInputs inputs) {
 		String typeName = inputs.collectionType.qualifiedName();
-		return typeName.equals("java.util.Collection") ||
-			   typeName.equals("java.util.List") ||
-			   typeName.equals("java.util.Set") ||
-			   typeName.equals("java.util.ArrayList") ||
-			   typeName.equals("java.util.LinkedList") ||
-			   typeName.equals("java.util.Queue") ||
-			   typeName.equals("java.util.Deque") ||
-			   typeName.equals("java.util.HashSet") ||
-			   typeName.equals("java.util.TreeSet");
+		return "java.util.Collection".equals(typeName) ||
+			   "java.util.List".equals(typeName) ||
+			   "java.util.Set".equals(typeName) ||
+			   "java.util.ArrayList".equals(typeName) ||
+			   "java.util.LinkedList".equals(typeName) ||
+			   "java.util.Queue".equals(typeName) ||
+			   "java.util.Deque".equals(typeName) ||
+			   "java.util.HashSet".equals(typeName) ||
+			   "java.util.TreeSet".equals(typeName);
 	}
 	
 	@Benchmark

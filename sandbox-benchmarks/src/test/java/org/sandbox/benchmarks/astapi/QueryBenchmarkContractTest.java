@@ -1,4 +1,4 @@
-/*******************************************************************************
+/*
  * Copyright (c) 2026 Carsten Hammer.
  *
  * This program and the accompanying materials
@@ -31,28 +31,28 @@ class QueryBenchmarkContractTest {
 
 	@ParameterizedTest
 	@ValueSource(booleans = { true, false })
-	void typeQueriesUseTrialInputs(boolean matching) throws Exception {
+	void typeQueriesUseTrialInputs(boolean matching) throws ReflectiveOperationException {
 		assertQueries(new TypeInfoBenchmark(), matching, "queryIsCollection", "queryIsClass", "oldStyleTypeCheck",
 				"newStyleTypeCheck", "queryIsNumeric", "queryIsStream", "queryIsOptional");
 	}
 
 	@ParameterizedTest
 	@ValueSource(booleans = { true, false })
-	void methodQueriesUseTrialInputs(boolean matching) throws Exception {
+	void methodQueriesUseTrialInputs(boolean matching) throws ReflectiveOperationException {
 		assertQueries(new MethodInfoBenchmark(), matching, "queryIsMathMax", "queryHasSignature", "oldStyleMathMaxCheck",
 				"newStyleMathMaxCheck", "queryIsListAdd");
 	}
 
 	@ParameterizedTest
 	@ValueSource(booleans = { true, false })
-	void patternComparisonsUseTrialInputs(boolean matching) throws Exception {
+	void patternComparisonsUseTrialInputs(boolean matching) throws ReflectiveOperationException {
 		assertQueries(new PatternMatchingStyleBenchmark(), matching, "oldStyleIsMathMax", "newStyleIsMathMax",
 				"oldStylePatternDetection", "newStylePatternDetection", "oldStyleModifierChecks", "newStyleModifierChecks");
 	}
 
 	@ParameterizedTest
 	@ValueSource(booleans = { true, false })
-	void wrapperComparisonsUseTrialInputs(boolean matching) throws Exception {
+	void wrapperComparisonsUseTrialInputs(boolean matching) throws ReflectiveOperationException {
 		assertQueries(new WrapperOverheadBenchmark(), matching, "rawCollectionCheck", "wrapperCollectionCheck",
 				"rawTypeComparison", "wrapperTypeComparison");
 	}
@@ -60,21 +60,21 @@ class QueryBenchmarkContractTest {
 	@ParameterizedTest
 	@CsvSource({ "true, true, true", "false, true, false", "true, false, false", "false, false, false" })
 	void streamComparisonsRequireBothConditions(boolean streamType, boolean filterMethod, boolean expected)
-			throws Exception {
+			throws ReflectiveOperationException {
 		var benchmark = new PatternMatchingStyleBenchmark();
 		var parameters = Map.of("streamType", streamType, "filterMethod", filterMethod);
 		assertQuery(benchmark, "complexOldStyleCheck", parameters, expected);
 		assertQuery(benchmark, "complexNewStyleCheck", parameters, expected);
 	}
 
-	private static void assertQueries(Object benchmark, boolean matching, String... methods) throws Exception {
+	private static void assertQueries(Object benchmark, boolean matching, String... methods) throws ReflectiveOperationException {
 		for (String method : methods) {
 			assertQuery(benchmark, method, Map.of("matching", matching), matching);
 		}
 	}
 
 	private static void assertQuery(Object benchmark, String name, Map<String, Boolean> parameters, boolean expected)
-			throws Exception {
+			throws ReflectiveOperationException {
 		Method method = Arrays.stream(benchmark.getClass().getDeclaredMethods())
 				.filter(candidate -> candidate.getName().equals(name) && candidate.isAnnotationPresent(Benchmark.class))
 				.findFirst().orElseThrow();

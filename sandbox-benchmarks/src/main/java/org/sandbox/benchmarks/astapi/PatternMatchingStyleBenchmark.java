@@ -97,7 +97,7 @@ public class PatternMatchingStyleBenchmark {
 	}
 
 	private static boolean isListName(String name) {
-		return name.equals("java.util.List") || name.equals("java.util.ArrayList") || name.equals("java.util.LinkedList");
+		return "java.util.List".equals(name) || "java.util.ArrayList".equals(name) || "java.util.LinkedList".equals(name);
 	}
 
 	@Benchmark
@@ -121,10 +121,10 @@ public class PatternMatchingStyleBenchmark {
 	public boolean complexOldStyleCheck(StreamInputs inputs) {
 		String typeName = inputs.type.qualifiedName();
 		
-		boolean isStreamType = typeName.equals("java.util.stream.Stream") ||
-							   typeName.equals("java.util.stream.IntStream") ||
-							   typeName.equals("java.util.stream.LongStream") ||
-							   typeName.equals("java.util.stream.DoubleStream");
+		boolean isStreamType = "java.util.stream.Stream".equals(typeName) ||
+							   "java.util.stream.IntStream".equals(typeName) ||
+							   "java.util.stream.LongStream".equals(typeName) ||
+							   "java.util.stream.DoubleStream".equals(typeName);
 		
 		return isStreamType && "filter".equals(inputs.methodName);
 	}

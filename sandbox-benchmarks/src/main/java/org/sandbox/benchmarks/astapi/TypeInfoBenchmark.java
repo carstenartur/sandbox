@@ -90,9 +90,9 @@ public class TypeInfoBenchmark {
 	public boolean oldStyleTypeCheck(QueryInputs inputs) {
 		String qualifiedName = inputs.listType.qualifiedName();
 		// Old style: manual string comparison
-		return qualifiedName.equals("java.util.List") ||
-			   qualifiedName.equals("java.util.ArrayList") ||
-			   qualifiedName.equals("java.util.LinkedList");
+		return "java.util.List".equals(qualifiedName) ||
+			   "java.util.ArrayList".equals(qualifiedName) ||
+			   "java.util.LinkedList".equals(qualifiedName);
 	}
 	
 	@Benchmark
