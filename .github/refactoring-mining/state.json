@@ -187,9 +187,9 @@
       "exhaustedCategories": []
     },
     "https://github.com/carstenartur/sandbox": {
-      "lastProcessedCommit": "c239d20115d329346fd85caa694a7c8cb9f42ec9",
-      "lastProcessedDate": "2026-11-30T02:20:56.459485885Z",
-      "totalProcessed": 411,
+      "lastProcessedCommit": "2930c6a28c5662fda22322ad2c4b3c2135fa577f",
+      "lastProcessedDate": "2026-12-01T02:26:14.083867994Z",
+      "totalProcessed": 479,
       "status": "CATCHING_UP",
       "deferredCommits": [
         {
@@ -486,6 +486,42 @@
           "diffLines": 502,
           "reason": "DIFF_TOO_LARGE",
           "deferredAt": "2026-11-30T02:17:14.587744744Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "75c7f54c454d364634d8b5fa58458c0b4d9c93ea",
+          "message": "Support regula jdt approach to remove nls comments",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-01T02:22:19.156045995Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "250584d18a824c09719f932dcb6718c4fac8ec8e",
+          "message": "Refactor AbstractExplicitEncoding to remove duplication and improve readability",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-01T02:24:05.671288859Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "d8e364f6c23c22f83676f624e51feaf40d2a7b6e",
+          "message": "Final commit - refactoring complete",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-01T02:24:05.673049202Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "61aab8b10f0c702bbb281d1d5ff6545a7d2dbebb",
+          "message": "Refactor AbstractExplicitEncoding to remove duplication and improve readability",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-01T02:24:19.188505819Z",
           "retryCount": 0,
           "maxRetries": 3
         }
@@ -6715,5 +6751,5 @@
       "exhaustedCategories": []
     }
   },
-  "globalTotalProcessed": 55500
+  "globalTotalProcessed": 55568
 }
