@@ -1,5 +1,5 @@
-- Candidates ready for review: 1
+- Candidates ready for review: 0
 - Other deterministic verification failures: 432
 - Candidates with unresolved imports (invalid source or unavailable dependencies): 175
-- Rejected candidates: 31
+- Rejected candidates: 32
 - Historical closed reviews: 1

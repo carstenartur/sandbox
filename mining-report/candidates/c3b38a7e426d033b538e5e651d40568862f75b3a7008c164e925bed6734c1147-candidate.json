@@ -19,8 +19,9 @@
   "category": "Encapsulation",
   "summary": "Replaces direct field access to `fSourceFolder` with `getfSourceFolder()` for instances of `AbstractEclipseJava`.",
   "sourceVersion": "8",
-  "status": "READY_FOR_REVIEW",
+  "status": "REJECTED",
   "discoveredAt": "2026-11-28T02:18:11.409501601Z",
+  "rejectionReason": "The source commit was a coordinated test-fixture encapsulation change that made fSourceFolder private, introduced accessors, and migrated test callers together. The guard names the generated example.AbstractEclipseJava instead of the source fixture, whose current accessor is getSourceFolder(). A receiver-type guard alone also cannot preserve a field read when a subclass overrides the getter. The generated negative example covers an unrelated receiver only.",
   "ruleFingerprint": "sha256:5a979eadc80a4db9fda992eb4458be244e12595a6e2eb53e025f6866064bd9e6",
   "behaviorFingerprint": "sha256:39dd912547995080cac7dcd897eb5121bc94427729ccf5edefddab3bd825439c",
   "verification": {
@@ -46,6 +47,13 @@
       "actor": "CandidateVerificationCli",
       "reason": "All deterministic candidate gates passed",
       "occurredAt": "2026-11-28T02:21:19.020564655Z"
+    },
+    {
+      "from": "READY_FOR_REVIEW",
+      "to": "REJECTED",
+      "actor": "carstenartur (via Codex)",
+      "reason": "The source commit was a coordinated test-fixture encapsulation change that made fSourceFolder private, introduced accessors, and migrated test callers together. The guard names the generated example.AbstractEclipseJava instead of the source fixture, whose current accessor is getSourceFolder(). A receiver-type guard alone also cannot preserve a field read when a subclass overrides the getter. The generated negative example covers an unrelated receiver only.",
+      "occurredAt": "2026-11-30T04:43:31.957430798Z"
     }
   ]
 }

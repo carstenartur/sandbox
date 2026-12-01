@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 3: The import org.eclipse.jface.text.TextAttribute cannot be resolved",
-    "verifiedAt": "2026-11-30T02:21:20.054917745Z",
+    "verifiedAt": "2026-12-01T02:26:40.743560748Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
