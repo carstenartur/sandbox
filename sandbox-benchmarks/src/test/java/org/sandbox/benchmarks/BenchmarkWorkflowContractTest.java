@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -44,10 +45,10 @@ class BenchmarkWorkflowContractTest {
 		assertTrue(job.find(), "Expected the benchmark path check");
 		var step = SCOPE_COMMAND.matcher(job.group(1));
 		assertTrue(step.find(), "Expected the benchmark path command");
-		Path command = Files.writeString(temporary.resolve("scope.sh"), step.group(1).stripIndent());
-		Path changedFiles = Files.writeString(temporary.resolve("files"), files.replace("\\n", "\n") + "\n");
+		Path command = Files.writeString(temporary.resolve("scope.sh"), step.group(1).stripIndent(), StandardCharsets.UTF_8);
+		Path changedFiles = Files.writeString(temporary.resolve("files"), (files.replace("\\n", "\n") + "\n"), StandardCharsets.UTF_8);
 		Path githubOutput = Files.createFile(temporary.resolve("outputs"));
-		Path gh = Files.writeString(temporary.resolve("gh"), "#!/bin/bash\ncat -- \"$CHANGED_FILES\"\n");
+		Path gh = Files.writeString(temporary.resolve("gh"), "#!/bin/bash\ncat -- \"$CHANGED_FILES\"\n", StandardCharsets.UTF_8);
 		assertTrue(gh.toFile().setExecutable(true));
 
 		ProcessBuilder builder = new ProcessBuilder("bash", "--noprofile", "--norc", "-e", "-o", "pipefail");
@@ -59,8 +60,8 @@ class BenchmarkWorkflowContractTest {
 				.redirectOutput(log.toFile()).start();
 		try {
 			assertTrue(process.waitFor(10, TimeUnit.SECONDS), "Path check did not terminate");
-			assertEquals(0, process.exitValue(), Files.readString(log));
-			assertEquals(expected ? "run=true\n" : "", Files.readString(githubOutput));
+			assertEquals(0, process.exitValue(), Files.readString(log, StandardCharsets.UTF_8));
+			assertEquals(expected ? "run=true\n" : "", Files.readString(githubOutput, StandardCharsets.UTF_8));
 		} finally {
 			if (process.isAlive()) {
 				process.destroyForcibly();
@@ -73,7 +74,7 @@ class BenchmarkWorkflowContractTest {
 		for (Path root = start; root != null; root = root.getParent()) {
 			Path candidate = root.resolve(".github/workflows/benchmark.yml");
 			if (Files.isRegularFile(candidate)) {
-				return Files.readString(candidate).replace("\r\n", "\n");
+				return Files.readString(candidate, StandardCharsets.UTF_8).replace("\r\n", "\n");
 			}
 		}
 		throw new IOException("Cannot locate .github/workflows/benchmark.yml from " + start);
