@@ -136,7 +136,7 @@ public class MyBenchmark {
 
 The `.github/workflows/benchmark.yml` workflow:
 
-- Triggers on push/PR to main when benchmark or core modules change
+- Triggers on push/PR to main when the parent POM, benchmark modules, or covered core modules change
 - Can be manually triggered via `workflow_dispatch`
 - Builds and runs all benchmarks with JSON output
 - Uses `benchmark-action/github-action-benchmark@v1` to:
@@ -164,6 +164,56 @@ The visualization shows:
 2. Select "Benchmark" workflow
 3. Click "Run workflow"
 4. Select branch and click "Run workflow"
+
+### Comparing hosted runs
+
+Four verified JMH artifacts from November 30, 2026 shared all 58 case identities, units, and
+settings. They used JMH 1.37, Temurin 25.0.5+8, and Ubuntu 26.04 runner image `20261122.9.1`.
+
+| Source | Runner | Cases over 1.15× baseline | Median ratio | `queryIsOptional` (ns/op) |
+| --- | --- | ---: | ---: | ---: |
+| [`7678667` baseline](https://github.com/carstenartur/sandbox/actions/runs/46461006481) | Azure `centralus` | — | — | 0.241 |
+| [First PR #2044 run](https://github.com/carstenartur/sandbox/actions/runs/46509000613) | AWS `us-west-2` | 32 | 1.216× | 11.745 |
+| [Final PR #2044 run](https://github.com/carstenartur/sandbox/actions/runs/46513489759) | Azure `westus3` | 55 | 1.607× | 0.373 |
+| [`5989cf5` after merge](https://github.com/carstenartur/sandbox/actions/runs/46527705640) | AWS `us-west-2` | 31 | 1.170× | 11.768 |
+
+The first PR and post-merge runs agreed within a factor of 1.15 on 53 of 58 cases. Compared with
+the earlier `7678667` baseline, their four largest ratios ranged from 47.6× to 48.9× and came from
+fixed-input queries. The same group of higher timings already appeared in
+[earlier main results](https://carstenartur.github.io/sandbox/dev/bench/).
+Runner assignment and source revision varied together. The artifacts establish run-to-run
+variation and leave its exact cause unresolved. Most cases had one JVM fork, so the five
+measurement iterations in those cases capture within-fork variation.
+
+The AST API boolean checks use matching and nonmatching inputs prepared at trial setup.
+The paired manual and fluent checks use the same underlying inputs. The older cases timed
+literal expressions that could include builder work. JMH includes the new parameters in the
+result keys, giving the query cases a separate series in the historical charts.
+
+### Reproducing a comparison on one host
+
+Build the two revisions in separate checkouts using the same JDK and a separate Maven local
+repository for each checkout. Both builds can install dependencies with the same snapshot version.
+Set `maven_repo` to the absolute path for the current checkout and run these commands from each
+checkout's root.
+
+```bash
+./mvnw -Dmaven.repo.local="$maven_repo" -N -DskipTests install
+./mvnw -Dmaven.repo.local="$maven_repo" -f sandbox-functional-converter-core/pom.xml clean install -DskipTests
+./mvnw -Dmaven.repo.local="$maven_repo" -f sandbox-ast-api/pom.xml clean install -DskipTests
+./mvnw -Dmaven.repo.local="$maven_repo" -f sandbox-benchmarks/pom.xml clean package
+```
+
+Record `java -version` and `lscpu`. Run the following four times on the same host in baseline,
+candidate, candidate, baseline order. Set `result_file` to a different absolute path for each
+run. Compare the per-fork times and `gc.alloc.rate.norm` for matching case identities.
+
+```bash
+java -jar sandbox-benchmarks/target/benchmarks.jar \
+  '.*(TypeInfoBenchmark\.(queryIsOptional|oldStyleTypeCheck|createSimpleType)|ASTParsingBenchmark\.parseASTWithBindings)$' \
+  -p codeSize=small -f 3 -wi 3 -w 2s -i 5 -r 2s -t 1 -foe true -prof gc \
+  -rf json -rff "$result_file"
+```
 
 ## Benchmark Best Practices
 

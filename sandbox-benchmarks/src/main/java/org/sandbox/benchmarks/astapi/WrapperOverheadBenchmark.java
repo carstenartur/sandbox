@@ -23,6 +23,7 @@ import org.openjdk.jmh.annotations.Fork;
 import org.openjdk.jmh.annotations.Measurement;
 import org.openjdk.jmh.annotations.Mode;
 import org.openjdk.jmh.annotations.OutputTimeUnit;
+import org.openjdk.jmh.annotations.Param;
 import org.openjdk.jmh.annotations.Scope;
 import org.openjdk.jmh.annotations.Setup;
 import org.openjdk.jmh.annotations.State;
@@ -40,6 +41,23 @@ import org.sandbox.ast.api.info.TypeInfo;
 @Fork(1)
 @State(Scope.Benchmark)
 public class WrapperOverheadBenchmark {
+
+	@State(Scope.Thread)
+	public static class QueryInputs {
+		@Param({ "true", "false" })
+		public boolean matching;
+
+		private TypeInfo collectionType;
+		private TypeInfo leftType;
+		private TypeInfo rightType;
+
+		@Setup
+		public void setup() {
+			collectionType = TypeInfo.Builder.of(matching ? "java.util.ArrayList" : "java.util.Map").build();
+			leftType = TypeInfo.Builder.of("java.util.List").build();
+			rightType = TypeInfo.Builder.of(matching ? "java.util.List" : "java.util.Set").build();
+		}
+	}
 	
 	private List<String> rawStrings;
 	private List<TypeInfo> typeInfos;
@@ -82,19 +100,22 @@ public class WrapperOverheadBenchmark {
 	}
 	
 	@Benchmark
-	public boolean rawCollectionCheck() {
-		String typeName = "java.util.ArrayList";
+	public boolean rawCollectionCheck(QueryInputs inputs) {
+		String typeName = inputs.collectionType.qualifiedName();
 		return typeName.equals("java.util.Collection") ||
 			   typeName.equals("java.util.List") ||
 			   typeName.equals("java.util.Set") ||
 			   typeName.equals("java.util.ArrayList") ||
-			   typeName.equals("java.util.LinkedList");
+			   typeName.equals("java.util.LinkedList") ||
+			   typeName.equals("java.util.Queue") ||
+			   typeName.equals("java.util.Deque") ||
+			   typeName.equals("java.util.HashSet") ||
+			   typeName.equals("java.util.TreeSet");
 	}
 	
 	@Benchmark
-	public boolean wrapperCollectionCheck() {
-		TypeInfo type = TypeInfo.Builder.of("java.util.ArrayList").build();
-		return type.isCollection();
+	public boolean wrapperCollectionCheck(QueryInputs inputs) {
+		return inputs.collectionType.isCollection();
 	}
 	
 	@Benchmark
@@ -110,16 +131,12 @@ public class WrapperOverheadBenchmark {
 	}
 	
 	@Benchmark
-	public boolean rawTypeComparison() {
-		String typeName1 = "java.util.List";
-		String typeName2 = "java.util.List";
-		return typeName1.equals(typeName2);
+	public boolean rawTypeComparison(QueryInputs inputs) {
+		return inputs.leftType.qualifiedName().equals(inputs.rightType.qualifiedName());
 	}
 	
 	@Benchmark
-	public boolean wrapperTypeComparison() {
-		TypeInfo type1 = TypeInfo.Builder.of("java.util.List").build();
-		TypeInfo type2 = TypeInfo.Builder.of("java.util.List").build();
-		return type1.equals(type2);
+	public boolean wrapperTypeComparison(QueryInputs inputs) {
+		return inputs.leftType.equals(inputs.rightType);
 	}
 }

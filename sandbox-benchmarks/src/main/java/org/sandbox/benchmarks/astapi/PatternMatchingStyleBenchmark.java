@@ -22,13 +22,15 @@ import org.openjdk.jmh.annotations.Fork;
 import org.openjdk.jmh.annotations.Measurement;
 import org.openjdk.jmh.annotations.Mode;
 import org.openjdk.jmh.annotations.OutputTimeUnit;
+import org.openjdk.jmh.annotations.Param;
 import org.openjdk.jmh.annotations.Scope;
+import org.openjdk.jmh.annotations.Setup;
 import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.Warmup;
 import org.sandbox.ast.api.info.MethodInfo;
 import org.sandbox.ast.api.info.Modifier;
-import org.sandbox.ast.api.info.ParameterInfo;
 import org.sandbox.ast.api.info.TypeInfo;
+import org.sandbox.benchmarks.astapi.MethodInfoBenchmark.QueryInputs;
 
 /**
  * Benchmarks comparing old-style pattern detection with new fluent API.
@@ -41,107 +43,94 @@ import org.sandbox.ast.api.info.TypeInfo;
 @Fork(1)
 @State(Scope.Benchmark)
 public class PatternMatchingStyleBenchmark {
-	
-	@Benchmark
-	public boolean oldStyleIsMathMax() {
-		// Old style: verbose checks
-		String methodName = "max";
-		String declaringType = "java.lang.Math";
-		String[] paramTypes = {"int", "int"};
-		
-		if (!methodName.equals("max")) {
-			return false;
+	private static final int PUBLIC_FLAG = 0x0001;
+	private static final int STATIC_FLAG = 0x0008;
+
+	@State(Scope.Thread)
+	public static class ModifierInputs {
+		@Param({ "true", "false" })
+		public boolean matching;
+
+		private int flags;
+		private Set<Modifier> modifiers;
+
+		@Setup
+		public void setup() {
+			flags = matching ? PUBLIC_FLAG | STATIC_FLAG : PUBLIC_FLAG;
+			modifiers = Modifier.fromJdtFlags(flags);
 		}
-		if (!declaringType.equals("java.lang.Math")) {
-			return false;
+	}
+
+	@State(Scope.Thread)
+	public static class StreamInputs {
+		@Param({ "true", "false" })
+		public boolean streamType;
+		@Param({ "true", "false" })
+		public boolean filterMethod;
+
+		private TypeInfo type;
+		private String methodName;
+
+		@Setup
+		public void setup() {
+			type = TypeInfo.Builder.of(streamType ? "java.util.stream.Stream" : "java.util.List").build();
+			methodName = filterMethod ? "filter" : "map";
 		}
-		if (paramTypes.length != 2) {
-			return false;
-		}
-		return true;
 	}
 	
 	@Benchmark
-	public boolean newStyleIsMathMax() {
-		// New style: fluent API
-		TypeInfo mathType = TypeInfo.Builder.of("java.lang.Math").build();
-		TypeInfo intType = TypeInfo.Builder.of("int").primitive().build();
-		
-		MethodInfo method = MethodInfo.Builder.named("max")
-			.declaringType(mathType)
-			.returnType(intType)
-			.addParameter(ParameterInfo.of("a", intType))
-			.addParameter(ParameterInfo.of("b", intType))
-			.build();
-		
-		return method.isMathMax();
+	public boolean oldStyleIsMathMax(QueryInputs inputs) {
+		return MethodInfoBenchmark.matchesMathMax(inputs.mathMax);
 	}
 	
 	@Benchmark
-	public boolean oldStylePatternDetection() {
-		// Old style: complex nested checks
-		String methodName = "add";
-		String declaringType = "java.util.ArrayList";
-		int paramCount = 1;
-		
-		boolean isListType = declaringType.equals("java.util.List") ||
-							 declaringType.equals("java.util.ArrayList") ||
-							 declaringType.equals("java.util.LinkedList");
-		
-		return methodName.equals("add") && isListType && paramCount == 1;
+	public boolean newStyleIsMathMax(QueryInputs inputs) {
+		return inputs.mathMax.isMathMax();
 	}
 	
 	@Benchmark
-	public boolean newStylePatternDetection() {
-		// New style: fluent chaining
-		TypeInfo listType = TypeInfo.Builder.of("java.util.ArrayList").build();
-		TypeInfo stringType = TypeInfo.Builder.of("java.lang.String").build();
-		TypeInfo boolType = TypeInfo.Builder.of("boolean").primitive().build();
-		
-		MethodInfo method = MethodInfo.Builder.named("add")
-			.declaringType(listType)
-			.returnType(boolType)
-			.addParameter(ParameterInfo.of("element", stringType))
-			.build();
-		
-		return method.isListAdd();
+	public boolean oldStylePatternDetection(QueryInputs inputs) {
+		MethodInfo method = inputs.listAdd;
+		TypeInfo declaringType = method.declaringType();
+		return declaringType != null && "add".equals(method.name())
+				&& isListName(declaringType.qualifiedName()) && method.parameters().size() == 1;
+	}
+
+	private static boolean isListName(String name) {
+		return name.equals("java.util.List") || name.equals("java.util.ArrayList") || name.equals("java.util.LinkedList");
+	}
+
+	@Benchmark
+	public boolean newStylePatternDetection(QueryInputs inputs) {
+		return inputs.listAdd.isListAdd();
 	}
 	
 	@Benchmark
-	public boolean oldStyleModifierChecks() {
-		// Old style: bit operations
-		int flags = 0x0001 | 0x0008; // PUBLIC | STATIC
-		boolean isPublic = (flags & 0x0001) != 0;
-		boolean isStatic = (flags & 0x0008) != 0;
-		return isPublic && isStatic;
+	public boolean oldStyleModifierChecks(ModifierInputs inputs) {
+		int flags = inputs.flags;
+		return (flags & PUBLIC_FLAG) != 0 && (flags & STATIC_FLAG) != 0;
 	}
 	
 	@Benchmark
-	public boolean newStyleModifierChecks() {
-		// New style: enum-based
-		Set<Modifier> modifiers = Modifier.fromJdtFlags(0x0001 | 0x0008);
+	public boolean newStyleModifierChecks(ModifierInputs inputs) {
+		Set<Modifier> modifiers = inputs.modifiers;
 		return modifiers.contains(Modifier.PUBLIC) && modifiers.contains(Modifier.STATIC);
 	}
 	
 	@Benchmark
-	public boolean complexOldStyleCheck() {
-		// Old style: deeply nested logic
-		String typeName = "java.util.stream.Stream";
-		String methodName = "filter";
+	public boolean complexOldStyleCheck(StreamInputs inputs) {
+		String typeName = inputs.type.qualifiedName();
 		
 		boolean isStreamType = typeName.equals("java.util.stream.Stream") ||
 							   typeName.equals("java.util.stream.IntStream") ||
 							   typeName.equals("java.util.stream.LongStream") ||
 							   typeName.equals("java.util.stream.DoubleStream");
 		
-		return isStreamType && methodName.equals("filter");
+		return isStreamType && "filter".equals(inputs.methodName);
 	}
 	
 	@Benchmark
-	public boolean complexNewStyleCheck() {
-		// New style: fluent queries
-		TypeInfo type = TypeInfo.Builder.of("java.util.stream.Stream").build();
-		String methodName = "filter";
-		return type.isStream() && "filter".equals(methodName);
+	public boolean complexNewStyleCheck(StreamInputs inputs) {
+		return inputs.type.isStream() && "filter".equals(inputs.methodName);
 	}
 }
