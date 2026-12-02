@@ -187,9 +187,9 @@
       "exhaustedCategories": []
     },
     "https://github.com/carstenartur/sandbox": {
-      "lastProcessedCommit": "2930c6a28c5662fda22322ad2c4b3c2135fa577f",
-      "lastProcessedDate": "2026-12-01T02:26:14.083867994Z",
-      "totalProcessed": 479,
+      "lastProcessedCommit": "5216a550f5d8494b1985beec8afad705d88d7f6d",
+      "lastProcessedDate": "2026-12-02T02:24:53.837264122Z",
+      "totalProcessed": 551,
       "status": "CATCHING_UP",
       "deferredCommits": [
         {
@@ -522,6 +522,51 @@
           "diffLines": 502,
           "reason": "DIFF_TOO_LARGE",
           "deferredAt": "2026-12-01T02:24:19.188505819Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "c6827894f3ddc5b32d70bffb6afd412d7948dfae",
+          "message": "Refactor AbstractExplicitEncoding: immutable NodeData record, thread-safe collections, locale-correct operations (#189)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-02T02:23:53.409144711Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "08997a0cc937e379fb5d549b87eaec1de7677a0b",
+          "message": "Clean up PMD/SpotBugs warnings in sandbox_junit_cleanup: naming conventions and utility classes (#244)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-02T02:24:08.180576692Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "3810b21388ed465e83e7c7ca0fd140b2ed294fc8",
+          "message": "Document JUnit 3/4 cleanup transformations with comprehensive migration tables (#245)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-02T02:24:08.183463956Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "ce86314563793ee13763dddd8b42ab528edbc31b",
+          "message": "Refactor AbstractTool.java: Remove duplication, translate i18n, add comprehensive JavaDoc (#246)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-02T02:24:22.822589262Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "5e25fc5459659fdc1ab74006fbb99d9838029bec",
+          "message": "Extract utility classes from AbstractTool to improve modularity (#247)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-02T02:24:22.827308474Z",
           "retryCount": 0,
           "maxRetries": 3
         }
@@ -6751,5 +6796,5 @@
       "exhaustedCategories": []
     }
   },
-  "globalTotalProcessed": 55568
+  "globalTotalProcessed": 55640
 }
