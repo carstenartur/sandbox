@@ -152,13 +152,17 @@ workflow configuration so changes to those inputs create a new cache entry.
 For an offline reproduction, the existing **Export CI reproduction inputs**
 manual workflow can restore and export the Maven cache with
 `include_maven_cache=true`. It provisions the qualified SDK and records the normal
-quality-helper and SDK verification results before exporting dependencies. A
+quality-helper, SDK and standalone QA verification results before exporting dependencies. A
 failed verification remains a failed diagnostic run even when export succeeds.
-The `maven-cache-part0/1/2/3-<commit>` artifacts contain ordered archive parts;
-concatenate `maven-cache.part0` through `part3` (when present), validate the
+The `maven-cache-part0-<commit>` through `maven-cache-part8-<commit>` artifacts contain
+ordered archive parts; concatenate all present parts in numeric order, validate the
 included `SHA256SUMS`, and restore the archive into the local `.m2` directory.
-Only `repository` and `wrapper/dists` are exported, without Maven settings or
-credentials. This diagnostic export does not modify the approved inventory.
+Only Maven artifact groups and `wrapper/dists` are exported by default, without
+Maven settings or credentials. Set `include_eclipse_cache=true` when the receiving
+workspace also needs `repository/p2` and `repository/.cache`; otherwise reuse its
+existing target-platform cache to avoid transferring several redundant gigabytes.
+The exported `cache-scope.txt` records the selected scope. This diagnostic export
+does not modify the approved inventory.
 
 ## Build outputs
 

@@ -7,6 +7,10 @@ on:
         description: Restore and export Maven dependencies for offline reproduction
         type: boolean
         default: false
+      include_eclipse_cache:
+        description: Include the larger Eclipse target-platform cache in the export
+        type: boolean
+        default: false
   push:
     branches: [ 'codex/1657-mathematics-cleanup' ]
     paths: [ '.github/workflows/export-ci-reproduction.yml' ]
@@ -101,22 +105,31 @@ jobs:
           OUTPUT_DIR: ${{ runner.temp }}/sandbox-maven-cache
           RESTORED_CACHE_KEY: ${{ steps.maven_cache.outputs.cache-matched-key }}
           RESTORED_QUALITY_CACHE_KEY: ${{ steps.quality_cache.outputs.cache-matched-key }}
+          INCLUDE_ECLIPSE_CACHE: ${{ inputs.include_eclipse_cache }}
         run: |
           set -euo pipefail
           git rev-parse HEAD > "$OUTPUT_DIR/head.txt"
           printf '%s\n' "$RESTORED_CACHE_KEY" > "$OUTPUT_DIR/restored-cache-key.txt"
           printf '%s\n' "$RESTORED_QUALITY_CACHE_KEY" > "$OUTPUT_DIR/restored-quality-cache-key.txt"
           ./mvnw --batch-mode --no-transfer-progress --version > "$OUTPUT_DIR/maven-version.txt"
-          tar -czf "$OUTPUT_DIR/maven-cache.tar.gz" -C "$HOME/.m2" repository wrapper/dists
+          exclusions=()
+          if [[ "$INCLUDE_ECLIPSE_CACHE" != 'true' ]]; then
+            exclusions=(--exclude=repository/p2 --exclude=repository/.cache)
+            printf '%s\n' 'Maven artifact groups and wrapper; reuse the existing Eclipse p2/Tycho cache.' > "$OUTPUT_DIR/cache-scope.txt"
+          else
+            printf '%s\n' 'Complete Maven repository, Eclipse p2/Tycho cache and wrapper.' > "$OUTPUT_DIR/cache-scope.txt"
+          fi
+          du -m -d 2 "$HOME/.m2/repository" | sort -n | tail -20
+          tar "${exclusions[@]}" -czf "$OUTPUT_DIR/maven-cache.tar.gz" -C "$HOME/.m2" repository wrapper/dists
           (cd "$OUTPUT_DIR" && sha256sum maven-cache.tar.gz > SHA256SUMS)
           # Keep each downloadable artifact below the connector's 512 MiB limit.
           split --bytes=500M --numeric-suffixes --suffix-length=1 \
             "$OUTPUT_DIR/maven-cache.tar.gz" "$OUTPUT_DIR/maven-cache.part"
-          if [[ -e "$OUTPUT_DIR/maven-cache.part4" ]]; then
-            echo 'Maven cache exceeds the supported four-part export size.' >&2
+          if [[ -e "$OUTPUT_DIR/maven-cache.part9" ]]; then
+            echo 'Maven cache exceeds the supported nine-part export size; omit the optional Eclipse cache.' >&2
             exit 1
           fi
-          for part in 1 2 3; do
+          for part in 1 2 3 4 5 6 7 8; do
             if [[ -f "$OUTPUT_DIR/maven-cache.part$part" ]]; then
               printf 'part%s=true\n' "$part" >> "$GITHUB_OUTPUT"
             fi
@@ -162,6 +175,56 @@ jobs:
         with:
           name: maven-cache-part3-${{ github.sha }}
           path: ${{ runner.temp }}/sandbox-maven-cache/maven-cache.part3
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Retain Maven cache part 4
+        if: inputs.include_maven_cache && steps.cache_export.outputs.part4 == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: maven-cache-part4-${{ github.sha }}
+          path: ${{ runner.temp }}/sandbox-maven-cache/maven-cache.part4
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Retain Maven cache part 5
+        if: inputs.include_maven_cache && steps.cache_export.outputs.part5 == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: maven-cache-part5-${{ github.sha }}
+          path: ${{ runner.temp }}/sandbox-maven-cache/maven-cache.part5
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Retain Maven cache part 6
+        if: inputs.include_maven_cache && steps.cache_export.outputs.part6 == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: maven-cache-part6-${{ github.sha }}
+          path: ${{ runner.temp }}/sandbox-maven-cache/maven-cache.part6
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Retain Maven cache part 7
+        if: inputs.include_maven_cache && steps.cache_export.outputs.part7 == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: maven-cache-part7-${{ github.sha }}
+          path: ${{ runner.temp }}/sandbox-maven-cache/maven-cache.part7
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Retain Maven cache part 8
+        if: inputs.include_maven_cache && steps.cache_export.outputs.part8 == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: maven-cache-part8-${{ github.sha }}
+          path: ${{ runner.temp }}/sandbox-maven-cache/maven-cache.part8
           compression-level: 0
           retention-days: 3
           if-no-files-found: error

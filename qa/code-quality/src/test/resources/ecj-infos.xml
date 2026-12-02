@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Native ECJ 3.46.0 output: per-source problem totals exclude INFO, the global total includes it. -->
+<compiler name="Eclipse Compiler for Java(TM)" version="v20260528-0407, 3.46.0">
+    <sources>
+        <source output="target" path="INFO_SOURCE_PATH">
+            <problems errors="0" infos="1" problems="0" warnings="0">
+                <problem categoryID="120" charEnd="46" charStart="39" id="ProblemNotAnalysed" line="2" optionKey="org.eclipse.jdt.core.compiler.problem.suppressWarningsNotFullyAnalysed" problemID="1102" severity="INFO">
+                    <message value="At least one of the problems in category &apos;unused&apos; is not analysed due to a compiler option being ignored"/>
+                    <source_context sourceEnd="25" sourceStart="18" value="@SuppressWarnings(&quot;unused&quot;)"/>
+                    <arguments><argument value="org.eclipse.jdt.core.compiler.problem.unusedParameter"/></arguments>
+                </problem>
+            </problems>
+            <classfile path="target/InfoOnly.class"/>
+        </source>
+        <source output="target" path="MIXED_SOURCE_PATH">
+            <problems errors="0" infos="1" problems="1" warnings="1">
+                <problem categoryID="120" charEnd="43" charStart="36" id="ProblemNotAnalysed" line="2" optionKey="org.eclipse.jdt.core.compiler.problem.suppressWarningsNotFullyAnalysed" problemID="1102" severity="INFO">
+                    <message value="At least one of the problems in category &apos;unused&apos; is not analysed due to a compiler option being ignored"/>
+                    <source_context sourceEnd="25" sourceStart="18" value="@SuppressWarnings(&quot;unused&quot;)"/>
+                    <arguments><argument value="org.eclipse.jdt.core.compiler.problem.unusedParameter"/></arguments>
+                </problem>
+                <problem categoryID="120" charEnd="108" charStart="98" id="UnusedWarningToken" line="4" optionKey="org.eclipse.jdt.core.compiler.problem.unusedWarningToken" problemID="536871547" severity="WARNING">
+                    <message value="Unnecessary @SuppressWarnings(&quot;unchecked&quot;)"/>
+                    <source_context sourceEnd="28" sourceStart="18" value="@SuppressWarnings(&quot;unchecked&quot;)"/>
+                    <arguments><argument value="unchecked"/></arguments>
+                </problem>
+            </problems>
+            <classfile path="target/Mixed.class"/>
+        </source>
+    </sources>
+    <stats><problem_summary errors="0" infos="2" problems="3" tasks="0" warnings="1"/></stats>
+</compiler>

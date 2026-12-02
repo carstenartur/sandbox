@@ -182,24 +182,25 @@ public final class CompilerReports {
                     addEcj(scope, source, task, "task", "TASK");
                 }
                 for (Element problems : elements(source, "problems")) {
-                    checkCounts(problems, warnings - previousWarnings, infos - previousInfos, 0, report);
+                    // ECJ counts INFO separately here; the global problem total includes INFO.
+                    checkCounts(problems, warnings - previousWarnings, infos - previousInfos, warnings - previousWarnings, report);
                 }
             }
             var summaries = elements(compiler, "problem_summary");
             if (warnings + infos + tasks == 0 && summaries.isEmpty()) return; // ECJ emits <stats/> on a clean compile.
             if (summaries.size() != 1) throw new IOException("Missing or repeated ECJ summary in " + report);
             var summary = summaries.getFirst();
-            checkCounts(summary, warnings, infos, tasks, report);
+            checkCounts(summary, warnings, infos, warnings + infos + tasks, report);
             if (tasks != Integer.parseInt(summary.getAttribute("tasks"))) throw new IOException("Incomplete ECJ tasks in " + report);
         } catch (NumberFormatException e) {
             throw new IOException("Invalid ECJ report " + report, e);
         }
     }
 
-    private static void checkCounts(Element counts, int warnings, int infos, int tasks, Path report) throws IOException {
+    private static void checkCounts(Element counts, int warnings, int infos, int problems, Path report) throws IOException {
         if (!"0".equals(counts.getAttribute("errors")) || warnings != Integer.parseInt(counts.getAttribute("warnings"))
                 || infos != Integer.parseInt(counts.getAttribute("infos"))
-                || warnings + infos + tasks != Integer.parseInt(counts.getAttribute("problems")))
+                || problems != Integer.parseInt(counts.getAttribute("problems")))
             throw new IOException("Inconsistent ECJ counts in " + report);
     }
 
@@ -208,7 +209,8 @@ public final class CompilerReports {
         if (rule.isBlank() || messages.size() != 1 || messages.getFirst().getAttribute("value").isBlank())
             throw new IOException("Incomplete ECJ diagnostic in " + source.getAttribute("path"));
         addSource("ecj", scope, source.getAttribute("path"), Integer.parseInt(diagnostic.getAttribute("line")),
-                1, Long.parseLong(diagnostic.getAttribute("charStart")), rule, severity + " " + messages.getFirst().getAttribute("value"));
+                1, Long.parseLong(diagnostic.getAttribute("charStart")), rule,
+                severity + " " + portableDiagnostic(messages.getFirst().getAttribute("value")));
     }
 
     private static List<Element> elements(Element root, String tag) {
