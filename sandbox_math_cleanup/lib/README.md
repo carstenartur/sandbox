@@ -4,7 +4,8 @@ The mathematics plug-in and headless QA resolve Regelsuche 0.5.4 from Maven Cent
 The [qualification receipt](qualification.json) binds the six runtime JARs and
 seven POMs to their SHA-256 digests and the tagged source revision. The
 [previous source receipt](qualification-716bda33.json) identifies the SDK
-used for the existing Eclipse screenshots and development measurements.
+used for the earlier Eclipse captures and development measurements. The five
+Bouncy Castle gallery captures now identify the released SDK.
 
 Run the shared bootstrap before the first local build:
 
