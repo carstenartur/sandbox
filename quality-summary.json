@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceCommit": "a4dc8d515f861745afd1e162e242629237c33bad",
-  "generatedAt": "2026-12-01T19:58:15Z",
+  "generatedAt": "2026-12-02T00:59:10Z",
   "tests": {
     "total": 8831,
     "passed": 8820,
@@ -10,6 +10,6 @@
   },
   "coverage": {
     "metric": "INSTRUCTION",
-    "percent": 0.7463384939926335
+    "percent": 0.7463188574923068
   }
 }
