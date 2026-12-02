@@ -10,9 +10,8 @@ supplement symbolic proof; finite samples are not the proof.
 
 ## Guarded quadratic-root qualification
 
-First [install the pinned source SDK](../../sandbox_math_cleanup/lib/README.md).
-The new API requires that exact `0.5.4-SNAPSHOT` source build and Temurin
-25.0.5. Then run the ordinary source-analysis qualification:
+Resolve the [qualified Central SDK](../../sandbox_math_cleanup/lib/README.md)
+and use Java 25 to run the ordinary source-analysis qualification:
 
 ```bash
 ./mvnw -f qa/math-optimization/pom.xml \

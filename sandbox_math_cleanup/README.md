@@ -173,10 +173,10 @@ selection and full Nat256-addition optimization remain outside the supported fra
 
 ## Current implementation and qualification
 
-The current packaged dependency is the source-built
-`io.github.carstenartur:regelsuche-optimization-sdk:0.5.4-SNAPSHOT`; its exact JAR,
-source identity and reproducible build inputs are recorded in
-[lib/qualification.json](lib/qualification.json). The dated qualification
+The packaged dependency is
+`io.github.carstenartur:regelsuche-optimization-sdk:0.5.4` from Maven Central.
+The [qualification receipt](lib/qualification.json) records the source revision
+and SHA-256 digests of the runtime JARs and POMs. The dated qualification
 checkpoints below retain their original dependency versions and evidence.
 Other Regelsuche capabilities, including Hall/Hunter certificates,
 Bernstein/Gram positivity and Montgomery planning, still require their own

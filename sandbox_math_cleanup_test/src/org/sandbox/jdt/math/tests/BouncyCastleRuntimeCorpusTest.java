@@ -176,7 +176,9 @@ class BouncyCastleRuntimeCorpusTest {
         var previous = mapper.readTree(sdk.resolve("qualification-2026-11-26-guarded-field.json").toFile());
         var parity = mapper.readTree(sdk.resolve("qualification-2026-11-27-parity-observations.json").toFile());
         var byteTable = mapper.readTree(sdk.resolve("qualification-2026-11-28-byte-table.json").toFile());
-        return List.of(SdkIdentity.fromQualification(currentQualification), SdkIdentity.fromQualification(byteTable),
+        var sourcePin = mapper.readTree(sdk.resolve("qualification-716bda33.json").toFile());
+        return List.of(SdkIdentity.fromQualification(currentQualification), SdkIdentity.fromQualification(sourcePin),
+                SdkIdentity.fromQualification(byteTable),
                 SdkIdentity.fromQualification(parity),
                 SdkIdentity.fromQualification(previous), SdkIdentity.fromQualification(historical));
     }

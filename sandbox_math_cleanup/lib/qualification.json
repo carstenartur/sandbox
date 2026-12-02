@@ -1,56 +1,44 @@
 {
-  "artifact": "io.github.carstenartur:regelsuche-optimization-sdk:0.5.4-SNAPSHOT",
-  "version": "0.5.4-SNAPSHOT",
-  "distribution": "commit-pinned source build",
+  "artifact": "io.github.carstenartur:regelsuche-optimization-sdk:0.5.4",
+  "version": "0.5.4",
+  "distribution": "Maven Central",
   "sourceRepository": "https://github.com/carstenartur/Regelsuche",
-  "sourceRevision": "716bda333bd81e2c3e859c4f33d03155523c8a90",
-  "sourceTree": "019ac2cc7f7e00fa98b1f0c83cb6f8c7d001f19c",
-  "javaCompiler": "Temurin 25.0.5+8",
-  "buildOutputTimestamp": "2026-11-28T00:00:00Z",
-  "jarSha256": "ea60c50d2b85788a2895c5aedaa33400551427c1398e93d934c37a4ce6bc3cf9",
+  "sourceRevision": "40b391317f441f7b60292b67210e35767d81479c",
+  "sourceTree": "d86d61f5bec25bed4ab0ebf875a0e031f676746f",
+  "jarSha256": "53ca18c32ee3bbdcfb12a93e9b73c4b123bcbca8c4cf706b492878886da83bd4",
   "artifacts": [
     {
       "artifactId": "regelsuche-core",
-      "sha256": "dc0e95607673ab7d6d13d87b0ec65bc7f1faf0f81c84452f6b1112773dab2b97"
+      "sha256": "02d3290d5cdc006b9a664c326c9327ea97908a3f527e1c9bc60105215af9e5f7"
     },
     {
       "artifactId": "regelsuche-egraph",
-      "sha256": "9cb0d54f28cfc90bafd3d840ee4f18c00421a645a0ebafc1e50ce05d010a2a9d"
+      "sha256": "bf3a4822b81795c0090c3186618e586268b8418872fbd8dc25f3d265bf642752"
     },
     {
       "artifactId": "regelsuche-search",
-      "sha256": "0ef6df0f221fe28b8043c3f284f046d0847b0c9ff0978eb1026882d7bb8c6357"
+      "sha256": "5516dc8bc8a2eda62d0b73ff9a2e5aa71299a660bc78cb2e95d5f4e46c73ca28"
     },
     {
       "artifactId": "regelsuche-validation",
-      "sha256": "0eb539bfb1f146c2ba40773d9d6f59166ea8e5e80bf0e94c569c7e964cdf1395"
+      "sha256": "0a856ea58a7552167c0b777815240fdcee2af3a510421613a2c3d6857ecf1b8c"
     },
     {
       "artifactId": "regelsuche-math-algorithms",
-      "sha256": "9e2c3046c7c5725dd19cb126bdd9e44a2281c4b15099c180876f30b78b46e04a"
+      "sha256": "c109f462510c7165ddad8eda9c83d160a0f1080a988f1e46d57998f1744c59e9"
     },
     {
       "artifactId": "regelsuche-optimization-sdk",
-      "sha256": "ea60c50d2b85788a2895c5aedaa33400551427c1398e93d934c37a4ce6bc3cf9"
+      "sha256": "53ca18c32ee3bbdcfb12a93e9b73c4b123bcbca8c4cf706b492878886da83bd4"
     }
   ],
-  "tests": {
-    "reactor": 3650,
-    "failures": 0,
-    "errors": 0,
-    "skipped": 1
-  },
-  "reproducibleBuilds": 2,
-  "mavenVersions": [
-    "3.9.16"
-  ],
   "pomSha256": {
-    "regelsuche-parent": "2d75376a224f3c48afb3aa288cc252f641a55d2e37cc75971152fdd031023245",
-    "regelsuche-core": "a51e1ce2b634439ccd1a697b9568f9fc8332bc0e201b30cf56b1b2cf651c4e32",
-    "regelsuche-egraph": "ff2a2241fbc36444824da19b80b6159b6460a5c2471c82091b7c7ee5f897e4e4",
-    "regelsuche-search": "9c7ada94eca6ee9df851bcac1653533a75c4c266d4742f725884681051ed7436",
-    "regelsuche-validation": "f7c9049eb61fec70774a55aef729ba80908a89ce8e125c51ce28e3dddd4fe227",
-    "regelsuche-math-algorithms": "9b9855e6ce9ec9a3f6a0312757896021e7729115ddb30f403546f06bb515b942",
-    "regelsuche-optimization-sdk": "7c6cfd36a3f657c4d92eedbeb6474a26b1826e0825c8adf00b893c9d0787ed65"
+    "regelsuche-parent": "263e66904fab93e9f00a87885bda84daec69b9b6ea191adc36d33fe4f8021150",
+    "regelsuche-core": "91aeceb8ff4f100aa3ca65814cc0f4aa9f909860e9522b0f88fb0e33f401ec76",
+    "regelsuche-egraph": "bfd19f6c4a05d0478d96b52d56f860ccbc86f95b0002995129ea8cb1e0c8b6b4",
+    "regelsuche-search": "f8f767f88d6621d22ece5d732951436840b5f337206b059142d535a4488b8258",
+    "regelsuche-validation": "088a331ca60360bb3074385f5a796fe8e8f47b16ec97b64e9f013a1aaa27b917",
+    "regelsuche-math-algorithms": "10328780d5f2389773f1e808caf9965deb2670616605a20584a999f7042bcbd1",
+    "regelsuche-optimization-sdk": "aed0b821fb647e090b2624287708dfa270d15e7c54a75729cf65f9a23c9b490d"
   }
 }
