@@ -170,6 +170,15 @@ class PagesBuildTest(unittest.TestCase):
                 self.assertEqual(201, MODULE.select_pages_build(api, "owner/repository", expected)["statusCode"])
                 self.assertEqual(["GET", "POST"], [method for method, _ in api.requests])
 
+    def test_requests_first_build_when_there_is_no_build_history(self) -> None:
+        api = FakeApi([
+            MODULE.ApiResponse(404, {"message": "Not Found"}),
+            MODULE.ApiResponse(201, {"status": "queued"}),
+        ])
+        result = MODULE.select_pages_build(api, "owner/repository", "a" * 40)
+        self.assertEqual(201, result["statusCode"])
+        self.assertEqual(["GET", "POST"], [method for method, _ in api.requests])
+
     def test_build_request_accepts_queued_conflict(self) -> None:
         api = FakeApi([MODULE.ApiResponse(409, {"message": "already queued"})])
 
