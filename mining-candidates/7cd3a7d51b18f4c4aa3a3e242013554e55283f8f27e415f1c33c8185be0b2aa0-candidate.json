@@ -20,7 +20,7 @@
     "successful": false,
     "stage": "BEFORE_MATCH",
     "message": "Positive example is ambiguous: expected one replacement but got 3",
-    "verifiedAt": "2026-12-01T02:26:42.730844196Z",
+    "verifiedAt": "2026-12-02T02:25:23.424608714Z",
     "verifierVersion": "9",
     "matches": 3,
     "replacements": 3
