@@ -102,6 +102,34 @@ class VerificationMavenWrapperContractTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = { "codeql.yml", "codacy.yml" })
+    void scannerCachesCanReuseVerifiedBuildsBeforeSdkProvisioning(String file) throws IOException {
+        String scanner = workflow(file);
+        String restore = repositoryCache(scanner);
+        String producer = repositoryCache(workflow("maven.yml"));
+        var key = Pattern.compile("(?m)^[ ]*key: (.+)$").matcher(producer);
+        assertTrue(key.find(), "The Maven verification cache must declare its key");
+        String producerKey = key.group(1);
+        var candidates = restore.lines().map(String::strip)
+                .map(line -> line.replaceFirst("^(?:key|restore-keys):\\s*", ""))
+                .filter(line -> !line.isEmpty() && !line.equals("|")).toList();
+        for (String job : new String[] { "build", "oomph" }) {
+            String savedKey = producerKey.replace("${{ github.job }}", job);
+            assertTrue(candidates.stream().anyMatch(savedKey::startsWith),
+                    () -> file + " cannot restore the completed " + job + " dependency cache");
+        }
+        assertTrue(scanner.indexOf(restore) < scanner.indexOf(step(scanner, "Provision the pinned mathematics SDK")),
+                "Restore the dependency archive before the SDK bootstrap needs its Maven plugins");
+    }
+
+    private static String repositoryCache(String workflow) {
+        return Stream.of(workflow.split("(?m)(?=^[ ]*- (?:name|uses): )"))
+                .filter(block -> block.contains("path: ~/.m2/repository"))
+                .filter(block -> !block.contains("uses: actions/cache/save@"))
+                .findFirst().orElseThrow(() -> new AssertionError("No Maven dependency restore step"));
+    }
+
     private static void assertPinned(String workflow, Invocation invocation) {
         String bootstrap = step(workflow, "Verify pinned Maven Wrapper");
         assertTrue(bootstrap.contains("run: ./mvnw --batch-mode --no-transfer-progress --version"));

@@ -49,17 +49,31 @@ jobs:
       with:
         java-version: '25.0.5+8'
         distribution: 'temurin'
-        cache: maven
+
+    - name: Cache pinned Maven Wrapper
+      uses: actions/cache@v6
+      with:
+        path: ~/.m2/wrapper/dists
+        key: maven-wrapper-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
 
     - name: Verify pinned Maven Wrapper
       run: ./mvnw --batch-mode --no-transfer-progress --version
 
-    - name: Cache Maven dependencies
-      uses: actions/cache@v6
+    - name: Restore Maven dependencies from verified builds
+      id: maven_cache
+      uses: actions/cache/restore@v6
       with:
         path: ~/.m2/repository
-        key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml', 'sandbox_target/*.target') }}
-        restore-keys: ${{ runner.os }}-maven-
+        # Keep the Linux-maven family available to existing downstream readers.
+        key: ${{ runner.os }}-maven-scanner-v1-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/actions/provision-regelsuche/action.yml', '.github/workflows/codeql.yml', '.github/workflows/codacy.yml') }}
+        restore-keys: |
+          maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
+          maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
+          ${{ runner.os }}-maven-scanner-v1-${{ runner.arch }}-
+          maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
+          maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-
+          ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml', 'sandbox_target/*.target') }}
+          ${{ runner.os }}-maven-
 
     - name: Provision the pinned mathematics SDK
       uses: ./.github/actions/provision-regelsuche
@@ -77,6 +91,13 @@ jobs:
     # make CodeQL validate a different build than the normal Maven workflow.
     - name: Build with Maven
       run: ./mvnw -B -DskipTests clean package
+
+    - name: Save completed Maven dependencies
+      if: steps.maven_cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ~/.m2/repository
+        key: ${{ steps.maven_cache.outputs.cache-primary-key }}
 
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v4

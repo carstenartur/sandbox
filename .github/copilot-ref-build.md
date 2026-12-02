@@ -110,6 +110,17 @@ occupying the same immutable cache key while omitting the SDK bootstrap or Oomph
 plugins. The Maven Wrapper distribution has a separate key based only on its
 properties, so changing a POM does not require downloading Maven again.
 
+CodeQL and Codacy also restore the completed reactor and Oomph caches before
+provisioning the SDK. They prefer an exact scanner cache, then exact verification
+keys, and finally previous scanner/verification entries and legacy CodeQL keys.
+CodeQL saves its completed dependency set immediately after the Maven build, so
+a later analysis failure does not discard successful dependency downloads. Its
+key retains the `Linux-maven-` family used by downstream workflows and includes
+the SDK qualification, bootstrap sources, Maven configuration and scanner
+workflows. Codacy reuses these archives without writing a competing copy. Both
+scanners restore the shared Wrapper cache separately; a Wrapper hit alone is not
+evidence that dependencies were restored.
+
 A cache hit does not establish dependency completeness or replace a Maven command.
 Declared versions are still resolved, qualified SDK hashes are still checked, and
 new or missing dependencies may still require network access. An exact cache hit
