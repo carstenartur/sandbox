@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "BEFORE_PARSE",
     "message": "Java compile error at line 26: Type mismatch: cannot convert from AdvancedQuickAssistProcessor.InfixExpression.Operator to InfixExpression.Operator",
-    "verifiedAt": "2026-12-01T02:26:32.142862057Z",
+    "verifiedAt": "2026-12-02T02:25:13.534464495Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

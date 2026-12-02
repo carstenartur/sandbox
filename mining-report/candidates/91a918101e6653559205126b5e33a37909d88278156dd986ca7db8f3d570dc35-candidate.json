@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "BEFORE_PARSE",
     "message": "Java compile error at line 10: org.eclipse.jface.preference cannot be resolved to a type",
-    "verifiedAt": "2026-12-01T02:26:38.119494264Z",
+    "verifiedAt": "2026-12-02T02:25:19.109616882Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "NEGATIVE_MATCH",
     "message": "Negative example unexpectedly matched 1 time(s)",
-    "verifiedAt": "2026-12-01T02:26:26.908002304Z",
+    "verifiedAt": "2026-12-02T02:25:08.511034782Z",
     "verifierVersion": "9",
     "matches": 1,
     "replacements": 1
