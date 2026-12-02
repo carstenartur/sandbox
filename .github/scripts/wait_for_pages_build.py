@@ -102,13 +102,22 @@ def get_pages_site(api: GitHubApi, repository: str) -> dict[str, object]:
     return require_object(response.payload, "Pages site lookup")
 
 
-def get_latest_build(api: GitHubApi, repository: str) -> dict[str, object]:
+def get_latest_build(api: GitHubApi, repository: str, *, allow_missing: bool = False) -> dict[str, object]:
     response = api.request("GET", f"repos/{repository}/pages/builds/latest")
+    if allow_missing and response.status == 404:
+        return {}
     if response.status != 200:
         raise RuntimeError(
             f"Could not read latest GitHub Pages build: HTTP {response.status}: {error_message(response.payload)}"
         )
     return require_object(response.payload, "Latest Pages build lookup")
+
+
+def select_pages_build(api: GitHubApi, repository: str, expected_commit: str) -> dict[str, object]:
+    latest = get_latest_build(api, repository, allow_missing=True)
+    if latest.get("commit") == expected_commit and latest.get("status") in {"queued", "building", "built"}:
+        return {"reused": True, "commit": expected_commit, "status": latest["status"]}
+    return request_pages_build(api, repository)
 
 
 def validate_pages_source(site: dict[str, object], expected_branch: str) -> None:
@@ -156,7 +165,9 @@ def await_pages_build(
         )
         if commit == expected_commit and status == "built":
             return build, observations, requests
-        if commit == expected_commit and status in TERMINAL_FAILURE_STATES:
+        # A push and an explicit Pages build can target the same commit.
+        # The superseded build may report an error before its replacement starts.
+        if attempt == attempts and commit == expected_commit and status in TERMINAL_FAILURE_STATES:
             raise RuntimeError(f"GitHub Pages build for {expected_commit} failed: {error_message(error)}")
 
         # HTTP 409 means another Pages build was already queued. Once that build
@@ -202,7 +213,7 @@ def main() -> int:
         report["site"] = site
         validate_pages_source(site, args.expected_source_branch)
         report["requestedAt"] = datetime.now(timezone.utc).isoformat()
-        initial_request = request_pages_build(api, args.repository)
+        initial_request = select_pages_build(api, args.repository, args.expected_commit)
         build, observations, requests = await_pages_build(
             api,
             args.repository,

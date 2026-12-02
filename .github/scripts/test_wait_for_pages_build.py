@@ -54,6 +54,23 @@ class PagesBuildTest(unittest.TestCase):
         self.assertEqual(3, len(observations))
         self.assertEqual([{"statusCode": 201}], requests)
 
+    def test_accepts_replacement_build_after_error_for_same_commit(self) -> None:
+        expected = "7" * 40
+        api = FakeApi([
+            MODULE.ApiResponse(200, {"commit": expected, "status": status})
+            for status in ("errored", "building", "built")
+        ])
+
+        build, observations, requests = MODULE.await_pages_build(
+            api, "owner/repository", expected, attempts=3, delay_seconds=0,
+            initial_request={"statusCode": 201}, sleep=lambda _: None,
+        )
+
+        self.assertEqual("built", build["status"])
+        self.assertEqual(["errored", "building", "built"], [o["status"] for o in observations])
+        self.assertEqual([{"statusCode": 201}], requests)
+        self.assertTrue(all(method == "GET" for method, _ in api.requests))
+
     def test_rejects_failed_exact_commit(self) -> None:
         expected = "c" * 40
         api = FakeApi(
@@ -133,6 +150,25 @@ class PagesBuildTest(unittest.TestCase):
     def test_requires_legacy_gh_pages_root_source(self) -> None:
         with self.assertRaisesRegex(RuntimeError, "does not match"):
             MODULE.validate_pages_source({"source": {"branch": "main", "path": "/docs"}}, "gh-pages")
+
+    def test_reuses_active_or_published_build_only_for_exact_commit(self) -> None:
+        expected = "8" * 40
+        for status in ("queued", "building", "built"):
+            with self.subTest(status=status):
+                api = FakeApi([MODULE.ApiResponse(200, {"commit": expected, "status": status})])
+                self.assertTrue(MODULE.select_pages_build(api, "owner/repository", expected)["reused"])
+                self.assertEqual(["GET"], [method for method, _ in api.requests])
+
+    def test_requests_build_when_latest_commit_is_different_or_failed(self) -> None:
+        expected = "8" * 40
+        for commit, status in (("9" * 40, "built"), (expected, "errored")):
+            with self.subTest(commit=commit, status=status):
+                api = FakeApi([
+                    MODULE.ApiResponse(200, {"commit": commit, "status": status}),
+                    MODULE.ApiResponse(201, {"status": "queued"}),
+                ])
+                self.assertEqual(201, MODULE.select_pages_build(api, "owner/repository", expected)["statusCode"])
+                self.assertEqual(["GET", "POST"], [method for method, _ in api.requests])
 
     def test_build_request_accepts_queued_conflict(self) -> None:
         api = FakeApi([MODULE.ApiResponse(409, {"message": "already queued"})])
