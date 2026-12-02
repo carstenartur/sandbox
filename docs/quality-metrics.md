@@ -26,11 +26,15 @@ When replacing a native **Restrict code coverage** rule, first validate this imp
 
 ## Required code findings
 
-The technical ruleset requires **CodeQL**, **Spotbugs (reported by Codacy)** and
+The approved technical ruleset configuration requires **CodeQL**, **Spotbugs (reported by Codacy)** and
 **Checkstyle (reported by Codacy)**, with alerts and security alerts set to
 **All**. CodeQL and Codacy run for every pull request to `main`, including
 documentation changes. Codacy's scanner runs without a project token on forks;
 publishing a report never substitutes for the required analysis result.
+The Codacy workflow validates the complete reported run set and its successful
+invocation evidence before uploading. Missing or incomplete results, failed
+analysis, unsupported extra runs and failed required uploads make the reporting
+job fail; it never truncates the result set to fit the available upload steps.
 
 The required Maven and metrics checks also execute the local Java occurrence
 gate described in [the build reference](../.github/copilot-ref-build.md).
@@ -39,9 +43,11 @@ source-specific findings are versioned legacy debt, not repaired vulnerabilities
 new occurrences and incomplete evidence are rejected. Cleanup fixtures retain
 their independent before/after compiler-diagnostic assertions.
 
-Technical quality requirements have no administrator bypass. Formal approval is
+After the implementation passes exact-head verification, the technical quality
+requirements must be saved without an administrator bypass. Formal approval is
 maintained by the separate review ruleset. Required-status branch freshness stays
-disabled, avoiding a full base rebuild after every unrelated merge.
+disabled, avoiding a full base rebuild after every unrelated merge. The saved
+GitHub configuration must be checked as part of final integration.
 
 ## Build and report publication
 

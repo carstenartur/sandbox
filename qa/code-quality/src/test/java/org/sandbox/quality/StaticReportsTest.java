@@ -39,6 +39,88 @@ class StaticReportsTest {
         assertThrows(IOException.class, () -> StaticReports.spotbugs(root, report, main, root.resolve("absent")));
     }
 
+    @Test void primaryClassAndMethodSourcesOwnTheFinding() throws IOException {
+        Path main = classes("target/classes", Finding.class);
+        Path tests = classes("target/test-classes", StaticReportsTest.class);
+        Path sources = Files.createDirectories(root.resolve("src/test/java/org/sandbox/quality"));
+        Files.writeString(sources.resolve("StaticReportsTest.java"), "class StaticReportsTest {}", StandardCharsets.UTF_8);
+        Files.writeString(sources.resolve("Finding.java"), "class Finding {}", StandardCharsets.UTF_8);
+        Map<Finding, Integer> expected = Map.of(new Finding("spotbugs:4.10.5",
+                "src/test/java/org/sandbox/quality/StaticReportsTest.java", "EI_EXPOSE_REP",
+                "same-hash:priority=2:Class:org.sandbox.quality.StaticReportsTest:::Method:org.sandbox.quality.StaticReportsTest:get:()Ljava/lang/Object;"), 1);
+        String primarySource = "<SourceLine classname='org.sandbox.quality.StaticReportsTest' "
+                + "sourcepath='org/sandbox/quality/StaticReportsTest.java'/>";
+        String secondarySource = "<SourceLine classname='org.sandbox.quality.Finding' "
+                + "sourcepath='org/sandbox/quality/Finding.java'/>";
+        for (String annotation : List.of("Class", "Method")) {
+            String owned = bug(3).replace("Class".equals(annotation)
+                            ? "<Class classname='org.sandbox.quality.StaticReportsTest' primary='true'/>"
+                            : "<Method classname='org.sandbox.quality.StaticReportsTest' name='get' signature='()Ljava/lang/Object;' primary='true'/>",
+                            "Class".equals(annotation)
+                                    ? "<Class classname='org.sandbox.quality.StaticReportsTest' primary='true'>" + primarySource + "</Class>"
+                                    : "<Method classname='org.sandbox.quality.StaticReportsTest' name='get' signature='()Ljava/lang/Object;' primary='true'>" + primarySource + "</Method>")
+                    .replace("<SourceLine sourcepath='org/sandbox/quality/StaticReportsTest.java' start='3' primary='true'/>", secondarySource);
+            Path report = report(main, tests, CLEAN, 1, owned, Finding.class, StaticReportsTest.class);
+            assertEquals(expected, StaticReports.spotbugs(root, report, main, tests), annotation);
+        }
+    }
+
+    @Test void anUnrelatedSecondarySourceCannotReplaceMissingPrimaryOwnership() throws IOException {
+        Path tests = classes("target/test-classes", StaticReportsTest.class);
+        Path sources = Files.createDirectories(root.resolve("src/test/java/org/sandbox/quality"));
+        Files.writeString(sources.resolve("Finding.java"), "class Finding {}", StandardCharsets.UTF_8);
+        String secondary = bug(3).replace("<SourceLine sourcepath='org/sandbox/quality/StaticReportsTest.java' start='3' primary='true'/>",
+                "<SourceLine classname='org.sandbox.quality.Finding' sourcepath='org/sandbox/quality/Finding.java'/>");
+        Path report = report(root.resolve("classes"), tests, CLEAN, 1, secondary, StaticReportsTest.class);
+        assertThrows(IOException.class, () -> StaticReports.spotbugs(root, report, root.resolve("classes"), tests));
+    }
+
+    @Test void conflictingPrimarySourcesAreNotArbitrarilySelected() throws IOException {
+        Path tests = classes("target/test-classes", StaticReportsTest.class);
+        Path sources = Files.createDirectories(root.resolve("src/test/java/org/sandbox/quality"));
+        Files.writeString(sources.resolve("StaticReportsTest.java"), "class StaticReportsTest {}", StandardCharsets.UTF_8);
+        Files.writeString(sources.resolve("Finding.java"), "class Finding {}", StandardCharsets.UTF_8);
+        String conflict = bug(3).replace("<Class classname='org.sandbox.quality.StaticReportsTest' primary='true'/>",
+                "<Class classname='org.sandbox.quality.StaticReportsTest' primary='true'>"
+                + "<SourceLine sourcepath='org/sandbox/quality/Finding.java'/></Class>");
+        Path report = report(root.resolve("classes"), tests, CLEAN, 1, conflict, StaticReportsTest.class);
+        assertThrows(IOException.class, () -> StaticReports.spotbugs(root, report, root.resolve("classes"), tests));
+    }
+
+    @Test void compiledInputsResolveNestedSourcesWithoutSearchingUncompiledFixtures() throws IOException {
+        Path tests = classes("target/test-classes", StaticReportsTest.class);
+        Path nested = Files.createDirectories(root.resolve("nested/module/src/org/sandbox/quality"));
+        Path compiled = Files.writeString(nested.resolve("StaticReportsTest.java"),
+                "package org.sandbox.quality; class StaticReportsTest {}", StandardCharsets.UTF_8);
+        Path fixture = Files.createDirectories(root.resolve("fixtures/unused/org/sandbox/quality"));
+        Files.writeString(fixture.resolve("StaticReportsTest.java"), "class StaticReportsTest {}", StandardCharsets.UTF_8);
+        Files.writeString(root.resolve("quality-javac-test.log"),
+                "[parsing started SimpleFileObject[" + compiled + "]]\n[total 1ms]\n", StandardCharsets.UTF_8);
+        Path report = report(root.resolve("classes"), tests, CLEAN, 1, bug(3), StaticReportsTest.class);
+        Files.writeString(report, Files.readString(report, StandardCharsets.UTF_8)
+                .replace("<SrcDir>" + root.resolve("src/test/java") + "</SrcDir>", "<SrcDir>" + root + "</SrcDir>"),
+                StandardCharsets.UTF_8);
+        var found = StaticReports.spotbugs(root, report, root.resolve("classes"), tests);
+        assertEquals(1, found.size());
+        assertEquals("nested/module/src/org/sandbox/quality/StaticReportsTest.java", found.keySet().iterator().next().source());
+    }
+
+    @Test void nonemptyCompilerEvidenceRequiresOneMatchingSource() throws IOException {
+        Path tests = classes("target/test-classes", StaticReportsTest.class);
+        Path sources = Files.createDirectories(root.resolve("src/test/java/org/sandbox/quality"));
+        Path primary = Files.writeString(sources.resolve("StaticReportsTest.java"), "class StaticReportsTest {}", StandardCharsets.UTF_8);
+        Path nested = Files.createDirectories(root.resolve("another/src/org/sandbox/quality"));
+        Path duplicate = Files.writeString(nested.resolve("StaticReportsTest.java"), "class StaticReportsTest {}", StandardCharsets.UTF_8);
+        Path unrelated = Files.writeString(nested.resolve("Other.java"), "class Other {}", StandardCharsets.UTF_8);
+        Path report = report(root.resolve("classes"), tests, CLEAN, 1, bug(3), StaticReportsTest.class);
+        for (List<Path> inputs : List.of(List.of(primary, duplicate), List.of(unrelated))) {
+            StringBuilder log = new StringBuilder();
+            for (Path input : inputs) log.append("[parsing started SimpleFileObject[").append(input).append("]]\n");
+            Files.writeString(root.resolve("quality-javac-test.log"), log.append("[total 1ms]\n"), StandardCharsets.UTF_8);
+            assertThrows(IOException.class, () -> StaticReports.spotbugs(root, report, root.resolve("classes"), tests), inputs.toString());
+        }
+    }
+
     @Test void explicitCleanStatusIsRequired() throws IOException {
         Path main = classes("target/classes", Finding.class);
         Path absent = root.resolve("absent");

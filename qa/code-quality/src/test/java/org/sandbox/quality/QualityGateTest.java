@@ -85,4 +85,21 @@ class QualityGateTest {
         args[0] = "skip";
         assertThrows(IllegalArgumentException.class, () -> QualityGate.main(args));
     }
+
+    @Test void lifecycleRejectsMissingCheckstyleCoverage() throws IOException {
+        Path module = Files.createDirectories(directory.resolve("module"));
+        Path sources = Files.createDirectories(module.resolve("src/main/java"));
+        Path source = sources.resolve("Example.java");
+        Files.writeString(source, "class Example {}", StandardCharsets.UTF_8);
+        Path target = Files.createDirectories(module.resolve("target"));
+        Files.writeString(target.resolve("quality-javac-main.log"),
+                "[parsing started SimpleFileObject[" + source + "]]\n[total 1ms]\n", StandardCharsets.UTF_8);
+        String[] args = { "verify", directory.toString(), module.toString(), target.toString(),
+                target.resolve("classes").toString(), target.resolve("test-classes").toString(), "jar",
+                sources.toString(), module.resolve("src/test/java").toString() };
+        assertThrows(IOException.class, () -> QualityGate.main(args));
+        Files.writeString(target.resolve("checkstyle-result.xml"),
+                "<checkstyle version='14.1.0'><file name='" + source + "'/></checkstyle>", StandardCharsets.UTF_8);
+        assertDoesNotThrow(() -> QualityGate.main(args));
+    }
 }

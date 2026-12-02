@@ -1,6 +1,7 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>org.sandbox</groupId><artifactId>sandbox-quality-parent</artifactId><version>1</version><relativePath>../quality-parent/pom.xml</relativePath></parent>
   <groupId>org.sandbox.qa</groupId><artifactId>upstream-css-cleanups</artifactId><version>1.0.0-SNAPSHOT</version>
   <name>Pinned upstream CSS cleanup qualification</name>
   <properties>
@@ -46,6 +47,10 @@
           <testInclude>qa/upstream-css-cleanups/src/test/java/**/*.java</testInclude>
           <testInclude>sandbox_common_test/src/org/sandbox/jdt/triggerpattern/test/policy/PinnedGitRepository.java</testInclude>
         </testIncludes></configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-checkstyle-plugin</artifactId>
+        <configuration><includes>qa/upstream-css-cleanups/src/test/java/**/*.java,sandbox_common_test/src/org/sandbox/jdt/triggerpattern/test/policy/PinnedGitRepository.java</includes></configuration>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.6.0</version>

@@ -77,12 +77,18 @@ occurrence inventory in `qa/code-quality/baseline/<module>/findings.tsv`.
 Checkstyle runs the repository configuration for production and test sources at
 severity `info` or higher. Ordinary Maven test classes and PDE test bundles are
 included. The compatibility support module retains its Java 21 release target.
+Checkstyle's XML report must account for every source recorded by the native
+compiler, including annotation-generated sources. A successful process with an
+empty, incomplete or error-bearing report is insufficient.
 
 The strict SpotBugs scan uses engine 4.10.5, Find Security Bugs 1.14.0 and
 sb-contrib 7.7.4 at Low priority, with test bytecode and complete dependencies.
 This is broader than the hosted Codacy configuration. Existing compile-phase
 filters do not carry into this strict report. The new gate itself has no legacy
 allowances.
+The strict executions remain enabled when a specialized build skips the older
+compile-phase SpotBugs invocation. `spotbugs.skip`, `checkstyle.skip`,
+`checkstyle.skipExec` and `exec.skip` do not bypass the verify-phase quality contract.
 
 New identities, additional equal occurrences, analyzer errors, missing classes,
 and missing or inconsistent reports fail the build. Removed findings require
@@ -97,6 +103,22 @@ run the verify-phase gate. Quick checks of the gate implementation itself use
 remain under each module's `target/quality-*`; Maven CI archives them on failure.
 The explicit Java `inventory` command writes candidates only. It does not edit
 the versioned baseline or turn a failing verification into a success.
+
+The SDK bootstrap, Oomph verifier, mathematics qualification and upstream Java/CSS
+qualification use `qa/quality-parent/pom.xml` for the same native checks without
+loading the Eclipse target platform. Required Maven CI additionally compiles and
+analyzes the three standalone QA modules that are outside the main reactor:
+
+```bash
+for module in qa/math-optimization qa/upstream-cleanups qa/upstream-css-cleanups; do
+  ./mvnw --batch-mode --no-transfer-progress -f "$module/pom.xml" \
+    -DskipTests -Dskip.installnodenpm=true -Dskip.npm=true clean verify
+done
+```
+
+This command still compiles test sources and analyzes their bytecode; it skips
+executing the external upstream corpora and their Node/npm runtime setup.
+The specialized QA workflows remain responsible for those corpus executions.
 
 ## Maven dependency caches
 
@@ -126,6 +148,17 @@ Declared versions are still resolved, qualified SDK hashes are still checked, an
 new or missing dependencies may still require network access. An exact cache hit
 cannot be extended in place; the job-specific keys include the dependency and
 workflow configuration so changes to those inputs create a new cache entry.
+
+For an offline reproduction, the existing **Export CI reproduction inputs**
+manual workflow can restore and export the Maven cache with
+`include_maven_cache=true`. It provisions the qualified SDK and records the normal
+quality-helper and SDK verification results before exporting dependencies. A
+failed verification remains a failed diagnostic run even when export succeeds.
+The `maven-cache-part0/1/2/3-<commit>` artifacts contain ordered archive parts;
+concatenate `maven-cache.part0` through `part3` (when present), validate the
+included `SHA256SUMS`, and restore the archive into the local `.m2` directory.
+Only `repository` and `wrapper/dists` are exported, without Maven settings or
+credentials. This diagnostic export does not modify the approved inventory.
 
 ## Build outputs
 

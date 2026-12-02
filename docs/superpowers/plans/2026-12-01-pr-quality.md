@@ -6,7 +6,7 @@
 
 **Architecture:** Native compiler and static-analysis reports are evaluated per module by a JDK-only Java helper at verify. Versioned occurrence baselines retain reviewed legacy debt without allowing new occurrences. GitHub code-scanning protection complements the Maven checks.
 
-**Tech Stack:** Java 25, Maven 3.9.16, Tycho 5.0.4, JUnit 6.1.3, SpotBugs Maven 4.10.5.0, FindSecBugs 1.12.0, sb-contrib 7.4.7, Checkstyle 14.1.0.
+**Tech Stack:** Java 25, Maven 3.9.16, Tycho 5.0.4, JUnit 6.1.3, SpotBugs Maven 4.10.5.0, FindSecBugs 1.14.0, sb-contrib 7.7.4, Checkstyle 14.1.0.
 
 **Spec:** `docs/superpowers/specs/2026-12-01-pr-quality.md`
 
@@ -70,3 +70,18 @@
 - [ ] Resolve actual hosted failures/review findings on that branch, then mark ready after checks pass.
 - [ ] Configure CodeQL/SpotBugs/Checkstyle All/All plus existing Maven/metrics as non-bypassable technical checks; verify saved rules and preserve strict freshness false.
 - [ ] Integrate through normal authorized review requirements; only ask if a genuine unresolved approval boundary remains after all concrete work is complete.
+
+## Recovery evidence, 2026-12-02
+
+The published draft at `f37fa4cc2ce2e51ec379f7b0d1dc54483784ab4d`
+activated verification without committing the initial inventory. Native Maven
+reports correctly rejected the pre-existing findings; restored dependency caches
+were available and were not the cause of those failures. Current main's merged
+cache and benchmark repairs are retained in this branch.
+
+Focused Maven/JUnit regressions now cover portable diagnostic paths, primary
+SpotBugs source ownership, complete Checkstyle inputs, real annotation-generated
+sources, pinned strict execution settings, standalone QA scope and complete
+Codacy SARIF publication. Each newly exposed regression was observed failing
+before its implementation. Native analyzer verification, the reviewed inventory
+and exact-head hosted results remain required before completion.

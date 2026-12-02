@@ -15,7 +15,11 @@ on:
       - '.mvn/**'
       - 'sandbox*/**'
       - 'qa/code-quality/**'
+      - 'qa/quality-parent/**'
       - 'qa/regelsuche-sdk-bootstrap/**'
+      - 'qa/math-optimization/**'
+      - 'qa/upstream-cleanups/**'
+      - 'qa/upstream-css-cleanups/**'
       - 'features/**'
       - 'plugins/**'
       - 'org/**'
@@ -79,7 +83,8 @@ jobs:
           oomph=false
           while IFS= read -r -d '' path; do
             case "$path" in
-              mvnw|mvnw.cmd|.gitattributes|.project|.classpath|.settings/*|.codacy.yml|pom.xml|.mvn/*|sandbox*/*|qa/code-quality/*|qa/regelsuche-sdk-bootstrap/*|features/*|plugins/*|org/*|*.xml|*.properties|\
+              mvnw|mvnw.cmd|.gitattributes|.project|.classpath|.settings/*|.codacy.yml|pom.xml|.mvn/*|sandbox*/*|qa/code-quality/*|qa/quality-parent/*|qa/regelsuche-sdk-bootstrap/*|\
+              qa/math-optimization/*|qa/upstream-cleanups/*|qa/upstream-css-cleanups/*|features/*|plugins/*|org/*|*.xml|*.properties|\
               .github/actions/cleanup-action/*|.github/actions/verify-eclipse-desktop-runtime/*|.github/actions/provision-regelsuche/*|\
               .github/workflows/codacy.yml|.github/workflows/codeql.yml|\
               .github/workflows/maven.yml|.github/workflows/cleanup-workflow-runs.yml|\
@@ -88,7 +93,7 @@ jobs:
                 ;;
             esac
             case "$path" in
-              sandbox_oomph/*|sandbox_target/*|sandbox_product/*|qa/regelsuche-sdk-bootstrap/*|.mvn/maven.config|.project|.classpath|.settings/*|*/.project|*/.classpath|*/.settings/*|\
+              sandbox_oomph/*|sandbox_target/*|sandbox_product/*|qa/code-quality/*|qa/quality-parent/*|qa/regelsuche-sdk-bootstrap/*|.mvn/maven.config|.project|.classpath|.settings/*|*/.project|*/.classpath|*/.settings/*|\
               */pom.xml|*/build.properties|*/META-INF/MANIFEST.MF|pom.xml|.github/workflows/maven.yml|.github/actions/provision-regelsuche/*)
                 oomph=true ;;
             esac
@@ -194,6 +199,16 @@ jobs:
           mkdir -p target/build-verification
           cp "$log" target/build-verification/maven.log
           exit "$status"
+
+      - name: Verify standalone QA Java quality
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Compile main and test sources; external corpus execution remains in its dedicated workflows.
+          for module in qa/math-optimization qa/upstream-cleanups qa/upstream-css-cleanups; do
+            ./mvnw --batch-mode --no-transfer-progress -f "$module/pom.xml" \
+              -DskipTests -Dskip.installnodenpm=true -Dskip.npm=true clean verify
+          done
 
       - name: Publish JUnit annotations
         if: always()

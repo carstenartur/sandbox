@@ -58,6 +58,35 @@ class CompilerReportsTest {
         assertThrows(IOException.class, () -> read(false));
     }
 
+    @Test void externalCompilerPathsDoNotChangeFindingIdentity() throws IOException {
+        Path input = source("src/main/java/Clean.java", "class Clean {}");
+        Path classes = Files.createDirectories(target.resolve("classes"));
+        Path report = target.resolve("quality-javac-main.log");
+        String repository = System.getProperty("maven.repo.local",
+                Path.of(System.getProperty("user.home"), ".m2", "repository").toString());
+        String javaHome = System.getProperty("java.home");
+        String dependency = Path.of(repository, "org", "example", "quality-missing", "1.0", "quality-missing-1.0.jar").toString();
+        String jdkEntry = Path.of(javaHome, "lib", "quality-missing.jar").toString();
+        assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null, "-verbose", "-Xlint:all",
+                "-Xstdout", report.toString(), "-classpath", dependency + java.io.File.pathSeparator + jdkEntry,
+                "-d", classes.toString(), input.toString()));
+        Map<Finding, Integer> findings = read(false);
+        assertEquals(2, findings.size());
+        String identities = findings.keySet().stream().map(Finding::identity).collect(Collectors.joining("\n"));
+        assertTrue(identities.contains("<maven-repository>/org/example/quality-missing/1.0/quality-missing-1.0.jar"));
+        assertTrue(identities.contains("<java-home>/lib/quality-missing.jar"));
+        assertFalse(identities.contains(repository));
+        assertFalse(identities.contains(javaHome));
+
+        String original = Files.readString(report);
+        Files.writeString(report, original.replace(dependency, dependency.replace('/', '\\'))
+                .replace(jdkEntry, jdkEntry.replace('/', '\\')));
+        assertEquals(findings, read(false));
+
+        Files.writeString(report, original.replace("quality-missing-1.0.jar", "quality-missing-2.0.jar"));
+        assertNotEquals(findings, read(false));
+    }
+
     @Test void requiresReportWhenConfiguredTestSourcesWereNeverCompiled() throws IOException {
         source("src/tests/Only.java", "package tests; class Only {}");
         assertThrows(IOException.class, () -> CompilerReports.read(root, module, target, target.resolve("classes"),

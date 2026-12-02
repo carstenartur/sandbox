@@ -126,7 +126,7 @@ public final class CompilerReports {
             String kind = diagnostic.group(1);
             if ("error".equals(kind)) throw new IOException("javac failed: " + line);
             if ("warning".equals(kind)) warnings++;
-            String detail = diagnostic.group(2).replace(root + java.io.File.separator, "");
+            String detail = portableDiagnostic(diagnostic.group(2));
             var category = CATEGORY.matcher(detail);
             boolean categorized = category.matches();
             String rule = categorized ? category.group(1) : kind;
@@ -144,9 +144,24 @@ public final class CompilerReports {
                     + ", warnings=" + warnings + ", summary=" + summary + ")");
     }
 
+    private String portableDiagnostic(String message) {
+        Path repository = Path.of(System.getProperty("maven.repo.local",
+                Path.of(System.getProperty("user.home"), ".m2", "repository").toString()));
+        String portable = replacePathPrefix(message, repository, "<maven-repository>/");
+        portable = replacePathPrefix(portable, Path.of(System.getProperty("java.home")), "<java-home>/");
+        return replacePathPrefix(portable, root, "");
+    }
+
+    private static String replacePathPrefix(String message, Path directory, String replacement) {
+        String prefix = directory.toAbsolutePath().normalize().toString().replace('\\', '/');
+        Pattern path = Pattern.compile(Pattern.quote(prefix).replace("/", "\\E[/\\\\]\\Q") + "[/\\\\]([^\\s\"']*)");
+        return path.matcher(message).replaceAll(match -> java.util.regex.Matcher.quoteReplacement(
+                replacement + match.group(1).replace('\\', '/')));
+    }
+
     private void readEcj(Path report, String scope) throws IOException {
         try {
-            Element compiler = StaticReports.xml(report).getDocumentElement();
+            Element compiler = ReportXml.read(report).getDocumentElement();
             if (!"compiler".equals(compiler.getTagName()) || !elements(compiler, "exception").isEmpty()
                     || elements(compiler, "sources").size() != 1 || elements(compiler, "stats").size() != 1
                     || elements(compiler, "source").isEmpty()) throw new IOException("Incomplete ECJ report " + report);

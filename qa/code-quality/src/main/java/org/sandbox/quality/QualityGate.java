@@ -35,6 +35,7 @@ public final class QualityGate {
                 mainClasses, testClasses, eclipse, Path.of(args[7]), Path.of(args[8])));
         StaticReports.spotbugs(root, target.resolve("quality-spotbugs.xml"), mainClasses, testClasses)
                 .forEach((finding, count) -> findings.merge(finding, count, Math::addExact));
+        CheckstyleReports.verify(root, target);
         Path candidate = target.resolve("quality-current.tsv");
         writeInventory(candidate, findings);
         if ("verify".equals(args[0])) {
