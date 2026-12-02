@@ -1,41 +1,21 @@
-# Pinned Regelsuche optimization SDK
+# Regelsuche optimization SDK
 
-The mathematics plug-in and headless QA use `0.5.4-SNAPSHOT` built from the
-exact Regelsuche commit in [qualification.json](qualification.json). The
-coupled quadratic-root API requires this source build. There is no claim
-that these APIs are available in the published Maven Central 0.5.3 artifact.
-The receipt binds the source revision, Java compiler, reproducible archive
-timestamp and checksums of all six Regelsuche runtime artifacts and their
-seven Maven descriptors, including the parent POM.
+The mathematics plug-in and headless QA resolve Regelsuche 0.5.4 from Maven Central.
+The [qualification receipt](qualification.json) binds the six runtime JARs and
+seven POMs to their SHA-256 digests and the tagged source revision. The
+[previous source receipt](qualification-716bda33.json) identifies the SDK
+used for the existing Eclipse screenshots and development measurements.
 
-The current pin `716bda333bd81e2c3e859c4f33d03155523c8a90` supports the two source adapters being qualified in Sandbox. The SDK can verify loop interchanges for byte-table XOR reductions and bind an opaque observation to the two representatives of a verified quadratic root. Both consumers use the same six binaries. [Regelsuche source](https://github.com/carstenartur/Regelsuche/commit/716bda333bd81e2c3e859c4f33d03155523c8a90)
-
-The previous pin `016eaeab18e7f50afa6de9e6db1ae0704c27751a` supplied the binary-field table check and input-prefix schedule used for the [original four-input prefix qualification](../../qa/math-optimization/results/backblaze-coding-loops/complete-region/prefix/README.md). The [previous source receipt](qualification-2026-11-28-byte-table.json) preserves the JAR and descriptor fingerprints for that measurement and its contemporary Eclipse captures.
-
-CI uses [the source provisioning action](../../.github/actions/provision-regelsuche/action.yml)
-before resolving the plug-in dependencies. The action checks out that full
-commit, installs the SDK reactor with the pinned compiler and compares all
-artifact checksums. It does not resolve a mutable source branch or assume
-that a matching SNAPSHOT is present in a shared Maven cache.
-
-For a local build, use Temurin 25.0.5+8 and the checked source bootstrap.
-The previous pin uses the same `0.5.4-SNAPSHOT` coordinates with different
-checksums. If you already installed that pin, keep its cache intact and choose
-a fresh, empty local Maven repository at an absolute path. From the checkout
-root, use the same path for the bootstrap and every subsequent Maven build or
-test of this checkout.
+Run the shared bootstrap before the first local build:
 
 ```bash
-sdk_repo="$HOME/.m2/sandbox-regelsuche-716bda33"  # Choose an unused absolute path on upgrade.
-./mvnw -Dmaven.repo.local="$sdk_repo" -f qa/regelsuche-sdk-bootstrap/pom.xml compile exec:java
-./mvnw -Dmaven.repo.local="$sdk_repo" -f qa/math-optimization/pom.xml test
+./mvnw -f qa/regelsuche-sdk-bootstrap/pom.xml compile exec:java
+./mvnw -f qa/math-optimization/pom.xml test
 ```
 
-The bootstrap uses Maven's effective local repository and settings. It reuses
-an installation only after all thirteen files match the receipt. Otherwise
-it fetches the exact source revision and tree, verifies the fresh build before
-installation, and rejects conflicting cached artifacts. Oomph runs this same
-bootstrap before importing the Maven projects and checks it again on restart.
+The bootstrap resolves missing components using Maven settings and verifies
+all thirteen files in the effective local repository. Oomph uses the same
+bootstrap during workspace setup.
 
 For an existing Eclipse workbench, create a separate Maven settings file,
 copying any existing user settings. Set `<localRepository>` to the same
@@ -46,7 +26,7 @@ the workbench and update the Maven projects after the bootstrap succeeds.
 
 The plug-in's `generate-resources` step copies the Maven runtime closure
 into `lib/` for its private OSGi classpath. Eclipse m2e runs the same copy
-step after the source SDK is installed. The packaged plug-in works offline;
+step after Maven resolves the SDK. The packaged plug-in works offline;
 the generated consumer Java has no Regelsuche runtime dependency.
 
 Earlier source receipts include
