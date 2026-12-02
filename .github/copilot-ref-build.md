@@ -111,7 +111,7 @@ analyzes the three standalone QA modules that are outside the main reactor:
 
 ```bash
 for module in qa/math-optimization qa/upstream-cleanups qa/upstream-css-cleanups; do
-  ./mvnw --batch-mode --no-transfer-progress -f "$module/pom.xml" \
+  ./mvnw --batch-mode --no-transfer-progress --update-snapshots -f "$module/pom.xml" \
     -DskipTests -Dskip.installnodenpm=true -Dskip.npm=true clean verify
 done
 ```
@@ -119,6 +119,7 @@ done
 This command still compiles test sources and analyzes their bytecode; it skips
 executing the external upstream corpora and their Node/npm runtime setup.
 The specialized QA workflows remain responsible for those corpus executions.
+The refresh flag retries cached missing releases while retaining resolved artifacts.
 
 ## Maven dependency caches
 

@@ -206,7 +206,7 @@ jobs:
           set -euo pipefail
           # Compile main and test sources; external corpus execution remains in its dedicated workflows.
           for module in qa/math-optimization qa/upstream-cleanups qa/upstream-css-cleanups; do
-            ./mvnw --batch-mode --no-transfer-progress -f "$module/pom.xml" \
+            ./mvnw --batch-mode --no-transfer-progress --update-snapshots -f "$module/pom.xml" \
               -DskipTests -Dskip.installnodenpm=true -Dskip.npm=true clean verify
           done
 

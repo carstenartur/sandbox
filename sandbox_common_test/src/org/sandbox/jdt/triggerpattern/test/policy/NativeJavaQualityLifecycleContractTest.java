@@ -203,6 +203,7 @@ public class NativeJavaQualityLifecycleContractTest {
 		Set<String> checked = new LinkedHashSet<>();
 		for (List<String> call : calls) {
 			assertTrue(call.contains("--batch-mode") && call.contains("--no-transfer-progress"), call.toString());
+			assertTrue(call.contains("--update-snapshots"), "Retry cached missing releases while retaining resolved artifacts: " + call);
 			assertTrue(call.contains("-f") && call.contains("clean") && call.contains("verify"), call.toString());
 			checked.add(call.get(call.indexOf("-f") + 1));
 			assertEquals(Set.of("-DskipTests", "-Dskip.installnodenpm=true", "-Dskip.npm=true"),

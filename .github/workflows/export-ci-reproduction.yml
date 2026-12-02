@@ -65,6 +65,15 @@ jobs:
           key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/coverage.yml', '.github/actions/provision-regelsuche/action.yml') }}
           restore-keys: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-
 
+      - name: Add dependencies from the verified scanner cache
+        id: scanner_cache
+        if: inputs.include_maven_cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-scanner-v1-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/actions/provision-regelsuche/action.yml', '.github/workflows/codeql.yml', '.github/workflows/codacy.yml') }}
+          restore-keys: ${{ runner.os }}-maven-scanner-v1-${{ runner.arch }}-
+
       - name: Provision the pinned mathematics SDK
         if: inputs.include_maven_cache
         uses: ./.github/actions/provision-regelsuche
@@ -87,7 +96,7 @@ jobs:
               qa/math-optimization|qa/upstream-cleanups|qa/upstream-css-cleanups)
                 extra=(-DskipTests -Dskip.installnodenpm=true -Dskip.npm=true) ;;
             esac
-            ./mvnw --batch-mode --no-transfer-progress -f "$module/pom.xml" "${extra[@]}" clean verify \
+            ./mvnw --batch-mode --no-transfer-progress --update-snapshots -f "$module/pom.xml" "${extra[@]}" clean verify \
               > "$OUTPUT_DIR/${module##*/}-verify.log" 2>&1 || module_status=$?
             printf '%s=%s\n' "$module" "$module_status" >> "$OUTPUT_DIR/quality-warmup-status.txt"
             if [[ "$module_status" != 0 ]]; then
@@ -105,12 +114,14 @@ jobs:
           OUTPUT_DIR: ${{ runner.temp }}/sandbox-maven-cache
           RESTORED_CACHE_KEY: ${{ steps.maven_cache.outputs.cache-matched-key }}
           RESTORED_QUALITY_CACHE_KEY: ${{ steps.quality_cache.outputs.cache-matched-key }}
+          RESTORED_SCANNER_CACHE_KEY: ${{ steps.scanner_cache.outputs.cache-matched-key }}
           INCLUDE_ECLIPSE_CACHE: ${{ inputs.include_eclipse_cache }}
         run: |
           set -euo pipefail
           git rev-parse HEAD > "$OUTPUT_DIR/head.txt"
           printf '%s\n' "$RESTORED_CACHE_KEY" > "$OUTPUT_DIR/restored-cache-key.txt"
           printf '%s\n' "$RESTORED_QUALITY_CACHE_KEY" > "$OUTPUT_DIR/restored-quality-cache-key.txt"
+          printf '%s\n' "$RESTORED_SCANNER_CACHE_KEY" > "$OUTPUT_DIR/restored-scanner-cache-key.txt"
           ./mvnw --batch-mode --no-transfer-progress --version > "$OUTPUT_DIR/maven-version.txt"
           exclusions=()
           if [[ "$INCLUDE_ECLIPSE_CACHE" != 'true' ]]; then
