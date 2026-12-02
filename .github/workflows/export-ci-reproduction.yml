@@ -77,6 +77,7 @@ jobs:
           exit "$status"
 
       - name: Export Maven dependencies without local credentials
+        id: cache_export
         if: inputs.include_maven_cache
         shell: bash
         env:
@@ -89,13 +90,49 @@ jobs:
           ./mvnw --batch-mode --no-transfer-progress --version > "$OUTPUT_DIR/maven-version.txt"
           tar -czf "$OUTPUT_DIR/maven-cache.tar.gz" -C "$HOME/.m2" repository wrapper/dists
           (cd "$OUTPUT_DIR" && sha256sum maven-cache.tar.gz > SHA256SUMS)
+          # Keep each downloadable artifact below the connector's 512 MiB limit.
+          split --bytes=400M --numeric-suffixes --suffix-length=1 \
+            "$OUTPUT_DIR/maven-cache.tar.gz" "$OUTPUT_DIR/maven-cache.part"
+          if [[ -e "$OUTPUT_DIR/maven-cache.part3" ]]; then
+            echo 'Maven cache exceeds the supported three-part export size.' >&2
+            exit 1
+          fi
+          for part in 1 2; do
+            if [[ -f "$OUTPUT_DIR/maven-cache.part$part" ]]; then
+              printf 'part%s=true\n' "$part" >> "$GITHUB_OUTPUT"
+            fi
+          done
 
       - name: Retain Maven cache reproduction inputs
         if: inputs.include_maven_cache
         uses: actions/upload-artifact@v7
         with:
-          name: maven-cache-${{ github.sha }}
-          path: ${{ runner.temp }}/sandbox-maven-cache
+          name: maven-cache-part0-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/sandbox-maven-cache/maven-cache.part0
+            ${{ runner.temp }}/sandbox-maven-cache/*.txt
+            ${{ runner.temp }}/sandbox-maven-cache/*.log
+            ${{ runner.temp }}/sandbox-maven-cache/SHA256SUMS
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Retain Maven cache part 1
+        if: inputs.include_maven_cache && steps.cache_export.outputs.part1 == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: maven-cache-part1-${{ github.sha }}
+          path: ${{ runner.temp }}/sandbox-maven-cache/maven-cache.part1
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Retain Maven cache part 2
+        if: inputs.include_maven_cache && steps.cache_export.outputs.part2 == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: maven-cache-part2-${{ github.sha }}
+          path: ${{ runner.temp }}/sandbox-maven-cache/maven-cache.part2
           compression-level: 0
           retention-days: 3
           if-no-files-found: error
