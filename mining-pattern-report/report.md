@@ -1,4 +1,4 @@
-# Refactoring Mining Report — 2026-12-01
+# Refactoring Mining Report — 2026-12-02
 
 ## Summary
 | Eclipse Project | Files | Matches | Rules |
@@ -9,7 +9,7 @@
 | eclipse.platform | 311 | 71 | 4 |
 | eclipse.platform.text | 0 | 0 | 0 |
 | eclipse.platform.debug | 0 | 0 | 0 |
-| sandbox | 2196 | 196 | 10 |
+| sandbox | 2198 | 197 | 10 |
 
 ## Details
 ### eclipse.jdt.core
@@ -451,6 +451,7 @@
 - `org/eclipse/jdt/internal/corext/dom/ASTNodes.java:1591` — `Arrays.asList(additionalExpectedOperators).contains(actualOperator)`
 - `org/eclipse/jdt/internal/corext/dom/ASTNodes.java:3301` — `Arrays.asList(fieldNames).contains(node.getName().getIdentifier())`
 - `sandbox_junit_cleanup_test/src/org/eclipse/jdt/ui/tests/quickfix/Java8/ExternalResourceCallerScopeTest.java:86` — `Arrays.asList(provider.getJavaProject().getProject().getReferencingProjects()...`
+- `sandbox-benchmarks/src/test/java/org/sandbox/benchmarks/astapi/QueryBenchmarkContractTest.java:89` — `Arrays.asList(annotation.value()).contains(parameter.getValue().toString())`
 - `sandbox_math_cleanup/src/org/sandbox/jdt/internal/corext/fix/math/JavaStructuralRewritePlan.java:127` — `Arrays.asList(other.getRequiredProjectNames()).contains(project.getElementNam...`
 - `sandbox_cleanup_application_test/src/org/sandbox/jdt/core/cleanupapp/ScopeFilteringCodeCleanupApplicationWrapperTest.java:42` — `Arrays.asList(filtered).contains("test")`
 - `sandbox_cleanup_application_test/src/org/sandbox/jdt/core/cleanupapp/ScopeFilteringCodeCleanupApplicationWrapperTest.java:66` — `Arrays.asList(filtered).contains("--source")`

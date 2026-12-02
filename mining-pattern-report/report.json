@@ -1,6 +1,6 @@
 {
   "summary": {
-    "totalMatches": 466,
+    "totalMatches": 467,
     "repositories": {
       "eclipse.jdt.core": {
         "files": 227,
@@ -33,8 +33,8 @@
         "rules": 0
       },
       "sandbox": {
-        "files": 2196,
-        "matches": 196,
+        "files": 2198,
+        "matches": 197,
         "rules": 10
       }
     }
@@ -2744,6 +2744,14 @@
       "file": "sandbox_junit_cleanup_test/src/org/eclipse/jdt/ui/tests/quickfix/Java8/ExternalResourceCallerScopeTest.java",
       "line": 86,
       "matchedCode": "Arrays.asList(provider.getJavaProject().getProject().getReferencingProjects()).contains(caller.getJavaProject().getProject())"
+    },
+    {
+      "repository": "sandbox",
+      "hintFile": "arrays",
+      "rule": "arrays.aslist-contains.review",
+      "file": "sandbox-benchmarks/src/test/java/org/sandbox/benchmarks/astapi/QueryBenchmarkContractTest.java",
+      "line": 89,
+      "matchedCode": "Arrays.asList(annotation.value()).contains(parameter.getValue().toString())"
     },
     {
       "repository": "sandbox",
