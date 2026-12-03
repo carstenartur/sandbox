@@ -1,6 +1,6 @@
 {
   "summary": {
-    "totalMatches": 467,
+    "totalMatches": 468,
     "repositories": {
       "eclipse.jdt.core": {
         "files": 227,
@@ -8,8 +8,8 @@
         "rules": 1
       },
       "eclipse.jdt.ui": {
-        "files": 1479,
-        "matches": 83,
+        "files": 1480,
+        "matches": 84,
         "rules": 8
       },
       "eclipse.platform.ui": {
@@ -351,6 +351,14 @@
       "file": "org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/javaeditor/CompoundEditExitStrategy.java",
       "line": 164,
       "matchedCode": "System.arraycopy(commandIds,0,fCommandIds,0,commandIds.length)"
+    },
+    {
+      "repository": "eclipse.jdt.ui",
+      "hintFile": "arrays",
+      "rule": "arrays.clone.review",
+      "file": "org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/propertiesfileeditor/KeyReferenceSelectionDialog.java",
+      "line": 460,
+      "matchedCode": "existing.clone()"
     },
     {
       "repository": "eclipse.jdt.ui",

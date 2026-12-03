@@ -1,10 +1,10 @@
-# Refactoring Mining Report — 2026-12-02
+# Refactoring Mining Report — 2026-12-03
 
 ## Summary
 | Eclipse Project | Files | Matches | Rules |
 |----------------|-------|---------|-------|
 | eclipse.jdt.core | 227 | 3 | 1 |
-| eclipse.jdt.ui | 1479 | 83 | 8 |
+| eclipse.jdt.ui | 1480 | 84 | 8 |
 | eclipse.platform.ui | 1140 | 113 | 8 |
 | eclipse.platform | 311 | 71 | 4 |
 | eclipse.platform.text | 0 | 0 | 0 |
@@ -37,6 +37,7 @@
 - `org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/text/java/hover/AnnotationExpansionControl.java:827` — `styleRange.clone()`
 - `org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/javadocexport/ContributedJavadocWizardPage.java:130` — `sourceElements.clone()`
 - `org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/fix/UnboxingCleanUp.java:190` — `binding.getParameterTypes().clone()`
+- `org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/propertiesfileeditor/KeyReferenceSelectionDialog.java:460` — `existing.clone()`
 - `org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/dialogs/GenerateToStringDialog.java:134` — `fields.clone()`
 - `org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/dialogs/GenerateToStringDialog.java:137` — `inheritedFields.clone()`
 - `org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/dialogs/GenerateToStringDialog.java:140` — `methods.clone()`
