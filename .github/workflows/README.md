@@ -266,7 +266,7 @@ only for a real release. `skip_tests` is available for diagnostic dry runs.
 
 | Destination | Contents |
 | --- | --- |
-| [Maven Central](https://repo.maven.apache.org/maven2/io/github/carstenartur/) | `sandbox-ast-api`, `sandbox-ast-api-jdt`, `sandbox-functional-converter-core`, `sandbox_common_core` and `sandbox-maven-plugin` under `io.github.carstenartur`, at the Sandbox release version |
+| [Maven Central](https://repo.maven.apache.org/maven2/io/github/carstenartur/) | `sandbox-ast-api`, `sandbox-ast-api-jdt`, `sandbox-functional-converter-core`, `sandbox_common_core`, `sandbox-maven-plugin`, `sandbox-mining-core` and `sandbox-mining-cli` under `io.github.carstenartur`, at the Sandbox release version. Both mining modules also publish an executable `all` JAR. |
 | [Eclipse update site](https://carstenartur.github.io/sandbox/releases/) | Installable plug-ins and features, with a versioned p2 repository at `releases/X.Y.Z/` |
 | [GitHub Releases](https://github.com/carstenartur/sandbox/releases) | Stable source archives, cleanup CLI distributions, release notes and verification reports |
 

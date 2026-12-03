@@ -7,6 +7,8 @@ The cleanup Maven plug-in can process ordinary Maven projects with their source 
 
 ## Mathematics cleanup
 
+The mathematics cleanup uses Regelsuche 0.5.4 from Maven Central. [#2049](https://github.com/carstenartur/sandbox/pull/2049)
+
 Two independently selectable options are off by default.
 
 - `cleanup.mathematics.tableLoopInterchange` can reorder loops in table-based Reed–Solomon encoders. Enable it when the input and table rows remain stable and the caller has exclusive access to the output rows throughout the call. Where the selection permits, the cleanup extracts a private static kernel. The original loop handles inputs that fail the runtime guard. On the pinned Backblaze revision, four of twelve encoders changed. The fastest generated and original throughput ranges overlapped at all three measured geometries. [Backblaze protocol and measurements](https://github.com/carstenartur/sandbox/blob/a0fbb59c522e766e01535f3beb63d442f9189b98/qa/math-optimization/results/backblaze-coding-loops/complete-region/interchange-kernel/README.md)
