@@ -149,13 +149,23 @@ them. The optional historical Git-reference test needs its existing mirror and
 reports a skip when it is absent. The new full-call BC tests always receive the
 pinned archives from Maven.
 
-`bc-corpus` scans the same Maven BC 1.85.2 binary/source archives under both
-`bc-strict` and `bc-mathematical`: Java 17, 1,000,000 work units per file,
-20,000 states and the existing five-second timeout. The source SHA-256 is pinned
-in the POM. Both profiles use all archive sources as context, retain parse errors
-explicitly, and write separate fresh `target/bc-*` directories. The older Git-tree
-runner below has a different Java-8/BigInteger-only contract and is historical
-reference evidence, not a comparable scan of this archive.
+`bc-corpus` scans all 3,136 Java entries in the Maven BC 1.85.2 source archive
+under both `bc-strict` and `bc-mathematical`. Each profile uses 1,000,000 work
+units per file, 20,000 states and a five-second timeout. The POM pins the source
+SHA-256. Base entries use Java 17 syntax. Each of the 27 multi-release entries
+uses the source language level in its path and the matching archive view of
+sources and classes. JDT resolves bindings using the running Java 25 JDK.
+The scanner also checks versioned originals and generated sources with
+`javac --release` against their archive view. The pinned BC 1.85.2 Java 17
+layer uses the running JDK API because BC builds it with source and target
+compatibility 17 and it references `javax.crypto.KEMSpi` from the newer runtime.
+The versioned descriptor is validated with `javac --release 9` and the supplied
+binary in the named module.
+
+Each scan writes a fresh `target/bc-*` directory. When any selected source fails
+to parse, the scanner retains its diagnostics in `review.json`, exits nonzero,
+and withholds the completion marker and benchmark manifest. The older Git-tree
+runner below records a historical Java-8/BigInteger-only result.
 
 `bc-benchmark` consumes `target/bc-mathematical/benchmark.properties` and the
 exact ordinary `generated/` SWU source, including every guard and fallback. It

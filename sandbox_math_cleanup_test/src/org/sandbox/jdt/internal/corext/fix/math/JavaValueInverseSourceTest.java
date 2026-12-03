@@ -33,7 +33,7 @@ class JavaValueInverseSourceTest {
     }
     private JavaValueInverseSource.Projection inspect(String source) throws Exception {
         var fixture=new JavaImmutableValueTest();fixture.directory=directory;var ast=fixture.parse(source);var options=JavaValueCallTest.options();
-        try(var context=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
+        try(var _=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
             var type=(TypeDeclaration)ast.types().get(1);var method=Arrays.stream(type.getMethods()).filter(m->m.getName().getIdentifier().equals("reciprocal")).findFirst().orElseThrow();
             var work=new JavaValueSourceSummary.Work(options.workBudget(),options,()->false);var session=new JavaValueSourceSummary.Session(ast,options,work);
             return JavaValueInverseSource.project(ast,session,method.resolveBinding(),session.symbolic(session.shape(type.resolveBinding()),"operand"),work);

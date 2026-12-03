@@ -4,10 +4,12 @@ package org.sandbox.math.qa;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -310,7 +312,7 @@ public final class MathCorpusRunner {
     }
 
     /** Every class in the core and QA packages, including anonymous/nested helper classes. */
-    public static Properties implementationReceipt() throws Exception {
+    public static Properties implementationReceipt() throws IOException, URISyntaxException, NoSuchAlgorithmException {
         Properties receipt = new Properties();
         receipt.setProperty("schema", "math-implementation/v2-reconstructed");
         receipt.setProperty("javaRuntime", System.getProperty("java.runtime.version"));
@@ -341,11 +343,12 @@ public final class MathCorpusRunner {
         return receipt;
     }
 
-    public static void requireUnchangedImplementation(Properties before) throws Exception {
+    public static void requireUnchangedImplementation(Properties before) throws IOException, URISyntaxException, NoSuchAlgorithmException {
         if (!before.equals(implementationReceipt())) throw new IllegalStateException("Runtime implementation/SDK changed during qualification");
     }
 
-    private static void classClosure(Properties receipt, Class<?> anchor, String prefix, String label) throws Exception {
+    private static void classClosure(Properties receipt, Class<?> anchor, String prefix, String label)
+            throws IOException, URISyntaxException, NoSuchAlgorithmException {
         Path origin = Path.of(anchor.getProtectionDomain().getCodeSource().getLocation().toURI());
         Map<String, byte[]> classes = new TreeMap<>();
         if (Files.isDirectory(origin)) {
@@ -404,7 +407,7 @@ public final class MathCorpusRunner {
         try (var writer = Files.newBufferedWriter(file)) { values.store(writer, "Fresh qualification receipt; not recovered historical output"); }
     }
 
-    private static String sha256(byte[] value) throws Exception {
+    private static String sha256(byte[] value) throws NoSuchAlgorithmException {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value));
     }
 
