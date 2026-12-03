@@ -19,7 +19,6 @@ import java.util.regex.Pattern;
 /** Sandbox's non-Java search conventions, independent of persistence and Java parsing. */
 public final class ApplicationFileFormats {
   private static final int MAX_SNIPPET = 65535;
-  private static final Pattern FQN = Pattern.compile("[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)*\\.[A-Z]\\w*");
   private static final Pattern GROUP = Pattern.compile("<groupId>\\s*([^<]+?)\\s*</groupId>");
   private static final Pattern ARTIFACT = Pattern.compile("<artifactId>\\s*([^<]+?)\\s*</artifactId>");
   private static final Pattern MODULE = Pattern.compile("<module>\\s*([^<]+?)\\s*</module>");
@@ -67,7 +66,7 @@ public final class ApplicationFileFormats {
         // Retain the historical fallback tag calculation, including paths with dotted directories.
         int dot = filePath.lastIndexOf('.');
         String type = dot >= 0 ? filePath.substring(dot + 1).toLowerCase(Locale.ROOT) : "text";
-        String names = nullableJoin(matches(FQN, source, 0));
+        String names = nullableJoin(fullyQualifiedNames(source));
         yield new Facets(type, names == null ? null : truncate(names), null, null, snippet);
       }
     };
@@ -117,7 +116,7 @@ public final class ApplicationFileFormats {
     while (enumeration.hasMoreElements()) {
       String key = (String) enumeration.nextElement();
       keys.add(key);
-      names.addAll(matches(FQN, properties.getProperty(key), 0));
+      names.addAll(fullyQualifiedNames(properties.getProperty(key)));
     }
     String joinedKeys = join(keys);
     return new Facets("properties", nullableJoin(names), null, joinedKeys.isEmpty() ? null : joinedKeys, snippet);
@@ -127,8 +126,43 @@ public final class ApplicationFileFormats {
     return new LinkedHashSet<>(matches(pattern, text, 1));
   }
 
+  private static List<String> fullyQualifiedNames(String text) {
+    if (text.indexOf('.') < 0) return List.of();
+    var result = new ArrayList<String>();
+    int start = -1;
+    // Keep the historical ASCII package/type grammar without recursive regex groups.
+    for (int offset = 0; offset < text.length(); offset++) {
+      char current = text.charAt(offset);
+      if (start < 0) {
+        if (isAsciiLowerCase(current)) start = offset;
+        continue;
+      }
+      if (isAsciiLowerCase(current) || current >= '0' && current <= '9') continue;
+      if (current == '.' && offset + 1 < text.length()) {
+        char first = text.charAt(++offset);
+        if (isAsciiLowerCase(first)) continue;
+        if (first >= 'A' && first <= 'Z') {
+          int end = offset + 1;
+          while (end < text.length() && isAsciiWord(text.charAt(end))) end++;
+          result.add(text.substring(start, end));
+          offset = end - 1;
+        }
+      }
+      start = -1;
+    }
+    return result;
+  }
+
+  private static boolean isAsciiLowerCase(char value) {
+    return value >= 'a' && value <= 'z';
+  }
+
+  private static boolean isAsciiWord(char value) {
+    return isAsciiLowerCase(value) || value >= 'A' && value <= 'Z'
+        || value >= '0' && value <= '9' || value == '_';
+  }
+
   private static List<String> matches(Pattern pattern, String text, int group) {
-    if (pattern == FQN && text.indexOf('.') < 0) return List.of();
     var result = new ArrayList<String>();
     var matcher = pattern.matcher(text);
     while (matcher.find()) result.add(matcher.group(group));

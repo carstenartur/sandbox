@@ -3,6 +3,7 @@ package org.eclipse.jgit.server.analysis;
 
 import static org.junit.Assert.*;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.Test;
 
@@ -76,6 +77,44 @@ public class ApplicationFileFormatsTest {
     assertNull(ApplicationFileFormats.extract("empty.txt", "").fullyQualifiedNames());
     for (String name : List.of("java", "properties", "mf", "xml")) {
       assertEquals("text", ApplicationFileFormats.extract(name, source).fileType());
+    }
+  }
+
+  @Test public void deeplyQualifiedTextNamesDoNotExhaustTheStack() {
+    String name = "a.".repeat(5000) + "Type";
+    assertNamesWithoutStackOverflow("large.txt", name, name);
+  }
+
+  @Test public void deeplyQualifiedPropertyNamesDoNotExhaustTheStack() {
+    String name = "a.".repeat(5000) + "Type";
+    assertNamesWithoutStackOverflow("large.properties", "handler=" + name, name);
+  }
+
+  @Test(timeout = 10000) public void longPackageChainsWithoutATypeRemainUnmatched() {
+    assertNamesWithoutStackOverflow("large.txt", "a.".repeat(50000) + "lowercase", null);
+  }
+
+  @Test public void qualifiedNameGrammarRetainsAsciiSubstringMatchesAndDuplicates() {
+    for (var example : Map.of(
+        "a1.b2.Type_9", "a1.b2.Type_9",
+        "_a.Type 1b.C $c.D", "a.Type\nb.C\nc.D",
+        "foo_bar.Type org.Example.Nested", "bar.Type\norg.Example",
+        "a.1b.Type a..b.Type a.b_.C", "b.Type\nb.Type",
+        "\u00e9.a.Type a.T\u00ffb.C a.Type$Nested", "a.Type\na.T\nb.C\na.Type",
+        "a.Type,b.Other;a.Type", "a.Type\nb.Other\na.Type").entrySet()) {
+      assertEquals(example.getKey(), example.getValue(),
+          ApplicationFileFormats.extract("grammar.txt", example.getKey()).fullyQualifiedNames());
+    }
+    for (String source : List.of("A.Type", "1.Type", "_.Type", "a.lower", "a._Type", "a.\u00c4Type")) {
+      assertNull(source, ApplicationFileFormats.extract("grammar.txt", source).fullyQualifiedNames());
+    }
+  }
+
+  private static void assertNamesWithoutStackOverflow(String path, String source, String expected) {
+    try {
+      assertEquals(expected, ApplicationFileFormats.extract(path, source).fullyQualifiedNames());
+    } catch (StackOverflowError failure) {
+      throw new AssertionError("Qualified-name extraction must handle ordinary long text without recursive matching", failure);
     }
   }
 
