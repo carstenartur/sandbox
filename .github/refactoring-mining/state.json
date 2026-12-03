@@ -187,10 +187,9 @@
       "exhaustedCategories": []
     },
     "https://github.com/carstenartur/sandbox": {
-      "lastProcessedCommit": "5216a550f5d8494b1985beec8afad705d88d7f6d",
-      "lastProcessedDate": "2026-12-02T02:24:53.837264122Z",
-      "totalProcessed": 551,
-      "status": "CATCHING_UP",
+      "lastProcessedDate": "2026-12-03T02:24:51.800967904Z",
+      "totalProcessed": 629,
+      "status": "EPOCH_COMPLETE",
       "deferredCommits": [
         {
           "hash": "66edc41c40b2af642b5bd7a1dddd3a3da78b648a",
@@ -569,13 +568,240 @@
           "deferredAt": "2026-12-02T02:24:22.827308474Z",
           "retryCount": 0,
           "maxRetries": 3
+        },
+        {
+          "hash": "9112ee4b508f988973c309baeb74e479e2c95e7c",
+          "message": "Refactor JUnit cleanup helpers: remove delegation layers, add AST transformation docs (#257)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:20:37.765625011Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "5d50a5781f6c0509ed886faeb6bb0497f36ec22f",
+          "message": "Implement StreamPipelineBuilder for functional loop conversion (#262)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:20:37.775896018Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "33fa333b77ba9da12aa8da03b1a3908ee5fa0154",
+          "message": "Implement REDUCE operation support for functional loop converter (#266)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:20:51.997632983Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "721635f43c9b3d50203b9809b430b06e3ba6116c",
+          "message": "Enable ChainedReducerWithMerging and StringConcat tests, fix IF-as-terminal and String::concat (#271)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:21:07.512459605Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "2d852a6b2477e44466b1e66dc0132d0e07e7a002",
+          "message": "Implement anyMatch/noneMatch pattern detection for functional loop conversion (#272)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:21:07.518993658Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "ff82c3587bb2970459ba42b3f6cefa82a7f9e45e",
+          "message": "Document StreamPipelineBuilder implementation and test coverage for functional loop converter (#276)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:21:21.868932250Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "af83c5bab155992bf1cd1ef84ad0e4b18e229e14",
+          "message": "Remove redundant markdown artifacts from repository (#278)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:21:21.871322519Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "28f58eaf8ec1c5cca8f20fa0e420cb075a64ab1f",
+          "message": "Clean up formatting in Java8CleanUpTest text blocks (#279)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:21:36.738905031Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "64811aa757679581a6902f0db84f3dc91b7cc481",
+          "message": "Add MAX/MIN reduction support to functional loop converter (#284)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:21:52.616445756Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "f86292ab8687d019c776988e3e0a0cc623287985",
+          "message": "Remove dead code and enhance functional loop converter test coverage (#286)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:21:52.626270671Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "54b598433d882e015856b444f6005536e54dad2c",
+          "message": "Add allMatch support and document MAX/MIN reductions for functional converter (#287)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:21:52.632642141Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "7374194d995255502f781defc52402e87f2f1f41",
+          "message": "Improve robustness of functional loop converter: variable tracking, control flow safety, and side-effect validation (#28",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:21:52.696121639Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "fc6e26888d941d989c726873de4de7f52c0bcfd6",
+          "message": "Refactor JUnit migration test suite into focused aspect-based classes (#283)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:21:52.699686110Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "043c9bffbef962510a2102f5c062323bd83f3c4e",
+          "message": "Document JUnit migration cleanup architecture and missing features (#293)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:21:52.701789596Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "f84ed0e2b33329fffcb7380981457169db12a6d2",
+          "message": "Add documentation and tests for cleanup CLI application (#285)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:22:06.518365719Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "54fce440c7f1e0a85302bfb6923eb7d6b1b56178",
+          "message": "Add plugin documentation standards and scaffold missing architecture/todo files (#296)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:22:06.522135518Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "b3e06e20419fae8a648a2b9a365cf32cf15e158f",
+          "message": "Complete AstProcessorBuilder API and improve sandbox_common documentation (#297)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:22:22.245973140Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "c49f5c489c46b78dfe4dd3c72b3dd8ca87860136",
+          "message": "Refactor AbstractEclipseJava: Add documentation, extract constants, apply final modifiers (#308)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:22:37.236857250Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "c59443f276a6ef795b81089aa1a31944fcbb8bfd",
+          "message": "Fix critical JUnit cleanup bug - swapped constant mappings (#295)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:22:52.380065938Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "d4ee9f79aea7ee4544542ec6355c190948550b2a",
+          "message": "Implement JUnit 4 ExpectedException @Rule migration to JUnit 5 assertThrows (#320)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:23:22.485481338Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "0f86983a985d90e875914034ca96ad20256ad159",
+          "message": "docs: Enhance README with complete plugin documentation, TOC fixes, Quickstart, Contributing, License, and Release Proce",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:23:22.487260488Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "69a420d345cdd7115bab15e9b816733552df940f",
+          "message": "Add test coverage and improve code quality in functional converter (#291)",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:23:37.027704467Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "2ebfecd8297492abd67ce28aaf1bf1b5fc7cdda2",
+          "message": "switch tests on in pom and disable in java files",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:24:07.551864883Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "5933e28955432043bf648a2bc08f7990968113f6",
+          "message": "restructure to create entry point for cleanup",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:24:22.088791493Z",
+          "retryCount": 0,
+          "maxRetries": 3
+        },
+        {
+          "hash": "8ca9bff42665a9cbe4526de71e926fb055c24a88",
+          "message": "check condition to do the refactoring in find",
+          "diffLines": 502,
+          "reason": "DIFF_TOO_LARGE",
+          "deferredAt": "2026-12-03T02:24:36.970408425Z",
+          "retryCount": 0,
+          "maxRetries": 3
         }
       ],
       "permanentlySkipped": [],
       "learnedMaxDiffLines": -1,
       "lastModelUsed": "gemini-2.5-flash",
-      "currentEpoch": 0,
-      "completedEpochs": [],
+      "currentEpoch": 1,
+      "completedEpochs": [
+        "2020-01-01 to 2026-01-01"
+      ],
       "categoryHitCounts": {
         "API Modernization": 1,
         "Encapsulation": 1,
@@ -6796,5 +7022,5 @@
       "exhaustedCategories": []
     }
   },
-  "globalTotalProcessed": 55640
+  "globalTotalProcessed": 55718
 }
