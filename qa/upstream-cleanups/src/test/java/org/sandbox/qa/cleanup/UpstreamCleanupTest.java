@@ -293,19 +293,21 @@ class UpstreamCleanupTest {
     }
 
     @Test
-    @EnabledIfSystemProperty(named = "sandbox.cleanup.family", matches = "core|ui|swt")
+    @EnabledIfSystemProperty(named = "sandbox.cleanup.family", matches = "core|ui|swt|bc")
     void pinnedUpstreamSourcesPreserveCompilerDiagnostics() throws Exception {
         Set<String> profiles = verifyProfiles(FIXTURES.resolve("profiles"));
         String family = required("family");
         String remote = switch (family) {
             case "core", "ui" -> "https://github.com/eclipse-jdt/eclipse.jdt." + family + ".git";
             case "swt" -> "https://github.com/eclipse-platform/eclipse.platform.swt.git";
+            case "bc" -> "https://github.com/bcgit/bc-java.git";
             default -> throw new IllegalArgumentException(family);
         };
         String commit = switch (family) {
             case "core" -> "6725c16c24d94c83302346dc384bb915a0f2fe1a";
             case "ui" -> "54bd63e6453a7eb5db0bfc1d60f17e9568095619";
             case "swt" -> "3e3b24b4691c4f18a7d5e22653fe28d4c47385d7";
+            case "bc" -> NativeBouncyCastle.COMMIT;
             default -> throw new IllegalArgumentException(family);
         };
         String productCommit;
@@ -318,7 +320,8 @@ class UpstreamCleanupTest {
         Path runtime = output.resolve("runtime");
         assertFalse(Files.exists(output), "Use a fresh evidence directory: " + output);
         Files.createDirectories(output);
-        Files.writeString(output.resolve("source-identity.txt"), remote + "\nrefs/tags/R4_41\n" + commit + "\n");
+        String ref = family.equals("bc") ? NativeBouncyCastle.REF : "refs/tags/R4_41";
+        Files.writeString(output.resolve("source-identity.txt"), remote + "\n" + ref + "\n" + commit + "\n");
         Files.writeString(output.resolve("product-commit.txt"), productCommit + "\n");
         Files.copy(artifact.resolve("SHA256SUMS"), output.resolve("product-SHA256SUMS"));
         Files.createDirectory(runtime);
@@ -331,31 +334,43 @@ class UpstreamCleanupTest {
         } finally {
             if (extraction.isAlive()) extraction.destroyForcibly();
         }
-        provisionUpstreamTestSupport(runtime, output);
+        if (!family.equals("bc")) provisionUpstreamTestSupport(runtime, output);
         copyTree(FIXTURES, output.resolve("helper-inputs"));
         compileHelper(runtime, output);
         Path checkout = output.resolve("upstream");
-        try (var source = PinnedGitRepository.cloneAt(checkout, URI.create(remote), "refs/tags/R4_41", commit)) {
+        try (var source = PinnedGitRepository.cloneAt(checkout, URI.create(remote), ref, commit)) {
             assertEquals(commit, source.headCommit());
             copyTree(checkout, output.resolve("original-checkout"));
+            var nativeBuild = new NativeBouncyCastle(checkout, output, output.resolve("helper-inputs"));
             try {
+                if (family.equals("bc")) nativeBuild.prepare();
                 int exit = launch(runtime, output, checkout, output.resolve("helper-inputs/profiles"),
                         output.resolve("corpus"), family, 330);
+                if (family.equals("bc")) nativeBuild.assertPreparedInputs();
                 assertEquals(0, exit, "Cleanup process failed; see " + output.resolve("eclipse.log"));
                 Properties receipt = properties(output.resolve("corpus/receipt.properties"));
                 assertEquals("PASS", receipt.getProperty("status"), receipt.toString());
                 assertTrue(Integer.parseInt(receipt.getProperty("source.units", "0")) > 0, "No source units checked");
                 assertEquals("25", receipt.getProperty("registrations"), "Incomplete runtime cleanup inventory");
                 assertEquals("PASS", receipt.getProperty("diagnostic.scope.regression"), "Native environment guards must run in every family");
+                if (family.equals("bc")) assertEquals("PASS", receipt.getProperty("bc.apply.scope.regression"),
+                        "Implicit javac binding sources must remain outside whole-project Apply targets");
                 verifyCoverage(output.resolve("corpus"), receipt, profiles, switch (family) {
                     case "core" -> 17;
                     case "ui" -> 18;
                     case "swt" -> 12;
+                    case "bc" -> 38;
                     default -> throw new IllegalArgumentException(family);
                 });
+                if (family.equals("bc")) nativeBuild.verifyVariants();
+                Files.writeString(output.resolve("qualification-status.txt"), "PASS\n");
+            } catch (Exception | AssertionError failure) {
+                Files.writeString(output.resolve("qualification-status.txt"), "FAIL\n" + failure + "\n");
+                throw failure;
             } finally {
                 // Preserve the last actual files, including partial failures, before the JGit fixture deletes them.
-                copyTree(checkout, output.resolve("last-checkout"));
+                if (family.equals("bc")) copyJavaInputs(checkout, output.resolve("last-java-inputs"));
+                else copyTree(checkout, output.resolve("last-checkout"));
             }
         }
     }
@@ -395,13 +410,18 @@ class UpstreamCleanupTest {
         }
     }
 
-    private static int launch(Path runtime, Path output, Path checkout, Path profiles, Path corpus,
+    static int launch(Path runtime, Path output, Path checkout, Path profiles, Path corpus,
             String family, long timeoutMinutes) throws Exception {
         Path java = Path.of(System.getProperty("java.home"), "bin", "java");
-        List<String> command = List.of(runtime.resolve("eclipse").toString(), "--launcher.suppressErrors", "-nosplash", "-clean", "-consoleLog",
-                "-vm", java.toString(), "-data", output.resolve("workspace").toString(), "-application", BUNDLE + ".run",
-                checkout.toString(), profiles.toString(), corpus.toString(), family, "-vmargs",
-                family.equals("inventory") ? "-Xmx512m" : "-Xmx4g");
+        List<Path> launchers;
+        try (var files = Files.list(runtime.resolve("plugins"))) {
+            launchers = files.filter(path -> path.getFileName().toString().matches("org\\.eclipse\\.equinox\\.launcher_[^/]+\\.jar")).toList();
+        }
+        assertEquals(1, launchers.size(), "Require the product's unique Equinox launcher");
+        List<String> command = List.of(java.toString(), family.equals("inventory") ? "-Xmx512m" : "-Xmx4g",
+                "-jar", launchers.getFirst().toString(), "-install", runtime.toString(), "-nosplash", "-clean", "-consoleLog",
+                "-data", output.resolve("workspace").toString(), "-application", BUNDLE + ".run",
+                checkout.toString(), profiles.toString(), corpus.toString(), family);
         Files.write(output.resolve("eclipse-command.txt"), command);
         Process process = new ProcessBuilder(command).directory(runtime.toFile()).redirectErrorStream(true)
                 .redirectOutput(output.resolve("eclipse.log").toFile()).start();
@@ -472,7 +492,7 @@ class UpstreamCleanupTest {
         }
     }
 
-    private static void compileHelper(Path runtime, Path output) throws Exception {
+    static void compileHelper(Path runtime, Path output) throws Exception {
         Path classes = output.resolve("helper-classes");
         Files.createDirectories(classes);
         String classpath;
@@ -487,6 +507,7 @@ class UpstreamCleanupTest {
             compilation = compiler.run(null, log, log, "--release", "25", "-encoding", "UTF-8", "-proc:none",
                     "-classpath", classpath, "-d", classes.toString(), FIXTURES.resolve("CorpusApplication.java").toString(),
                     FIXTURES.resolve("ClasspathLookupTrace.java").toString(), FIXTURES.resolve("ClasspathTypes.java").toString(),
+                    FIXTURES.resolve("BouncyCastleModel.java").toString(), FIXTURES.resolve("BouncyCastleProjects.java").toString(),
                     ROOT.resolve("sandbox_test_commons/src/org/sandbox/jdt/ui/tests/quickfix/rules/CompilerDiagnosticAssertions.java").toString());
         }
         assertEquals(0, compilation, Files.readString(output.resolve("helper-compile.log")));
@@ -510,7 +531,7 @@ class UpstreamCleanupTest {
         jar.closeEntry();
     }
 
-    private static void copyTree(Path source, Path destination) throws IOException {
+    static void copyTree(Path source, Path destination) throws IOException {
         Files.walkFileTree(source, new SimpleFileVisitor<>() {
             @Override public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) throws IOException {
                 if (directory.getFileName().toString().equals(".git")) return FileVisitResult.SKIP_SUBTREE;
@@ -519,6 +540,23 @@ class UpstreamCleanupTest {
             }
             @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) throws IOException {
                 Files.copy(file, destination.resolve(source.relativize(file)), StandardCopyOption.COPY_ATTRIBUTES, LinkOption.NOFOLLOW_LINKS);
+                return FileVisitResult.CONTINUE;
+            }
+        });
+    }
+
+    private static void copyJavaInputs(Path source, Path destination) throws IOException {
+        Files.walkFileTree(source, new SimpleFileVisitor<>() {
+            @Override public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) {
+                return Set.of(".git", ".gradle").contains(directory.getFileName().toString())
+                        ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
+            }
+            @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) throws IOException {
+                if (file.getFileName().toString().endsWith(".java")) {
+                    Path target = destination.resolve(source.relativize(file));
+                    Files.createDirectories(target.getParent());
+                    Files.copy(file, target);
+                }
                 return FileVisitResult.CONTINUE;
             }
         });

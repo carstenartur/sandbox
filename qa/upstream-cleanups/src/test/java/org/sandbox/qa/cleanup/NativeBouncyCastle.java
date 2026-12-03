@@ -1,0 +1,390 @@
+/* Copyright (c) 2026 Carsten Hammer. SPDX-License-Identifier: EPL-2.0 */
+package org.sandbox.qa.cleanup;
+
+import static org.junit.jupiter.api.Assertions.*;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.DigestInputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
+import org.sandbox.jdt.triggerpattern.test.policy.NativeTestInventory;
+import org.sandbox.jdt.triggerpattern.test.policy.PinnedGitRepository;
+import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonObject;
+
+/** Native builds/tests belong to Maven/JUnit; the Gradle adapter only exports upstream facts. */
+final class NativeBouncyCastle {
+    static final String REF = "refs/tags/r1rv85v2";
+    static final String COMMIT = "854bd5c4286e1530132418906bf6175da7d9d83c";
+    private static final String DATA_COMMIT = "ada04f6a4e53984e6a64a8524e02c616eb755712";
+    static final List<String> TESTS = List.of(":core:test", ":util:test", ":pg:test", ":pkix:test",
+            ":prov:test", ":tls:test", ":test:test", ":mls:test", ":mail:test", ":prov:test25", ":tls:test25");
+    private static final List<String> MODULES = List.of("core", "util", "pg", "pkix", "prov", "tls", "test", "mls", "mail", "jmail");
+    private static final List<String> STAMPED = List.of(
+            "pg/src/main/java/org/bouncycastle/bcpg/ArmoredOutputStream.java",
+            "pg/src/main/jdk1.4/org/bouncycastle/bcpg/ArmoredOutputStream.java",
+            "pg/src/test/java/org/bouncycastle/bcpg/test/BCPGOutputStreamTest.java",
+            "pg/src/test/java/org/bouncycastle/openpgp/test/ECDSAKeyPairTest.java",
+            "pg/src/test/java/org/bouncycastle/openpgp/test/PGPv6SignatureTest.java");
+    private final Path checkout, output, initScript;
+    private BouncyCastleModel sourceModel;
+    private Map<Path, String> preparedInputs;
+
+    NativeBouncyCastle(Path checkout, Path output, Path fixtures) {
+        this.checkout = checkout;
+        this.output = output;
+        this.initScript = fixtures.resolve("bc-native.init.gradle");
+    }
+
+    void prepare() throws Exception {
+        Map<Path, String> original = trackedFingerprints(checkout);
+        var stamps = new TreeMap<Path, byte[]>();
+        for (String path : STAMPED) stamps.put(Path.of(path), Files.readAllBytes(checkout.resolve(path)));
+        Path compilation = run("compile-baseline", null, false, true);
+        var actual = trackedFingerprints(checkout);
+        var changed = new TreeSet<>(original.keySet());
+        changed.addAll(actual.keySet());
+        changed.removeIf(path -> java.util.Objects.equals(original.get(path), actual.get(path)));
+        assertEquals(stamps.keySet(), changed, "Unexpected tracked mutations in the pinned native preparation");
+        for (var entry : stamps.entrySet()) {
+            byte[] prepared = Files.readAllBytes(checkout.resolve(entry.getKey()));
+            assertArrayEquals(new String(entry.getValue(), StandardCharsets.UTF_8)
+                    .replace("BCPG v1.85", "BCPG v1.85.2").getBytes(StandardCharsets.UTF_8), prepared,
+                    "Only the upstream PG version-stamp delta is expected: " + entry.getKey());
+            for (String phase : List.of("before", "prepared")) {
+                Path saved = output.resolve("native-preparation").resolve(phase).resolve(entry.getKey());
+                Files.createDirectories(saved.getParent());
+                Files.write(saved, phase.equals("before") ? entry.getValue() : prepared);
+            }
+        }
+        Files.write(output.resolve("native-preparation/changed-files.tsv"), changed.stream()
+                .map(path -> path + "\t" + original.get(path) + "\t" + actual.get(path)).toList());
+        Path modelFile = output.resolve("bc-model.json");
+        var json = JsonParser.parseString(Files.readString(modelFile)).getAsJsonObject();
+        assertEquals("9.1.0", json.get("gradleVersion").getAsString(), "Pinned native wrapper version");
+        var model = BouncyCastleModel.read(checkout, modelFile);
+        sourceModel = model;
+        assertEquals(38, model.views().size(), "The pinned Gradle compilation inventory changed");
+        for (String module : MODULES)
+            assertTrue(model.views().stream().anyMatch(view -> view.task().equals(":" + module + ":compileJava")),
+                    "Native module is missing: " + module);
+        assertNativeCompilerTasks(compilation.resolve("tasks.json"), model,
+                MODULES.stream().map(module -> ":" + module + ":jar").collect(java.util.stream.Collectors.toSet()));
+        assertCompilerDiagnostics(compilation.resolve("gradle.log"));
+        preparedInputs = Map.copyOf(inputFingerprints());
+        Files.write(output.resolve("native-preparation/input-sha256.tsv"), new TreeMap<>(preparedInputs).entrySet().stream()
+                .map(entry -> entry.getKey() + "\t" + entry.getValue()).toList());
+    }
+
+    void assertPreparedInputs() throws Exception {
+        assertNotNull(preparedInputs, "Native preparation must precede cleanup execution");
+        assertEquals(preparedInputs, inputFingerprints(), "Cleanup execution changed the prepared native baseline");
+    }
+
+    void verifyVariants() throws Exception {
+        assertPreparedInputs();
+        Map<Path, String> originalInputs = preparedInputs;
+        Path dataPath = output.resolve("bc-test-data");
+        try (var data = PinnedGitRepository.cloneAtCommit(dataPath,
+                URI.create("https://github.com/bcgit/bc-test-data.git"), "refs/heads/main", DATA_COMMIT)) {
+            assertEquals(DATA_COMMIT, data.headCommit());
+            Map<Path, String> originalData = vectorFingerprints(data.directory());
+            Files.writeString(output.resolve("test-data-identity.txt"), "https://github.com/bcgit/bc-test-data.git\nrefs/heads/main\n" + DATA_COMMIT + "\n");
+            Path baseline = run("baseline", data.directory(), true, false);
+            compareTests(baseline, baseline);
+            assertEquals(originalInputs, inputFingerprints(), "Baseline build changed its source inputs");
+            assertEquals(originalData, vectorFingerprints(data.directory()), "Baseline tests changed pinned vectors");
+            Map<String, Path> validated = new LinkedHashMap<>();
+            List<Path> executions;
+            try (var files = Files.walk(output.resolve("corpus"))) {
+                executions = files.filter(path -> path.getFileName().toString().equals("result.txt")
+                        && output.resolve("corpus").relativize(path).getNameCount() == 3).sorted().toList();
+            }
+            assertFalse(executions.isEmpty(), "No cleanup executions to qualify natively");
+            var receipts = new ArrayList<String>();
+            for (Path result : executions) {
+                assertEquals(originalInputs, inputFingerprints(), "Every candidate and reused receipt must start with identical native inputs");
+                assertEquals("PASS", Files.readString(result).strip(), result.toString());
+                Path evidence = result.getParent();
+                Map<Path, byte[]> original = new LinkedHashMap<>();
+                Map<Path, byte[]> delta = new TreeMap<>();
+                for (String changed : Files.readAllLines(evidence.resolve("changed-files.txt"))) {
+                    Path path = Path.of(changed).toAbsolutePath().normalize();
+                    assertTrue(path.startsWith(checkout), "Cleanup changed a file outside the native checkout");
+                    Path relative = checkout.relativize(path);
+                    assertFalse(relative.startsWith(".sandbox-cleanup-projects"), "Cleanup changed synthetic compiler metadata: " + relative);
+                    Path generated = evidence.resolve("generated").resolve(relative);
+                    byte[] bytes = Files.exists(generated) ? Files.readAllBytes(generated) : null;
+                    byte[] prior = Files.exists(path) ? Files.readAllBytes(path) : null;
+                    assertFalse(Arrays.equals(prior, bytes), "Changed-file receipt contains an unchanged file");
+                    original.put(path, prior);
+                    delta.put(relative, bytes);
+                }
+                String digest = deltaDigest(delta);
+                Path verified = delta.isEmpty() ? baseline : validated.get(digest);
+                String mode = delta.isEmpty() ? "IDENTICAL_TO_BASELINE" : verified == null ? "EXECUTED" : "IDENTICAL_TO_VALIDATED_DELTA";
+                try {
+                    if (verified == null) {
+                        assertEquals(originalData, vectorFingerprints(data.directory()), "Pinned vectors changed before native execution");
+                        for (var entry : delta.entrySet()) writeOrDelete(checkout.resolve(entry.getKey()), entry.getValue());
+                        verified = run("delta-" + digest, data.directory(), true, false);
+                        assertEquals(originalData, vectorFingerprints(data.directory()), "Native tests changed pinned vectors");
+                        compareTests(baseline, verified);
+                        assertNoNewWarnings(baseline.resolve("gradle.log"), verified.resolve("gradle.log"), checkout);
+                        var expectedInputs = new TreeMap<>(originalInputs);
+                        for (var entry : delta.entrySet()) {
+                            if (entry.getValue() == null) expectedInputs.remove(entry.getKey());
+                            else expectedInputs.put(entry.getKey(), hash(entry.getValue()));
+                        }
+                        assertEquals(expectedInputs, inputFingerprints(), "Native build changed source inputs beyond the exact cleanup delta");
+                        for (var entry : delta.entrySet()) {
+                            Path path = checkout.resolve(entry.getKey());
+                            assertArrayEquals(entry.getValue(), Files.exists(path) ? Files.readAllBytes(path) : null,
+                                    "The native build overwrote a cleanup change (including generated sources): " + entry.getKey());
+                        }
+                        validated.put(digest, verified);
+                    }
+                    receipts.add(output.resolve("corpus").relativize(evidence) + "\t" + mode + "\t" + digest
+                            + "\t" + output.relativize(verified));
+                } finally {
+                    for (var entry : original.entrySet()) writeOrDelete(entry.getKey(), entry.getValue());
+                    for (var entry : original.entrySet())
+                        assertArrayEquals(entry.getValue(), Files.exists(entry.getKey()) ? Files.readAllBytes(entry.getKey()) : null,
+                                "Native qualification failed to restore source: " + entry.getKey());
+                    assertEquals(originalInputs, inputFingerprints(), "Native input inventory was not restored");
+                    Files.write(output.resolve("native-qualification.tsv"), receipts);
+                }
+            }
+            assertEquals(executions.size(), receipts.size(), "Incomplete native qualification");
+            assertEquals(originalData, vectorFingerprints(data.directory()), "Pinned vectors changed before final acceptance");
+        }
+    }
+
+    private Path run(String name, Path data, boolean tests, boolean model) throws Exception {
+        Path evidence = Files.createDirectories(output.resolve("native").resolve(name));
+        Path results = evidence.resolve("tests");
+        assertFalse(Files.exists(results), "Refuse stale native test results: " + results);
+        var command = new ArrayList<String>();
+        command.add(System.getProperty("sandbox.cleanup.gradle", checkout.resolve("gradlew").toString()));
+        command.addAll(List.of("--no-daemon", "--no-parallel", "--no-configuration-cache", "--no-build-cache",
+                "--console=plain", "--stacktrace", "--rerun-tasks", "--max-workers="
+                + Integer.getInteger("sandbox.cleanup.workers", Runtime.getRuntime().availableProcessors()),
+                "--init-script", initScript.toString(), "-Dsandbox.bc.results=" + results,
+                "-Dsandbox.bc.outcomes=" + evidence.resolve("tasks.json"),
+                "-Dsandbox.bc.model=" + output.resolve("bc-model.json")));
+        // Recompile against fresh output so stale classes cannot satisfy a removed declaration.
+        command.addAll(MODULES.stream().map(module -> ":" + module + ":clean").toList());
+        command.add(model ? "sandboxModel" : "sandboxCompile");
+        if (tests) command.addAll(TESTS);
+        Files.write(evidence.resolve("command.txt"), command);
+        var builder = new ProcessBuilder(command).directory(checkout.toFile()).redirectErrorStream(true)
+                .redirectOutput(evidence.resolve("gradle.log").toFile());
+        configureDiagnosticLocale(builder.environment());
+        for (String version : List.of("8", "11", "17", "21")) builder.environment().remove("BC_JDK" + version);
+        builder.environment().put("JAVA_HOME", System.getProperty("java.home"));
+        builder.environment().put("BC_JDK25", System.getProperty("java.home"));
+        if (data != null) builder.environment().put("BC_TEST_DATA_HOME", data.toString());
+        System.out.println("NATIVE " + name + " " + evidence);
+        Process process = builder.start();
+        try {
+            assertTrue(process.waitFor(180, TimeUnit.MINUTES), "Native qualification timed out: " + evidence);
+            Files.writeString(evidence.resolve("exit-code.txt"), Integer.toString(process.exitValue()));
+            assertEquals(0, process.exitValue(), "Native build or tests failed: " + evidence.resolve("gradle.log"));
+        } finally {
+            if (process.isAlive()) {
+                process.descendants().forEach(ProcessHandle::destroyForcibly);
+                process.destroyForcibly();
+                process.waitFor(10, TimeUnit.SECONDS);
+            }
+        }
+        if (sourceModel != null) {
+            assertNativeCompilerTasks(evidence.resolve("tasks.json"), sourceModel,
+                    MODULES.stream().map(module -> ":" + module + ":jar").collect(java.util.stream.Collectors.toSet()));
+            assertCompilerDiagnostics(evidence.resolve("gradle.log"));
+        }
+        if (tests) {
+            var outcomes = JsonParser.parseString(Files.readString(evidence.resolve("tasks.json"))).getAsJsonArray();
+            for (String task : TESTS) {
+                var matches = outcomes.asList().stream().map(element -> element.getAsJsonObject())
+                        .filter(row -> row.get("task").getAsString().equals(task)).toList();
+                assertEquals(1, matches.size(), "Missing or duplicate native test task: " + task);
+                var state = matches.getFirst();
+                assertTrue(state.get("didWork").getAsBoolean(), "Native tests did not execute: " + state);
+                assertFalse(state.get("noSource").getAsBoolean() || state.get("skipped").getAsBoolean()
+                        || state.get("upToDate").getAsBoolean(), "Native test task was skipped: " + state);
+            }
+        }
+        return evidence;
+    }
+
+    static void configureDiagnosticLocale(Map<String, String> environment) {
+        environment.put("LC_ALL", "C.UTF-8");
+        environment.put("JAVA_TOOL_OPTIONS", environment.getOrDefault("JAVA_TOOL_OPTIONS", "")
+                + " -Duser.language=en -Duser.country=US");
+    }
+
+    static void assertNativeCompilerTasks(Path outcomes, BouncyCastleModel model, Set<String> jars) throws IOException {
+        var states = new TreeMap<String, JsonObject>();
+        for (var row : JsonParser.parseString(Files.readString(outcomes)).getAsJsonArray()) {
+            var state = row.getAsJsonObject();
+            String kind = state.get("kind").getAsString();
+            if (kind.equals("compile") || kind.equals("jar"))
+                assertNull(states.put(state.get("task").getAsString(), state), "Duplicate compiler/JAR task outcome");
+        }
+        var populated = new TreeSet<>(jars);
+        model.views().forEach(view -> populated.add(view.task()));
+        var expected = new TreeSet<>(populated);
+        model.empty().forEach(empty -> expected.add(empty.task()));
+        assertEquals(expected, states.keySet(), "Native compiler/JAR task inventory changed");
+        for (String task : populated) {
+            var state = states.get(task);
+            assertTrue(state.get("didWork").getAsBoolean(), "Native compile/JAR did not execute: " + state);
+            assertFalse(state.get("noSource").getAsBoolean() || state.get("skipped").getAsBoolean()
+                    || state.get("upToDate").getAsBoolean(), "Populated native task was skipped: " + state);
+        }
+        for (var empty : model.empty()) assertTrue(states.get(empty.task()).get("noSource").getAsBoolean(),
+                "Declared empty native context changed: " + empty.task());
+    }
+
+    private Map<Path, String> inputFingerprints() throws Exception {
+        Map<Path, String> result = trackedFingerprints(checkout);
+        assertNotNull(sourceModel, "Prepare the native source model before qualifying variants");
+        for (var view : sourceModel.views()) for (String root : view.roots()) {
+            if (!Files.isDirectory(Path.of(root))) continue;
+            try (var files = Files.walk(Path.of(root))) {
+                for (Path file : files.filter(path -> path.toString().endsWith(".java")).toList())
+                    result.put(checkout.relativize(file), hash(file));
+            }
+        }
+        return result;
+    }
+
+    private static Map<Path, String> trackedFingerprints(Path checkout) throws Exception {
+        var result = new TreeMap<Path, String>();
+        try (var repository = new FileRepositoryBuilder().findGitDir(checkout.toFile()).build()) {
+            var index = repository.readDirCache();
+            for (int i = 0; i < index.getEntryCount(); i++) {
+                Path path = Path.of(index.getEntry(i).getPathString());
+                if (Files.exists(checkout.resolve(path))) result.put(path, hash(checkout.resolve(path)));
+            }
+        }
+        return result;
+    }
+
+    static Map<Path, String> vectorFingerprints(Path checkout) throws Exception {
+        var result = new TreeMap<Path, String>();
+        try (var paths = Files.walk(checkout)) {
+            for (Path path : paths.filter(path -> !path.equals(checkout) && !path.startsWith(checkout.resolve(".git"))).toList()) {
+                assertFalse(Files.isSymbolicLink(path), "Unexpected vector symlink: " + path);
+                if (Files.isDirectory(path)) result.put(checkout.relativize(path), "DIRECTORY");
+                else {
+                    assertTrue(Files.isRegularFile(path), "Unexpected native vector entry: " + path);
+                    result.put(checkout.relativize(path), hash(path));
+                }
+            }
+        }
+        return result;
+    }
+
+    private static String hash(byte[] bytes) throws Exception {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+    }
+
+    private static String hash(Path path) throws Exception {
+        var digest = MessageDigest.getInstance("SHA-256");
+        try (var input = new DigestInputStream(Files.newInputStream(path), digest)) {
+            input.transferTo(OutputStream.nullOutputStream());
+        }
+        return HexFormat.of().formatHex(digest.digest());
+    }
+
+    private static void compareTests(Path baseline, Path actual) throws IOException {
+        for (String task : TESTS) {
+            String directory = task.substring(1).replace(':', '-');
+            NativeTestInventory.compare(baseline.resolve("tests").resolve(directory), actual.resolve("tests").resolve(directory),
+                    actual.resolve(directory + "-comparison.json"));
+        }
+    }
+
+    static String deltaDigest(Map<Path, byte[]> delta) throws Exception {
+        var digest = MessageDigest.getInstance("SHA-256");
+        for (var entry : new TreeMap<>(delta).entrySet()) {
+            digest.update(entry.getKey().toString().replace('\\', '/').getBytes(StandardCharsets.UTF_8));
+            digest.update((byte) 0);
+            digest.update((byte) (entry.getValue() == null ? 0 : 1));
+            if (entry.getValue() != null) digest.update(MessageDigest.getInstance("SHA-256").digest(entry.getValue()));
+        }
+        return HexFormat.of().formatHex(digest.digest());
+    }
+
+    private static void writeOrDelete(Path path, byte[] bytes) throws IOException {
+        if (bytes == null) Files.deleteIfExists(path);
+        else { Files.createDirectories(path.getParent()); Files.write(path, bytes); }
+    }
+
+    static void assertNoNewWarnings(Path before, Path after, Path checkout) throws IOException {
+        Map<String, Long> baseline = diagnostics(before, checkout).warnings(), actual = diagnostics(after, checkout).warnings();
+        actual.forEach((warning, count) -> assertTrue(count <= baseline.getOrDefault(warning, 0L),
+                "New native compiler warning: " + warning + " (" + count + ")"));
+    }
+
+    private void assertCompilerDiagnostics(Path log) throws IOException {
+        assertEquals(sourceModel.views().stream().map(BouncyCastleModel.View::task)
+                        .collect(java.util.stream.Collectors.toSet()), diagnostics(log, checkout).tasks(),
+                "Native diagnostic inventory does not cover every populated compiler task");
+    }
+
+    private record Diagnostics(Map<String, Long> warnings, Set<String> tasks) { }
+
+    private static Diagnostics diagnostics(Path log, Path checkout) throws IOException {
+        var pattern = Pattern.compile("^(.*\\.java):[0-9]+: warning: (.*)$");
+        var result = new TreeMap<String, Long>();
+        var tasks = new TreeSet<String>();
+        var jars = MODULES.stream().map(module -> ":" + module + ":jar").collect(java.util.stream.Collectors.toSet());
+        String task = null;
+        String context = null;
+        try (var lines = Files.newBufferedReader(log, StandardCharsets.UTF_8)) {
+            for (String line; (line = lines.readLine()) != null;) {
+                if (line.startsWith("> Task ")) {
+                    assertNull(context, "Gradle task changed before compiler diagnostics ended");
+                    task = line.substring("> Task ".length()).split(" ", 2)[0];
+                } else if (line.startsWith("SANDBOX_JAVAC_BEGIN\t")) {
+                    assertNull(context, "Overlapping native diagnostic contexts; parallel compilation is unsupported");
+                    context = line.substring("SANDBOX_JAVAC_BEGIN\t".length());
+                    assertTrue(tasks.add(context), "Duplicate native diagnostic context: " + context);
+                } else if (line.startsWith("SANDBOX_JAVAC_END\t")) {
+                    assertNotNull(context, "Native diagnostic end without a start");
+                    assertEquals(context, line.substring("SANDBOX_JAVAC_END\t".length()), "Mismatched native diagnostic context");
+                    context = null;
+                } else {
+                    assertFalse(line.contains("only showing the first") && line.contains("warnings"), "Truncated native compiler diagnostics");
+                    var matcher = pattern.matcher(line);
+                    String warning = matcher.matches() ? matcher.group(1).replace(checkout.toString(), "") + ": " + matcher.group(2)
+                            : line.startsWith("warning: ") ? line : null;
+                    if (warning != null) {
+                        String owner = context != null ? context : line.startsWith("warning: ") && jars.contains(task) ? task : null;
+                        assertNotNull(owner, "Unattributed native compiler warning: " + warning);
+                        result.merge(owner + "\t" + warning, 1L, Long::sum);
+                    }
+                }
+            }
+        }
+        assertNull(context, "Unfinished native diagnostic context");
+        return new Diagnostics(result, tasks);
+    }
+}
