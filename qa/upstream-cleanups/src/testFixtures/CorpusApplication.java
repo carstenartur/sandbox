@@ -54,6 +54,7 @@ import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.IPackageFragment;
 import org.eclipse.jdt.core.IPackageFragmentRoot;
 import org.eclipse.jdt.core.JavaCore;
+import org.eclipse.jdt.core.compiler.IProblem;
 import org.eclipse.jdt.launching.JavaRuntime;
 import org.eclipse.jdt.internal.ui.fix.MapCleanUpOptions;
 import org.eclipse.jdt.ui.cleanup.ICleanUp;
@@ -112,6 +113,8 @@ public final class CorpusApplication implements IApplication {
             if (applyScope) {
                 verifyBouncyCastleApplyScope(context, profiles.resolve("encoding-insert_utf8.properties"));
                 receipt.setProperty("bc.apply.scope.regression", "PASS");
+                verifySm4MethodWarning(context, profiles.resolve("math-preserve.properties"));
+                receipt.setProperty("bc.sm4.warning.regression", "PASS");
             }
             if (inventory) {
                 receipt.setProperty("status", "PASS");
@@ -436,6 +439,53 @@ public final class CorpusApplication implements IApplication {
                 else assertArrayEquals(originalBase, actualBase, "Apply must preserve implicit-only source bytes");
             } finally {
                 project.getProject().delete(false, true, monitor);
+            }
+        }
+    }
+
+    private void verifySm4MethodWarning(IApplicationContext context, Path profile) throws Exception {
+        for (boolean strict : List.of(false, true)) {
+            var project = fixtureProject(strict ? "sm4-strict" : "sm4-control", JavaCore.VERSION_1_8);
+            try {
+                var options = project.getOptions(true);
+                options.put(JavaCore.COMPILER_PB_MISSING_STATIC_ON_METHOD, JavaCore.IGNORE);
+                project.setOptions(strict ? CompilerDiagnosticAssertions.withOptionalWarnings(options) : options);
+                var pkg = project.getPackageFragmentRoot(project.getProject().getFolder("src"))
+                        .createPackageFragment("probe", true, monitor);
+                var unit = pkg.createCompilationUnit("SM4Warning.java", """
+                        package probe;
+                        public class SM4Warning {
+                            private int marker;
+                            private int rotateLeft(int x, int n) { return (x << n) | (x >>> -n); }
+                            private int L_ap(int x) { return x ^ rotateLeft(x, 13) ^ rotateLeft(x, 23); }
+                            public int entry(int x) { return L_ap(x) + rotateLeft(x, 7) + marker; }
+                        }
+                        """, true, monitor);
+                Path file = Path.of(unit.getResource().getLocationURI());
+                byte[] before = Files.readAllBytes(file);
+                var diagnostics = CompilerDiagnosticAssertions.capture(unit);
+                assertEquals(0, diagnostics.baselineErrors());
+                Path report = output.resolve(project.getElementName() + "-apply.json");
+                assertEquals(IApplication.EXIT_OK, new ProjectWideCodeCleanupApplication().start(new ArgumentsContext(context,
+                        new String[] { "--project", project.getElementName(), "--config", profile.toString(),
+                                "--mode", "apply", "--report", report.toString() })), report.toString());
+                var apply = JsonParser.parseString(Files.readString(report)).getAsJsonObject();
+                assertEquals(1, apply.get("filesProcessed").getAsInt(), report.toString());
+                byte[] after = Files.readAllBytes(file);
+                if (strict) {
+                    assertArrayEquals(before, after, "Active optional warnings must preserve the SM4-style expression");
+                    diagnostics.assertRestored();
+                } else {
+                    assertFalse(Arrays.equals(before, after), "The ignore control must actually apply the rewrite");
+                    var warning = assertThrows(AssertionError.class, diagnostics::assertNoNewDiagnostics);
+                    assertTrue(warning.getMessage().contains("WARNING id=" + IProblem.MethodCanBeStatic
+                            + " arguments=[probe.SM4Warning, L_ap] before=0 after=1"), warning.getMessage());
+                    var current = CompilerDiagnosticAssertions.capture(unit);
+                    assertEquals(0, current.baselineErrors());
+                    assertEquals(diagnostics.baselineWarnings() + 1, current.baselineWarnings());
+                }
+            } finally {
+                project.getProject().delete(true, true, monitor);
             }
         }
     }

@@ -70,7 +70,7 @@
 - [ ] Run the combined standalone suites and actual BC qualification with the final source/runtime identity.
 - [x] Obtain independent review of warning enforcement, source completeness and the native harness implementation; full behavioral execution remains open.
 - [x] Fix concrete review findings; keep separate reviewable changes where required.
-- [ ] Commit and publish a normal PR against main with executed evidence and remaining scope stated precisely.
+- [x] Publish independent PRs against main: mathematics #2053 and native harness draft #2054, with remaining scope stated precisely.
 
 ## Verified checkpoints, 3 December 2026
 
@@ -88,6 +88,18 @@ one selected overlay with an implicit-only binding source. Guard regressions
 cover skipped compilation, missing/all-skipped tests, source/vector identity,
 per-task warnings and inherited non-English diagnostics. The implementation has
 an independent review; these checkpoints are not full cleanup qualification.
+
+A Core matrix attempt with the raised unit budget completed eight passing
+profiles and one failing combined profile before the process was killed during
+the tenth profile (exit 137). All 10,008 prepared inputs remained byte-identical.
+The combined profile exposed a real
+`Arrays.stream` import collision, which is being fixed separately. It also
+exposed different warning settings between planning and verification. The BC
+project now uses the verifier's complete optional-warning policy. An installed
+product Apply regression reproduces the extra SM4 method-static warning with
+the previous settings and proves byte-identical holdback with the shared policy.
+The bounded 4,096-unit planning override accommodates the largest native context
+without changing the existing byte limits or diagnostic acceptance criteria.
 
 Full acceptance still requires all 1,178 Apply/restore results against the exact
 proposed product and the eleven native test tasks for the baseline and every

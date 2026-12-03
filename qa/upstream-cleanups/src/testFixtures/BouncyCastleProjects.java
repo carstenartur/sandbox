@@ -35,6 +35,7 @@ import org.eclipse.jdt.core.search.SearchPattern;
 import org.eclipse.jdt.core.search.TypeNameMatch;
 import org.eclipse.jdt.core.search.TypeNameMatchRequestor;
 import org.eclipse.jdt.launching.JavaRuntime;
+import org.sandbox.jdt.ui.tests.quickfix.rules.CompilerDiagnosticAssertions;
 
 /** One separate compiler context per native source set, including multi-release overlays. */
 final class BouncyCastleProjects {
@@ -107,13 +108,13 @@ final class BouncyCastleProjects {
                 }
             }
             project.setRawClasspath(entries.toArray(IClasspathEntry[]::new), resource.getFolder("bin").getFullPath(), monitor);
-            var options = project.getOptions(false);
+            var options = project.getOptions(true);
             String source = view.release() == null ? view.source() : Integer.toString(view.release());
             if (source.equals("8")) source = "1.8";
             JavaCore.setComplianceOptions(source, options);
             options.put(JavaCore.COMPILER_CODEGEN_TARGET_PLATFORM, view.release() == null ? view.target() : source);
             options.put(JavaCore.COMPILER_RELEASE, view.release() == null ? JavaCore.DISABLED : JavaCore.ENABLED);
-            project.setOptions(options);
+            project.setOptions(CompilerDiagnosticAssertions.withOptionalWarnings(options));
             projects.add(project);
             Path evidence = Files.createDirectories(output.resolve(view.name()));
             Files.write(evidence.resolve("native-files.txt"), view.files());

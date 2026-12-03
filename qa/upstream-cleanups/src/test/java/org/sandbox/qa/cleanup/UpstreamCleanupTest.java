@@ -28,6 +28,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Properties;
@@ -418,10 +419,13 @@ class UpstreamCleanupTest {
             launchers = files.filter(path -> path.getFileName().toString().matches("org\\.eclipse\\.equinox\\.launcher_[^/]+\\.jar")).toList();
         }
         assertEquals(1, launchers.size(), "Require the product's unique Equinox launcher");
-        List<String> command = List.of(java.toString(), family.equals("inventory") ? "-Xmx512m" : "-Xmx4g",
-                "-jar", launchers.getFirst().toString(), "-install", runtime.toString(), "-nosplash", "-clean", "-consoleLog",
+        var command = new ArrayList<String>();
+        command.addAll(List.of(java.toString(), family.equals("inventory") ? "-Xmx512m" : "-Xmx4g"));
+        // The pinned Provider context has 3,109 units; retain a finite process budget and the existing byte limits.
+        if (family.equals("bc") || family.equals("bc-baseline")) command.add("-Dorg.sandbox.cleanup.planning.hardUnits=4096");
+        command.addAll(List.of("-jar", launchers.getFirst().toString(), "-install", runtime.toString(), "-nosplash", "-clean", "-consoleLog",
                 "-data", output.resolve("workspace").toString(), "-application", BUNDLE + ".run",
-                checkout.toString(), profiles.toString(), corpus.toString(), family);
+                checkout.toString(), profiles.toString(), corpus.toString(), family));
         Files.write(output.resolve("eclipse-command.txt"), command);
         Process process = new ProcessBuilder(command).directory(runtime.toFile()).redirectErrorStream(true)
                 .redirectOutput(output.resolve("eclipse.log").toFile()).start();

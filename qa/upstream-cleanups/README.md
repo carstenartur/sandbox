@@ -82,6 +82,14 @@ Implicit sourcepath bindings use the native binary outputs, with source overlays
 taking precedence. A real Apply regression checks a transformable implicit-only
 source remains byte-identical. JDT's host JDK does not by itself restrict every
 older platform API; the subsequent native Gradle compiler enforces `--release`.
+The imported project uses the same complete optional-warning policy as the
+before/after verifier, so cleanup planning can reject proposals that add a
+warning. Existing errors and native language settings retain their severities.
+The BC process records the existing planning-budget override
+`-Dorg.sandbox.cleanup.planning.hardUnits=4096`: the largest pinned context has
+3,109 units. The 500-unit warning, 32 MiB byte warning, 128 MiB hard byte limit
+and complete closed-source proof remain active. The initial combined-profile
+probe correctly stopped at the interactive default of 2,000 units before edits.
 
 All 31 existing profiles invoke the actual registered cleanup application from
 the original sources. JDT checks the target context; the native build then
