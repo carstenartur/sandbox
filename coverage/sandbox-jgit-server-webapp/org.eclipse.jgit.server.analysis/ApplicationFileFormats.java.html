@@ -19,131 +19,165 @@ import java.util.regex.Pattern;
 /** Sandbox's non-Java search conventions, independent of persistence and Java parsing. */
 public final class ApplicationFileFormats {
   private static final int MAX_SNIPPET = 65535;
-<span class="fc" id="L22">  private static final Pattern FQN = Pattern.compile(&quot;[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)*\\.[A-Z]\\w*&quot;);</span>
-<span class="fc" id="L23">  private static final Pattern GROUP = Pattern.compile(&quot;&lt;groupId&gt;\\s*([^&lt;]+?)\\s*&lt;/groupId&gt;&quot;);</span>
-<span class="fc" id="L24">  private static final Pattern ARTIFACT = Pattern.compile(&quot;&lt;artifactId&gt;\\s*([^&lt;]+?)\\s*&lt;/artifactId&gt;&quot;);</span>
-<span class="fc" id="L25">  private static final Pattern MODULE = Pattern.compile(&quot;&lt;module&gt;\\s*([^&lt;]+?)\\s*&lt;/module&gt;&quot;);</span>
-<span class="fc" id="L26">  private static final Pattern EXTENSION_POINT = Pattern.compile(&quot;point=\&quot;([^\&quot;]+)\&quot;&quot;);</span>
-<span class="fc" id="L27">  private static final Pattern CLASS_ATTRIBUTE = Pattern.compile(&quot;class=\&quot;([^\&quot;]+)\&quot;&quot;);</span>
-<span class="fc" id="L28">  private static final Pattern NAMESPACE = Pattern.compile(&quot;xmlns[^\&quot;]*=\&quot;([^\&quot;]+)\&quot;&quot;);</span>
-<span class="fc" id="L29">  private static final Pattern ELEMENT = Pattern.compile(&quot;&lt;([a-zA-Z][\\w.:-]*)\\s&quot;);</span>
+<span class="fc" id="L22">  private static final Pattern GROUP = Pattern.compile(&quot;&lt;groupId&gt;\\s*([^&lt;]+?)\\s*&lt;/groupId&gt;&quot;);</span>
+<span class="fc" id="L23">  private static final Pattern ARTIFACT = Pattern.compile(&quot;&lt;artifactId&gt;\\s*([^&lt;]+?)\\s*&lt;/artifactId&gt;&quot;);</span>
+<span class="fc" id="L24">  private static final Pattern MODULE = Pattern.compile(&quot;&lt;module&gt;\\s*([^&lt;]+?)\\s*&lt;/module&gt;&quot;);</span>
+<span class="fc" id="L25">  private static final Pattern EXTENSION_POINT = Pattern.compile(&quot;point=\&quot;([^\&quot;]+)\&quot;&quot;);</span>
+<span class="fc" id="L26">  private static final Pattern CLASS_ATTRIBUTE = Pattern.compile(&quot;class=\&quot;([^\&quot;]+)\&quot;&quot;);</span>
+<span class="fc" id="L27">  private static final Pattern NAMESPACE = Pattern.compile(&quot;xmlns[^\&quot;]*=\&quot;([^\&quot;]+)\&quot;&quot;);</span>
+<span class="fc" id="L28">  private static final Pattern ELEMENT = Pattern.compile(&quot;&lt;([a-zA-Z][\\w.:-]*)\\s&quot;);</span>
 
   /** Nullable facets retain the legacy distinction between absent and empty metadata. */
-<span class="fc" id="L32">  public record Facets(String fileType, String fullyQualifiedNames, String declaredTypes,</span>
+<span class="fc" id="L31">  public record Facets(String fileType, String fullyQualifiedNames, String declaredTypes,</span>
       String declaredFields, String sourceSnippet) {}
 
   private ApplicationFileFormats() {}
 
   /** Preserve text when historical format metadata cannot be decoded. */
   static Facets plainText(String fileType, String source) {
-<span class="fc" id="L39">    return new Facets(fileType, null, null, null, truncate(source));</span>
+<span class="fc" id="L38">    return new Facets(fileType, null, null, null, truncate(source));</span>
   }
 
   public static Facets extract(String filePath, String source) {
-<span class="fc" id="L43">    Objects.requireNonNull(filePath); Objects.requireNonNull(source);</span>
-<span class="fc" id="L44">    String filename = filePath.substring(filePath.lastIndexOf('/') + 1).toLowerCase(Locale.ROOT);</span>
-<span class="fc" id="L45">    String snippet = truncate(source);</span>
+<span class="fc" id="L42">    Objects.requireNonNull(filePath); Objects.requireNonNull(source);</span>
+<span class="fc" id="L43">    String filename = filePath.substring(filePath.lastIndexOf('/') + 1).toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L44">    String snippet = truncate(source);</span>
     // Filename conventions take precedence over extension conventions.
-<span class="fc bfc" id="L47" title="All 2 branches covered.">    if (filename.equals(&quot;pom.xml&quot;)) {</span>
-<span class="fc" id="L48">      var names = uniqueMatches(GROUP, source);</span>
-<span class="fc" id="L49">      var artifacts = uniqueMatches(ARTIFACT, source);</span>
-<span class="fc" id="L50">      names.addAll(artifacts);</span>
-<span class="fc" id="L51">      var modules = uniqueMatches(MODULE, source);</span>
-<span class="fc" id="L52">      return new Facets(&quot;pom&quot;, join(names), join(artifacts), nullableJoin(modules), snippet);</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">    if (filename.equals(&quot;pom.xml&quot;)) {</span>
+<span class="fc" id="L47">      var names = uniqueMatches(GROUP, source);</span>
+<span class="fc" id="L48">      var artifacts = uniqueMatches(ARTIFACT, source);</span>
+<span class="fc" id="L49">      names.addAll(artifacts);</span>
+<span class="fc" id="L50">      var modules = uniqueMatches(MODULE, source);</span>
+<span class="fc" id="L51">      return new Facets(&quot;pom&quot;, join(names), join(artifacts), nullableJoin(modules), snippet);</span>
     }
-<span class="fc bfc" id="L54" title="All 4 branches covered.">    if (filename.equals(&quot;plugin.xml&quot;) || filename.equals(&quot;fragment.xml&quot;)) {</span>
-<span class="fc" id="L55">      return new Facets(&quot;plugin-xml&quot;, join(uniqueMatches(EXTENSION_POINT, source)),</span>
-<span class="fc" id="L56">          join(uniqueMatches(CLASS_ATTRIBUTE, source)), null, snippet);</span>
+<span class="fc bfc" id="L53" title="All 4 branches covered.">    if (filename.equals(&quot;plugin.xml&quot;) || filename.equals(&quot;fragment.xml&quot;)) {</span>
+<span class="fc" id="L54">      return new Facets(&quot;plugin-xml&quot;, join(uniqueMatches(EXTENSION_POINT, source)),</span>
+<span class="fc" id="L55">          join(uniqueMatches(CLASS_ATTRIBUTE, source)), null, snippet);</span>
     }
-<span class="fc" id="L58">    int extensionStart = filename.lastIndexOf('.');</span>
-<span class="fc bfc" id="L59" title="All 2 branches covered.">    String extension = extensionStart &lt; 0 ? &quot;&quot; : filename.substring(extensionStart + 1);</span>
-<span class="fc bfc" id="L60" title="All 5 branches covered.">    return switch (extension) {</span>
-<span class="fc" id="L61">      case &quot;java&quot; -&gt; throw new IllegalArgumentException(&quot;Java files require released Java Analysis&quot;);</span>
-<span class="fc" id="L62">      case &quot;mf&quot; -&gt; manifest(source, snippet);</span>
-<span class="fc" id="L63">      case &quot;properties&quot; -&gt; properties(source, snippet);</span>
-<span class="fc" id="L64">      case &quot;xml&quot;, &quot;xsd&quot;, &quot;exsd&quot;, &quot;xsl&quot; -&gt; new Facets(&quot;xml&quot;, join(uniqueMatches(NAMESPACE, source)),</span>
-<span class="fc" id="L65">          join(uniqueMatches(ELEMENT, source)), null, snippet);</span>
+<span class="fc" id="L57">    int extensionStart = filename.lastIndexOf('.');</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">    String extension = extensionStart &lt; 0 ? &quot;&quot; : filename.substring(extensionStart + 1);</span>
+<span class="fc bfc" id="L59" title="All 5 branches covered.">    return switch (extension) {</span>
+<span class="fc" id="L60">      case &quot;java&quot; -&gt; throw new IllegalArgumentException(&quot;Java files require released Java Analysis&quot;);</span>
+<span class="fc" id="L61">      case &quot;mf&quot; -&gt; manifest(source, snippet);</span>
+<span class="fc" id="L62">      case &quot;properties&quot; -&gt; properties(source, snippet);</span>
+<span class="fc" id="L63">      case &quot;xml&quot;, &quot;xsd&quot;, &quot;exsd&quot;, &quot;xsl&quot; -&gt; new Facets(&quot;xml&quot;, join(uniqueMatches(NAMESPACE, source)),</span>
+<span class="fc" id="L64">          join(uniqueMatches(ELEMENT, source)), null, snippet);</span>
       default -&gt; {
         // Retain the historical fallback tag calculation, including paths with dotted directories.
-<span class="fc" id="L68">        int dot = filePath.lastIndexOf('.');</span>
-<span class="fc bfc" id="L69" title="All 2 branches covered.">        String type = dot &gt;= 0 ? filePath.substring(dot + 1).toLowerCase(Locale.ROOT) : &quot;text&quot;;</span>
-<span class="fc" id="L70">        String names = nullableJoin(matches(FQN, source, 0));</span>
-<span class="fc bfc" id="L71" title="All 2 branches covered.">        yield new Facets(type, names == null ? null : truncate(names), null, null, snippet);</span>
+<span class="fc" id="L67">        int dot = filePath.lastIndexOf('.');</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        String type = dot &gt;= 0 ? filePath.substring(dot + 1).toLowerCase(Locale.ROOT) : &quot;text&quot;;</span>
+<span class="fc" id="L69">        String names = nullableJoin(fullyQualifiedNames(source));</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        yield new Facets(type, names == null ? null : truncate(names), null, null, snippet);</span>
       }
     };
   }
 
   private static Facets manifest(String source, String snippet) {
     try {
-<span class="fc" id="L78">      var attributes = new Manifest(new ByteArrayInputStream(source.getBytes(StandardCharsets.UTF_8)))</span>
-<span class="fc" id="L79">          .getMainAttributes();</span>
-<span class="fc" id="L80">      var names = new LinkedHashSet&lt;String&gt;();</span>
-<span class="fc" id="L81">      var types = new LinkedHashSet&lt;String&gt;();</span>
-<span class="fc" id="L82">      String symbolicName = attributes.getValue(&quot;Bundle-SymbolicName&quot;);</span>
-<span class="pc bpc" id="L83" title="1 of 2 branches missed.">      if (symbolicName != null) {</span>
-<span class="fc" id="L84">        int separator = symbolicName.indexOf(';');</span>
-<span class="fc bfc" id="L85" title="All 2 branches covered.">        names.add(separator &gt; 0 ? symbolicName.substring(0, separator).trim() : symbolicName.trim());</span>
+<span class="fc" id="L77">      var attributes = new Manifest(new ByteArrayInputStream(source.getBytes(StandardCharsets.UTF_8)))</span>
+<span class="fc" id="L78">          .getMainAttributes();</span>
+<span class="fc" id="L79">      var names = new LinkedHashSet&lt;String&gt;();</span>
+<span class="fc" id="L80">      var types = new LinkedHashSet&lt;String&gt;();</span>
+<span class="fc" id="L81">      String symbolicName = attributes.getValue(&quot;Bundle-SymbolicName&quot;);</span>
+<span class="pc bpc" id="L82" title="1 of 2 branches missed.">      if (symbolicName != null) {</span>
+<span class="fc" id="L83">        int separator = symbolicName.indexOf(';');</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        names.add(separator &gt; 0 ? symbolicName.substring(0, separator).trim() : symbolicName.trim());</span>
       }
-<span class="fc" id="L87">      packages(attributes, &quot;Export-Package&quot;, names);</span>
-<span class="fc" id="L88">      packages(attributes, &quot;Import-Package&quot;, names);</span>
-<span class="fc" id="L89">      packages(attributes, &quot;Require-Bundle&quot;, types);</span>
-<span class="fc" id="L90">      String bundleName = attributes.getValue(&quot;Bundle-Name&quot;);</span>
-<span class="fc bfc" id="L91" title="All 2 branches covered.">      if (bundleName != null) types.add(bundleName.trim());</span>
-<span class="fc" id="L92">      return new Facets(&quot;manifest&quot;, join(names), join(types), null, snippet);</span>
-<span class="fc" id="L93">    } catch (IOException malformed) {</span>
+<span class="fc" id="L86">      packages(attributes, &quot;Export-Package&quot;, names);</span>
+<span class="fc" id="L87">      packages(attributes, &quot;Import-Package&quot;, names);</span>
+<span class="fc" id="L88">      packages(attributes, &quot;Require-Bundle&quot;, types);</span>
+<span class="fc" id="L89">      String bundleName = attributes.getValue(&quot;Bundle-Name&quot;);</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">      if (bundleName != null) types.add(bundleName.trim());</span>
+<span class="fc" id="L91">      return new Facets(&quot;manifest&quot;, join(names), join(types), null, snippet);</span>
+<span class="fc" id="L92">    } catch (IOException malformed) {</span>
       // As before, the original manifest remains searchable even when headers cannot be parsed.
-<span class="fc" id="L95">      return new Facets(&quot;manifest&quot;, null, null, null, snippet);</span>
+<span class="fc" id="L94">      return new Facets(&quot;manifest&quot;, null, null, null, snippet);</span>
     }
   }
 
   private static void packages(Attributes attributes, String header, Set&lt;String&gt; target) {
-<span class="fc" id="L100">    String value = attributes.getValue(header);</span>
-<span class="fc bfc" id="L101" title="All 4 branches covered.">    if (value != null) for (String part : value.split(&quot;,&quot;)) target.add(withoutDirectives(part));</span>
-<span class="fc" id="L102">  }</span>
+<span class="fc" id="L99">    String value = attributes.getValue(header);</span>
+<span class="fc bfc" id="L100" title="All 4 branches covered.">    if (value != null) for (String part : value.split(&quot;,&quot;)) target.add(withoutDirectives(part));</span>
+<span class="fc" id="L101">  }</span>
 
   private static String withoutDirectives(String text) {
-<span class="fc" id="L105">    String trimmed = text.trim();</span>
-<span class="fc" id="L106">    int separator = trimmed.indexOf(';');</span>
-<span class="fc bfc" id="L107" title="All 2 branches covered.">    return separator &gt; 0 ? trimmed.substring(0, separator).trim() : trimmed;</span>
+<span class="fc" id="L104">    String trimmed = text.trim();</span>
+<span class="fc" id="L105">    int separator = trimmed.indexOf(';');</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">    return separator &gt; 0 ? trimmed.substring(0, separator).trim() : trimmed;</span>
   }
 
   private static Facets properties(String source, String snippet) {
-<span class="fc" id="L111">    var properties = new Properties();</span>
-<span class="fc" id="L112">    try { properties.load(new StringReader(source)); }</span>
-<span class="pc" id="L113">    catch (IOException malformed) { return new Facets(&quot;properties&quot;, null, null, null, snippet); }</span>
-<span class="fc" id="L114">    var keys = new ArrayList&lt;String&gt;();</span>
-<span class="fc" id="L115">    var names = new ArrayList&lt;String&gt;();</span>
-<span class="fc" id="L116">    var enumeration = properties.propertyNames();</span>
-<span class="fc bfc" id="L117" title="All 2 branches covered.">    while (enumeration.hasMoreElements()) {</span>
-<span class="fc" id="L118">      String key = (String) enumeration.nextElement();</span>
-<span class="fc" id="L119">      keys.add(key);</span>
-<span class="fc" id="L120">      names.addAll(matches(FQN, properties.getProperty(key), 0));</span>
-<span class="fc" id="L121">    }</span>
-<span class="fc" id="L122">    String joinedKeys = join(keys);</span>
-<span class="fc bfc" id="L123" title="All 2 branches covered.">    return new Facets(&quot;properties&quot;, nullableJoin(names), null, joinedKeys.isEmpty() ? null : joinedKeys, snippet);</span>
+<span class="fc" id="L110">    var properties = new Properties();</span>
+<span class="fc" id="L111">    try { properties.load(new StringReader(source)); }</span>
+<span class="pc" id="L112">    catch (IOException malformed) { return new Facets(&quot;properties&quot;, null, null, null, snippet); }</span>
+<span class="fc" id="L113">    var keys = new ArrayList&lt;String&gt;();</span>
+<span class="fc" id="L114">    var names = new ArrayList&lt;String&gt;();</span>
+<span class="fc" id="L115">    var enumeration = properties.propertyNames();</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">    while (enumeration.hasMoreElements()) {</span>
+<span class="fc" id="L117">      String key = (String) enumeration.nextElement();</span>
+<span class="fc" id="L118">      keys.add(key);</span>
+<span class="fc" id="L119">      names.addAll(fullyQualifiedNames(properties.getProperty(key)));</span>
+<span class="fc" id="L120">    }</span>
+<span class="fc" id="L121">    String joinedKeys = join(keys);</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">    return new Facets(&quot;properties&quot;, nullableJoin(names), null, joinedKeys.isEmpty() ? null : joinedKeys, snippet);</span>
   }
 
   private static LinkedHashSet&lt;String&gt; uniqueMatches(Pattern pattern, String text) {
-<span class="fc" id="L127">    return new LinkedHashSet&lt;&gt;(matches(pattern, text, 1));</span>
+<span class="fc" id="L126">    return new LinkedHashSet&lt;&gt;(matches(pattern, text, 1));</span>
+  }
+
+  private static List&lt;String&gt; fullyQualifiedNames(String text) {
+<span class="fc bfc" id="L130" title="All 2 branches covered.">    if (text.indexOf('.') &lt; 0) return List.of();</span>
+<span class="fc" id="L131">    var result = new ArrayList&lt;String&gt;();</span>
+<span class="fc" id="L132">    int start = -1;</span>
+    // Keep the historical ASCII package/type grammar without recursive regex groups.
+<span class="fc bfc" id="L134" title="All 2 branches covered.">    for (int offset = 0; offset &lt; text.length(); offset++) {</span>
+<span class="fc" id="L135">      char current = text.charAt(offset);</span>
+<span class="fc bfc" id="L136" title="All 2 branches covered.">      if (start &lt; 0) {</span>
+<span class="fc bfc" id="L137" title="All 2 branches covered.">        if (isAsciiLowerCase(current)) start = offset;</span>
+        continue;
+      }
+<span class="fc bfc" id="L140" title="All 6 branches covered.">      if (isAsciiLowerCase(current) || current &gt;= '0' &amp;&amp; current &lt;= '9') continue;</span>
+<span class="pc bpc" id="L141" title="1 of 4 branches missed.">      if (current == '.' &amp;&amp; offset + 1 &lt; text.length()) {</span>
+<span class="fc" id="L142">        char first = text.charAt(++offset);</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        if (isAsciiLowerCase(first)) continue;</span>
+<span class="fc bfc" id="L144" title="All 4 branches covered.">        if (first &gt;= 'A' &amp;&amp; first &lt;= 'Z') {</span>
+<span class="fc" id="L145">          int end = offset + 1;</span>
+<span class="fc bfc" id="L146" title="All 4 branches covered.">          while (end &lt; text.length() &amp;&amp; isAsciiWord(text.charAt(end))) end++;</span>
+<span class="fc" id="L147">          result.add(text.substring(start, end));</span>
+<span class="fc" id="L148">          offset = end - 1;</span>
+        }
+      }
+<span class="fc" id="L151">      start = -1;</span>
+    }
+<span class="fc" id="L153">    return result;</span>
+  }
+
+  private static boolean isAsciiLowerCase(char value) {
+<span class="fc bfc" id="L157" title="All 4 branches covered.">    return value &gt;= 'a' &amp;&amp; value &lt;= 'z';</span>
+  }
+
+  private static boolean isAsciiWord(char value) {
+<span class="pc bpc" id="L161" title="1 of 12 branches missed.">    return isAsciiLowerCase(value) || value &gt;= 'A' &amp;&amp; value &lt;= 'Z'</span>
+        || value &gt;= '0' &amp;&amp; value &lt;= '9' || value == '_';
   }
 
   private static List&lt;String&gt; matches(Pattern pattern, String text, int group) {
-<span class="fc bfc" id="L131" title="All 4 branches covered.">    if (pattern == FQN &amp;&amp; text.indexOf('.') &lt; 0) return List.of();</span>
-<span class="fc" id="L132">    var result = new ArrayList&lt;String&gt;();</span>
-<span class="fc" id="L133">    var matcher = pattern.matcher(text);</span>
-<span class="fc bfc" id="L134" title="All 2 branches covered.">    while (matcher.find()) result.add(matcher.group(group));</span>
-<span class="fc" id="L135">    return result;</span>
+<span class="fc" id="L166">    var result = new ArrayList&lt;String&gt;();</span>
+<span class="fc" id="L167">    var matcher = pattern.matcher(text);</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">    while (matcher.find()) result.add(matcher.group(group));</span>
+<span class="fc" id="L169">    return result;</span>
   }
 
-<span class="fc" id="L138">  private static String join(Iterable&lt;String&gt; values) { return String.join(&quot;\n&quot;, values); }</span>
+<span class="fc" id="L172">  private static String join(Iterable&lt;String&gt; values) { return String.join(&quot;\n&quot;, values); }</span>
   private static String nullableJoin(java.util.Collection&lt;String&gt; values) {
-<span class="fc bfc" id="L140" title="All 2 branches covered.">    return values.isEmpty() ? null : join(values);</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">    return values.isEmpty() ? null : join(values);</span>
   }
   private static String truncate(String text) {
-<span class="fc bfc" id="L143" title="All 2 branches covered.">    if (text.length() &lt;= MAX_SNIPPET) return text;</span>
-<span class="fc" id="L144">    int end = MAX_SNIPPET;</span>
-<span class="pc bpc" id="L145" title="2 of 4 branches missed.">    if (Character.isHighSurrogate(text.charAt(end - 1)) &amp;&amp; Character.isLowSurrogate(text.charAt(end))) end--;</span>
-<span class="fc" id="L146">    return text.substring(0, end);</span>
+<span class="fc bfc" id="L177" title="All 2 branches covered.">    if (text.length() &lt;= MAX_SNIPPET) return text;</span>
+<span class="fc" id="L178">    int end = MAX_SNIPPET;</span>
+<span class="pc bpc" id="L179" title="1 of 4 branches missed.">    if (Character.isHighSurrogate(text.charAt(end - 1)) &amp;&amp; Character.isLowSurrogate(text.charAt(end))) end--;</span>
+<span class="fc" id="L180">    return text.substring(0, end);</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
