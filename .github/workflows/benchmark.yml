@@ -31,6 +31,10 @@ on:
         description: Run every registered cleanup on pinned Core/UI/SWT source corpora
         type: boolean
         default: false
+      cleanup_bc:
+        description: Run complete pinned Bouncy Castle cleanup and native test qualification
+        type: boolean
+        default: false
 
 jobs:
   guarded-root:
@@ -73,7 +77,7 @@ jobs:
 
   benchmark-scope:
     name: Check benchmark paths
-    if: github.event.action != 'labeled'
+    if: github.event.action != 'labeled' && inputs.cleanup_bc != true
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
@@ -197,7 +201,7 @@ jobs:
       (github.event.action != 'labeled' ||
        github.event.label.name == 'math-upstream-qa' ||
        github.event.label.name == 'cleanup-upstream-qa') &&
-      (inputs.jdt_upstream == true || inputs.cleanup_upstream == true ||
+      (inputs.jdt_upstream == true || inputs.cleanup_upstream == true || inputs.cleanup_bc == true ||
        (github.event_name == 'pull_request' &&
         (contains(github.event.pull_request.labels.*.name, 'math-upstream-qa') ||
          contains(github.event.pull_request.labels.*.name, 'cleanup-upstream-qa'))))
@@ -356,7 +360,7 @@ jobs:
     needs: jdt-product
     if: >-
       (github.event.action != 'labeled' || github.event.label.name == 'cleanup-upstream-qa') &&
-      (inputs.cleanup_upstream == true ||
+      (inputs.cleanup_upstream == true || inputs.cleanup_bc == true ||
        (github.event_name == 'pull_request' &&
         contains(github.event.pull_request.labels.*.name, 'cleanup-upstream-qa')))
     runs-on: ubuntu-24.04
@@ -364,7 +368,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        family: [core, ui, swt]
+        family: ${{ fromJSON(inputs.cleanup_bc && (inputs.cleanup_upstream && '["core","ui","swt","bc"]' || '["bc"]') || '["core","ui","swt"]') }}
     permissions:
       contents: read
     env:
@@ -380,6 +384,7 @@ jobs:
           distribution: temurin
           java-version: '25.0.5+8'
       - name: Restore shared reactor dependencies
+        if: matrix.family != 'bc'
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
@@ -400,6 +405,7 @@ jobs:
           dbus-run-session -- xvfb-run -a -s '-screen 0 1280x1024x24 -noreset'
           ./mvnw --batch-mode --no-transfer-progress -f qa/upstream-cleanups/pom.xml
           -Dsandbox.cleanup.family=${{ matrix.family }}
+          ${{ matrix.family == 'bc' && '-Dsandbox.cleanup.workers=1' || '' }}
           -Dsandbox.cleanup.productArtifact="$GITHUB_WORKSPACE/jdt-product"
           -Dsandbox.cleanup.output="$GITHUB_WORKSPACE/cleanup-evidence-${{ matrix.family }}"
           test

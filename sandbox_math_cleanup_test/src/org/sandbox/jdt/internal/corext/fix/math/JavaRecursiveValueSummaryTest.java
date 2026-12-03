@@ -19,7 +19,7 @@ class JavaRecursiveValueSummaryTest {
     @Test void suppliedFieldProjectionRequiresTheEstablishedReceiver() throws Exception {
         String source=JavaImmutableValueTest.fixture("return new Calculation(amber,other.amber);");
         var fixture=new JavaImmutableValueTest();fixture.directory=directory;var ast=fixture.parse(source);var options=JavaImmutableValueTest.options();
-        try(var context=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
+        try(var _=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
             var type=(TypeDeclaration)ast.types().getFirst();
             var method=Arrays.stream(type.getMethods()).filter(m->m.getName().getIdentifier().equals("mul")).findFirst().orElseThrow();
             var creation=(ClassInstanceCreation)((ReturnStatement)method.getBody().statements().getFirst()).getExpression();
@@ -35,7 +35,7 @@ class JavaRecursiveValueSummaryTest {
         for(String wrapper:List.of("(BigInteger)bad(BigInteger.ONE)","((BigInteger)(bad(BigInteger.ONE)))","(bad(BigInteger.ONE))")) {
             String source=JavaImmutableValueTest.wrappedMutation(wrapper);var fixture=new JavaImmutableValueTest();fixture.directory=directory;
             var ast=fixture.parse(source);var options=JavaImmutableValueTest.options();
-            try(var context=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
+            try(var _=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
                 var session=new JavaValueSourceSummary.Session(ast,options,new JavaValueSourceSummary.Work(options.workBudget(),options,()->false));
                 var method=Arrays.stream(((TypeDeclaration)ast.types().getFirst()).getMethods()).filter(m->m.getName().getIdentifier().equals("mul")).findFirst().orElseThrow();
                 assertThrows(IllegalArgumentException.class,()->session.method(method,method.getBody()));
@@ -98,7 +98,7 @@ class JavaRecursiveValueSummaryTest {
             +"private Calculation(BigInteger value){this.value=value;} static final Calculation ONE=make(BigInteger.ONE);"
             +"private static Calculation make(BigInteger x){return new Calculation(x.add(BigInteger.ZERO));}}";
         var fixture=new JavaImmutableValueTest();fixture.directory=directory;var ast=fixture.parse(source);var options=JavaImmutableValueTest.options();
-        try(var context=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
+        try(var _=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
             var session=new JavaValueSourceSummary.Session(ast,options,new JavaValueSourceSummary.Work(options.workBudget(),options,()->false));
             var type=(TypeDeclaration)ast.types().getFirst();var field=Arrays.stream(type.resolveBinding().getDeclaredFields()).filter(f->f.getName().equals("ONE")).findFirst().orElseThrow();
             var summary=session.summary((JavaValueSourceSummary.Value)session.constant(field));
@@ -112,7 +112,7 @@ class JavaRecursiveValueSummaryTest {
             "final class Calculation {private final Calculation next; private Calculation(Calculation next){this.next=next;}}",
             shapeTree(9,1),shapeTree(3,8),shapeTree(1,9))) {
             var fixture=new JavaImmutableValueTest();fixture.directory=directory;var ast=fixture.parse(source);var options=JavaImmutableValueTest.options();
-            try(var context=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
+            try(var _=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
                 var session=new JavaValueSourceSummary.Session(ast,options,new JavaValueSourceSummary.Work(options.workBudget(),options,()->false));
                 var type=(TypeDeclaration)ast.types().getLast();
                 assertThrows(IllegalArgumentException.class,()->session.shape(type.resolveBinding()));
@@ -127,7 +127,7 @@ class JavaRecursiveValueSummaryTest {
         var fields=new ArrayList<IVariableBinding>();ast.accept(new ASTVisitor(){@Override public boolean visit(QualifiedName name){
             if(name.toString().equals("Holder.VALUE"))fields.add((IVariableBinding)name.resolveBinding());return true;}});
         Files.writeString(directory.resolve("Holder.java"),holder.replace("static final","final"));
-        try(var context=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
+        try(var _=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
             var session=new JavaValueSourceSummary.Session(ast,options,new JavaValueSourceSummary.Work(options.workBudget(),options,()->false));
             assertThrows(IllegalArgumentException.class,()->session.constant(fields.getFirst()));
         }
@@ -136,7 +136,7 @@ class JavaRecursiveValueSummaryTest {
         String expression="amber"+".add(blue)".repeat(128);
         String source=JavaImmutableValueTest.fixture("return new Calculation("+expression+",blue);");
         var fixture=new JavaImmutableValueTest();fixture.directory=directory;var ast=fixture.parse(source);var options=JavaImmutableValueTest.options();
-        try(var context=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
+        try(var _=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
             var session=new JavaValueSourceSummary.Session(ast,options,new JavaValueSourceSummary.Work(options.workBudget(),options,()->false));
             var method=Arrays.stream(((TypeDeclaration)ast.types().getFirst()).getMethods()).filter(m->m.getName().getIdentifier().equals("mul")).findFirst().orElseThrow();
             assertThrows(IllegalArgumentException.class,()->session.method(method,method.getBody()));

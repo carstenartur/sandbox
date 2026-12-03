@@ -146,7 +146,7 @@ class JavaValueCallTest {
         var calls=new ArrayList<org.eclipse.jdt.core.dom.MethodInvocation>();ast.accept(new org.eclipse.jdt.core.dom.ASTVisitor(){
             @Override public boolean visit(org.eclipse.jdt.core.dom.MethodInvocation call){if(call.getName().getIdentifier().equals("combine"))calls.add(call);return true;}});
         Files.writeString(dependency,Files.readString(dependency).replace("public BigInteger first()","private BigInteger first()"));
-        var options=options();try(var context=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
+        var options=options();try(var _=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
             var work=new JavaValueSourceSummary.Work(options.workBudget(),options,()->false);var session=new JavaValueSourceSummary.Session(ast,options,work);
             assertThrows(IllegalArgumentException.class,()->JavaValueAccess.discover(ast,session,calls.getFirst().getExpression().resolveTypeBinding(),work));
         }

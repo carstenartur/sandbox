@@ -1,4 +1,4 @@
-/*******************************************************************************
+/* *****************************************************************************
  * Copyright (c) 2026 Carsten Hammer.
  * This program and the accompanying materials are made available under the
  * terms of the Eclipse Public License 2.0 at https://www.eclipse.org/legal/epl-2.0/
@@ -50,7 +50,7 @@ class JavaComputationExtractorTest {
       JavaComputationExtractor.Extraction var2 = new JavaComputationExtractor()
          .extract(MathTestSupport.parse(var1), var1, options(Set.of(NumericKind.INT), SafetyProfile.PRESERVE_JAVA));
       Assertions.assertEquals(1, var2.regions().size(), var2.diagnostics().toString());
-      JavaComputationRegion var3 = (JavaComputationRegion)var2.regions().getFirst();
+      JavaComputationRegion var3 = var2.regions().getFirst();
       Assertions.assertEquals(List.of("a", "b"), var3.internalBindings().stream().map(var0 -> var0.javaName()).toList());
       Assertions.assertEquals(1, var3.outputs().size());
       Assertions.assertTrue(var3.outputs().getFirst().returnValue());
@@ -67,7 +67,7 @@ class JavaComputationExtractorTest {
       JavaComputationExtractor.Extraction var2 = new JavaComputationExtractor()
          .extract(MathTestSupport.parse(var1), var1, options(Set.of(NumericKind.BIG_INTEGER), SafetyProfile.PRESERVE_JAVA));
       Assertions.assertEquals(1, var2.regions().size(), var2.diagnostics().toString());
-      JavaComputationRegion var3 = (JavaComputationRegion)var2.regions().getFirst();
+      JavaComputationRegion var3 = var2.regions().getFirst();
       Assertions.assertTrue(var3.start() > var1.indexOf("a * b"));
       Assertions.assertTrue(var3.trace().occurrences().stream().allMatch(var0 -> var0.evaluatedKind() == NumericKind.BIG_INTEGER));
    }
@@ -87,10 +87,10 @@ class JavaComputationExtractorTest {
       Assertions.assertEquals(NumericOperation.MULTIPLY, JavaExpressions.operationOf(operands.get(1)).orElseThrow());
       Assertions.assertEquals(NumericKind.LONG, JavaExpressions.resultKind(operands.get(1)));
       Assertions.assertTrue(
-         ((JavaComputationRegion)var2.regions().getFirst()).trace().occurrences().stream().anyMatch(var0 -> var0.evaluatedKind() == NumericKind.INT)
+         var2.regions().getFirst().trace().occurrences().stream().anyMatch(var0 -> var0.evaluatedKind() == NumericKind.INT)
       );
       Assertions.assertTrue(
-         ((JavaComputationRegion)var2.regions().getFirst()).trace().occurrences().stream().anyMatch(var0 -> var0.evaluatedKind() == NumericKind.LONG)
+         var2.regions().getFirst().trace().occurrences().stream().anyMatch(var0 -> var0.evaluatedKind() == NumericKind.LONG)
       );
    }
 
@@ -130,7 +130,7 @@ class JavaComputationExtractorTest {
       Assertions.assertTrue(var2.regions().getFirst().outputs().getFirst().returnValue());
       Assertions.assertTrue(var2.regions().getFirst().trace().occurrences().stream().anyMatch(o -> o.evaluatedKind() == NumericKind.BYTE));
       Assertions.assertTrue(
-         ((JavaComputationRegion)var2.regions().getFirst()).trace().occurrences().stream().anyMatch(var0 -> var0.evaluatedKind() == NumericKind.INT)
+         var2.regions().getFirst().trace().occurrences().stream().anyMatch(var0 -> var0.evaluatedKind() == NumericKind.INT)
       );
    }
 
@@ -140,7 +140,7 @@ class JavaComputationExtractorTest {
       JavaComputationExtractor.Extraction var2 = new JavaComputationExtractor()
          .extract(MathTestSupport.parse(var1), var1, options(Set.of(NumericKind.BYTE, NumericKind.INT), SafetyProfile.PRESERVE_JAVA));
       Assertions.assertEquals(1, var2.regions().size(), var2.diagnostics().toString());
-      JavaComputationRegion var3 = (JavaComputationRegion)var2.regions().getFirst();
+      JavaComputationRegion var3 = var2.regions().getFirst();
       Assertions.assertEquals(3, var3.internalBindings().size());
       Assertions.assertEquals(1, var3.outputs().size());
       Assertions.assertTrue(var3.outputs().getFirst().returnValue());

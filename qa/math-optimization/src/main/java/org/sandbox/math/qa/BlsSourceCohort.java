@@ -2,6 +2,7 @@
 package org.sandbox.math.qa;
 
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -87,7 +88,8 @@ public final class BlsSourceCohort {
     }
 
     /** The caller supplies the manifest identity recorded before measurement, not a newly trusted replacement. */
-    static JsonNode requireCurrent(Path directory, Path binary, Path sources, String manifestSha) throws Exception {
+    static JsonNode requireCurrent(Path directory, Path binary, Path sources, String manifestSha)
+            throws IOException, URISyntaxException {
         directory = directory.toAbsolutePath().normalize();
         CorpusFiles.requireHash(directory.resolve("benchmark.properties"), manifestSha);
         var manifest = read(directory.resolve("benchmark.properties"));

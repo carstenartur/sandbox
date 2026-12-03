@@ -8,6 +8,7 @@ import de.regelsuche.sdk.optimization.NumericKind;
 import de.regelsuche.sdk.optimization.NumericOperation;
 import de.regelsuche.sdk.optimization.OptimizationGoal;
 import de.regelsuche.sdk.optimization.SafetyProfile;
+import java.io.IOException;
 import java.lang.reflect.Array;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -406,6 +407,6 @@ class ArrayReadComputationTest {
             System.arraycopy(array, 0, copy, 0, Array.getLength(array));
             return copy;
         }
-        @Override public void close() throws Exception { loader.close(); }
+        @Override public void close() throws IOException { loader.close(); }
     }
 }

@@ -307,10 +307,6 @@ public class EnhancedForHandler extends AbstractFunctionalCall<EnhancedForStatem
                 renderer.preserveImports(cuRewrite);
                 ExpressionStatement newStatement = ast.newExpressionStatement(streamExpression);
                 rewrite.replace(visited, newStatement, group);
-                
-                if (extracted.model.getSource().type() == SourceDescriptor.SourceType.ARRAY) {
-                    cuRewrite.getImportRewrite().addImport("java.util.Arrays"); //$NON-NLS-1$
-                }
                 return;
             }
         }
@@ -324,9 +320,6 @@ public class EnhancedForHandler extends AbstractFunctionalCall<EnhancedForStatem
             if (streamExpression != null) {
                 renderer.preserveImports(cuRewrite);
                 rewrite.replace(visited, ast.newExpressionStatement(streamExpression), group);
-                if (extracted.model.getSource().type() == SourceDescriptor.SourceType.ARRAY) {
-                    cuRewrite.getImportRewrite().addImport("java.util.Arrays"); //$NON-NLS-1$
-                }
                 return;
             }
         }
@@ -358,11 +351,7 @@ public class EnhancedForHandler extends AbstractFunctionalCall<EnhancedForStatem
                 
                 renderer.preserveImports(cuRewrite);
                 rewrite.replace(visited, replacement, group);
-                if (directCollectFallback) {
-                    if (extracted.model.getSource().type() == SourceDescriptor.SourceType.ARRAY) {
-                        cuRewrite.getImportRewrite().addImport("java.util.Arrays"); //$NON-NLS-1$
-                    }
-                } else {
+                if (!directCollectFallback) {
                     addRequiredImports(cuRewrite, extracted.model);
                 }
             }
@@ -458,15 +447,6 @@ public class EnhancedForHandler extends AbstractFunctionalCall<EnhancedForStatem
      * Adds required imports based on the LoopModel operations and terminals.
      */
     private void addRequiredImports(CompilationUnitRewrite cuRewrite, LoopModel model) {
-        // Source-based imports
-        switch (model.getSource().type()) {
-            case ARRAY:
-                cuRewrite.getImportRewrite().addImport("java.util.Arrays"); //$NON-NLS-1$
-                break;
-            default:
-                break;
-        }
-        
         // Terminal-based imports
         if (model.getTerminal() instanceof CollectTerminal) {
             cuRewrite.getImportRewrite().addImport("java.util.stream.Collectors"); //$NON-NLS-1$

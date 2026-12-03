@@ -5,7 +5,9 @@ the real Eclipse projects from JDT Core, JDT UI and SWT. Its inventory contains
 every registered Sandbox Java cleanup, including contributions which create
 problem markers without changing source. It verifies the installed registration
 IDs and implementation classes and requires the combined profile to activate
-every contribution.
+every contribution. The opt-in `bc` family additionally adapts the real native
+Bouncy Castle build into separate Java compilation contexts and requires its
+native builds and test inventories before accepting changed sources.
 
 The corpus uses the Eclipse 4.41 release matching Sandbox's target platform:
 
@@ -14,6 +16,7 @@ The corpus uses the Eclipse 4.41 release matching Sandbox's target platform:
 | `eclipse-jdt/eclipse.jdt.core` | `R4_41` | `6725c16c24d94c83302346dc384bb915a0f2fe1a` |
 | `eclipse-jdt/eclipse.jdt.ui` | `R4_41` | `54bd63e6453a7eb5db0bfc1d60f17e9568095619` |
 | `eclipse-platform/eclipse.platform.swt` | `R4_41` | `3e3b24b4691c4f18a7d5e22653fe28d4c47385d7` |
+| `bcgit/bc-java` | `r1rv85v2` | `854bd5c4286e1530132418906bf6175da7d9d83c` |
 
 The reusable JGit fixture verifies the repository, advertised tag and commit.
 Eclipse imports each actual `.project` and honors its `.classpath`, including
@@ -40,6 +43,103 @@ Use Java 25. The inexpensive source/profile contract is:
 ```sh
 ./mvnw -f qa/upstream-cleanups/pom.xml test
 ```
+
+### Native Bouncy Castle qualification
+
+Use the same verified product artifact and fresh output directory described
+below, and select the Bouncy Castle family:
+
+```sh
+xvfb-run --auto-servernum ./mvnw -f qa/upstream-cleanups/pom.xml test \
+  -Dsandbox.cleanup.family=bc \
+  -Dsandbox.cleanup.productArtifact=/absolute/path/to/jdt-product \
+  -Dsandbox.cleanup.output=/absolute/path/to/new-bc-evidence
+```
+
+For the same gate on GitHub, manually run **Benchmark** on the exact source ref
+with `cleanup_bc=true`. This builds that ref's product and runs only BC unless
+other upstream inputs are also selected; ordinary Core/UI/SWT scope is unchanged.
+The BC job omits the large reactor dependency cache, limits Gradle to one worker
+to bound concurrent test-fork memory, and retains failure evidence.
+
+The native Gradle 9.1.0 wrapper uses Java 25. A verified local installation can be
+selected with `-Dsandbox.cleanup.gradle=/path/to/gradle`; the exported version must
+still be 9.1.0. `GRADLE_USER_HOME` controls dependency reuse;
+`-Dsandbox.cleanup.workers=1` limits concurrent native workers locally, as in CI.
+Native sources, test filters and vectors remain unchanged.
+The native build's five-file OpenPGP version stamp is checked against its exact
+expected delta and retained separately. The prepared source fingerprint is
+captured before Eclipse runs and must still match after every restoration.
+
+The Gradle init script exports actual `JavaCompile` source files, source roots,
+ordered classpaths, module/source paths, release/source/target settings and JDK.
+The pinned modern build has 38 nonempty contexts across Core, Provider, Utility,
+PKIX, OpenPGP, TLS, integration tests, MLS, Mail and Jakarta Mail. Declared empty
+contexts are recorded separately. Separate Eclipse projects avoid conflating
+multi-release variants. Explicit inputs and the additional sourcepath binding
+context are recorded independently. Generated protobuf/Jakarta inputs are
+included; a native rebuild that overwrites a cleanup edit fails qualification.
+This scope follows the modern Gradle build, and does not claim historical Ant
+or J2ME source trees.
+The editable Eclipse compilation units must equal Gradle's explicit file set.
+Implicit sourcepath bindings use the native binary outputs, with source overlays
+taking precedence. A real Apply regression checks a transformable implicit-only
+source remains byte-identical. JDT's host JDK does not by itself restrict every
+older platform API; the subsequent native Gradle compiler enforces `--release`.
+The imported project uses the same complete optional-warning policy as the
+before/after verifier, so cleanup planning can reject proposals that add a
+warning. Existing errors and native language settings retain their severities.
+The BC process records the existing planning-budget override
+`-Dorg.sandbox.cleanup.planning.hardUnits=4096`: the largest pinned context has
+3,109 units. The 500-unit warning, 32 MiB byte warning, 128 MiB hard byte limit
+and complete closed-source proof remain active.
+
+After preparation, the unchanged baseline runs all eleven tasks below before JDT.
+All 31 profiles invoke the registered cleanup application from original sources.
+JDT checks the target context; each distinct changed delta recompiles every Gradle
+context, including dependent callers, and uses the same native task selection:
+
+```text
+:core:test :util:test :pg:test :pkix:test :prov:test :tls:test
+:test:test :mls:test :mail:test :prov:test25 :tls:test25
+```
+
+XML reports have separate directories per task. The existing JUnit inventory
+comparator rejects missing/added tests, changed multiplicities or outcomes,
+failures, errors and empty reports. Task outcomes must show actual execution.
+Each selected native test task must contain at least one passed test. Every
+populated compile and packaging task must execute; only the explicitly recorded
+empty compilation contexts may report `NO-SOURCE`. Native module outputs are
+cleaned before each build, and compilation rejects remaining stale class files.
+Original upstream compiler warnings are retained; new native compiler warnings
+fail the comparison. Full lint diagnostics include file-less warnings, retain
+their exact compiler-task context, and reject truncated logs. Native compiler
+tasks run without project parallelism and with a fixed English diagnostic locale
+so their diagnostics remain attributable and readable by the comparison.
+The exact `bc-test-data` commit is `ada04f6a4e53984e6a64a8524e02c616eb755712`.
+Before native preparation, the shared JGit fixture verifies its advertised history,
+all 1,851 files and 4,991,924,311 bytes. Same-volume moves preserve the full tree;
+only the closed private Git checkout is removed. Provenance and streaming hashes
+remain outside the vectors. Preflight requires 12 GB free initially and before
+cloning: the current working tree plus Git-history estimate needs about 10.35 GB.
+Actual availability is recorded; allow further space for later builds and evidence.
+Every native invocation and final acceptance rechecks the complete vector identity.
+No-edit results require identical prepared sources; identical deltas may reuse a
+successful native receipt. `native-qualification.tsv` distinguishes both reuse modes
+from execution. Full native tests are substantially slower than the local contract.
+
+Only `qualification-status.txt` with `PASS`, together with the complete corpus
+and native receipts, represents full qualification. A source/profile contract,
+installed-cleanup inventory or JDT baseline smoke alone does not. Runtime samples
+and compiler checks do not establish constant-time cryptographic behavior.
+
+Diagnostic-only `BouncyCastleQualificationTest` checkpoints are
+`sandbox.cleanup.bcPrepareCheckout` (native compilation), `sandbox.cleanup.bcModel`
+(38 JDT baselines), and `sandbox.cleanup.bcApplyModel` (JDT profile matrix).
+The latter two require `sandbox.cleanup.bcCheckout`, an unpacked
+`sandbox.cleanup.product`, and a display; every run needs fresh `sandbox.cleanup.output`.
+They neither verify the product commit nor execute native tests, and never write
+a full `qualification-status.txt` success receipt.
 
 With an unpacked product, a display-free inventory test additionally compiles
 the actual helper and shared compiler assertions, loads its Equinox fragment,
@@ -133,7 +233,8 @@ and restoration of different project compiler options.
 A green registry check or zero changed files
 does not establish successful source qualification.
 
-This gate checks Java cleanup execution and compiler preservation. Complete
-upstream behavioral test suites, XML resource cleanup, CSS tooling, and separate
+The Eclipse families check Java cleanup execution and compiler preservation;
+the BC family additionally requires the native task and test inventories above.
+Other upstream behavioral suites, XML resource cleanup, CSS tooling, and separate
 interactive refactorings require their own execution evidence. Existing
 mathematics-specific upstream tests remain available in `qa/math-optimization`.
