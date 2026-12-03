@@ -56,13 +56,17 @@ xvfb-run --auto-servernum ./mvnw -f qa/upstream-cleanups/pom.xml test \
   -Dsandbox.cleanup.output=/absolute/path/to/new-bc-evidence
 ```
 
-The product checksum and source commit must match this checkout. The native
-Gradle 9.1.0 wrapper runs under the same Java 25 JDK. An already verified local
-Gradle installation can be selected with `-Dsandbox.cleanup.gradle=/path/to/gradle`;
-the exported runtime version must still be 9.1.0. `GRADLE_USER_HOME` controls
-dependency reuse; `-Dsandbox.cleanup.workers=1` can limit simultaneous native
-workers on a small machine. No native source, test filter or test vector is
-patched to obtain a passing result.
+For the same gate on GitHub, manually run **Benchmark** on the exact source ref
+with `cleanup_bc=true`. This builds that ref's product and runs only BC unless
+other upstream inputs are also selected; ordinary Core/UI/SWT scope is unchanged.
+The BC job omits the large reactor dependency cache, limits Gradle to one worker
+to bound concurrent test-fork memory, and retains failure evidence.
+
+The native Gradle 9.1.0 wrapper uses Java 25. A verified local installation can be
+selected with `-Dsandbox.cleanup.gradle=/path/to/gradle`; the exported version must
+still be 9.1.0. `GRADLE_USER_HOME` controls dependency reuse;
+`-Dsandbox.cleanup.workers=1` limits concurrent native workers locally, as in CI.
+Native sources, test filters and vectors remain unchanged.
 The native build's five-file OpenPGP version stamp is checked against its exact
 expected delta and retained separately. The prepared source fingerprint is
 captured before Eclipse runs and must still match after every restoration.
@@ -88,13 +92,12 @@ warning. Existing errors and native language settings retain their severities.
 The BC process records the existing planning-budget override
 `-Dorg.sandbox.cleanup.planning.hardUnits=4096`: the largest pinned context has
 3,109 units. The 500-unit warning, 32 MiB byte warning, 128 MiB hard byte limit
-and complete closed-source proof remain active. The initial combined-profile
-probe correctly stopped at the interactive default of 2,000 units before edits.
+and complete closed-source proof remain active.
 
-All 31 existing profiles invoke the actual registered cleanup application from
-the original sources. JDT checks the target context; the native build then
-recompiles every Gradle context, including dependent callers, for each distinct
-changed source delta. Each native variant runs the unchanged task selection:
+After preparation, the unchanged baseline runs all eleven tasks below before JDT.
+All 31 profiles invoke the registered cleanup application from original sources.
+JDT checks the target context; each distinct changed delta recompiles every Gradle
+context, including dependent callers, and uses the same native task selection:
 
 ```text
 :core:test :util:test :pg:test :pkix:test :prov:test :tls:test
@@ -113,35 +116,30 @@ fail the comparison. Full lint diagnostics include file-less warnings, retain
 their exact compiler-task context, and reject truncated logs. Native compiler
 tasks run without project parallelism and with a fixed English diagnostic locale
 so their diagnostics remain attributable and readable by the comparison.
-The math QA module separately requires zero javac warnings
-for its own main, test and generated benchmark sources.
-
-The exact `bc-test-data` commit is
-`ada04f6a4e53984e6a64a8524e02c616eb755712`, verified against its advertised history
-through the shared JGit fixture. Its working tree alone needs about 4.65 GiB;
-allow additional space for Git history, Gradle caches, builds and retained
-evidence. Full native tests are substantially slower than the source/profile
-contract. A no-edit result reuses the original native receipt only after matching
-the tracked source and generated Java input fingerprints. Test-data inventory and
-bytes are checked before and after every native invocation and before final
-acceptance, using streaming hashes. Identical deltas may reuse
-a recorded successful variant; `native-qualification.tsv` distinguishes both
-forms of reuse from actual executions.
+The exact `bc-test-data` commit is `ada04f6a4e53984e6a64a8524e02c616eb755712`.
+Before native preparation, the shared JGit fixture verifies its advertised history,
+all 1,851 files and 4,991,924,311 bytes. Same-volume moves preserve the full tree;
+only the closed private Git checkout is removed. Provenance and streaming hashes
+remain outside the vectors. Preflight requires 12 GB free initially and before
+cloning: the current working tree plus Git-history estimate needs about 10.35 GB.
+Actual availability is recorded; allow further space for later builds and evidence.
+Every native invocation and final acceptance rechecks the complete vector identity.
+No-edit results require identical prepared sources; identical deltas may reuse a
+successful native receipt. `native-qualification.tsv` distinguishes both reuse modes
+from execution. Full native tests are substantially slower than the local contract.
 
 Only `qualification-status.txt` with `PASS`, together with the complete corpus
 and native receipts, represents full qualification. A source/profile contract,
 installed-cleanup inventory or JDT baseline smoke alone does not. Runtime samples
 and compiler checks do not establish constant-time cryptographic behavior.
 
-For diagnosing a provisioned native checkout, the opt-in
-`BouncyCastleQualificationTest` offers three narrower checkpoints:
-`sandbox.cleanup.bcPrepareCheckout` compiles an untouched pinned checkout;
-`sandbox.cleanup.bcModel` checks the resulting 38 JDT baselines; and
-`sandbox.cleanup.bcApplyModel` runs the JDT profile matrix. The latter two also
-require `sandbox.cleanup.bcCheckout`, an unpacked `sandbox.cleanup.product`,
-and a display. Use a separate `sandbox.cleanup.output` directory for each run.
-These checkpoints do not verify the product commit or execute native behavioral
-tests and therefore never write a full `qualification-status.txt` success receipt.
+Diagnostic-only `BouncyCastleQualificationTest` checkpoints are
+`sandbox.cleanup.bcPrepareCheckout` (native compilation), `sandbox.cleanup.bcModel`
+(38 JDT baselines), and `sandbox.cleanup.bcApplyModel` (JDT profile matrix).
+The latter two require `sandbox.cleanup.bcCheckout`, an unpacked
+`sandbox.cleanup.product`, and a display; every run needs fresh `sandbox.cleanup.output`.
+They neither verify the product commit nor execute native tests, and never write
+a full `qualification-status.txt` success receipt.
 
 With an unpacked product, a display-free inventory test additionally compiles
 the actual helper and shared compiler assertions, loads its Equinox fragment,

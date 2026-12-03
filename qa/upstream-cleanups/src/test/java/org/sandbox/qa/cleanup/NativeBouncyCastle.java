@@ -8,6 +8,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.DigestInputStream;
 import java.util.ArrayList;
@@ -24,6 +25,7 @@ import java.util.regex.Pattern;
 import org.sandbox.jdt.triggerpattern.test.policy.NativeTestInventory;
 import org.sandbox.jdt.triggerpattern.test.policy.PinnedGitRepository;
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
+import org.eclipse.jgit.util.FileUtils;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonObject;
 
@@ -32,6 +34,8 @@ final class NativeBouncyCastle {
     static final String REF = "refs/tags/r1rv85v2";
     static final String COMMIT = "854bd5c4286e1530132418906bf6175da7d9d83c";
     private static final String DATA_COMMIT = "ada04f6a4e53984e6a64a8524e02c616eb755712";
+    private static final long DATA_BYTES = 4_991_924_311L;
+    private static final long REQUIRED_FREE_BYTES = 12_000_000_000L;
     static final List<String> TESTS = List.of(":core:test", ":util:test", ":pg:test", ":pkix:test",
             ":prov:test", ":tls:test", ":test:test", ":mls:test", ":mail:test", ":prov:test25", ":tls:test25");
     private static final List<String> MODULES = List.of("core", "util", "pg", "pkix", "prov", "tls", "test", "mls", "mail", "jmail");
@@ -44,6 +48,7 @@ final class NativeBouncyCastle {
     private final Path checkout, output, initScript;
     private BouncyCastleModel sourceModel;
     private Map<Path, String> preparedInputs;
+    private Path baseline;
 
     NativeBouncyCastle(Path checkout, Path output, Path fixtures) {
         this.checkout = checkout;
@@ -96,19 +101,83 @@ final class NativeBouncyCastle {
         assertEquals(preparedInputs, inputFingerprints(), "Cleanup execution changed the prepared native baseline");
     }
 
-    void verifyVariants() throws Exception {
+    void prepareAndTestBaseline(VectorData data) throws Exception {
+        prepare();
+        assertEquals(DATA_COMMIT, data.headCommit());
+        assertEquals(data.fingerprints(), vectorFingerprints(data.directory()), "Preparation changed pinned vectors");
+        Path verified = run("baseline", data.directory(), true, false);
+        compareTests(verified, verified);
+        assertPreparedInputs();
+        assertEquals(data.fingerprints(), vectorFingerprints(data.directory()), "Baseline tests changed pinned vectors");
+        baseline = verified;
+    }
+
+    static void requireVectorSpace(Path output, String phase) throws IOException {
+        long available = Files.getFileStore(output).getUsableSpace();
+        Files.writeString(output.resolve("space-" + phase + ".properties"),
+                "required.bytes=" + REQUIRED_FREE_BYTES + "\navailable.bytes=" + available + "\n");
+        assertTrue(available >= REQUIRED_FREE_BYTES, "Bouncy Castle qualification needs at least "
+                + REQUIRED_FREE_BYTES + " free bytes before the complete vector clone (working tree, Git history and reserve); "
+                + "available=" + available + " at " + output + ". Use a larger execution volume; no vectors were omitted.");
+    }
+
+    static VectorData prepareVectors(Path output) throws Exception {
+        requireVectorSpace(output, "vectors");
+        return exportVectors(output, URI.create("https://github.com/bcgit/bc-test-data.git"),
+                "refs/heads/main", DATA_COMMIT, 1851, DATA_BYTES);
+    }
+
+    record VectorData(Path directory, String headCommit, Map<Path, String> fingerprints) implements AutoCloseable {
+        @Override public void close() throws IOException {
+            if (Files.exists(directory)) FileUtils.delete(directory.toFile(), FileUtils.RECURSIVE | FileUtils.RETRY);
+        }
+    }
+
+    static VectorData exportVectors(Path output, URI remote, String ref, String commit,
+            long expectedFiles, long expectedBytes) throws Exception {
+        Path directory = output.resolve("bc-test-data"), privateClone = output.resolve("bc-test-data-git");
+        assertFalse(Files.exists(directory, java.nio.file.LinkOption.NOFOLLOW_LINKS), "Refuse an existing vector directory");
+        assertFalse(Files.exists(privateClone, java.nio.file.LinkOption.NOFOLLOW_LINKS), "Refuse an existing private clone");
+        boolean owned = false;
+        try (var source = PinnedGitRepository.cloneAtCommit(privateClone, remote, ref, commit)) {
+            assertEquals(commit, source.headCommit());
+            Map<Path, String> fingerprints = vectorFingerprints(source.directory());
+            var files = fingerprints.entrySet().stream().filter(entry -> !entry.getValue().equals("DIRECTORY"))
+                    .map(Map.Entry::getKey).toList();
+            assertEquals(expectedFiles, files.size(), "Incomplete pinned vector file inventory");
+            long bytes = 0;
+            for (Path path : files) bytes += Files.size(source.directory().resolve(path));
+            assertEquals(expectedBytes, bytes, "Incomplete pinned vector byte inventory");
+            Files.createDirectory(directory);
+            owned = true;
+            // Same-volume renames preserve every name/byte without a second 4.65 GiB working tree.
+            try (var entries = Files.list(source.directory())) {
+                for (Path entry : entries.filter(path -> !path.getFileName().toString().equals(".git")).toList())
+                    Files.move(entry, directory.resolve(entry.getFileName()), StandardCopyOption.ATOMIC_MOVE);
+            }
+            assertEquals(fingerprints, vectorFingerprints(directory), "Export changed pinned vector paths or bytes");
+            Files.writeString(output.resolve("test-data-identity.txt"), remote + "\n" + ref + "\n" + commit + "\n");
+            Files.write(output.resolve("test-data-sha256.tsv"), fingerprints.entrySet().stream()
+                    .map(entry -> entry.getKey() + "\t" + entry.getValue()).toList());
+            // The fixture closes JGit before deleting its now metadata-only private checkout.
+            return new VectorData(directory, commit, Map.copyOf(fingerprints));
+        } catch (Exception | Error failure) {
+            if (owned) try {
+                FileUtils.delete(directory.toFile(), FileUtils.RECURSIVE | FileUtils.RETRY);
+            } catch (IOException cleanupFailure) { failure.addSuppressed(cleanupFailure); }
+            throw failure;
+        }
+    }
+
+    void verifyVariants(VectorData data) throws Exception {
         assertPreparedInputs();
         Map<Path, String> originalInputs = preparedInputs;
-        Path dataPath = output.resolve("bc-test-data");
-        try (var data = PinnedGitRepository.cloneAtCommit(dataPath,
-                URI.create("https://github.com/bcgit/bc-test-data.git"), "refs/heads/main", DATA_COMMIT)) {
+        // Release vectors immediately after native checks; the caller also handles earlier failures.
+        try (data) {
             assertEquals(DATA_COMMIT, data.headCommit());
-            Map<Path, String> originalData = vectorFingerprints(data.directory());
-            Files.writeString(output.resolve("test-data-identity.txt"), "https://github.com/bcgit/bc-test-data.git\nrefs/heads/main\n" + DATA_COMMIT + "\n");
-            Path baseline = run("baseline", data.directory(), true, false);
-            compareTests(baseline, baseline);
-            assertEquals(originalInputs, inputFingerprints(), "Baseline build changed its source inputs");
-            assertEquals(originalData, vectorFingerprints(data.directory()), "Baseline tests changed pinned vectors");
+            Map<Path, String> originalData = data.fingerprints();
+            assertEquals(originalData, vectorFingerprints(data.directory()), "Pinned vectors changed during cleanup preparation");
+            assertNotNull(baseline, "The complete native baseline must pass before the cleanup matrix");
             Map<String, Path> validated = new LinkedHashMap<>();
             List<Path> executions;
             try (var files = Files.walk(output.resolve("corpus"))) {

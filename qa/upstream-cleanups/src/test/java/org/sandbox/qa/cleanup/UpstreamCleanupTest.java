@@ -321,6 +321,7 @@ class UpstreamCleanupTest {
         Path runtime = output.resolve("runtime");
         assertFalse(Files.exists(output), "Use a fresh evidence directory: " + output);
         Files.createDirectories(output);
+        if (family.equals("bc")) NativeBouncyCastle.requireVectorSpace(output, "initial");
         String ref = family.equals("bc") ? NativeBouncyCastle.REF : "refs/tags/R4_41";
         Files.writeString(output.resolve("source-identity.txt"), remote + "\n" + ref + "\n" + commit + "\n");
         Files.writeString(output.resolve("product-commit.txt"), productCommit + "\n");
@@ -343,8 +344,8 @@ class UpstreamCleanupTest {
             assertEquals(commit, source.headCommit());
             copyTree(checkout, output.resolve("original-checkout"));
             var nativeBuild = new NativeBouncyCastle(checkout, output, output.resolve("helper-inputs"));
-            try {
-                if (family.equals("bc")) nativeBuild.prepare();
+            try (var vectors = family.equals("bc") ? NativeBouncyCastle.prepareVectors(output) : null) {
+                if (family.equals("bc")) nativeBuild.prepareAndTestBaseline(vectors);
                 int exit = launch(runtime, output, checkout, output.resolve("helper-inputs/profiles"),
                         output.resolve("corpus"), family, 330);
                 if (family.equals("bc")) nativeBuild.assertPreparedInputs();
@@ -363,7 +364,7 @@ class UpstreamCleanupTest {
                     case "bc" -> 38;
                     default -> throw new IllegalArgumentException(family);
                 });
-                if (family.equals("bc")) nativeBuild.verifyVariants();
+                if (family.equals("bc")) nativeBuild.verifyVariants(vectors);
                 Files.writeString(output.resolve("qualification-status.txt"), "PASS\n");
             } catch (Exception | AssertionError failure) {
                 Files.writeString(output.resolve("qualification-status.txt"), "FAIL\n" + failure + "\n");

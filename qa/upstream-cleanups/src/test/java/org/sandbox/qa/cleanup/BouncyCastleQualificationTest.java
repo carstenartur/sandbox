@@ -11,6 +11,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
+import org.eclipse.jgit.api.Git;
 import org.sandbox.jdt.triggerpattern.test.policy.NativeTestInventory;
 import com.google.gson.Gson;
 
@@ -70,6 +71,36 @@ class BouncyCastleQualificationTest {
         Files.writeString(original, "fixed vectors\n");
         Files.writeString(vectors.resolve("untracked.rsp"), "additional vectors\n");
         assertNotEquals(identity, NativeBouncyCastle.vectorFingerprints(vectors), "Untracked vector additions must not escape the gate");
+    }
+
+    @Test
+    void verifiedVectorExportPreservesAllBytesAfterClosingItsPrivateGitStore(@TempDir Path temporary) throws Exception {
+        Path remote = Files.createDirectory(temporary.resolve("remote"));
+        byte[] binary = {0, 13, 10, (byte) 255};
+        Path nested = Files.createDirectories(remote.resolve("nested vectors"));
+        Files.write(nested.resolve("binary.rsp"), binary);
+        Files.writeString(remote.resolve(".vector-config"), "exact\r\n");
+        try (var repository = Git.init().setInitialBranch("main").setDirectory(remote.toFile()).call()) {
+            repository.add().addFilepattern(".").call();
+            String commit = repository.commit().setMessage("Pinned vectors").setAuthor("Fixture", "fixture@example.invalid")
+                    .setCommitter("Fixture", "fixture@example.invalid").call().name();
+            var original = NativeBouncyCastle.vectorFingerprints(remote);
+            Path output = Files.createDirectory(temporary.resolve("output"));
+            try (var data = NativeBouncyCastle.exportVectors(output, remote.toUri(), "refs/heads/main", commit, 2, 11)) {
+                assertEquals(commit, data.headCommit());
+                assertEquals(original, NativeBouncyCastle.vectorFingerprints(data.directory()));
+                assertArrayEquals(binary, Files.readAllBytes(data.directory().resolve("nested vectors/binary.rsp")));
+                assertFalse(Files.exists(data.directory().resolve(".git")));
+                assertFalse(Files.exists(output.resolve("bc-test-data-git")), "Closed private Git storage must be released");
+                assertThrows(AssertionError.class, () -> NativeBouncyCastle.exportVectors(output, remote.toUri(),
+                        "refs/heads/main", commit, 2, 11), "An existing vector tree must never be overwritten or deleted");
+                assertEquals(original, NativeBouncyCastle.vectorFingerprints(data.directory()));
+            }
+            assertFalse(Files.exists(output.resolve("bc-test-data")));
+            assertTrue(Files.isRegularFile(output.resolve("test-data-identity.txt")));
+            assertTrue(Files.isRegularFile(output.resolve("test-data-sha256.tsv")));
+            assertEquals(original, NativeBouncyCastle.vectorFingerprints(remote), "The source repository must remain untouched");
+        }
     }
 
     @Test
