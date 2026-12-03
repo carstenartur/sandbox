@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "AFTER_REWRITE",
     "message": "Transformed source is invalid: Java compile error at line 4: Type mismatch: cannot convert from StringBuilder to StringBuffer",
-    "verifiedAt": "2026-12-02T02:25:22.168187377Z",
+    "verifiedAt": "2026-12-03T02:25:18.633971252Z",
     "verifierVersion": "9",
     "matches": 1,
     "replacements": 1

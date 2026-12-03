@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "BEFORE_PARSE",
     "message": "Java compile error at line 12: Type mismatch: cannot convert from String[] to IPath[]",
-    "verifiedAt": "2026-12-02T02:25:15.800131428Z",
+    "verifiedAt": "2026-12-03T02:25:13.355622987Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

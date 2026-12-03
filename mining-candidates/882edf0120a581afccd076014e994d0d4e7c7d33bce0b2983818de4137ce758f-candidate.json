@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 4: The import org.eclipse.jdt.internal.ui.JavaPluginImages cannot be resolved",
-    "verifiedAt": "2026-12-02T02:25:16.910083060Z",
+    "verifiedAt": "2026-12-03T02:25:14.296826080Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
