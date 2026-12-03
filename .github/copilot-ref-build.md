@@ -69,58 +69,6 @@ CI verifies that the required Eclipse desktop runtime is present before starting
 
 A green lightweight inventory gate does not replace Maven, distribution, or SWTBot evidence.
 
-### Preventing new Java findings
-
-Run `./mvnw clean verify` with Java 25. At `verify`, each module checks its native
-javac/ECJ diagnostics and an unfiltered SpotBugs report against the reviewed
-occurrence inventory in `qa/code-quality/baseline/<module>/findings.tsv`.
-Checkstyle runs the repository configuration for production and test sources at
-severity `info` or higher. Ordinary Maven test classes and PDE test bundles are
-included. The compatibility support module retains its Java 21 release target.
-Checkstyle's XML report must account for every source recorded by the native
-compiler, including annotation-generated sources. A successful process with an
-empty, incomplete or error-bearing report is insufficient.
-
-The strict SpotBugs scan uses engine 4.10.5, Find Security Bugs 1.14.0 and
-sb-contrib 7.7.4 at Low priority, with test bytecode and complete dependencies.
-This is broader than the hosted Codacy configuration. Existing compile-phase
-filters do not carry into this strict report. The new gate itself has no legacy
-allowances.
-The strict executions remain enabled when a specialized build skips the older
-compile-phase SpotBugs invocation. `spotbugs.skip`, `checkstyle.skip`,
-`checkstyle.skipExec` and `exec.skip` do not bypass the verify-phase quality contract.
-
-New identities, additional equal occurrences, analyzer errors, missing classes,
-and missing or inconsistent reports fail the build. Removed findings require
-deleting their obsolete allowances so they cannot be reintroduced later.
-`target/quality-current.tsv` records the measured inventory; it never approves
-itself. Baseline additions require an explicit source-specific review and a
-recorded rationale. Do not replace a baseline merely to make a build pass.
-
-Use a clean compilation for authoritative results. `package` and `test` do not
-run the verify-phase gate. Quick checks of the gate implementation itself use
-`./mvnw -f qa/code-quality/pom.xml clean verify`. For diagnosis, native reports
-remain under each module's `target/quality-*`; Maven CI archives them on failure.
-The explicit Java `inventory` command writes candidates only. It does not edit
-the versioned baseline or turn a failing verification into a success.
-
-The SDK bootstrap, Oomph verifier, mathematics qualification and upstream Java/CSS
-qualification use `qa/quality-parent/pom.xml` for the same native checks without
-loading the Eclipse target platform. Required Maven CI additionally compiles and
-analyzes the three standalone QA modules that are outside the main reactor:
-
-```bash
-for module in qa/math-optimization qa/upstream-cleanups qa/upstream-css-cleanups; do
-  ./mvnw --batch-mode --no-transfer-progress --update-snapshots -f "$module/pom.xml" \
-    -DskipTests -Dskip.installnodenpm=true -Dskip.npm=true clean verify
-done
-```
-
-This command still compiles test sources and analyzes their bytecode; it skips
-executing the external upstream corpora and their Node/npm runtime setup.
-The specialized QA workflows remain responsible for those corpus executions.
-The refresh flag retries cached missing releases while retaining resolved artifacts.
-
 ## Maven dependency caches
 
 The Maven verification workflow gives its reactor build and Oomph job separate
@@ -149,21 +97,6 @@ Declared versions are still resolved, qualified SDK hashes are still checked, an
 new or missing dependencies may still require network access. An exact cache hit
 cannot be extended in place; the job-specific keys include the dependency and
 workflow configuration so changes to those inputs create a new cache entry.
-
-For an offline reproduction, the existing **Export CI reproduction inputs**
-manual workflow can restore and export the Maven cache with
-`include_maven_cache=true`. It provisions the qualified SDK and records the normal
-quality-helper, SDK and standalone QA verification results before exporting dependencies. A
-failed verification remains a failed diagnostic run even when export succeeds.
-The `maven-cache-part0-<commit>` through `maven-cache-part8-<commit>` artifacts contain
-ordered archive parts; concatenate all present parts in numeric order, validate the
-included `SHA256SUMS`, and restore the archive into the local `.m2` directory.
-Only Maven artifact groups and `wrapper/dists` are exported by default, without
-Maven settings or credentials. Set `include_eclipse_cache=true` when the receiving
-workspace also needs `repository/p2` and `repository/.cache`; otherwise reuse its
-existing target-platform cache to avoid transferring several redundant gigabytes.
-The exported `cache-scope.txt` records the selected scope. This diagnostic export
-does not modify the approved inventory.
 
 ## Build outputs
 

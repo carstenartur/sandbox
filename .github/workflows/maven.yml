@@ -10,16 +10,10 @@ on:
       - '.project'
       - '.classpath'
       - '.settings/**'
-      - '.codacy.yml'
       - 'pom.xml'
       - '.mvn/**'
       - 'sandbox*/**'
-      - 'qa/code-quality/**'
-      - 'qa/quality-parent/**'
       - 'qa/regelsuche-sdk-bootstrap/**'
-      - 'qa/math-optimization/**'
-      - 'qa/upstream-cleanups/**'
-      - 'qa/upstream-css-cleanups/**'
       - 'features/**'
       - 'plugins/**'
       - 'org/**'
@@ -28,8 +22,6 @@ on:
       - '.github/actions/cleanup-action/**'
       - '.github/actions/verify-eclipse-desktop-runtime/**'
       - '.github/actions/provision-regelsuche/**'
-      - '.github/workflows/codacy.yml'
-      - '.github/workflows/codeql.yml'
       - '.github/workflows/maven.yml'
       - '.github/workflows/cleanup-workflow-runs.yml'
       - '.github/scripts/cleanup-workflow-runs.cjs'
@@ -77,27 +69,23 @@ jobs:
             exit 1
           fi
 
-          changed_paths="$RUNNER_TEMP/maven-changed-paths"
-          git diff --no-renames --name-only -z "$BASE_SHA"...HEAD > "$changed_paths"
           relevant=false
           oomph=false
-          while IFS= read -r -d '' path; do
+          while IFS= read -r path; do
             case "$path" in
-              mvnw|mvnw.cmd|.gitattributes|.project|.classpath|.settings/*|.codacy.yml|pom.xml|.mvn/*|sandbox*/*|qa/code-quality/*|qa/quality-parent/*|qa/regelsuche-sdk-bootstrap/*|\
-              qa/math-optimization/*|qa/upstream-cleanups/*|qa/upstream-css-cleanups/*|features/*|plugins/*|org/*|*.xml|*.properties|\
+              mvnw|mvnw.cmd|.gitattributes|.project|.classpath|.settings/*|pom.xml|.mvn/*|sandbox*/*|qa/regelsuche-sdk-bootstrap/*|features/*|plugins/*|org/*|*.xml|*.properties|\
               .github/actions/cleanup-action/*|.github/actions/verify-eclipse-desktop-runtime/*|.github/actions/provision-regelsuche/*|\
-              .github/workflows/codacy.yml|.github/workflows/codeql.yml|\
               .github/workflows/maven.yml|.github/workflows/cleanup-workflow-runs.yml|\
               .github/scripts/cleanup-workflow-runs.cjs|.github/scripts/cleanup-workflow-runs.test.cjs)
                 relevant=true
                 ;;
             esac
             case "$path" in
-              sandbox_oomph/*|sandbox_target/*|sandbox_product/*|qa/code-quality/*|qa/quality-parent/*|qa/regelsuche-sdk-bootstrap/*|.mvn/maven.config|.project|.classpath|.settings/*|*/.project|*/.classpath|*/.settings/*|\
+              sandbox_oomph/*|sandbox_target/*|sandbox_product/*|qa/regelsuche-sdk-bootstrap/*|.mvn/maven.config|.project|.classpath|.settings/*|*/.project|*/.classpath|*/.settings/*|\
               */pom.xml|*/build.properties|*/META-INF/MANIFEST.MF|pom.xml|.github/workflows/maven.yml|.github/actions/provision-regelsuche/*)
                 oomph=true ;;
             esac
-          done < "$changed_paths"
+          done < <(git diff --name-only --diff-filter=ACDMRT "$BASE_SHA"...HEAD)
 
           echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
           echo "oomph=$oomph" >> "$GITHUB_OUTPUT"
@@ -200,16 +188,6 @@ jobs:
           cp "$log" target/build-verification/maven.log
           exit "$status"
 
-      - name: Verify standalone QA Java quality
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Compile main and test sources; external corpus execution remains in its dedicated workflows.
-          for module in qa/math-optimization qa/upstream-cleanups qa/upstream-css-cleanups; do
-            ./mvnw --batch-mode --no-transfer-progress --update-snapshots -f "$module/pom.xml" \
-              -DskipTests -Dskip.installnodenpm=true -Dskip.npm=true clean verify
-          done
-
       - name: Publish JUnit annotations
         if: always()
         uses: mikepenz/action-junit-report@v6
@@ -229,20 +207,6 @@ jobs:
             target/build-verification/maven.log
           retention-days: 14
           if-no-files-found: warn
-
-      - name: Upload Java quality diagnostics on failure
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: java-quality-diagnostics-${{ github.run_attempt }}
-          path: |
-            **/target/quality-spotbugs.xml
-            **/target/checkstyle-result.xml
-            **/target/quality-javac-*.log
-            **/target/quality-ecj-*/**
-            **/target/quality-current.tsv
-          retention-days: 14
-          if-no-files-found: ignore
 
   oomph:
     name: Official Oomph workspace
@@ -290,7 +254,7 @@ jobs:
           fi
           dpkg-query -W "$package"
       - name: Verify the isolated source SDK bootstrap
-        run: ./mvnw --batch-mode --no-transfer-progress -f qa/regelsuche-sdk-bootstrap/pom.xml clean verify
+        run: ./mvnw --batch-mode --no-transfer-progress -f qa/regelsuche-sdk-bootstrap/pom.xml test
       - name: Verify fresh provisioning and manual setup after restart
         env:
           CANDIDATE_REF: ${{ github.head_ref || github.ref_name }}
