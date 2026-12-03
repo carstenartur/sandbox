@@ -299,6 +299,10 @@ final class PinnedFilePreviewDriver {
     static boolean positionComparisonForCapture(Shell shell, BooleanSupplier positionComparison, Runnable updateDisplay) {
         boolean positioned = positionComparison.getAsBoolean();
         var requested = previewViewports(shell);
+        // Direct StyledText scrolling does not invalidate the separate Compare canvases.
+        // Repaint them at the requested position before accepting stable image bytes.
+        Rectangle area = shell.getClientArea();
+        shell.redraw(0, 0, area.width, area.height, true);
         updateDisplay.run();
         return positioned && requested.equals(previewViewports(shell));
     }
