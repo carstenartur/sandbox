@@ -27,7 +27,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 3: The import org.junit cannot be resolved",
-    "verifiedAt": "2026-12-02T02:25:28.342932045Z",
+    "verifiedAt": "2026-12-03T02:25:24.046004538Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

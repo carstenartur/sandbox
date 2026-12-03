@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "AFTER_PARSE",
     "message": "Java compile error at line 14: The method getOrignalInput() is undefined for the type AbstractInfoView",
-    "verifiedAt": "2026-12-02T02:25:16.303413725Z",
+    "verifiedAt": "2026-12-03T02:25:13.760815943Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

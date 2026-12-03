@@ -1,7 +1,7 @@
 {
-  "totalProcessed": 2570,
+  "totalProcessed": 2614,
   "relevant": 186,
-  "irrelevant": 2384,
+  "irrelevant": 2428,
   "duplicates": 0,
   "green": 176,
   "yellow": 0,
@@ -1408,7 +1408,49 @@
     "Refactoring uses internal Eclipse JDT AST utility methods (ASTNodes) which are outside JDK-only API scope and not suitable for general sandbox-hint rules.": 1,
     "Refactoring adds and integrates AstProcessorBuilder and visitor wrappers across internal Eclipse JDT codebase; not a source-level code cleanup pattern.": 1,
     "Commit contains functional loop conversion infrastructure and TODO additions, not a local semantic cleanup pattern.": 1,
-    "Oomph setup XML file update; no Java code changes present.": 1
+    "Oomph setup XML file update; no Java code changes present.": 1,
+    "Commit deals with AST helper restructuring and functional loop conversion infrastructure; no general semantic cleanup pattern suitable for DSL.": 1,
+    "Commit changes JFace SubProgressMonitor handling and internal eclipse utilities, which are out of JDK-only scope.": 1,
+    "Commit implements reducer and precondition checking logic for functional loop conversions, not a DSL hint pattern.": 1,
+    "Commit updates TODO documentation and minor javadoc annotations, containing no code transformation.": 1,
+    "Refactoring changes internal helper methods and parser logic across multiple classes in a custom tool framework, not suitable for a simple DSL rule.": 1,
+    "Commit refactors internal method hierarchies in JUnit cleanup plugins, which is structural refactoring and not a simple local expression replacement.": 1,
+    "Commit changes test setup, documentation, and feature flags for functional loop conversion, not suitable for a simple semantic-preserving DSL rule.": 1,
+    "Commit modifies TODO list and StreamPipelineBuilder logic for REDUCE operations, not a simple rewrite rule.": 1,
+    "Commit replaces System.out debug logging with Eclipse Platform logging in JFacePlugin, requiring Eclipse runtime environment and framework bundle APIs.": 1,
+    "Documentation and test enablements only; no semantics-preserving Java code cleanups.": 1,
+    "Test enablement commit only; no production code changes or cleanup transformations.": 1,
+    "The commit modifies internal Eclipse JDT refactoring machinery (adding a TextEditGroup parameter and updating AST node replacement calls), which is not a general library API refactoring or source-level code pattern suitable for a sandbox hint rule.": 1,
+    "Commit 0 refactors a headless Eclipse application runner and deals entirely with Eclipse internal APIs (ICompilationUnit, CleanUpRefactoring, ResourcesPlugin) which are non-JDK UI/infrastructure dependencies.": 1,
+    "Commit 1 updates README documentation and markdown files only, containing no Java source code changes.": 1,
+    "Commit 2 refactors an internal AST visitor refactoring helper class in Eclipse JDT corext, which depends on Eclipse AST and internal infrastructure.": 1,
+    "The commit only adds an idempotence regression test for an existing cleanup and contains no production code changes or new refactoring patterns.": 1,
+    "The commit is documentation-only and test addition for JFace SubProgressMonitor migration using external Eclipse runtime APIs which are not available in standalone JDK environments.": 1,
+    "The commit involves defensive null checks, error logging improvements, properties loading refactorings, and static resource management adjustments rather than a simple semantics-preserving expression transformation.": 1,
+    "Commit 0 only deletes a documentation markdown file (OPTION3_IMPROVEMENTS.md) and contains no Java source code changes.": 1,
+    "Commit 1 only updates a product category repository reference URL in an XML file.": 1,
+    "Commit 2 only updates Oomph setup files and repository configuration URLs, with no Java code changes.": 1,
+    "Commit 0 only updates Oomph setup repository URLs and contains no Java code changes.": 1,
+    "Commit 1 only updates README documentation and product repository URLs, containing no Java code changes.": 1,
+    "Commit 2 standardizes copyright headers, javadocs, and final modifiers on test helper classes, containing no semantics-preserving Java code transformation suitable for the TriggerPattern DSL.": 1,
+    "Changes are purely in a GitHub Actions workflow YAML file and do not contain any Java code modifications.": 2,
+    "Build configuration change (pom.xml) with no Java source transformation.": 2,
+    "Complex multi-file JUnit rule refactoring requiring AST visitor and custom code generation across method bodies, which exceeds simple expression replacement DSL capabilities.": 1,
+    "Oomph setup configuration file additions, no Java code cleanup.": 1,
+    "Oomph setup description text update, no Java code changes.": 1,
+    "Oomph project description update, no Java code changes.": 1,
+    "Commit 0 only removes unused imports.": 1,
+    "Commit 1 deletes a documentation/todo file.": 1,
+    "Commit 2 only modifies a SpotBugs exclusion XML configuration file.": 1,
+    "Commit 0 only adds project metadata, configuration, and preferences files (.classpath, .project, .settings files). No Java code transformations or refactorings are present.": 1,
+    "Commit 1 only adds an Eclipse project file (.project). No Java code transformations or refactorings are present.": 1,
+    "Commit 2 modifies test assertions and expected refactoring test string literals in a test suite. It is not a code cleanup or refactoring pattern.": 1,
+    "Commit 3 removes unused helper methods from an internal tool class. Method removals are structural changes and cannot be expressed as expression-level DSL transformation rules.": 1,
+    "Commit only modifies a Maven pom.xml configuration file (skipping tests), not Java code.": 1,
+    "Commit only renames documentation files (markdown files), containing no Java source code changes.": 1,
+    "The commit only reorganizes messages and test disabling annotations without offering a semantic cleanup or reusable pattern.": 1,
+    "The commit simply deletes unused methods and helper code across JUnit cleanup classes without presenting a refactoring transformation pattern.": 1,
+    "The commit only comments out a dead expression statement (forLoop.getAST()) which has no side effects, and is not a semantics-preserving cleanup rule.": 1
   },
   "perRepository": {
     "https://github.com/eclipse-platform/eclipse.platform.text": {
@@ -1426,7 +1468,7 @@
       "red": 0
     },
     "https://github.com/carstenartur/sandbox": {
-      "totalProcessed": 467,
+      "totalProcessed": 511,
       "relevant": 9,
       "green": 9,
       "yellow": 0,
@@ -1653,24 +1695,29 @@
       "date": "2026-12-02",
       "processed": 65,
       "relevant": 0
+    },
+    {
+      "date": "2026-12-03",
+      "processed": 44,
+      "relevant": 0
     }
   ],
   "runMetadata": {
-    "startedAt": "2026-12-02T02:16:34.581Z",
-    "completedAt": "2026-12-02T02:24:59.328231164Z",
-    "durationSeconds": 504,
+    "startedAt": "2026-12-03T02:17:04.562Z",
+    "completedAt": "2026-12-03T02:24:59.600527463Z",
+    "durationSeconds": 475,
     "llmProvider": "GeminiClient",
     "llmModel": "gemini-2.5-flash",
     "batchSize": 200,
     "commitsPerRequest": 4,
     "apiCallsMade": 18,
-    "deferredCommits": 680,
+    "deferredCommits": 705,
     "permanentlySkipped": 0
   },
   "timeWindow": {
     "earliestEvaluation": "2026-10-20T02:20:11.033616597Z",
-    "latestEvaluation": "2026-12-02T02:24:53.836768299Z",
+    "latestEvaluation": "2026-12-03T02:24:51.800729488Z",
     "earliestCommitDate": "2010-01-04T11:37:57Z",
-    "latestCommitDate": "2025-12-14T10:54:32Z"
+    "latestCommitDate": "2025-12-30T21:23:19Z"
   }
 }
