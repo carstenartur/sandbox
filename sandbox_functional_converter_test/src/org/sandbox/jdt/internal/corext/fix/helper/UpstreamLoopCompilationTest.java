@@ -714,6 +714,84 @@ class UpstreamLoopCompilationTest {
     }
 
     @Test
+    void arrayStreamKeepsTheForeignArraysImport() throws Exception {
+        createForeignArrays();
+        String generated = checkStableSource("""
+                package probe;
+                import foreign.Arrays;
+                public class Sample {
+                    public static void run() {
+                        Object[] values = Arrays.values();
+                        for (Object value : values) System.out.println(value);
+                    }
+                }
+                """);
+        assertTrue(generated.contains("import foreign.Arrays;"), generated);
+        assertTrue(generated.contains("java.util.Arrays.stream(values)"), generated);
+    }
+
+    @Test
+    void keepsArrayLoopWhenBothReceiversAreShadowed() throws Exception {
+        createForeignArrays();
+        checkSource("""
+                package probe;
+                import foreign.Arrays;
+                public class Sample {
+                    public static void run(Object java) {
+                        for (Object value : Arrays.values()) System.out.println(value);
+                    }
+                }
+                """, LoopTargetFormat.STREAM, false);
+    }
+
+    @Test
+    void arrayStreamKeepsAnImportUsedByTheRemovedElementType() throws Exception {
+        String generated = checkStableSource("""
+                package probe;
+                import java.util.Arrays;
+                public class Sample {
+                    public static void run() {
+                        for (Arrays value : new java.util.Arrays[0]) System.out.println(value);
+                    }
+                }
+                """);
+        assertTrue(generated.contains("import java.util.Arrays;"), generated);
+    }
+
+    @Test
+    void arrayStreamUsesAvailableSimpleReceiverWithAJavaParameter() throws Exception {
+        String generated = checkStable("""
+                public static void run(Object[] values, Object java) {
+                    for (Object value : values) System.out.println(value);
+                }
+                """);
+        assertTrue(generated.contains("import java.util.Arrays;"), generated);
+        assertTrue(generated.contains("Arrays.stream(values)"), generated);
+    }
+
+    private void createForeignArrays() throws Exception {
+        project.getPackageFragmentRoot(resource.getFolder("src"))
+                .createPackageFragment("foreign", false, null).createCompilationUnit("Arrays.java", """
+                        package foreign;
+                        public class Arrays {
+                            public static Object[] values() { return new Object[0]; }
+                        }
+                        """, false, null);
+    }
+
+    @Test
+    void arrayStreamResolvesPastAnArraysParameter() throws Exception {
+        String generated = checkStable("""
+                public static void run(Object[] values, Object Arrays) {
+                    System.out.println(Arrays);
+                    for (Object value : values) System.out.println(value);
+                }
+                """);
+        assertTrue(generated.contains("java.util.Arrays.stream(values)"), generated);
+        assertFalse(generated.contains("import java.util.Arrays;"), generated);
+    }
+
+    @Test
     void addedArraysImportDoesNotMakeExistingWildcardTypeAmbiguous() throws Exception {
         new org.eclipse.core.resources.ProjectScope(resource).getNode(JavaPlugin.getPluginId())
                 .put(org.eclipse.jdt.ui.PreferenceConstants.ORGIMPORTS_ONDEMANDTHRESHOLD, "1");

@@ -27,7 +27,6 @@ import org.eclipse.jdt.core.dom.Expression;
 import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.IVariableBinding;
 import org.eclipse.jdt.core.dom.LambdaExpression;
-import org.eclipse.jdt.core.dom.MethodInvocation;
 import org.eclipse.jdt.core.dom.Modifier;
 import org.eclipse.jdt.core.dom.Statement;
 import org.eclipse.jdt.core.dom.Type;
@@ -215,6 +214,9 @@ public class SafeEnhancedForHandler extends EnhancedForHandler {
 			return false;
 		}
 		LoopModel model= extracted.model;
+		if (model.getSource().type() == SourceDescriptor.SourceType.ARRAY && !ASTStreamRenderer.canNameArrayStream(loop)) {
+			return false;
+		}
 		if (isExistingArrayCollect(loop, extracted) && !hasCompatibleArrayStreamElementType(loop)) {
 			return false;
 		}
@@ -275,9 +277,6 @@ public class SafeEnhancedForHandler extends EnhancedForHandler {
 		Expression forEach= renderer.renderDirectForEach(extracted.model.getSource(), List.of(),
 				loop.getParameter().getName().getIdentifier(), true);
 		renderer.preserveImports(cuRewrite);
-		String arraysReference= cuRewrite.getImportRewrite().addImport("java.util.Arrays"); //$NON-NLS-1$
-		MethodInvocation stream= (MethodInvocation) ((MethodInvocation) forEach).getExpression();
-		stream.setExpression(ast.newName(arraysReference));
 		rewrite.replace(loop, ast.newExpressionStatement(forEach), group);
 	}
 
@@ -325,7 +324,7 @@ public class SafeEnhancedForHandler extends EnhancedForHandler {
 		}
 		cuRewrite.getImportRemover().applyRemoves(cuRewrite.getImportRewrite());
 		rewrite.replace(loop, replacement, group);
-		addRequiredImports(cuRewrite, model);
+		cuRewrite.getImportRewrite().addImport("java.util.stream.Collectors"); //$NON-NLS-1$
 	}
 
 	@SuppressWarnings("unchecked")
@@ -379,16 +378,6 @@ public class SafeEnhancedForHandler extends EnhancedForHandler {
 		return referenced[0];
 	}
 
-	private void addRequiredImports(CompilationUnitRewrite cuRewrite, LoopModel model) {
-		switch (model.getSource().type()) {
-			case ARRAY:
-				cuRewrite.getImportRewrite().addImport("java.util.Arrays"); //$NON-NLS-1$
-				break;
-			default:
-				break;
-		}
-		cuRewrite.getImportRewrite().addImport("java.util.stream.Collectors"); //$NON-NLS-1$
-	}
 
 	private Set<String> liftedAccumulatorNames(EnhancedForStatement loop, LoopModel model) {
 		String targetVariable= null;
