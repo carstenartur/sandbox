@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "BEFORE_PARSE",
     "message": "Java compile error at line 1: The type SubstitutionTextReader must implement the inherited abstract method Reader.close()",
-    "verifiedAt": "2026-12-03T02:25:21.804291807Z",
+    "verifiedAt": "2026-12-04T02:16:59.315275129Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
