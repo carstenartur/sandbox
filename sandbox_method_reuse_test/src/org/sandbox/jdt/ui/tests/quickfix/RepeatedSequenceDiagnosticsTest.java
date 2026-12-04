@@ -322,7 +322,7 @@ class RepeatedSequenceDiagnosticsTest {
 		Path library= directory.resolve("binary-subtype.jar");
 		try (var jar= new JarOutputStream(Files.newOutputStream(library)); var files= Files.walk(classes)) {
 			for (Path binary : files.filter(Files::isRegularFile).toList()) {
-				if (binary.getFileName().toString().equals("Sample.class")) continue;
+				if (binary.endsWith("Sample.class")) continue;
 				jar.putNextEntry(new JarEntry(classes.relativize(binary).toString().replace(java.io.File.separatorChar, '/')));
 				Files.copy(binary, jar);
 				jar.closeEntry();
