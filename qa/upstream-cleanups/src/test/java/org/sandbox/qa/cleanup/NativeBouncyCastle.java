@@ -170,7 +170,7 @@ final class NativeBouncyCastle {
         assertFalse(Files.exists(directory, java.nio.file.LinkOption.NOFOLLOW_LINKS), "Refuse an existing vector directory");
         assertFalse(Files.exists(privateClone, java.nio.file.LinkOption.NOFOLLOW_LINKS), "Refuse an existing private clone");
         boolean owned = false;
-        try (var source = PinnedGitRepository.cloneAtCommit(privateClone, remote, ref, commit)) {
+        try (var source = PinnedGitRepository.cloneAtCommitCompact(privateClone, remote, ref, commit)) {
             assertEquals(commit, source.headCommit());
             var snapshot = BouncyCastleVectors.inspect(source.directory());
             try (var repository = new FileRepositoryBuilder().setGitDir(privateClone.resolve(".git").toFile()).build()) {

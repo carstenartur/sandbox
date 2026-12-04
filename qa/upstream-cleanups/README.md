@@ -178,8 +178,10 @@ is independently pinned as `17aa9ed2a2d98d114b50951bd3bfe9a1fa1ac340`.
 The default path verifies the advertised history with the shared JGit fixture,
 all 1,851 files and 4,991,924,311 bytes, and the actual working tree against the
 commit's Git objects. Same-volume moves preserve the full tree; the closed
-private Git checkout is removed. Exact advertised tips use depth-one fetches;
-historical pins whose source ref advanced still retain their full ancestry proof.
+private Git checkout is removed. The BC tree-only checkout explicitly opts into
+depth-one fetches for exact advertised tips; historical pins whose source ref
+advanced still retain their full ancestry proof. Other shared-fixture callers
+retain full history for parent and tree-diff verification.
 No sparse checkout or blob filter is used. In particular, a historical vector
 clone can still have a large peak Git object store.
 

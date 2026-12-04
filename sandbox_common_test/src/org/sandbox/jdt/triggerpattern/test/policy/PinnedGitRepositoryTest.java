@@ -74,8 +74,8 @@ public class PinnedGitRepositoryTest {
 			sourceGit.tag().setName("annotated").setObjectId(pinned).setMessage("Pinned release") //$NON-NLS-1$ //$NON-NLS-2$
 					.setTagger(new PersonIdent("Fixture", "fixture@example.invalid")).call(); //$NON-NLS-1$ //$NON-NLS-2$
 			try (var fixture = historical
-					? PinnedGitRepository.cloneAtCommit(checkout, source.toUri(), ref, pinned.name())
-					: PinnedGitRepository.cloneAt(checkout, source.toUri(), ref, pinned.name());
+					? PinnedGitRepository.cloneAtCommitCompact(checkout, source.toUri(), ref, pinned.name())
+					: PinnedGitRepository.cloneAtCompact(checkout, source.toUri(), ref, pinned.name());
 					var inspected = Git.open(checkout.toFile())) {
 				assertEquals(pinned.name(), fixture.headCommit());
 				assertEquals("pinned\r\n", fixture.readString("fixture.txt")); //$NON-NLS-1$ //$NON-NLS-2$
@@ -85,6 +85,16 @@ public class PinnedGitRepositoryTest {
 				assertFalse(inspected.getRepository().getObjectDatabase().has(old));
 				assertEquals(Set.of(pinned), inspected.getRepository().getObjectDatabase().getShallowCommits());
 				assertTrue(inspected.status().call().isClean());
+			}
+			// Default callers (including the release-aligned LTK patch) inspect parent trees.
+			try (var fixture = historical
+					? PinnedGitRepository.cloneAtCommit(checkout, source.toUri(), ref, pinned.name())
+					: PinnedGitRepository.cloneAt(checkout, source.toUri(), ref, pinned.name());
+					var inspected = Git.open(checkout.toFile())) {
+				assertEquals(pinned.name(), fixture.headCommit());
+				assertEquals(old, inspected.getRepository().resolve("HEAD^1")); //$NON-NLS-1$
+				assertTrue(inspected.getRepository().getObjectDatabase().has(oldBlob));
+				assertTrue(inspected.getRepository().getObjectDatabase().getShallowCommits().isEmpty());
 			}
 			assertTrue(sourceGit.getRepository().getObjectDatabase().has(oldBlob),
 					"The source repository's historical objects must remain untouched"); //$NON-NLS-1$
@@ -174,7 +184,7 @@ public class PinnedGitRepositoryTest {
 			assertThrows(IllegalArgumentException.class, () -> PinnedGitRepository.cloneAt(checkout, source.toUri(),
 					"refs/heads/advancing", pinned.name())); //$NON-NLS-1$
 			assertFalse(Files.exists(checkout));
-			try (var fixture = PinnedGitRepository.cloneAtCommit(checkout, source.toUri(), "refs/heads/advancing", pinned.name()); //$NON-NLS-1$
+			try (var fixture = PinnedGitRepository.cloneAtCommitCompact(checkout, source.toUri(), "refs/heads/advancing", pinned.name()); //$NON-NLS-1$
 					var inspected = Git.open(checkout.toFile())) {
 				assertEquals(pinned.name(), fixture.headCommit());
 				assertEquals("pinned\n", fixture.readString("fixture.txt")); //$NON-NLS-1$ //$NON-NLS-2$

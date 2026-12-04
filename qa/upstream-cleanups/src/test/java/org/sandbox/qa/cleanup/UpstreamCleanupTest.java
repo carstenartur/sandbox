@@ -352,7 +352,9 @@ class UpstreamCleanupTest {
         copyTree(FIXTURES, output.resolve("helper-inputs"));
         compileHelper(runtime, output);
         Path checkout = output.resolve("upstream");
-        try (var source = PinnedGitRepository.cloneAt(checkout, URI.create(remote), ref, commit)) {
+        try (var source = family.equals("bc")
+                ? PinnedGitRepository.cloneAtCompact(checkout, URI.create(remote), ref, commit)
+                : PinnedGitRepository.cloneAt(checkout, URI.create(remote), ref, commit)) {
             assertEquals(commit, source.headCommit());
             copyTree(checkout, output.resolve("original-checkout"));
             var nativeBuild = new NativeBouncyCastle(checkout, output, output.resolve("helper-inputs"));
@@ -417,7 +419,7 @@ class UpstreamCleanupTest {
             // Reuse the actual matrix helper bytes; no replacement runtime or helper is built here.
             Files.copy(checkpoint.root().resolve(helper), output.resolve(helper));
             Path checkout = output.resolve("upstream");
-            try (var source = PinnedGitRepository.cloneAt(checkout, URI.create("https://github.com/bcgit/bc-java.git"),
+            try (var source = PinnedGitRepository.cloneAtCompact(checkout, URI.create("https://github.com/bcgit/bc-java.git"),
                     NativeBouncyCastle.REF, NativeBouncyCastle.COMMIT)) {
                 assertEquals(NativeBouncyCastle.COMMIT, source.headCommit());
                 var nativeBuild = new NativeBouncyCastle(checkout, output, output.resolve("helper-inputs"));

@@ -43,8 +43,9 @@ import org.eclipse.jgit.util.FileUtils;
  * A JGit-backed test fixture that checks out one exact repository ref and commit.
  *
  * <p>The fixture deliberately does not invoke command-line Git or Python. It
- * resolves the advertised ref first and fetches only that ref. Exact advertised
- * tips use a depth-one fetch; historical pins retain their ancestry proof. Closing the
+ * resolves the advertised ref first and fetches only that ref. The default methods
+ * retain history for consumers that inspect parent commits or compare trees. Only
+ * explicitly compact checkouts may use a depth-one fetch. Closing the
  * fixture releases JGit resources and removes the checkout directory.</p>
  *
  * @since 1.3.4
@@ -75,7 +76,7 @@ public final class PinnedGitRepository implements AutoCloseable {
 	 */
 	public static PinnedGitRepository cloneAt(Path directory, URI remote, String ref,
 			String expectedCommit) throws GitAPIException, IOException {
-		return cloneVerified(directory, remote, ref, expectedCommit, false);
+		return cloneVerified(directory, remote, ref, expectedCommit, false, false);
 	}
 
 	/**
@@ -93,11 +94,46 @@ public final class PinnedGitRepository implements AutoCloseable {
 	 */
 	public static PinnedGitRepository cloneAtCommit(Path directory, URI remote, String advertisedSourceRef,
 			String expectedCommit) throws GitAPIException, IOException {
-		return cloneVerified(directory, remote, advertisedSourceRef, expectedCommit, true);
+		return cloneVerified(directory, remote, advertisedSourceRef, expectedCommit, true, false);
+	}
+
+	/**
+	 * Exact-tip checkout for consumers that require only the pinned tree, not
+	 * parent objects. Unlike {@link #cloneAt}, this may be shallow.
+	 *
+	 * @param directory target checkout directory, which must not exist
+	 * @param remote exact repository URI
+	 * @param ref advertised ref to verify
+	 * @param expectedCommit full exact commit ID
+	 * @return the verified detached fixture
+	 * @throws GitAPIException when discovery, fetch or checkout fails
+	 * @throws IOException when verification or cleanup fails
+	 */
+	public static PinnedGitRepository cloneAtCompact(Path directory, URI remote, String ref,
+			String expectedCommit) throws GitAPIException, IOException {
+		return cloneVerified(directory, remote, ref, expectedCommit, false, true);
+	}
+
+	/**
+	 * Compact tree checkout with historical reachability verification. A depth-one
+	 * fetch is used only when the advertised tip equals the expected commit;
+	 * an older pin retains the fetched history.
+	 *
+	 * @param directory target checkout directory, which must not exist
+	 * @param remote exact repository URI
+	 * @param advertisedSourceRef advertised ref whose history contains the pin
+	 * @param expectedCommit full exact commit ID
+	 * @return the verified detached fixture
+	 * @throws GitAPIException when discovery, fetch or checkout fails
+	 * @throws IOException when verification or cleanup fails
+	 */
+	public static PinnedGitRepository cloneAtCommitCompact(Path directory, URI remote, String advertisedSourceRef,
+			String expectedCommit) throws GitAPIException, IOException {
+		return cloneVerified(directory, remote, advertisedSourceRef, expectedCommit, true, true);
 	}
 
 	private static PinnedGitRepository cloneVerified(Path directory, URI remote, String ref,
-			String expectedCommit, boolean historical) throws GitAPIException, IOException {
+			String expectedCommit, boolean historical, boolean compact) throws GitAPIException, IOException {
 		Objects.requireNonNull(directory, "directory"); //$NON-NLS-1$
 		Objects.requireNonNull(remote, "remote"); //$NON-NLS-1$
 		Objects.requireNonNull(ref, "ref"); //$NON-NLS-1$
@@ -116,7 +152,7 @@ public final class PinnedGitRepository implements AutoCloseable {
 		}
 		ObjectId advertisedCommit = advertisedRef.getPeeledObjectId() == null
 				? advertisedRef.getObjectId() : advertisedRef.getPeeledObjectId();
-		boolean shallow = !historical || expected.equals(advertisedCommit);
+		boolean shallow = compact && (!historical || expected.equals(advertisedCommit));
 
 		Git git = Git.init().setDirectory(directory.toFile()).call();
 		try {
