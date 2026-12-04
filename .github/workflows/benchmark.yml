@@ -214,6 +214,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.sha }}
           path: sandbox
       - uses: actions/setup-java@v6
         with:
@@ -265,6 +266,7 @@ jobs:
           name: jdt-math-product
           path: jdt-product/
           if-no-files-found: error
+          retention-days: 35
 
   jdt-before-after:
     name: Pinned JDT ${{ matrix.family }} mathematics before and after
@@ -427,8 +429,12 @@ jobs:
       contents: read
     outputs:
       checkpoint_sha: ${{ steps.matrix.outputs.checkpoint_sha }}
-      deltas: ${{ steps.matrix.outputs.deltas }}
-      has_deltas: ${{ steps.matrix.outputs.has_deltas }}
+      window_count: ${{ steps.matrix.outputs.window_count }}
+      deltas_1: ${{ steps.matrix.outputs.deltas_1 }}
+      deltas_2: ${{ steps.matrix.outputs.deltas_2 }}
+      deltas_3: ${{ steps.matrix.outputs.deltas_3 }}
+      deltas_4: ${{ steps.matrix.outputs.deltas_4 }}
+      deltas_5: ${{ steps.matrix.outputs.deltas_5 }}
       maven_cache_key: ${{ steps.qa_cache_identity.outputs.key }}
     env:
       MAVEN_OPTS: -Declipse.p2.mirrors=false
@@ -437,6 +443,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.sha }}
           path: sandbox
       - uses: actions/setup-java@v6
         with:
@@ -499,6 +506,7 @@ jobs:
         with:
           name: jdt-math-product
           path: jdt-product
+          digest-mismatch: error
       - name: Execute full native baseline and all 1178 cleanup pairs
         id: matrix
         working-directory: sandbox
@@ -525,7 +533,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           path: bc-matrix-evidence/checkpoint/
-          retention-days: 14
+          retention-days: 35
       - name: Retain matrix failures and execution reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -536,91 +544,105 @@ jobs:
             bc-matrix-evidence/
             !bc-matrix-evidence/checkpoint/
             sandbox/qa/upstream-cleanups/target/surefire-reports/
-          retention-days: 14
+          retention-days: 35
 
   bc-native:
     name: Complete BC native delta ${{ matrix.digest }}
     needs: bc-matrix
-    if: needs.bc-matrix.outputs.has_deltas == 'true'
+    if: ${{ !cancelled() && needs.bc-matrix.result == 'success' && needs.bc-matrix.outputs.window_count >= 1 }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     strategy:
       fail-fast: false
       max-parallel: 20
-      matrix: ${{ fromJSON(needs.bc-matrix.outputs.deltas) }}
+      matrix: ${{ fromJSON(needs.bc-matrix.outputs.deltas_1) }}
     permissions:
       contents: read
-    steps:
+    steps: &bc-native-steps
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.sha }}
           path: sandbox
-      - uses: actions/setup-java@v6
+      - uses: ./sandbox/.github/actions/qualify-bc-native
         with:
-          distribution: temurin
-          java-version: '25.0.5+8'
-      - name: Restore pinned Maven Wrapper distribution
-        continue-on-error: true
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/.m2/wrapper/dists
-          key: maven-wrapper-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('sandbox/.mvn/wrapper/maven-wrapper.properties') }}
-      - name: Restore the matrix Maven QA cache
-        id: qa_maven_cache
-        continue-on-error: true
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/.m2/repository
-          key: ${{ needs.bc-matrix.outputs.maven_cache_key }}
-      - uses: actions/download-artifact@v8
-        with:
-          name: jdt-math-product
-          path: jdt-product
-      - uses: actions/download-artifact@v8
-        with:
-          name: bc-matrix-checkpoint
-          path: bc-checkpoint
-      - name: Verify fresh context and execute all eleven native test tasks
-        working-directory: sandbox
-        run: >-
-          ./mvnw --batch-mode --no-transfer-progress -f qa/upstream-cleanups/pom.xml
-          -Dsandbox.cleanup.family=bc -Dsandbox.cleanup.bcPhase=native
-          -Dsandbox.cleanup.workers=1
-          -Dsandbox.cleanup.delta=${{ matrix.digest }}
-          -Dsandbox.cleanup.checkpoint="$GITHUB_WORKSPACE/bc-checkpoint"
-          -Dsandbox.cleanup.checkpointSha=${{ needs.bc-matrix.outputs.checkpoint_sha }}
-          -Dsandbox.cleanup.productArtifact="$GITHUB_WORKSPACE/jdt-product"
-          -Dsandbox.cleanup.output="$GITHUB_WORKSPACE/bc-native-evidence"
-          test
-      - name: Publish this complete native result
-        uses: actions/upload-artifact@v7
-        with:
-          name: bc-native-result-${{ matrix.digest }}
-          include-hidden-files: true
-          if-no-files-found: error
-          path: bc-native-evidence/native-result/
-          retention-days: 14
-      - name: Retain native failure diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: bc-native-failure-${{ matrix.digest }}-${{ github.run_attempt }}
-          include-hidden-files: true
-          path: |
-            bc-native-evidence/
-            sandbox/qa/upstream-cleanups/target/surefire-reports/
-          retention-days: 14
+          delta: ${{ matrix.digest }}
+          checkpoint-sha: ${{ needs.bc-matrix.outputs.checkpoint_sha }}
+          maven-cache-key: ${{ needs.bc-matrix.outputs.maven_cache_key }}
+
+  bc-native-2:
+    name: Complete BC native delta ${{ matrix.digest }}
+    needs: [bc-matrix, bc-native]
+    if: ${{ !cancelled() && needs.bc-matrix.result == 'success' && needs.bc-matrix.outputs.window_count >= 2 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.bc-matrix.outputs.deltas_2) }}
+    permissions:
+      contents: read
+    steps: *bc-native-steps
+
+  bc-native-3:
+    name: Complete BC native delta ${{ matrix.digest }}
+    needs: [bc-matrix, bc-native-2]
+    if: ${{ !cancelled() && needs.bc-matrix.result == 'success' && needs.bc-matrix.outputs.window_count >= 3 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.bc-matrix.outputs.deltas_3) }}
+    permissions:
+      contents: read
+    steps: *bc-native-steps
+
+  bc-native-4:
+    name: Complete BC native delta ${{ matrix.digest }}
+    needs: [bc-matrix, bc-native-3]
+    if: ${{ !cancelled() && needs.bc-matrix.result == 'success' && needs.bc-matrix.outputs.window_count >= 4 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.bc-matrix.outputs.deltas_4) }}
+    permissions:
+      contents: read
+    steps: *bc-native-steps
+
+  bc-native-5:
+    name: Complete BC native delta ${{ matrix.digest }}
+    needs: [bc-matrix, bc-native-4]
+    if: ${{ !cancelled() && needs.bc-matrix.result == 'success' && needs.bc-matrix.outputs.window_count >= 5 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.bc-matrix.outputs.deltas_5) }}
+    permissions:
+      contents: read
+    steps: *bc-native-steps
 
   bc-aggregate:
     name: Verify complete BC qualification
-    needs: [bc-matrix, bc-native]
-    if: ${{ always() && needs.bc-matrix.result == 'success' }}
+    needs: [bc-matrix, bc-native, bc-native-2, bc-native-3, bc-native-4, bc-native-5]
+    if: ${{ always() && inputs.cleanup_bc == true }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 90
     permissions:
+      actions: read
       contents: read
     steps:
+      - name: Require the successful complete matrix
+        if: needs.bc-matrix.result != 'success'
+        run: |
+          echo 'The complete BC baseline and cleanup matrix did not succeed.' >&2
+          exit 1
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.sha }}
           path: sandbox
       - uses: actions/setup-java@v6
         with:
@@ -643,24 +665,42 @@ jobs:
         with:
           name: jdt-math-product
           path: jdt-product
+          digest-mismatch: error
       - uses: actions/download-artifact@v8
         with:
           name: bc-matrix-checkpoint
           path: bc-checkpoint
+          digest-mismatch: error
+      - name: List every artifact of this workflow run
+        id: inventory
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" > bc-artifacts.json
+          # download-artifact@v8 extracts a single pattern match directly under path.
+          single=$(jq -r '[.[].artifacts[].name | select(startswith("bc-native-receipt-"))] |
+            if length == 1 then .[0] | select(test("^bc-native-receipt-[a-f0-9]{64}-attempt-[1-9][0-9]*$")) else empty end' bc-artifacts.json)
+          printf 'single_receipt=%s\n' "$single" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v8
-        if: needs.bc-matrix.outputs.has_deltas == 'true'
+        if: needs.bc-matrix.outputs.window_count > 0
         with:
-          pattern: bc-native-result-*
-          path: bc-native-results
+          pattern: bc-native-receipt-*
+          path: ${{ github.workspace }}/bc-native-results/${{ steps.inventory.outputs.single_receipt }}
           merge-multiple: false
-      - name: Require every matrix assignment and complete native result in Java
+          digest-mismatch: error
+      - name: Require every matrix assignment, replay receipt and raw archive identity in Java
         working-directory: sandbox
+        env:
+          WINDOW_RESULTS: ${{ needs.bc-native.result }},${{ needs.bc-native-2.result }},${{ needs.bc-native-3.result }},${{ needs.bc-native-4.result }},${{ needs.bc-native-5.result }}
         run: >-
           ./mvnw --batch-mode --no-transfer-progress -f qa/upstream-cleanups/pom.xml
-          -Dsandbox.cleanup.family=bc -Dsandbox.cleanup.bcPhase=aggregate
+          -Dsandbox.cleanup.family=bc -Dsandbox.cleanup.bcPhase=aggregate-receipts
           -Dsandbox.cleanup.checkpoint="$GITHUB_WORKSPACE/bc-checkpoint"
           -Dsandbox.cleanup.checkpointSha=${{ needs.bc-matrix.outputs.checkpoint_sha }}
           -Dsandbox.cleanup.nativeResults="$GITHUB_WORKSPACE/bc-native-results"
+          -Dsandbox.cleanup.artifactInventory="$GITHUB_WORKSPACE/bc-artifacts.json"
+          -Dsandbox.cleanup.windowResults="$WINDOW_RESULTS"
           -Dsandbox.cleanup.productArtifact="$GITHUB_WORKSPACE/jdt-product"
           -Dsandbox.cleanup.output="$GITHUB_WORKSPACE/bc-aggregate-evidence"
           test
@@ -672,8 +712,9 @@ jobs:
           include-hidden-files: true
           path: |
             bc-aggregate-evidence/
+            bc-artifacts.json
             sandbox/qa/upstream-cleanups/target/surefire-reports/
-          retention-days: 14
+          retention-days: 35
 
   benchmark:
     needs: benchmark-scope

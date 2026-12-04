@@ -358,9 +358,25 @@ class BouncyCastleCheckpointTest {
         Files.writeString(result.resolve("context-after.json"), "{}");
         Files.writeString(result.resolve("run/inputs-after-native.json"), "{}");
         resealNative(result);
+        Path replay = Files.createDirectory(root.resolve("replay"));
+        BouncyCastleDispatch.replay(loaded, result, COMMIT, replay, DIGEST, 33, CHECKPOINT, 2, producer("bc-native"), 2);
+        assertEquals(Files.readString(result.resolve("native.sha256")).strip(), JSON.fromJson(
+                Files.readString(replay.resolve("verified-receipt/receipt.json")), BouncyCastleDispatch.Receipt.class).nativeSeal());
+        Path invalidReplay = Files.createDirectory(root.resolve("invalid-replay"));
+        assertThrows(AssertionError.class, () -> BouncyCastleDispatch.replay(loaded, result, COMMIT, invalidReplay,
+                DIGEST, 33, CHECKPOINT, 2, "foreign", 2));
+        assertThrows(AssertionError.class, () -> BouncyCastleDispatch.replay(loaded, result, COMMIT, invalidReplay,
+                DIGEST, 33, CHECKPOINT, 2, producer("bc-native"), 1));
+        assertFalse(Files.exists(invalidReplay.resolve("verified-receipt")));
         BouncyCastleCheckpoint.aggregate(loaded, results, COMMIT, output);
         assertEquals("PASS", Files.readString(output.resolve("qualification-status.txt")).strip());
         Files.delete(output.resolve("qualification-status.txt"));
+        Files.delete(result.resolve("run/tests/tls-test25/TEST-fixture.xml"));
+        resealNative(result);
+        assertThrows(AssertionError.class, () -> BouncyCastleDispatch.replay(loaded, result, COMMIT, invalidReplay,
+                DIGEST, 33, CHECKPOINT, 2, producer("bc-native"), 2));
+        assertFalse(Files.exists(invalidReplay.resolve("verified-receipt")));
+        nativeEvidence(result.resolve("run"), true);
         Path xml = result.resolve("run/tests/core-test/TEST-fixture.xml");
         Files.writeString(xml, "<testsuite name='fixture'><testcase classname='Fixture' name='different'/></testsuite>");
         resealNative(result);

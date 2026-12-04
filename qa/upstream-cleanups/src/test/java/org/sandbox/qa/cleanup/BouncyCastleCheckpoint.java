@@ -64,10 +64,8 @@ final class BouncyCastleCheckpoint {
         var loaded = read(root, digest, commit, profiles, output.resolve("checkpoint-verification"));
         Path github = optionalPath("githubOutput");
         if (github != null) {
-            assertTrue(deltas.size() <= 256, "The complete delta inventory exceeds this workflow's matrix capacity; no partial assignment is allowed");
-            Files.writeString(github, "checkpoint_sha=" + digest + "\ndeltas="
-                    + new Gson().toJson(Map.of("digest", new ArrayList<>(deltas.keySet())))
-                    + "\nhas_deltas=" + !deltas.isEmpty() + "\n", StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+            Files.writeString(github, "checkpoint_sha=" + digest + "\n"
+                    + BouncyCastleDispatch.outputs(deltas.keySet()), StandardCharsets.UTF_8, StandardOpenOption.APPEND);
         }
         return loaded;
     }
@@ -140,7 +138,8 @@ final class BouncyCastleCheckpoint {
         assertEquals("NATIVE_DELTA_COMPLETE", result.status(), "Incomplete native result");
         assertEquals(commit, result.commit(), "Native result uses another product/harness commit");
         assertEquals(runIdentity(), result.run(), "Native result belongs to another run");
-        assertEquals(expectedProducer("bc-native"), result.producer(), "Unexpected native result producer");
+        assertEquals(expectedProducer(BouncyCastleDispatch.producer(checkpoint.matrix().deltas().keySet(), result.delta())),
+                result.producer(), "Unexpected native result producer");
         assertEquals(checkpoint.digest(), result.checkpoint(), "Native result uses another matrix checkpoint");
         assertTrue(checkpoint.matrix().deltas().containsKey(result.delta()), "Unexpected native delta");
         assertEquals("bc-native-result-" + result.delta(), artifact, "Artifact name does not match its assigned native digest");
@@ -215,37 +214,48 @@ final class BouncyCastleCheckpoint {
             assertFalse(Files.isSymbolicLink(results), "Symbolic aggregate result directory");
             try (var folders = Files.list(results)) {
                 for (Path root : folders.sorted().toList()) {
-                    assertTrue(Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS), "Unexpected aggregate input: " + root);
-                    String seal = Files.readString(root.resolve("native.sha256")).strip();
-                    requireDigest(seal);
-                    assertEquals(seal, NativeBouncyCastle.hash(root.resolve("native.json")), "Modified native result manifest");
-                    NativeResult result = JSON.fromJson(Files.readString(root.resolve("native.json")), NativeResult.class);
-                    validateNativeHeader(result, checkpoint, commit, root.getFileName().toString());
-                    assertTrue(accepted.add(result.delta()), "Duplicate native delta result");
-                    verifyFiles(root, result.files(), Set.of("native.json", "native.sha256"));
-                    Map<String, String> before = readMap(root.resolve("context-before.json"));
-                    Map<String, String> after = readMap(root.resolve("context-after.json"));
-                    assertEquals(checkpoint.matrix().context(), before, "Native context was not identical to the matrix");
-                    BouncyCastleContext.assertStableAfterDelta(before, after, checkpoint.matrix().deltas().get(result.delta()));
-                    Path actualCheckout = Path.of(result.checkout());
-                    Path run = root.resolve("run");
-                    verifyNative(run, checkpoint.model(), actualCheckout);
-                    verifyCompile(root.resolve("prepare"), checkpoint.model(), actualCheckout);
-                    NativeBouncyCastle.assertNoNewWarnings(checkpoint.baseline().resolve("gradle.log"), root.resolve("prepare/gradle.log"),
-                            Path.of(checkpoint.matrix().originalCheckout()), actualCheckout);
-                    compare(checkpoint.baseline(), run, output.resolve("comparisons/" + result.delta()));
-                    NativeBouncyCastle.assertNoNewWarnings(checkpoint.baseline().resolve("gradle.log"), run.resolve("gradle.log"),
-                            Path.of(checkpoint.matrix().originalCheckout()), actualCheckout);
-                    var expectedInputs = new TreeMap<>(checkpoint.matrix().inputs());
-                    for (Change change : checkpoint.matrix().deltas().get(result.delta())) {
-                        if (change.after() == null) expectedInputs.remove(change.path());
-                        else expectedInputs.put(change.path(), change.after());
-                    }
-                    assertEquals(expectedInputs, readMap(run.resolve("inputs-after-native.json")), "Native inputs differ from the exact delta");
-                    receipts.add(result.delta() + "\t" + seal);
+                    Verified verified = verifyOne(checkpoint, root, commit, output);
+                    assertTrue(accepted.add(verified.delta()), "Duplicate native delta result");
+                    receipts.add(verified.delta() + "\t" + verified.seal());
                 }
             }
         }
+        finish(checkpoint, accepted, receipts, output);
+    }
+
+    record Verified(String delta, String producer, String seal) { }
+
+    static Verified verifyOne(Loaded checkpoint, Path root, String commit, Path output) throws Exception {
+        assertTrue(Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS), "Unexpected aggregate input: " + root);
+        String seal = Files.readString(root.resolve("native.sha256")).strip();
+        requireDigest(seal);
+        assertEquals(seal, NativeBouncyCastle.hash(root.resolve("native.json")), "Modified native result manifest");
+        NativeResult result = JSON.fromJson(Files.readString(root.resolve("native.json")), NativeResult.class);
+        validateNativeHeader(result, checkpoint, commit, root.getFileName().toString());
+        verifyFiles(root, result.files(), Set.of("native.json", "native.sha256"));
+        Map<String, String> before = readMap(root.resolve("context-before.json"));
+        Map<String, String> after = readMap(root.resolve("context-after.json"));
+        assertEquals(checkpoint.matrix().context(), before, "Native context was not identical to the matrix");
+        BouncyCastleContext.assertStableAfterDelta(before, after, checkpoint.matrix().deltas().get(result.delta()));
+        Path actualCheckout = Path.of(result.checkout());
+        Path run = root.resolve("run");
+        verifyNative(run, checkpoint.model(), actualCheckout);
+        verifyCompile(root.resolve("prepare"), checkpoint.model(), actualCheckout);
+        NativeBouncyCastle.assertNoNewWarnings(checkpoint.baseline().resolve("gradle.log"), root.resolve("prepare/gradle.log"),
+                Path.of(checkpoint.matrix().originalCheckout()), actualCheckout);
+        compare(checkpoint.baseline(), run, output.resolve("comparisons/" + result.delta()));
+        NativeBouncyCastle.assertNoNewWarnings(checkpoint.baseline().resolve("gradle.log"), run.resolve("gradle.log"),
+                Path.of(checkpoint.matrix().originalCheckout()), actualCheckout);
+        var expectedInputs = new TreeMap<>(checkpoint.matrix().inputs());
+        for (Change change : checkpoint.matrix().deltas().get(result.delta())) {
+            if (change.after() == null) expectedInputs.remove(change.path());
+            else expectedInputs.put(change.path(), change.after());
+        }
+        assertEquals(expectedInputs, readMap(run.resolve("inputs-after-native.json")), "Native inputs differ from the exact delta");
+        return new Verified(result.delta(), result.producer(), seal);
+    }
+
+    static void finish(Loaded checkpoint, Set<String> accepted, List<String> receipts, Path output) throws Exception {
         assertEquals(checkpoint.matrix().deltas().keySet(), accepted, "Incomplete native delta coverage");
         var mappings = new ArrayList<String>();
         checkpoint.matrix().assignments().forEach((key, digest) -> mappings.add(key + "\t" + digest));

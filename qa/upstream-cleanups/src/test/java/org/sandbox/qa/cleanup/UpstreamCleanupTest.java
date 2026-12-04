@@ -300,7 +300,8 @@ class UpstreamCleanupTest {
         Set<String> profiles = verifyProfiles(FIXTURES.resolve("profiles"));
         String family = required("family");
         String phase = System.getProperty("sandbox.cleanup.bcPhase", "end-to-end");
-        assertTrue(Set.of("end-to-end", "matrix", "native", "aggregate").contains(phase), "Unknown BC qualification phase");
+        assertTrue(Set.of("end-to-end", "matrix", "native", "aggregate", "replay", "aggregate-receipts").contains(phase),
+                "Unknown BC qualification phase");
         assertTrue(family.equals("bc") || phase.equals("end-to-end"), "Phases apply only to native BC qualification");
         String remote = switch (family) {
             case "core", "ui" -> "https://github.com/eclipse-jdt/eclipse.jdt." + family + ".git";
@@ -329,12 +330,13 @@ class UpstreamCleanupTest {
         Path runtime = output.resolve("runtime");
         assertFalse(Files.exists(output), "Use a fresh evidence directory: " + output);
         Files.createDirectories(output);
-        if (family.equals("bc") && !phase.equals("aggregate")) NativeBouncyCastle.requireVectorSpace(output, "initial");
+        if (family.equals("bc") && Set.of("end-to-end", "matrix", "native").contains(phase))
+            NativeBouncyCastle.requireVectorSpace(output, "initial");
         String ref = family.equals("bc") ? NativeBouncyCastle.REF : "refs/tags/R4_41";
         Files.writeString(output.resolve("source-identity.txt"), remote + "\n" + ref + "\n" + commit + "\n");
         Files.writeString(output.resolve("product-commit.txt"), productCommit + "\n");
         Files.copy(artifact.resolve("SHA256SUMS"), output.resolve("product-SHA256SUMS"));
-        if (phase.equals("native") || phase.equals("aggregate")) {
+        if (Set.of("native", "aggregate", "replay", "aggregate-receipts").contains(phase)) {
             executeBcConsumer(output, productCommit, profiles, phase);
             return;
         }
@@ -412,7 +414,18 @@ class UpstreamCleanupTest {
                 BouncyCastleCheckpoint.aggregate(checkpoint, Path.of(required("nativeResults")), commit, output);
                 return;
             }
+            if (phase.equals("aggregate-receipts")) {
+                BouncyCastleDispatch.aggregate(checkpoint, Path.of(required("nativeResults")), Path.of(required("artifactInventory")),
+                        commit, required("windowResults"), output);
+                return;
+            }
             String digest = required("delta");
+            if (phase.equals("replay")) {
+                BouncyCastleDispatch.replay(checkpoint, Path.of(required("nativeArtifactDirectory")), commit, output, digest,
+                        Long.parseLong(required("rawArtifactId")), required("rawArtifactSha"),
+                        Integer.parseInt(required("rawArtifactAttempt")));
+                return;
+            }
             Map<Path, byte[]> delta = BouncyCastleCheckpoint.delta(checkpoint, digest);
             copyTree(FIXTURES, output.resolve("helper-inputs"));
             String helper = "org.sandbox.qa.cleanup.corpus_1.0.0.jar";

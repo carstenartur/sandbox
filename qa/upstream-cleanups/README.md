@@ -64,18 +64,36 @@ The matrix may seed this cache from a verified full Java build; native and
 aggregate jobs request only the matrix's exact QA key. Cache misses or cache
 service errors use ordinary Maven resolution; the 12 GB space gates remain.
 The jobs limit Gradle to one worker to bound concurrent test-fork memory and
-retain failure evidence. The workflow
-uses three Maven/JUnit phases instead of putting every native variant into one
-six-hour runner job:
+retain failure evidence. Maven/JUnit enforces the following phases:
 
 | Phase | Required work | Successful status |
 | --- | --- | --- |
 | `matrix` | Fresh pinned sources and complete vectors; all eleven unchanged native test tasks; all 38 × 31 cleanup pairs; sealed exact context and delta inventory | `MATRIX_COMPLETE` |
 | `native` | Fresh pinned sources, complete vectors and native compilation; verified context equality; all eleven native test tasks for one assigned nonempty delta | `NATIVE_DELTA_COMPLETE` |
-| `aggregate` | Revalidate the matrix seal, every assignment and every native result; repeat full test-inventory, warning and input comparisons | `PASS` |
+| `replay` (hosted) | Download the uploaded native archive by immutable ID, recheck every file and repeat the full compile, eleven-task XML, warning, context and input comparisons | Sealed per-delta receipt |
+| `aggregate-receipts` (hosted) | Require every assignment, successful nonempty window, exact receipt set and matching immutable raw archive IDs and SHA-256 digests in the complete current-run artifact inventory | `PASS` |
+| `aggregate` (local) | Revalidate the matrix seal, every assignment and every complete native result directly from local archives; repeat the same comparisons | `PASS` |
 
-At most twenty native delta jobs run concurrently. Each job has its own six-hour
-budget and fresh checkout. The ordinary local command above still runs the
+Sort all unique nonempty delta digests and run up to five consecutive job matrices
+of at most 256 digests each. For 1,178 distinct deltas the windows contain
+256, 256, 256, 256 and 154 jobs. Empty windows must be skipped; required windows
+must succeed. At most twenty native jobs run concurrently, each with its own
+six-hour budget and fresh checkout. Digest position fixes the producing job ID.
+Raw archives and replay receipts include the attempt number. Rerunning failed
+jobs and their previously successful dependants preserves every immutable archive.
+All receipts must match their own raw archive; the newest complete attempt
+qualifies each delta. A newer raw archive without its replay receipt fails.
+Use a failed-job rerun for native and aggregate jobs below an unchanged,
+successful matrix checkpoint. If the product or matrix itself must be rebuilt,
+dispatch a fresh workflow run: product and checkpoint are immutable, and
+receipts from an older checkpoint cannot qualify the new baseline.
+The central job downloads the small receipts, checks all pages of the current
+run's artifact inventory and records the accepted raw IDs and archive digests in
+`accepted-archive-identities.tsv`. It does not need space for every raw archive
+at once. Product, checkpoint, native archives and receipts request 35 days of
+retention. The repository must allow this retention and have available runner
+capacity and artifact storage for the actual run; expired evidence cannot pass.
+The ordinary local command above still runs the
 complete end-to-end gate; no phase property means no checkpoint import.
 
 The checkpoint requires the actual product archive checksums and source commit,
