@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "BEFORE_PARSE",
     "message": "Java compile error at line 10: AUTOMATIC_MODULE cannot be resolved or is not a field",
-    "verifiedAt": "2026-12-03T02:25:06.806063762Z",
+    "verifiedAt": "2026-12-04T02:16:48.760046292Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

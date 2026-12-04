@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 1: The import org.eclipse.swt cannot be resolved",
-    "verifiedAt": "2026-12-03T02:25:21.152403500Z",
+    "verifiedAt": "2026-12-04T02:16:58.884563562Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

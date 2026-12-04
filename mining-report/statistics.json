@@ -1703,14 +1703,14 @@
     }
   ],
   "runMetadata": {
-    "startedAt": "2026-12-03T02:17:04.562Z",
-    "completedAt": "2026-12-03T02:24:59.600527463Z",
-    "durationSeconds": 475,
+    "startedAt": "2026-12-04T02:13:37.496Z",
+    "completedAt": "2026-12-04T02:16:42.539904617Z",
+    "durationSeconds": 185,
     "llmProvider": "GeminiClient",
     "llmModel": "gemini-2.5-flash",
     "batchSize": 200,
     "commitsPerRequest": 4,
-    "apiCallsMade": 18,
+    "apiCallsMade": 0,
     "deferredCommits": 705,
     "permanentlySkipped": 0
   },
