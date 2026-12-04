@@ -57,15 +57,15 @@ public class UseGeneralTypeBindingSafetyTest {
 				        public int count(List<? extends Number> values) { return values.size(); }
 				    }
 				    static class Child extends Base {
-				        @Override public int count(%s values) { return values.size(); }
+				        @Override public int count(@PARAMETER_TYPE@ values) { return values.size(); }
 				    }
-				    public int run(%s values) {
+				    public int run(@PARAMETER_TYPE@ values) {
 				        Child candidate = new Child();
 				        ArrayList<String> safe = new ArrayList<>();
 				        return candidate.count(values) + safe.size();
 				    }
 				}
-				""".formatted(parameter, parameter)); //$NON-NLS-1$
+				""".replace("@PARAMETER_TYPE@", parameter)); //$NON-NLS-1$ //$NON-NLS-2$
 		String output = applyAndUndo(unit, unit);
 		assertTrue(output.contains((rawOverride ? "Child" : "Base") + " candidate"), output); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 		assertTrue(output.contains("List<String> safe"), output); //$NON-NLS-1$
