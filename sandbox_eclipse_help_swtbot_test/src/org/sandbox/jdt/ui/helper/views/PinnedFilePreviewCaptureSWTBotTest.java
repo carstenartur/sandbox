@@ -69,6 +69,9 @@ class PinnedFilePreviewCaptureSWTBotTest {
             shell[0].open();
             shell[0].layout(true, true);
             connector[0] = viewer.connector();
+            // The real viewer initially focuses a source pane; its native caret can blink
+            // between captures even when every comparison viewport is already stable.
+            assertTrue(connector[0].setFocus(), "Capture the comparison without a blinking source caret");
             area[0] = display.map(shell[0], null, shell[0].getClientArea());
             connectorArea[0] = display.map(connector[0], shell[0], connector[0].getClientArea());
         });
