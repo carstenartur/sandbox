@@ -97,6 +97,7 @@ public class CharsetForNameExplicitEncoding extends AbstractExplicitEncoding<Met
 		AST ast= cuRewrite.getRoot().getAST();
 		NodeData nodedata= (NodeData) data.get(visited);
 		ASTNode callToCharsetDefaultCharset= cb.computeCharsetASTNode(cuRewrite, ast, visited, nodedata.encoding(),getCharsetConstants(cuRewrite));
+		cuRewrite.getImportRemover().registerRemovedNode(visited);
 		ASTNodes.replaceButKeepComment(rewrite, visited, callToCharsetDefaultCharset, group);
 	}
 

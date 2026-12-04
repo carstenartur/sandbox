@@ -23,8 +23,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTNode;
+import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
+import org.eclipse.jdt.core.dom.AnonymousClassDeclaration;
 import org.eclipse.jdt.core.dom.BodyDeclaration;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.Expression;
@@ -49,6 +52,7 @@ import org.eclipse.jdt.internal.corext.dom.ASTNodeFactory;
 import org.eclipse.jdt.internal.corext.dom.ASTNodes;
 import org.eclipse.jdt.internal.corext.dom.ScopeAnalyzer;
 import org.eclipse.jdt.internal.corext.refactoring.structure.CompilationUnitRewrite;
+import org.eclipse.jdt.internal.corext.util.JavaModelUtil;
 
 public enum ChangeBehavior {
 	KEEP_BEHAVIOR() {
@@ -102,8 +106,9 @@ public enum ChangeBehavior {
 			String reservationKey= ownerKey + '\u0000' + normalizedCharset;
 
 			VariableDeclarationFragment existingField= findCompatibleCharsetField(enclosingType, normalizedCharset);
-			if (existingField != null ? !isSafeToReadField(enclosingType, existingField, visited)
-					: !canInitializeOwnFieldsFirst(enclosingType)) {
+			if (requiresSyntheticAccess(cuRewrite, enclosingType, existingField, visited)
+					|| (existingField != null ? !isSafeToReadField(enclosingType, existingField, visited)
+							: !canInitializeOwnFieldsFirst(enclosingType))) {
 				return addCharsetUTF8(cuRewrite, ast, normalizedCharset);
 			}
 
@@ -137,6 +142,7 @@ public enum ChangeBehavior {
 
 				FieldDeclaration fieldDeclaration= ast.newFieldDeclaration(fragment);
 				fieldDeclaration.setType(ast.newSimpleType(ast.newName(charsetType)));
+				cuRewrite.getImportRemover().registerAddedImports(fieldDeclaration.getType());
 				fieldDeclaration.modifiers().add(ast.newModifier(Modifier.ModifierKeyword.PRIVATE_KEYWORD));
 				fieldDeclaration.modifiers().add(ast.newModifier(Modifier.ModifierKeyword.STATIC_KEYWORD));
 				fieldDeclaration.modifiers().add(ast.newModifier(Modifier.ModifierKeyword.FINAL_KEYWORD));
@@ -324,6 +330,27 @@ public enum ChangeBehavior {
 			return type;
 		}
 		return null;
+	}
+
+	/** Older bytecode targets need a synthetic accessor for private outer fields. */
+	private static boolean requiresSyntheticAccess(CompilationUnitRewrite rewrite, TypeDeclaration owner,
+			VariableDeclarationFragment existingField, ASTNode visited) {
+		if (existingField != null && !Modifier.isPrivate(((FieldDeclaration) existingField.getParent()).getModifiers())) {
+			return false;
+		}
+		var element= rewrite.getRoot().getJavaElement();
+		if (element != null) {
+			String target= element.getJavaProject().getOption(JavaCore.COMPILER_CODEGEN_TARGET_PLATFORM, true);
+			if (target != null && !JavaModelUtil.isVersionLessThan(target, JavaCore.VERSION_11)) {
+				return false;
+			}
+		}
+		for (ASTNode current= visited.getParent(); current != null && current != owner; current= current.getParent()) {
+			if (current instanceof AbstractTypeDeclaration || current instanceof AnonymousClassDeclaration) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static String aggregateCharsetOwnerKey(CompilationUnit root, TypeDeclaration owner) {

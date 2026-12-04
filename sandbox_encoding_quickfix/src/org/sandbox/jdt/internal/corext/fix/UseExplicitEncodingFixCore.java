@@ -138,7 +138,9 @@ public enum UseExplicitEncodingFixCore {
 		return new CompilationUnitRewriteOperation() {
 			@Override
 			public void rewriteAST(final CompilationUnitRewrite cuRewrite, final LinkedProposalModelCore linkedModel) throws CoreException {
-				if (ExceptionCleanupHelper.isInRemovedCatch(visited, cuRewrite.getASTRewrite())) {
+				if (ExceptionCleanupHelper.isInRemovedCatch(visited, cuRewrite.getASTRewrite())
+						|| !ExceptionCleanupHelper.canRemoveExceptionWithoutUnusedThrows(visited,
+								"java.io.UnsupportedEncodingException", cuRewrite.getASTRewrite())) { //$NON-NLS-1$
 					return;
 				}
 				TextEditGroup group= createTextEditGroup(Messages.format(MultiFixMessages.ExplicitEncodingCleanUp_description,new Object[] {UseExplicitEncodingFixCore.this.toString(), cb.toString()}), cuRewrite);

@@ -21,6 +21,7 @@ import org.eclipse.jdt.core.dom.AnonymousClassDeclaration;
 import org.eclipse.jdt.core.dom.Block;
 import org.eclipse.jdt.core.dom.BodyDeclaration;
 import org.eclipse.jdt.core.dom.CatchClause;
+import org.eclipse.jdt.core.dom.ClassInstanceCreation;
 import org.eclipse.jdt.core.dom.ChildListPropertyDescriptor;
 import org.eclipse.jdt.core.dom.ChildPropertyDescriptor;
 import org.eclipse.jdt.core.dom.Comment;
@@ -30,10 +31,12 @@ import org.eclipse.jdt.core.dom.ExpressionStatement;
 import org.eclipse.jdt.core.dom.FieldDeclaration;
 import org.eclipse.jdt.core.dom.IfStatement;
 import org.eclipse.jdt.core.dom.Initializer;
+import org.eclipse.jdt.core.dom.IMethodBinding;
 import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.Javadoc;
 import org.eclipse.jdt.core.dom.LambdaExpression;
 import org.eclipse.jdt.core.dom.MethodDeclaration;
+import org.eclipse.jdt.core.dom.MethodInvocation;
 import org.eclipse.jdt.core.dom.Modifier;
 import org.eclipse.jdt.core.dom.Name;
 import org.eclipse.jdt.core.dom.ReturnStatement;
@@ -196,6 +199,45 @@ public class ExceptionCleanupHelper {
 			}
 		}
 		return CheckedExceptionAnalysis.hasSurvivingDeclaredThrows(method, exception, rewrite);
+	}
+
+	/**
+	 * A broader private throws contract cannot simply disappear with one encoding
+	 * overload: callers may still catch it. Keep that invocation when a remaining
+	 * exception source cannot be proved, independently of optional warning settings.
+	 */
+	public static boolean canRemoveExceptionWithoutUnusedThrows(ASTNode visited, String exceptionFQN, ASTRewrite rewrite) {
+		ASTNode scope= ASTNodes.getFirstAncestorOrNull(visited, BodyDeclaration.class, LambdaExpression.class);
+		if (!(scope instanceof MethodDeclaration method) || !Modifier.isPrivate(method.getModifiers())
+				|| method.thrownExceptionTypes().isEmpty()) return true;
+		IMethodBinding invocation;
+		if (visited instanceof MethodInvocation call) {
+			invocation= call.resolveMethodBinding();
+		} else if (visited instanceof ClassInstanceCreation creation) {
+			invocation= creation.resolveConstructorBinding();
+			if (invocation == null || invocation.isRecovered() || invocation.getDeclaringClass() == null) return false;
+			// Other constructor migrations may add IOException; their separate plan owns that contract.
+			if (!java.util.Set.of("java.lang.String", "java.io.InputStreamReader", //$NON-NLS-1$ //$NON-NLS-2$
+					"java.io.OutputStreamWriter").contains(invocation.getDeclaringClass().getQualifiedName())) return true; //$NON-NLS-1$
+		} else return true;
+		if (invocation == null || invocation.isRecovered()) return false;
+		ITypeBinding removed= null;
+		for (ITypeBinding exception : invocation.getExceptionTypes()) {
+			if (exceptionFQN.equals(exception.getQualifiedName())) removed= exception;
+		}
+		if (removed == null) return true;
+		boolean broader= false;
+		for (Object item : method.thrownExceptionTypes()) {
+			ITypeBinding declared= ((Type) item).resolveBinding();
+			if (declared == null || declared.isRecovered()) return false;
+			if (!removed.isEqualTo(declared) && removed.isAssignmentCompatible(declared)) broader= true;
+		}
+		if (!broader) return true;
+		ASTRewrite candidate= ASTRewrite.create(visited.getAST());
+		CheckedExceptionAnalysis.copyConvertedCalls(rewrite, candidate, exceptionFQN);
+		// Record only in a trial rewrite: a rejected conversion must not affect later proofs.
+		canRemoveException(method, visited, exceptionFQN, candidate);
+		return canKeepDeclaredThrows(visited, removed, candidate);
 	}
 
 	private static boolean canDiscardCatch(TryStatement statement, CatchClause clause) {
