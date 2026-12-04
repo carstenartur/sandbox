@@ -59,7 +59,10 @@ class PinnedFilePreviewCaptureSWTBotTest {
         display.syncExec(() -> {
             shell[0] = new Shell(display);
             shell[0].setLayout(new FillLayout());
-            shell[0].setBounds(30, 30, 1_200, 600);
+            Rectangle monitor = shell[0].getMonitor().getClientArea();
+            int margin = 30;
+            shell[0].setBounds(monitor.x + margin, monitor.y + margin,
+                    Math.min(1_200, monitor.width - 2 * margin), Math.min(600, monitor.height - 2 * margin));
             var viewer = new PreviewCompareViewer(shell[0]);
             String before = "header\n".repeat(30) + "@Rule\n" + "following line\n".repeat(80);
             viewer.setInput(new DiffNode(new PreviewText(before), new PreviewText(before.replace("@Rule", "@RegisterExtension"))));
