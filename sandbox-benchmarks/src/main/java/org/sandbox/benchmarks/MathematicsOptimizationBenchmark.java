@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Carsten Hammer. SPDX-License-Identifier: EPL-2.0 */
 package org.sandbox.benchmarks;
 
+import java.io.IOException;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -169,7 +170,7 @@ public class MathematicsOptimizationBenchmark {
         }
 
         @TearDown(Level.Trial)
-        @Override public void close() throws Exception {
+        @Override public void close() throws IOException {
             for (var loader : loaders) loader.close();
             loaders.clear();
             if (compiledDirectory != null) {
