@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.stream.Stream;
 
 import javax.tools.ToolProvider;
 
@@ -34,6 +35,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.sandbox.jdt.ui.tests.quickfix.rules.CompilerDiagnosticAssertions;
 
 /** Complete bound units reduced from the pinned SWT and JDT Core corpus failures. */
@@ -522,6 +526,108 @@ class UpstreamLoopCompilationTest {
                     for (Object value : values) System.out.println(value);
                 }
                 """, false);
+    }
+
+    static Stream<Arguments> unsafeIteratorTypeReferences() {
+        return Stream.of(
+                Arguments.of("raw-list", "java.util.ArrayList<java.util.List>", "java.util.List<Integer>"),
+                Arguments.of("raw-class", "java.util.List<Class>", "Class"),
+                Arguments.of("deprecated", "java.util.List<java.awt.Event>", "java.awt.Event"),
+                Arguments.of("terminal-deprecated", "java.util.List<java.security.AccessControlContext>", "java.security.AccessControlContext"),
+                Arguments.of("nested-raw", "java.util.List<java.util.List<Class>>", "java.util.List<Class>"),
+                Arguments.of("wildcard-raw", "java.util.List<? extends java.util.List>", "Object"),
+                Arguments.of("array-raw", "java.util.List<Class[]>", "Class[]"),
+                Arguments.of("nested-deprecated", "java.util.Set<java.util.Map.Entry<Object, java.security.AccessControlContext>>", "java.util.Map.Entry<Object, java.security.AccessControlContext>"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unsafeIteratorTypeReferences")
+    void avoidsRepeatingWarningProducingIteratorTypes(String description, String collection, String element) throws Exception {
+        enableIteratorWarnings();
+        checkSource("""
+                package probe;
+                public class Sample {
+                    public static void run($collection values) {
+                        for ($element value : values) System.out.println(value);
+                    }
+                }
+                """.replace("$collection", collection).replace("$element", element), LoopTargetFormat.WHILE_LOOP, false);
+    }
+
+    @Test
+    void stillLowersTopLevelRawIterableToWildcardIterator() throws Exception {
+        enableIteratorWarnings();
+        String generated = checkSource("""
+                package probe;
+                public class Sample {
+                    public static void run(Iterable values) {
+                        for (Object value : values) System.out.println(value);
+                    }
+                }
+                """, LoopTargetFormat.WHILE_LOOP, true, true);
+        assertTrue(generated.contains("Iterator<?>"), generated);
+    }
+
+    @Test
+    void stillLowersParameterizedClassElements() throws Exception {
+        enableIteratorWarnings();
+        checkSource("""
+                package probe;
+                public class Sample {
+                    public static void run(java.util.List<Class<?>> values) {
+                        for (Class<?> value : values) System.out.println(value);
+                    }
+                }
+                """, LoopTargetFormat.WHILE_LOOP, true, true);
+    }
+
+    @Test
+    void stillLowersParameterizedStaticMemberElements() throws Exception {
+        enableIteratorWarnings();
+        checkSource("""
+                package probe;
+                public class Sample {
+                    public static void run(java.util.Map<String, Integer> values) {
+                        for (java.util.Map.Entry<String, Integer> value : values.entrySet()) System.out.println(value);
+                    }
+                }
+                """, LoopTargetFormat.WHILE_LOOP, true, true);
+    }
+
+    @Test
+    void doesNotRepeatWarningsFromAnUnrenderedTypeVariableBound() throws Exception {
+        enableIteratorWarnings();
+        checkSource("""
+                package probe;
+                public class Sample {
+                    public static <T extends java.util.List> void run(java.util.List<T> values) {
+                        for (T value : values) System.out.println(value);
+                    }
+                }
+                """, LoopTargetFormat.WHILE_LOOP, true, true);
+    }
+
+    @Test
+    void stillLowersSafeLoopBesideRawElementLoop() throws Exception {
+        enableIteratorWarnings();
+        String generated = checkSource("""
+                package probe;
+                public class Sample {
+                    public static void run(java.util.List<Class> classes, java.util.List<String> names) {
+                        for (Class type : classes) System.out.println(type);
+                        for (String name : names) System.out.println(name);
+                    }
+                }
+                """, LoopTargetFormat.WHILE_LOOP, true, true);
+        assertTrue(generated.contains("for (Class type : classes)"), generated);
+        assertTrue(generated.contains("while ("), generated);
+    }
+
+    private void enableIteratorWarnings() {
+        project.setOption(JavaCore.COMPILER_PB_RAW_TYPE_REFERENCE, JavaCore.WARNING);
+        project.setOption(JavaCore.COMPILER_PB_UNCHECKED_TYPE_OPERATION, JavaCore.WARNING);
+        project.setOption(JavaCore.COMPILER_PB_DEPRECATION, JavaCore.WARNING);
+        project.setOption(JavaCore.COMPILER_PB_TERMINAL_DEPRECATION, JavaCore.WARNING);
     }
 
     @Test

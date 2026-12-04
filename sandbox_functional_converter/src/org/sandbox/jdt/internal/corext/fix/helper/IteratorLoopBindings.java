@@ -35,8 +35,23 @@ final class IteratorLoopBindings {
 			if (argument.isCapture()) argument = argument.getWildcard();
 			if (!(argument.isWildcardType() ? argument.getBound() == null || JdtStreamExtractor.denotable(argument.getBound())
 					: JdtStreamExtractor.denotable(argument))) return false;
+			if (introducesTypeWarning(argument, java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()))) return false;
 		}
 		return true;
+	}
+
+	/** The new Iterator<T> declaration must not repeat raw or deprecated type references. */
+	private static boolean introducesTypeWarning(ITypeBinding type, Set<ITypeBinding> visited) {
+		if (type == null || type.isTypeVariable() || !visited.add(type)) return false;
+		if (type.isRawType() || type.isDeprecated()
+				|| introducesTypeWarning(type.getComponentType(), visited)
+				|| introducesTypeWarning(type.getBound(), visited)
+				|| introducesTypeWarning(type.getWildcard(), visited)
+				|| !Modifier.isStatic(type.getModifiers()) && introducesTypeWarning(type.getDeclaringClass(), visited)) return true;
+		for (ITypeBinding argument : type.getTypeArguments()) {
+			if (introducesTypeWarning(argument, visited)) return true;
+		}
+		return false;
 	}
 
 	/** Inherited binary annotations can be inaccessible and must not leak into source. */
