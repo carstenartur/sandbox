@@ -14,7 +14,7 @@ class JavaFixedPowerSourceTest {
         .replace("public BigInteger[] parts()","public Calculation raise(BigInteger n){if(n.signum()<0){throw new IllegalArgumentException();} Calculation r=ONE; Calculation b=this; for(int i=0;i<n.bitLength();++i){if(n.testBit(i)){r=r.mul(b);}b=b.square();}return r;} public BigInteger[] parts()");}
     JavaFixedPowerSource.Loop loop(String source) throws Exception {
         var fixture=new JavaImmutableValueTest();fixture.directory=directory;var ast=fixture.parse(source);var options=JavaValueAlgebraProofTest.options();
-        try(var context=JavaSourceContext.open(ast,source,fixture.environment(),null,options)){
+        try(var _=JavaSourceContext.open(ast,source,fixture.environment(),null,options)){
             var type=((TypeDeclaration)ast.types().getFirst()).resolveBinding();var power=Arrays.stream(type.getDeclaredMethods()).filter(m->m.getName().equals("raise")).findFirst().orElseThrow();
             return JavaFixedPowerSource.recognize(ast,power,new JavaValueSourceSummary.Work(options.workBudget(),options,()->false));
         }

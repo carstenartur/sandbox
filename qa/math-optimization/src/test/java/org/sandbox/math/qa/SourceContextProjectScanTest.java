@@ -2,6 +2,7 @@
 package org.sandbox.math.qa;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,13 +11,111 @@ import java.util.List;
 import java.util.Properties;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
+import java.util.jar.Manifest;
+import javax.tools.ToolProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.sandbox.jdt.internal.corext.fix.math.MathCleanUpOptions;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 class SourceContextProjectScanTest {
     @TempDir Path directory;
+    @Test void versionedSourcesUseTheirLanguageLevelAndNearestDefinitions() throws Exception {
+        Path binary = archive("binary.jar", List.of());
+        Path sources = archive("sources.jar", List.of(
+                new Source("sample/Helper.java", "package sample; class Helper { static String base() { return \"base\"; } }"),
+                new Source("sample/Use.java", "package sample; class Use { String value() { return Helper.base(); } }"),
+                new Source("META-INF/versions/11/sample/Helper.java", "package sample; class Helper { static int overlay() { return 11; } }"),
+                new Source("META-INF/versions/21/sample/Use.java", """
+                    package sample;
+                    class Use {
+                        record Value(int number) {}
+                        int value(Object input) {
+                            return input instanceof Value(int number) ? number : Helper.overlay();
+                        }
+                    }
+                    """)));
+        Path output = directory.resolve("result");
+        scan(binary, sources, output);
+        var report = new ObjectMapper().readTree(output.resolve("review.json").toFile());
+        assertEquals("COMPLETED", report.path("status").asText());
+        assertEquals(4, report.path("parsedFiles").asInt());
+        assertEquals(0, report.path("parseErrorFiles").asInt());
+        var entries = report.path("files");
+        assertEquals("META-INF/versions/21/sample/Use.java", entries.get(1).path("path").asText());
+        assertEquals(21, entries.get(1).path("targetJava").asInt());
+        assertEquals("sample/Use.java", entries.get(3).path("path").asText());
+        assertEquals(17, entries.get(3).path("targetJava").asInt());
+    }
+
+    @Test void unresolvedSelectedSourceKeepsItsDiagnosticsAndFailsQualification() throws Exception {
+        Path binary = archive("binary.jar", List.of());
+        Path sources = archive("sources.jar", List.of(
+                new Source("Broken.java", "class Broken { Missing dependency; }"),
+                new Source("Valid.java", "class Valid {}")));
+        Path output = directory.resolve("result");
+        assertThrows(IOException.class, () -> scan(binary, sources, output));
+        var report = new ObjectMapper().readTree(output.resolve("review.json").toFile());
+        assertEquals("FAILED_WITH_PARSE_ERRORS", report.path("status").asText());
+        assertEquals(1, report.path("parsedFiles").asInt());
+        assertEquals(1, report.path("parseErrorFiles").asInt());
+        assertTrue(report.path("files").get(0).path("parseErrors").get(0).asText().contains("Missing"));
+        assertFalse(Files.exists(output.resolve("COMPLETED")));
+        assertFalse(Files.exists(output.resolve("benchmark.properties")));
+    }
+
+    @Test void versionedSourceResolvesBinaryOnlyDependenciesFromItsLayer() throws Exception {
+        Path java = directory.resolve("Dependency.java");
+        Files.writeString(java, "package sample; public class Dependency { public static int value() { return 11; } }");
+        assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null,
+                "--release", "11", "-d", directory.toString(), java.toString()));
+        var manifest = new Manifest();
+        manifest.getMainAttributes().putValue("Manifest-Version", "1.0");
+        manifest.getMainAttributes().putValue("Multi-Release", "true");
+        Path binary = directory.resolve("binary.jar");
+        try (var jar = new JarOutputStream(Files.newOutputStream(binary), manifest)) {
+            jar.putNextEntry(new JarEntry("META-INF/versions/11/sample/Dependency.class"));
+            jar.write(Files.readAllBytes(directory.resolve("sample/Dependency.class")));
+            jar.closeEntry();
+        }
+        Path sources = archive("sources.jar", List.of(new Source("META-INF/versions/11/sample/Use.java",
+                "package sample; class Use { int value() { return Dependency.value(); } }")));
+        Path output = directory.resolve("result");
+        scan(binary, sources, output);
+        var report = new ObjectMapper().readTree(output.resolve("review.json").toFile());
+        assertEquals("COMPLETED", report.path("status").asText());
+        assertEquals(1, report.path("parsedFiles").asInt());
+        assertEquals(0, report.path("parseErrorFiles").asInt());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {11, 17})
+    void versionedSourceRejectsPlatformApisIntroducedAfterItsRelease(int release) throws Exception {
+        Path binary = archive("binary.jar", List.of());
+        Path sources = archive("sources.jar", List.of(
+                new Source("META-INF/versions/" + release + "/sample/Use.java",
+                        "package sample; class Use { int value() { return java.util.List.of(1).getFirst(); } }")));
+        Path output = directory.resolve("result");
+        assertThrows(IOException.class, () -> scan(binary, sources, output));
+        var report = new ObjectMapper().readTree(output.resolve("review.json").toFile());
+        assertEquals("FAILED_WITH_PARSE_ERRORS", report.path("status").asText());
+        assertTrue(report.path("files").get(0).path("parseErrors").get(0).asText().contains("getFirst"));
+    }
+
+    @Test void invalidModuleDescriptorFailsOnAnUnresolvedExport() throws Exception {
+        Path binary = archive("binary.jar", List.of());
+        Path sources = archive("sources.jar", List.of(
+                new Source("META-INF/versions/9/module-info.java", "module sample.module { exports missing.pkg; }")));
+        Path output = directory.resolve("result");
+        assertThrows(IOException.class, () -> scan(binary, sources, output));
+        var report = new ObjectMapper().readTree(output.resolve("review.json").toFile());
+        assertEquals("FAILED_WITH_PARSE_ERRORS", report.path("status").asText());
+        assertEquals(1, report.path("parseErrorFiles").asInt());
+        assertTrue(report.path("files").get(0).path("parseErrors").get(0).asText().contains("missing.pkg"));
+    }
+
     @Test void selectedScanUsesOtherSourceDefinitionsWithoutCountingThemAsScanned() throws Exception {
         Path binary=archive("binary.jar", List.of()), sources=archive("sources.jar", List.of(
             new Source("sample/Constants.java", "package sample; import java.math.BigInteger; public class Constants { public static final BigInteger Q = new BigInteger(\"1fffffff\",16); }"),
@@ -68,6 +167,10 @@ class SourceContextProjectScanTest {
         Files.writeString(source,"class Sample {}\n");
         Files.writeString(root.resolve("New.java"),"class New {}\n");
         assertThrows(java.io.IOException.class,() -> ProjectMathScan.verifySourceSnapshot(root,hashes));
+    }
+    private void scan(Path binary, Path sources, Path output) throws Exception {
+        ProjectMathScan.main(new String[] {binary.toString(), sources.toString(), profile().toString(),
+                output.toString(), CorpusFiles.sha256(sources), "17"});
     }
     private Path profile() throws Exception {
         var values=new HashMap<>(MathCleanUpOptions.defaults(17).toMap());

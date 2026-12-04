@@ -98,7 +98,24 @@ jobs:
         with:
           java-version: '25.0.5+8'
           distribution: temurin
-          cache: maven
+
+      - name: Cache pinned Maven Wrapper
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/wrapper/dists
+          key: maven-wrapper-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+
+      - name: Cache Help Maven dependencies
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-help-screenshots-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/eclipse-help-screenshots.yml', '.github/actions/provision-regelsuche/action.yml') }}
+          restore-keys: |
+            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
+            maven-help-screenshots-v1-${{ runner.os }}-${{ runner.arch }}-
+            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
+            ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml', 'sandbox_target/*.target') }}
+            ${{ runner.os }}-maven-
 
       - name: Provision the pinned mathematics SDK
         uses: ./.github/actions/provision-regelsuche

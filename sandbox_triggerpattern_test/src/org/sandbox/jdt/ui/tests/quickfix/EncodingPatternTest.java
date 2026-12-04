@@ -165,17 +165,12 @@ public class EncodingPatternTest {
 	}
 
 	/**
-	 * Tests declarative rewrite for Charset.forName.
-	 * 
-	 * <p>Note: This test verifies that the pattern matches correctly. The actual
-	 * declarative rewrite for this case requires special handling because the
-	 * replacement ({@code StandardCharsets.UTF_8}) is a field access expression,
-	 * not a method call. The {@code CharsetForNameEncodingPlugin} handles this
-	 * via {@code processRewriteWithRule()} which uses different logic than
-	 * {@code FixUtilities.rewriteFix()}.</p>
+	 * Tests the match context for Charset.forName. The actual field replacement,
+	 * import changes and compiler diagnostics are exercised by
+	 * {@link CharsetForNameCleanupTest}.
 	 */
 	@Test
-	public void testCharsetForNameDeclarativeRewrite() {
+	public void testCharsetForNameMatchContext() {
 		String code = """
 			import java.nio.charset.Charset;
 			class Test {
@@ -195,10 +190,7 @@ public class EncodingPatternTest {
 		ASTRewrite rewrite = ASTRewrite.create(cu.getAST());
 		HintContext ctx = new HintContext(cu, null, match, rewrite);
 
-		// Note: FixUtilities.rewriteFix() cannot parse "StandardCharsets.UTF_8" as a
-		// standalone replacement when the source pattern kind is METHOD_CALL.
-		// The CharsetForNameEncodingPlugin uses processRewriteWithRule() which
-		// handles this case differently. Here we just verify the match works.
+		// Matching alone does not exercise the replacement parser.
 		assertNotNull(ctx.getASTRewrite());
 		assertNotNull(match.getMatchedNode());
 		assertTrue(match.getMatchedNode() instanceof MethodInvocation);

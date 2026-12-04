@@ -3,6 +3,7 @@ package org.sandbox.math.qa;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -75,7 +76,7 @@ public class BlsBenchmark {
         }
 
         Set<String> loaded(String variant) { return Set.copyOf(loaders.get(variant.equals("original") ? 0 : 1).loaded); }
-        private void requireCurrent() throws Exception {
+        private void requireCurrent() throws IOException, URISyntaxException {
             BlsSourceCohort.requireCurrent(Path.of(fixtureDirectory), Path.of(binaryArchive), Path.of(sourceArchive), fixtureManifestSha256);
         }
         @SuppressWarnings("unchecked")
@@ -137,7 +138,7 @@ public class BlsBenchmark {
             return (Function<byte[], byte[]>) loader.loadClass("BlsCall").getConstructor(String.class).newInstance(workload);
         }
 
-        @TearDown(Level.Trial) @Override public void close() throws Exception {
+        @TearDown(Level.Trial) @Override public void close() throws IOException, URISyntaxException {
             try { if (compiled != null) requireCurrent(); }
             finally { cleanup(); }
         }

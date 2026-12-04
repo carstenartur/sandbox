@@ -12,7 +12,7 @@ class JavaFixedPowerConstantTest {
     static String source(){return "import java.math.BigInteger; public final class Calculation {static final BigInteger A=new BigInteger(\"d201000000010000\",16);static final BigInteger X=A.negate();static final BigInteger E;static{BigInteger n=X.subtract(BigInteger.ONE).pow(2);BigInteger[] q=n.divideAndRemainder(BigInteger.valueOf(3));if(q[1].signum()!=0){throw new IllegalStateException();}E=q[0];}}";}
     BigInteger derive(String source) throws Exception {
         var fixture=new JavaImmutableValueTest();fixture.directory=directory;var ast=fixture.parse(source);var options=JavaValueAlgebraProofTest.options();
-        try(var context=JavaSourceContext.open(ast,source,fixture.environment(),null,options)){
+        try(var _=JavaSourceContext.open(ast,source,fixture.environment(),null,options)){
             var type=((TypeDeclaration)ast.types().getFirst()).resolveBinding();var field=Arrays.stream(type.getDeclaredFields()).filter(f->f.getName().equals("E")).findFirst().orElseThrow();
             return JavaFixedPowerConstant.derive(ast,field,new JavaValueSourceSummary.Work(options.workBudget(),options,()->false));
         }

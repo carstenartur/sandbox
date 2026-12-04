@@ -16,6 +16,8 @@ package org.sandbox.jdt.triggerpattern.encoding;
 import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.rewrite.ASTRewrite;
 import org.eclipse.jdt.core.dom.rewrite.ImportRewrite;
+import org.eclipse.jdt.core.dom.rewrite.ImportRewrite.ImportRewriteContext;
+import org.eclipse.jdt.internal.corext.codemanipulation.ContextSensitiveImportRewriteContext;
 import org.eclipse.text.edits.TextEditGroup;
 import org.sandbox.jdt.triggerpattern.api.CleanupPattern;
 import org.sandbox.jdt.triggerpattern.api.Match;
@@ -60,8 +62,17 @@ public class CharsetForNameEncodingPlugin extends AbstractPatternCleanupPlugin<E
 	@Override
 	protected void processRewrite(TextEditGroup group, ASTRewrite rewriter, AST ast, ImportRewrite importRewriter,
 			EncodingHolder holder) {
-		// Delegate to the declarative @RewriteRule processing
-		processRewriteWithRule(group, rewriter, ast, importRewriter, holder);
+		// A field access has a different expression kind from the matched method call.
+		// Build that AST directly instead of parsing it as another METHOD_CALL pattern.
+		var matched = holder.getMinv();
+		var context = new ContextSensitiveImportRewriteContext(matched, importRewriter);
+		String type = importRewriter.addImport("java.nio.charset.StandardCharsets", context); //$NON-NLS-1$
+		if (type.indexOf('.') >= 0 && context.findInContext("", "java", ImportRewriteContext.KIND_TYPE) //$NON-NLS-1$ //$NON-NLS-2$
+				!= ImportRewriteContext.RES_NAME_UNKNOWN) {
+			return; // Both the simple receiver and the qualified package root are hidden.
+		}
+		rewriter.replace(matched, ast.newName(type + ".UTF_8"), group); //$NON-NLS-1$
+		processImportRemovals(importRewriter, CharsetForNameEncodingPlugin.class.getAnnotation(RewriteRule.class), matched);
 	}
 
 	@Override
