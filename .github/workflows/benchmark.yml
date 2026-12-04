@@ -429,6 +429,7 @@ jobs:
       checkpoint_sha: ${{ steps.matrix.outputs.checkpoint_sha }}
       deltas: ${{ steps.matrix.outputs.deltas }}
       has_deltas: ${{ steps.matrix.outputs.has_deltas }}
+      maven_cache_key: ${{ steps.qa_cache_identity.outputs.key }}
     env:
       MAVEN_OPTS: -Declipse.p2.mirrors=false
       SWT_GTK4: '0'
@@ -441,6 +442,28 @@ jobs:
         with:
           distribution: temurin
           java-version: '25.0.5+8'
+      - name: Cache pinned Maven Wrapper distribution
+        continue-on-error: true
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/wrapper/dists
+          key: maven-wrapper-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('sandbox/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Define the Maven QA dependency key
+        id: qa_cache_identity
+        shell: bash
+        env:
+          CACHE_KEY: maven-bc-qa-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('sandbox/qa/upstream-cleanups/pom.xml', 'sandbox/.mvn/**') }}
+        run: printf 'key=%s\n' "$CACHE_KEY" >> "$GITHUB_OUTPUT"
+      - name: Restore Maven QA dependencies from verified builds
+        id: qa_maven_cache
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.qa_cache_identity.outputs.key }}
+          restore-keys: |
+            maven-bc-qa-v1-${{ runner.os }}-${{ runner.arch }}-
+            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
       - name: Verify preinstalled Eclipse desktop runtime
         uses: ./sandbox/.github/actions/verify-eclipse-desktop-runtime
       - name: Ensure additional BC display dependencies
@@ -488,6 +511,13 @@ jobs:
           -Dsandbox.cleanup.productArtifact="$GITHUB_WORKSPACE/jdt-product"
           -Dsandbox.cleanup.output="$GITHUB_WORKSPACE/bc-matrix-evidence"
           test
+      - name: Publish the verified Maven QA dependency cache
+        if: steps.qa_maven_cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.qa_cache_identity.outputs.key }}
       - name: Publish the sealed successful matrix checkpoint
         uses: actions/upload-artifact@v7
         with:
@@ -528,6 +558,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '25.0.5+8'
+      - name: Restore pinned Maven Wrapper distribution
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/wrapper/dists
+          key: maven-wrapper-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('sandbox/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Restore the matrix Maven QA cache
+        id: qa_maven_cache
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ needs.bc-matrix.outputs.maven_cache_key }}
       - uses: actions/download-artifact@v8
         with:
           name: jdt-math-product
@@ -583,6 +626,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '25.0.5+8'
+      - name: Restore pinned Maven Wrapper distribution
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/wrapper/dists
+          key: maven-wrapper-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('sandbox/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Restore the matrix Maven QA cache
+        id: qa_maven_cache
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ needs.bc-matrix.outputs.maven_cache_key }}
       - uses: actions/download-artifact@v8
         with:
           name: jdt-math-product

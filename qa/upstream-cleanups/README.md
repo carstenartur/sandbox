@@ -59,8 +59,12 @@ xvfb-run --auto-servernum ./mvnw -f qa/upstream-cleanups/pom.xml test \
 For the same gate on GitHub, manually run **Benchmark** on the exact source ref
 with `cleanup_bc=true`. This builds that ref's product and runs only BC unless
 other upstream inputs are also selected; ordinary Core/UI/SWT scope is unchanged.
-The BC jobs omit the large reactor dependency cache, limit Gradle to one worker
-to bound concurrent test-fork memory, and retain failure evidence. The workflow
+The BC jobs cache the pinned Maven Wrapper and QA-POM-specific dependencies.
+The matrix may seed this cache from a verified full Java build; native and
+aggregate jobs request only the matrix's exact QA key. Cache misses or cache
+service errors use ordinary Maven resolution; the 12 GB space gates remain.
+The jobs limit Gradle to one worker to bound concurrent test-fork memory and
+retain failure evidence. The workflow
 uses three Maven/JUnit phases instead of putting every native variant into one
 six-hour runner job:
 
