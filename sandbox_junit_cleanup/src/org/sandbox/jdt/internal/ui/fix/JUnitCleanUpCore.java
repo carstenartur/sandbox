@@ -68,6 +68,7 @@ import org.sandbox.jdt.cleanup.multifile.RelatedCompilationUnitSearch;
 import org.sandbox.jdt.cleanup.multifile.SourceRootPolicy;
 import org.sandbox.jdt.internal.corext.fix.JUnitCleanUpFixCore;
 import org.sandbox.jdt.internal.corext.fix.JUnitMigrationOptions;
+import org.sandbox.jdt.internal.corext.fix.JUnitTargetRuntime;
 import org.sandbox.jdt.internal.corext.fix.helper.RuleImportCleanupSupport;
 import org.sandbox.jdt.internal.corext.fix.helper.lib.InheritedLifecycleMethodRefactorer;
 import org.sandbox.jdt.internal.corext.fix.helper.lib.JUnitConstants;
@@ -146,13 +147,18 @@ public class JUnitCleanUpCore extends AbstractPlannedMultiFileCleanUp<JUnitMigra
 	protected MultiFileCleanUpPlanResult<JUnitMigrationPlan> createPlan(IJavaProject project,
 			ICompilationUnit[] compilationUnits, IProgressMonitor monitor) throws CoreException {
 		assumptionScopes.remove(project);
-		EnumSet<JUnitCleanUpFixCore> fixes= computeFixSet();
+		boolean hasJupiter= JUnitTargetRuntime.hasJupiterApi(project);
+		EnumSet<JUnitCleanUpFixCore> fixes= availableFixes(hasJupiter);
 		if (!(isEnabled(JUNIT_CLEANUP) || isEnabled(JUNIT3_CLEANUP)) || fixes.isEmpty()) {
 			migrationAnalyses.remove(project);
 			return MultiFileCleanUpPlanResult.noPlan();
 		}
 		if (monitor != null && monitor.isCanceled()) {
 			throw new OperationCanceledException();
+		}
+		if (!hasJupiter) {
+			migrationAnalyses.remove(project);
+			return JUnitMultiFilePlanner.create(project, compilationUnits, false, monitor);
 		}
 
 		boolean junit4Enabled= isEnabled(JUNIT_CLEANUP);
@@ -223,20 +229,21 @@ public class JUnitCleanUpCore extends AbstractPlannedMultiFileCleanUp<JUnitMigra
 		if (compilationUnit == null) {
 			return null;
 		}
-		EnumSet<JUnitCleanUpFixCore> computeFixSet= computeFixSet();
+		boolean hasJupiter= JUnitTargetRuntime.hasJupiterApi(context.getCompilationUnit().getJavaProject());
+		EnumSet<JUnitCleanUpFixCore> computeFixSet= availableFixes(hasJupiter);
 		if (!(isEnabled(JUNIT_CLEANUP) || isEnabled(JUNIT3_CLEANUP)) || computeFixSet.isEmpty()) {
 			return null;
 		}
 
-		boolean bestEffort= isEnabled(JUnitMigrationOptions.BEST_EFFORT) && isEnabled(JUNIT_CLEANUP);
-		Analysis analysis= migrationAnalyses.getOrDefault(
-				context.getCompilationUnit().getJavaProject(), Analysis.empty());
+		boolean bestEffort= hasJupiter && isEnabled(JUnitMigrationOptions.BEST_EFFORT) && isEnabled(JUNIT_CLEANUP);
+		Analysis analysis= hasJupiter ? migrationAnalyses.getOrDefault(
+				context.getCompilationUnit().getJavaProject(), Analysis.empty()) : Analysis.empty();
 		List<JUnitBestEffortSupport.Gap> localGaps= analysis.gapsFor(context.getCompilationUnit());
 		if (localGaps.stream().anyMatch(JUnitBestEffortSupport.Gap::retainsUnselectedFixture)) {
 			// Retain the complete owner. Best-effort mode still records its Javadoc gap.
 			computeFixSet.clear();
 		}
-		if (plan.mixedResources().retains(context.getCompilationUnit())) {
+		if (hasJupiter && plan.mixedResources().retains(context.getCompilationUnit())) {
 			if (!bestEffort) return null;
 			Set<CompilationUnitRewriteOperationWithSourceRange> markers= new LinkedHashSet<>();
 			JUnitBestEffortSupport.addMarkerOperation(compilationUnit, localGaps, markers);
@@ -284,7 +291,7 @@ public class JUnitCleanUpCore extends AbstractPlannedMultiFileCleanUp<JUnitMigra
 		}
 		Set<CompilationUnitRewriteOperationWithSourceRange> operations= new LinkedHashSet<>();
 		Set<ASTNode> sharedNodesProcessed= new HashSet<>();
-		if (!preserveExecutionContract) {
+		if (hasJupiter && !preserveExecutionContract) {
 			plan.addOperationsFor(context.getCompilationUnit(), compilationUnit, operations, sharedNodesProcessed);
 		}
 		effectiveFixSet.forEach(i -> i.findOperations(compilationUnit, operations, sharedNodesProcessed));
@@ -469,6 +476,7 @@ public class JUnitCleanUpCore extends AbstractPlannedMultiFileCleanUp<JUnitMigra
 	@Override
 	protected Collection<ICompilationUnit> discoverAdditionalCompilationUnits(IJavaProject project,
 			Collection<ICompilationUnit> currentScope, IProgressMonitor monitor) throws CoreException {
+		if (!JUnitTargetRuntime.hasJupiterApi(project)) return List.of();
 		EnumSet<JUnitCleanUpFixCore> fixes= computeFixSet();
 		boolean migrateExternalResourceRules= fixes.contains(JUnitCleanUpFixCore.RULEEXTERNALRESOURCE);
 		boolean followSuiteMembership= isEnabled(JUNIT_CLEANUP)
@@ -659,6 +667,15 @@ public class JUnitCleanUpCore extends AbstractPlannedMultiFileCleanUp<JUnitMigra
 			first= false;
 		}
 		return sb.toString();
+	}
+
+	private EnumSet<JUnitCleanUpFixCore> availableFixes(boolean hasJupiter) {
+		EnumSet<JUnitCleanUpFixCore> fixes= computeFixSet();
+		if (!hasJupiter) {
+			// Recovering a missing JUnit 4 @Test does not require a Jupiter migration.
+			fixes.retainAll(EnumSet.of(JUnitCleanUpFixCore.LOSTTESTS));
+		}
+		return fixes;
 	}
 
 	private EnumSet<JUnitCleanUpFixCore> computeFixSet() {

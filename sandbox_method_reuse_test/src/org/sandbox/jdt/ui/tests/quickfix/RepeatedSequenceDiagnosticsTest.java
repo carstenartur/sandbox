@@ -10,23 +10,40 @@ package org.sandbox.jdt.ui.tests.quickfix;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
+
+import javax.tools.ToolProvider;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.ResourcesPlugin;
+import org.eclipse.jdt.core.IJavaElement;
 import org.eclipse.jdt.core.IJavaProject;
+import org.eclipse.jdt.core.IType;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.WorkingCopyOwner;
 import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTParser;
 import org.eclipse.jdt.core.dom.CompilationUnit;
+import org.eclipse.jdt.core.search.IJavaSearchConstants;
+import org.eclipse.jdt.core.search.SearchEngine;
+import org.eclipse.jdt.core.search.SearchMatch;
+import org.eclipse.jdt.core.search.SearchParticipant;
+import org.eclipse.jdt.core.search.SearchPattern;
+import org.eclipse.jdt.core.search.SearchRequestor;
 import org.eclipse.jdt.internal.corext.refactoring.nls.NLSElement;
 import org.eclipse.jdt.internal.corext.refactoring.nls.NLSScanner;
 import org.eclipse.jdt.internal.ui.JavaPlugin;
@@ -38,8 +55,10 @@ import org.eclipse.jface.text.Document;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.sandbox.jdt.internal.corext.fix.helper.RepeatedCodeSequenceExtractor;
@@ -220,6 +239,99 @@ class RepeatedSequenceDiagnosticsTest {
 		assertEquals(source, unit.getSource());
 		assertEquals(preferences, project.getOptions(false));
 		diagnostics.assertRestored();
+	}
+
+	@ParameterizedTest(name= "binary {0} subtype, extraction={1}")
+	@CsvSource({ "member,false", "local,false", "anonymous,false", "topLevel,true" })
+	void handlesBinarySubtypesWithoutSource(String kind, boolean mustExtract, @TempDir Path directory) throws Exception {
+		String source= """
+				package test1;
+				public class Sample {
+					public void first(String value) {
+						String text = value.trim();
+						text = text.toLowerCase();
+						System.out.println(text);
+					}
+					public void second(String input) {
+						String text = input.trim();
+						text = text.toLowerCase();
+						System.out.println(text);
+					}
+				}
+				""";
+		addBinarySubtype(directory, source, kind);
+		var unit= project.getPackageFragmentRoot(resource.getFolder("src")).createPackageFragment("test1", false, null)
+				.createCompilationUnit("Sample.java", source, false, null);
+		var found= new ArrayList<IType>();
+		new SearchEngine().search(SearchPattern.createPattern("test1.Sample", IJavaSearchConstants.TYPE,
+				IJavaSearchConstants.IMPLEMENTORS, SearchPattern.R_CASE_SENSITIVE),
+				new SearchParticipant[] { SearchEngine.getDefaultSearchParticipant() },
+				SearchEngine.createJavaSearchScope(new IJavaElement[] { project }), new SearchRequestor() {
+					@Override public void acceptSearchMatch(SearchMatch match) {
+						if (match.getAccuracy() == SearchMatch.A_ACCURATE && match.getElement() instanceof IType type)
+							found.add(type);
+					}
+				}, null);
+		assertFalse(found.isEmpty(), "The real project search must see the binary subtype");
+		for (IType type : found) {
+			assertTrue(type.isBinary());
+			assertNull(type.getCompilationUnit());
+			assertNull(type.getClassFile().getSource(), "The binary fixture has no source attachment");
+			assertEquals(!mustExtract, type.isLocal() || type.isAnonymous() || type.isMember());
+		}
+		var parser= ASTParser.newParser(AST.getJLSLatest());
+		parser.setSource(unit);
+		parser.setResolveBindings(true);
+		var root= (CompilationUnit) parser.createAST(null);
+		var diagnostics= CompilerDiagnosticAssertions.capture(unit);
+		assertEquals(0, diagnostics.baselineErrors());
+		var fix= RepeatedCodeSequenceExtractor.createFix(unit, root, 3);
+		if (mustExtract) {
+			assertNotNull(fix, "A top-level binary subtype does not require a source AST in Extract Method");
+			var change= fix.createChange(null);
+			var undo= change.perform(null);
+			try { diagnostics.assertNoNewDiagnostics(); assertTrue(unit.getSource().contains("extractedSequence")); }
+			finally {
+				assertNotNull(undo);
+				var redo= undo.perform(null);
+				if (redo != null) redo.dispose();
+				undo.dispose();
+				change.dispose();
+			}
+		} else assertNull(fix, "An uninspectable nested binary subtype must keep its source base unchanged");
+		assertEquals(source, unit.getSource());
+		diagnostics.assertRestored();
+	}
+
+	private void addBinarySubtype(Path directory, String baseSource, String kind) throws Exception {
+		Path base= Files.writeString(directory.resolve("Sample.java"), baseSource);
+		String declaration= switch (kind) {
+			case "member" -> "public class BinaryOwner { public static class Child extends Sample {} }";
+			case "local" -> "public class BinaryOwner { public Object child() { class Child extends Sample {} return new Child(); } }";
+			case "anonymous" -> "public class BinaryOwner { public Object child() { return new Sample() {}; } }";
+			case "topLevel" -> "public class BinaryOwner extends Sample {}";
+			default -> throw new IllegalArgumentException(kind);
+		};
+		Path subclass= Files.writeString(directory.resolve("BinaryOwner.java"), "package test1; " + declaration);
+		Path classes= Files.createDirectory(directory.resolve("classes"));
+		var output= new ByteArrayOutputStream();
+		var compiler= ToolProvider.getSystemJavaCompiler();
+		assertNotNull(compiler, "The Java 25 test runtime must provide the fixture compiler");
+		assertEquals(0, compiler.run(null, output, output, "--release", "21", "-proc:none", "-d", classes.toString(),
+				base.toString(), subclass.toString()), output.toString(StandardCharsets.UTF_8));
+		Path library= directory.resolve("binary-subtype.jar");
+		try (var jar= new JarOutputStream(Files.newOutputStream(library)); var files= Files.walk(classes)) {
+			for (Path binary : files.filter(Files::isRegularFile).toList()) {
+				if (binary.getFileName().toString().equals("Sample.class")) continue;
+				jar.putNextEntry(new JarEntry(classes.relativize(binary).toString().replace(java.io.File.separatorChar, '/')));
+				Files.copy(binary, jar);
+				jar.closeEntry();
+			}
+		}
+		var entries= project.getRawClasspath();
+		var extended= Arrays.copyOf(entries, entries.length + 1);
+		extended[entries.length]= JavaCore.newLibraryEntry(org.eclipse.core.runtime.IPath.fromOSString(library.toString()), null, null);
+		project.setRawClasspath(extended, null);
 	}
 
 	@Test

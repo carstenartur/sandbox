@@ -17,6 +17,8 @@ JUnit migration uses three layers:
 
 A missing binding, binary-only participant, stale plan, incomplete project scope or unsupported execution hook prevents the complete migration unit from being produced. Every executable non-plan rule also rejects unknown necessary source API identities and semantic guards using `MATCH` / `NO_MATCH` / `UNKNOWN` diagnostics. Optional compatibility applies only to diagnostic-only hints; `binding-policy: required` also makes those findings strict. Plan-aware hints continue to use only `requires-plan`.
 
+The Java cleanup requires the Jupiter API on the project's current classpath before planning and again before producing a fix. Bundled Jupiter hints require their particular target type. Missing target dependencies retain the source in strict, best-effort and JUnit 6 compatibility modes; recovering a missing JUnit 4 `@Test` remains available when that annotation resolves. An explicit atomic dependency workflow must expose its real selected provider during planning, as the coordinated PDE provider staging does; a migration option alone does not authorize unresolved target references.
+
 ## Capability matrix
 
 | Source shape | Status | Execution path | Important boundary |

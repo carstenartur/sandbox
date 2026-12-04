@@ -2,10 +2,24 @@ package org.sandbox.jdt.internal.ui.fix;
 
 import static org.junit.jupiter.api.Assertions.*;
 import java.lang.reflect.Proxy;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Map;
+import java.util.UUID;
+import java.util.jar.Attributes;
+import java.util.jar.JarOutputStream;
+import java.util.jar.Manifest;
+import org.eclipse.core.resources.ResourcesPlugin;
+import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.IPath;
+import org.eclipse.jdt.core.IClasspathEntry;
 import org.eclipse.jdt.core.IJavaElement;
 import org.eclipse.jdt.core.IJavaElementDelta;
+import org.eclipse.jdt.core.IJavaProject;
+import org.eclipse.jdt.core.JavaCore;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class MathematicalEnvironmentTest {
  @Test void contentReadsAndDirectoryTraversalRespectCancellation(@org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) throws Exception {
@@ -38,6 +52,80 @@ class MathematicalEnvironmentTest {
   assertThrows(java.io.IOException.class,()->MathematicalEnvironment.binaryFingerprint(directory.resolve("missing.jar")));
   var actual=directory.resolve("actual.jar");java.nio.file.Files.write(actual,new byte[]{1});var link=directory.resolve("alias.jar");java.nio.file.Files.createSymbolicLink(link,actual);
   assertThrows(java.io.IOException.class,()->MathematicalEnvironment.binaryFingerprint(link));assertThrows(java.io.IOException.class,()->MathematicalEnvironment.binaryFingerprint(directory));
+ }
+ @Test void absentManifestLibrariesHaveStableSnapshotsAndInvalidateOnCreationAndDeletion(@TempDir Path directory) throws Exception {
+  try (var fixture=manifestProject(directory, "activation.jar lib/jna.jar lib/test-classes/")) {
+   var project=fixture.project();
+   var references=Arrays.stream(project.getResolvedClasspath(true))
+     .filter(entry->entry.getReferencingEntry()!=null).toList();
+   assertEquals(3, references.size(), "Exercise JDT's real MANIFEST Class-Path expansion");
+   assertTrue(Arrays.stream(project.getRawClasspath()).allMatch(entry->entry.getReferencingEntry()==null));
+   var absent=MathematicalEnvironment.capture(project);
+   assertTrue(absent.matches(project));
+   for (String relative : new String[] { "activation.jar", "lib/jna.jar", "lib/test-classes/" }) {
+    Path target=directory.resolve(relative);
+    Files.createDirectories(target.getParent());
+    if (relative.endsWith("/")) Files.createDirectory(target);
+    else writeJar(target, null);
+    assertFalse(absent.matches(project), "A formerly absent entry now participates in class lookup: " + relative);
+    var present=MathematicalEnvironment.capture(project);
+    assertTrue(present.matches(project));
+    Files.delete(target);
+    assertFalse(present.matches(project), "Deleting a resolved binary invalidates its saved environment: " + relative);
+    absent=MathematicalEnvironment.capture(project);
+    assertTrue(absent.matches(project));
+   }
+  }
+ }
+ @Test void directlyConfiguredMissingLibraryStillFailsEvenWhenAlsoInAManifest(@TempDir Path directory) throws Exception {
+  try (var fixture=manifestProject(directory, "activation.jar")) {
+   var project=fixture.project();
+   var raw=project.getRawClasspath();
+   var missing=JavaCore.newLibraryEntry(IPath.fromOSString(directory.resolve("activation.jar").toString()), null, null);
+   project.setRawClasspath(new IClasspathEntry[] { raw[0], missing }, null);
+   assertThrows(CoreException.class, ()->MathematicalEnvironment.capture(project));
+  }
+ }
+ @Test void missingManifestTargetBehindASymbolicParentFailsClosed(@TempDir Path directory) throws Exception {
+  Path actual=Files.createDirectory(directory.resolve("actual"));
+  Files.createSymbolicLink(directory.resolve("alias"), actual);
+  try (var fixture=manifestProject(directory, "alias/absent.jar")) {
+   assertThrows(CoreException.class, ()->MathematicalEnvironment.capture(fixture.project()));
+  }
+ }
+ @Test void danglingManifestSymlinkAndNonDirectoryParentFailClosed(@TempDir Path directory) throws Exception {
+  Files.createSymbolicLink(directory.resolve("dependency.jar"), directory.resolve("absent.jar"));
+  try (var fixture=manifestProject(directory, "dependency.jar")) {
+   assertThrows(CoreException.class, ()->MathematicalEnvironment.capture(fixture.project()));
+  }
+  Files.delete(directory.resolve("dependency.jar"));
+  Files.write(directory.resolve("not-a-directory"), new byte[] { 1 });
+  try (var fixture=manifestProject(directory, "not-a-directory/absent.jar")) {
+   assertThrows(CoreException.class, ()->MathematicalEnvironment.capture(fixture.project()));
+  }
+ }
+ private static ManifestProject manifestProject(Path directory, String references) throws Exception {
+  Path library=directory.resolve("library.jar");
+  writeJar(library, references);
+  var resource=ResourcesPlugin.getWorkspace().getRoot().getProject("MathManifest-" + UUID.randomUUID());
+  resource.create(null);
+  resource.open(null);
+  var description=resource.getDescription();
+  description.setNatureIds(new String[] { JavaCore.NATURE_ID });
+  resource.setDescription(description, null);
+  var project=JavaCore.create(resource);
+  project.setRawClasspath(new IClasspathEntry[] {
+    JavaCore.newLibraryEntry(IPath.fromOSString(library.toString()), null, null) }, null);
+  return new ManifestProject(project);
+ }
+ private static void writeJar(Path path, String references) throws Exception {
+  var manifest=new Manifest();
+  manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
+  if (references!=null) manifest.getMainAttributes().put(Attributes.Name.CLASS_PATH, references);
+  try (var jar=new JarOutputStream(Files.newOutputStream(path), manifest)) { jar.flush(); }
+ }
+ private record ManifestProject(IJavaProject project) implements AutoCloseable {
+  @Override public void close() throws CoreException { project.getProject().delete(true, true, null); }
  }
  @Test void bodyOnlyFineGrainedSourceDeltasDoNotInvalidateOtherFiles() {
   assertFalse(MathematicalEnvironment.affectsBindings(delta(IJavaElement.COMPILATION_UNIT,IJavaElementDelta.CHANGED,
