@@ -1,4 +1,4 @@
-/*******************************************************************************
+/*
  * Copyright (c) 2026 Carsten Hammer.
  *
  * This program and the accompanying materials
@@ -17,16 +17,25 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.Random;
+import java.util.Set;
 
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.lib.Constants;
+import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.PersonIdent;
 import org.eclipse.jgit.revwalk.RevCommit;
+import org.eclipse.jgit.util.FS;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * Tests exact ref/commit checkout and cleanup without command-line Git.
@@ -37,6 +46,68 @@ public class PinnedGitRepositoryTest {
 
 	@TempDir
 	Path temporaryDirectory;
+
+	@ParameterizedTest
+	@CsvSource({
+			"false, refs/heads/fixture", //$NON-NLS-1$
+			"false, refs/tags/lightweight", //$NON-NLS-1$
+			"false, refs/tags/annotated", //$NON-NLS-1$
+			"true, refs/heads/fixture", //$NON-NLS-1$
+			"true, refs/tags/lightweight", //$NON-NLS-1$
+			"true, refs/tags/annotated" //$NON-NLS-1$
+	})
+	void testAdvertisedTipRetainsEveryPinnedFileWithoutObsoleteGitBlobs(boolean historical, String ref) throws Exception {
+		Path source = temporaryDirectory.resolve("source"), checkout = temporaryDirectory.resolve("checkout"); //$NON-NLS-1$ //$NON-NLS-2$
+		try (Git sourceGit = Git.init().setDirectory(source.toFile()).call()) {
+			sourceGit.getRepository().getConfig().setBoolean("core", null, "autocrlf", false); //$NON-NLS-1$ //$NON-NLS-2$
+			sourceGit.getRepository().getConfig().save();
+			byte[] obsolete = new byte[1024 * 1024];
+			new Random(2054).nextBytes(obsolete);
+			Files.write(source.resolve("obsolete.bin"), obsolete); //$NON-NLS-1$
+			sourceGit.add().addFilepattern("obsolete.bin").call(); //$NON-NLS-1$
+			RevCommit old = commit(sourceGit, source, "fixture.txt", "old\n", "Historical tree"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			ObjectId oldBlob = sourceGit.getRepository().resolve(old.name() + ":obsolete.bin"); //$NON-NLS-1$
+			sourceGit.rm().addFilepattern("obsolete.bin").call(); //$NON-NLS-1$
+			RevCommit pinned = commit(sourceGit, source, "fixture.txt", "pinned\r\n", "Pinned tree"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			sourceGit.branchCreate().setName("fixture").setStartPoint(pinned).call(); //$NON-NLS-1$
+			sourceGit.tag().setName("lightweight").setAnnotated(false).setObjectId(pinned).call(); //$NON-NLS-1$
+			sourceGit.tag().setName("annotated").setObjectId(pinned).setMessage("Pinned release") //$NON-NLS-1$ //$NON-NLS-2$
+					.setTagger(new PersonIdent("Fixture", "fixture@example.invalid")).call(); //$NON-NLS-1$ //$NON-NLS-2$
+			try (var fixture = historical
+					? PinnedGitRepository.cloneAtCommit(checkout, source.toUri(), ref, pinned.name())
+					: PinnedGitRepository.cloneAt(checkout, source.toUri(), ref, pinned.name());
+					var inspected = Git.open(checkout.toFile())) {
+				assertEquals(pinned.name(), fixture.headCommit());
+				assertEquals("pinned\r\n", fixture.readString("fixture.txt")); //$NON-NLS-1$ //$NON-NLS-2$
+				assertFalse(Files.exists(checkout.resolve("obsolete.bin"))); //$NON-NLS-1$
+				assertFalse(inspected.getRepository().getObjectDatabase().has(oldBlob),
+						"Removed historical blobs must not occupy the shallow fixture's object store"); //$NON-NLS-1$
+				assertFalse(inspected.getRepository().getObjectDatabase().has(old));
+				assertEquals(Set.of(pinned), inspected.getRepository().getObjectDatabase().getShallowCommits());
+				assertTrue(inspected.status().call().isClean());
+			}
+			assertTrue(sourceGit.getRepository().getObjectDatabase().has(oldBlob),
+					"The source repository's historical objects must remain untouched"); //$NON-NLS-1$
+		}
+		assertFalse(Files.exists(checkout));
+	}
+
+	@Test
+	void testExistingDanglingCheckoutLinkIsNeverTakenOver() throws Exception {
+		assumeTrue(FS.DETECTED.supportsSymlinks(), "This filesystem cannot create symbolic links"); //$NON-NLS-1$
+		Path source = temporaryDirectory.resolve("source"), checkout = temporaryDirectory.resolve("checkout"); //$NON-NLS-1$ //$NON-NLS-2$
+		Path outside = temporaryDirectory.resolve("not-owned"); //$NON-NLS-1$
+		Files.createSymbolicLink(checkout, outside);
+		try (Git sourceGit = Git.init().setDirectory(source.toFile()).call()) {
+			RevCommit pinned = commit(sourceGit, source, "fixture.txt", "pinned\n", "Pinned fixture"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			sourceGit.branchCreate().setName("fixture").setStartPoint(pinned).call(); //$NON-NLS-1$
+			assertThrows(IllegalArgumentException.class, () -> PinnedGitRepository.cloneAt(checkout,
+					source.toUri(), "fixture", pinned.name())); //$NON-NLS-1$
+			assertTrue(Files.exists(checkout, LinkOption.NOFOLLOW_LINKS));
+			assertEquals(outside, Files.readSymbolicLink(checkout));
+			assertFalse(Files.exists(outside, LinkOption.NOFOLLOW_LINKS));
+		}
+	}
 
 	@Test
 	public void testPinnedRefAndCommitIdentity() throws Exception {
@@ -109,6 +180,8 @@ public class PinnedGitRepositoryTest {
 				assertEquals("pinned\n", fixture.readString("fixture.txt")); //$NON-NLS-1$ //$NON-NLS-2$
 				assertEquals(pinned.name(), inspected.getRepository().getFullBranch());
 				assertEquals(source.toUri().toString(), inspected.getRepository().getConfig().getString("remote", "origin", "url")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				assertTrue(inspected.getRepository().getObjectDatabase().getShallowCommits().isEmpty(),
+						"A historical pin keeps the fetched ancestry needed to prove reachability"); //$NON-NLS-1$
 			}
 		}
 		assertFalse(Files.exists(checkout));

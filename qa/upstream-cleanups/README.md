@@ -173,17 +173,85 @@ their exact compiler-task context, and reject truncated logs. Native compiler
 tasks run without project parallelism and with a fixed English diagnostic locale
 so their diagnostics remain attributable and readable by the comparison.
 The exact `bc-test-data` commit is `ada04f6a4e53984e6a64a8524e02c616eb755712`.
-Before native preparation, the shared JGit fixture verifies its advertised history,
-all 1,851 files and 4,991,924,311 bytes. Same-volume moves preserve the full tree;
-only the closed private Git checkout is removed. Provenance and streaming hashes
-remain outside the vectors. Preflight requires 12 GB free initially and before
-cloning: the current working tree plus Git-history estimate needs about 10.35 GB.
-Actual availability is recorded; allow further space for later builds and evidence.
+Its [Git tree](https://github.com/bcgit/bc-test-data/commit/ada04f6a4e53984e6a64a8524e02c616eb755712)
+is independently pinned as `17aa9ed2a2d98d114b50951bd3bfe9a1fa1ac340`.
+The default path verifies the advertised history with the shared JGit fixture,
+all 1,851 files and 4,991,924,311 bytes, and the actual working tree against the
+commit's Git objects. Same-volume moves preserve the full tree; the closed
+private Git checkout is removed. Exact advertised tips use depth-one fetches;
+historical pins whose source ref advanced still retain their full ancestry proof.
+No sparse checkout or blob filter is used. In particular, a historical vector
+clone can still have a large peak Git object store.
+
+A complete, already available vector tree can be reused across sequential local
+qualifications, including the separate matrix and native phases:
+
+```bash
+dbus-run-session -- xvfb-run -a ./mvnw -f qa/upstream-cleanups/pom.xml \
+  -Dsandbox.cleanup.family=bc \
+  -Dsandbox.cleanup.productArtifact=/absolute/path/to/exact-product-artifact \
+  -Dsandbox.cleanup.bcTestData=/absolute/path/to/complete-bc-test-data \
+  -Dsandbox.cleanup.output=/absolute/path/to/fresh-evidence test
+```
+
+`bcTestData` must already exist, outside the disposable evidence tree. Both a
+complete checkout and an export without `.git` are accepted. Every acquisition
+reconstructs the Git tree from actual names, modes and streamed blob bytes and
+compares it with the trusted tree above; it also computes fresh SHA-256 hashes
+and verifies the exact file and byte counts. An editable cache manifest cannot
+authorize different inputs. Preserve executable modes when exporting: the
+pinned tree contains three executable vector files. This native Linux/POSIX
+path rejects symbolic data/evidence ancestors, links and nonregular data entries.
+
+The data stays at its original path: there is no second working tree or new Git
+object store. Closing a borrowed tree never deletes its data or existing `.git`.
+An exclusive sibling `<directory>.sandbox-bc.lock` is held for the complete use;
+its parent must be writable. Concurrent use fails before native execution, and
+the empty lock file remains to keep the lock inode stable. External writers must
+also leave the tree untouched. The full before/after hashes still reject native
+input mutations. Each run writes fresh provenance, hashes and a storage-mode
+receipt outside the vectors, including the independently pinned tree identity.
+The matrix checkpoint seals these receipts together with the other evidence.
+
+Cold preparation still requires 12,000,000,000 free bytes initially and before
+cloning. Reuse requires 3,000,000,000 additional free bytes for fresh builds and
+evidence; the complete 4,991,924,311-byte vector tree is already allocated. These
+are conservative preflight reserves, not upper bounds on a complete run's space
+usage. Both required and available bytes and the selected mode are recorded.
+No test-data content is omitted to meet a capacity check.
+
+For native test execution the adapter redirects Gradle's intermediate binary
+test results into a dedicated private directory and disables duplicate HTML
+reports. Only after the caller validates that complete native run (including
+tests, compiler diagnostics, input identity and source restoration where
+applicable) are those intermediate files removed. An allowlist and a complete
+no-symlink preflight prevent deletion outside that directory. Measured logical
+file bytes and counts are retained in `temporary-storage.properties`.
+Failures retain the intermediate files. Full JUnit XML, logs and task receipts,
+generated Java sources, classes, resources and JARs remain available for the
+subsequent compiler/context checks and diagnosis.
+
 Every native invocation and final acceptance rechecks the complete vector identity.
 No-edit results require identical prepared sources; identical deltas may reuse a
 successful native receipt. `native-qualification.tsv` identifies every pair's
 baseline or exact delta; the aggregate also records every accepted native seal.
 Full native tests are substantially slower than the local contract.
+
+The ordinary Maven host suite also executes the storage and pinned-JGit
+regressions. A small actual Gradle 9.1.0/Jupiter probe additionally exercises the
+init script and verifies its XML, binary-result cleanup and retained build outputs:
+
+```bash
+./mvnw -f qa/upstream-cleanups/pom.xml \
+  -Dsandbox.cleanup.gradleModelProbe=/absolute/path/to/gradle-9.1.0/bin/gradle \
+  -Dsandbox.cleanup.gradleModelCache=/absolute/path/to/private-gradle-cache test
+```
+
+Vector reuse authenticates inputs only. Product commit/checksums, helper bytes,
+toolchains, ordered classpaths and sealed matrix/native result identities still
+have to match the current build. An older product from before the converter fix
+in [#2055](https://github.com/carstenartur/sandbox/pull/2055) cannot acquire a valid
+qualification receipt by reusing its vector tree.
 
 Only `qualification-status.txt` with `PASS`, together with the complete corpus
 and native receipts, represents full qualification. A source/profile contract,

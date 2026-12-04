@@ -1,4 +1,4 @@
-/*******************************************************************************
+/*
  * Copyright (c) 2026 Carsten Hammer.
  *
  * This program and the accompanying materials
@@ -18,6 +18,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -42,7 +43,8 @@ import org.eclipse.jgit.util.FileUtils;
  * A JGit-backed test fixture that checks out one exact repository ref and commit.
  *
  * <p>The fixture deliberately does not invoke command-line Git or Python. It
- * resolves the advertised ref first and fetches only that ref. Closing the
+ * resolves the advertised ref first and fetches only that ref. Exact advertised
+ * tips use a depth-one fetch; historical pins retain their ancestry proof. Closing the
  * fixture releases JGit resources and removes the checkout directory.</p>
  *
  * @since 1.3.4
@@ -100,7 +102,11 @@ public final class PinnedGitRepository implements AutoCloseable {
 		Objects.requireNonNull(remote, "remote"); //$NON-NLS-1$
 		Objects.requireNonNull(ref, "ref"); //$NON-NLS-1$
 		Objects.requireNonNull(expectedCommit, "expectedCommit"); //$NON-NLS-1$
-		if (Files.exists(directory)) {
+		if (!ObjectId.isId(expectedCommit)) {
+			throw new IllegalArgumentException("Expected commit must be a full object ID: " + expectedCommit); //$NON-NLS-1$
+		}
+		ObjectId expected = ObjectId.fromString(expectedCommit);
+		if (Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {
 			throw new IllegalArgumentException("Checkout directory already exists: " + directory); //$NON-NLS-1$
 		}
 
@@ -108,6 +114,9 @@ public final class PinnedGitRepository implements AutoCloseable {
 		if (advertisedRef == null) {
 			throw new IllegalArgumentException("Pinned ref is not advertised by the remote: " + ref); //$NON-NLS-1$
 		}
+		ObjectId advertisedCommit = advertisedRef.getPeeledObjectId() == null
+				? advertisedRef.getObjectId() : advertisedRef.getPeeledObjectId();
+		boolean shallow = !historical || expected.equals(advertisedCommit);
 
 		Git git = Git.init().setDirectory(directory.toFile()).call();
 		try {
@@ -125,16 +134,14 @@ public final class PinnedGitRepository implements AutoCloseable {
 					.setForceUpdate(true)
 					.setSource(advertisedRef.getName())
 					.setDestination(PINNED_REF);
-			git.fetch()
+			var fetch = git.fetch()
 					.setRemote(Constants.DEFAULT_REMOTE_NAME)
 					.setRefSpecs(pinnedRefSpec)
-					.setTagOpt(TagOpt.NO_TAGS)
-					.call();
-
-			if (!ObjectId.isId(expectedCommit)) {
-				throw new IllegalArgumentException("Expected commit must be a full object ID: " + expectedCommit); //$NON-NLS-1$
-			}
-			ObjectId expected = ObjectId.fromString(expectedCommit);
+					.setTagOpt(TagOpt.NO_TAGS);
+			// The complete pinned tree is fetched, but unrelated historical blobs need not be.
+			// An older pin still needs the full fetched ancestry to prove its source ref.
+			if (shallow) fetch.setDepth(1);
+			fetch.call();
 			if (!repository.getObjectDatabase().has(expected)) {
 				throw new IllegalArgumentException(
 						"Expected commit is unavailable after fetching the pinned ref: " + expectedCommit); //$NON-NLS-1$
@@ -143,7 +150,7 @@ public final class PinnedGitRepository implements AutoCloseable {
 			if (actualRef == null) {
 				throw new IllegalStateException("Fetched pinned ref cannot be resolved: " + PINNED_REF); //$NON-NLS-1$
 			}
-			if (historical) {
+			if (historical && !shallow) {
 				try (RevWalk walk = new RevWalk(repository)) {
 					if (!walk.isMergedInto(walk.parseCommit(expected), walk.parseCommit(actualRef)))
 						throw new IllegalArgumentException("Expected commit is not an ancestor of fetched source ref: " + expectedCommit); //$NON-NLS-1$

@@ -42,7 +42,7 @@ final class BouncyCastleCheckpoint {
         assertFalse(Files.exists(root), "Refuse an existing checkpoint");
         Files.createDirectory(root);
         for (String name : List.of("corpus", "native-preparation", "helper-inputs", "bc-model.json",
-                "test-data-identity.txt", "test-data-sha256.tsv", "source-identity.txt", "product-commit.txt",
+                "test-data-identity.txt", "test-data-sha256.tsv", "test-data-storage.properties", "source-identity.txt", "product-commit.txt",
                 "product-SHA256SUMS", "helper-compile.log", "org.sandbox.qa.cleanup.corpus_1.0.0.jar")) {
             copy(output.resolve(name), root.resolve(name));
         }
@@ -82,6 +82,7 @@ final class BouncyCastleCheckpoint {
         assertEquals(commit, Files.readString(root.resolve("product-commit.txt")).strip(), "Product identity changed");
         assertEquals(NativeBouncyCastle.COMMIT, matrix.context().get("source.commit"));
         assertEquals(NativeBouncyCastle.DATA_COMMIT, matrix.context().get("vectors.commit"));
+        assertEquals(NativeBouncyCastle.DATA_TREE, matrix.context().get("vectors.tree"));
         assertEquals(BouncyCastleContext.treeDigest(root.resolve("helper-inputs"), false), matrix.context().get("helper.inputs"));
         UpstreamCleanupTest.verifyBcCorpus(root.resolve("corpus"), profiles);
         BouncyCastleModel model = JSON.fromJson(Files.readString(root.resolve("bc-model.json")), BouncyCastleModel.class);
@@ -195,6 +196,7 @@ final class BouncyCastleCheckpoint {
         BouncyCastleContext.assertStableAfterDelta(before, after, checkpoint.matrix().deltas().get(id));
         Path root = output.resolve("native-result");
         assertFalse(Files.exists(root), "Refuse a stale native result");
+        BouncyCastleTemporaryOutputs.release(run);
         Files.createDirectory(root);
         copy(run, root.resolve("run"));
         copy(output.resolve("native/compile-baseline"), root.resolve("prepare"));

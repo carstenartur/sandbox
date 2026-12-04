@@ -43,6 +43,14 @@ gradle.projectsEvaluated {
             test.reports.junitXml.outputLocation.set(new File(results, test.path.substring(1).replace(':', '-')))
         }
     }
+    def temporaryPath = System.getProperty('sandbox.bc.temporary')
+    if (temporaryPath != null) {
+        def temporary = root.file(temporaryPath)
+        tests.each { test ->
+            test.binaryResultsDirectory.set(new File(temporary, test.path.substring(1).replace(':', '-')))
+            test.reports.html.required.set(false)
+        }
+    }
 
     def outcomesPath = System.getProperty('sandbox.bc.outcomes')
     if (outcomesPath != null) {
@@ -133,6 +141,7 @@ gradle.projectsEvaluated {
                 empty: empty.sort { it.name },
                 tests: tests.collect { test ->
                     [task: test.path, xmlDirectory: absolutePath(test.reports.junitXml.outputLocation.get().asFile),
+                     binaryDirectory: absolutePath(test.binaryResultsDirectory.get().asFile), htmlReport: test.reports.html.required.get(),
                      javaHome: absolutePath(test.javaLauncher.get().metadata.installationPath.asFile),
                      classpath: test.classpath.files.collect(absolutePath),
                      classes: test.testClassesDirs.files.collect(absolutePath),

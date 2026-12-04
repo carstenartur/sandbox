@@ -187,29 +187,51 @@ class BouncyCastleCheckpointTest {
         Path project = Files.createDirectory(root.resolve("project"));
         Path core = Files.createDirectory(project.resolve("core"));
         Files.writeString(project.resolve("settings.gradle"), "rootProject.name = 'native-context-probe'\ninclude 'core'\n");
+        var testLibraries = new java.util.TreeSet<>(List.of(System.getProperty("surefire.test.class.path")
+                .split(java.util.regex.Pattern.quote(java.io.File.pathSeparator))));
+        testLibraries.add(Path.of(Class.forName("org.junit.platform.launcher.Launcher")
+                .getProtectionDomain().getCodeSource().getLocation().toURI()).toString());
+        String testClasspath = testLibraries.stream().filter(path -> path.endsWith(".jar"))
+                .map(path -> "'" + path.replace("\\", "\\\\").replace("'", "\\'") + "'")
+                .collect(java.util.stream.Collectors.joining(", "));
         Files.writeString(core.resolve("build.gradle"), """
                 buildscript { dependencies { classpath files(rootProject.file('../plugin-input.jar')) } }
                 plugins { id 'java' }
+                dependencies { testImplementation files(%s) }
                 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
                 tasks.named('test') {
+                    useJUnitPlatform()
                     jvmArgumentProviders.add({ ['-Dprobe.provider=present'] } as org.gradle.process.CommandLineArgumentProvider)
                 }
                 tasks.withType(JavaCompile).configureEach {
                     options.forkOptions.jvmArgumentProviders.add({ ['-Dprobe.compiler=present'] } as org.gradle.process.CommandLineArgumentProvider)
                 }
-                """);
+                """.formatted(testClasspath));
         Path input = jar(root.resolve("plugin-input.jar"), Map.of("version.txt", "initial"), 1_000_000);
         Path source = Files.createDirectories(core.resolve("src/main/java/probe"));
         Files.writeString(source.resolve("Input.java"), "package probe; public final class Input {}\n");
         Path resources = Files.createDirectories(core.resolve("src/main/resources"));
         Files.writeString(resources.resolve("input.txt"), "native resource\n");
+        Path testSource = Files.createDirectories(core.resolve("src/test/java/probe"));
+        Files.writeString(testSource.resolve("InputTest.java"), """
+                package probe;
+                class InputTest {
+                    @org.junit.jupiter.api.Test void executes() {
+                        if (!"present".equals(System.getProperty("probe.provider"))) throw new AssertionError("missing JVM provider");
+                        System.out.println("Complete native test output");
+                    }
+                }
+                """);
         Path home = Files.createDirectory(root.resolve("home"));
         Path log = root.resolve("gradle.log"), model = root.resolve("model.json");
+        Path temporary = Files.createDirectory(root.resolve("temporary-test-output"));
         Path fixtures = Path.of(System.getProperty("sandbox.cleanup.repo")).resolve("qa/upstream-cleanups/src/testFixtures");
         var command = List.of(System.getProperty("sandbox.cleanup.gradleModelProbe"), "--offline", "--no-daemon",
                 "--no-parallel", "--no-configuration-cache", "--no-build-cache", "--console=plain", "--stacktrace",
                 "--max-workers=1", "-Dorg.gradle.jvmargs=-Xmx256m", "--init-script", fixtures.resolve("bc-native.init.gradle").toString(),
-                "-Dsandbox.bc.model=" + model, "-Dsandbox.bc.outcomes=" + root.resolve("tasks.json"), "sandboxModel");
+                "-Dsandbox.bc.model=" + model, "-Dsandbox.bc.outcomes=" + root.resolve("tasks.json"),
+                "-Dsandbox.bc.results=" + root.resolve("tests"), "-Dsandbox.bc.temporary=" + temporary,
+                "sandboxModel", ":core:test");
         var builder = new ProcessBuilder(command).directory(project.toFile()).redirectErrorStream(true).redirectOutput(log.toFile());
         builder.environment().put("GRADLE_USER_HOME", System.getProperty("sandbox.cleanup.gradleModelCache"));
         NativeBouncyCastle.configureNativeEnvironment(builder.environment(), root.resolve("vectors"), home);
@@ -230,6 +252,22 @@ class BouncyCastleCheckpointTest {
             changed.buildClasspaths(projects);
             assertThrows(AssertionError.class, () -> BouncyCastleContext.assertStableAfterDelta(context.identity(), changed.identity(), List.of()));
             JsonObject test = exported.getAsJsonArray("tests").get(0).getAsJsonObject();
+            Path xml = root.resolve("tests/core-test/TEST-probe.InputTest.xml");
+            assertTrue(Files.readString(xml).contains("name=\"executes()\""), "The real selected native test must execute");
+            assertTrue(Files.readString(xml).contains("Complete native test output"), "XML retains complete test output");
+            byte[] xmlBytes = Files.readAllBytes(xml), logBytes = Files.readAllBytes(log);
+            assertTrue(Files.isRegularFile(temporary.resolve("core-test/results.bin")), "Real Gradle binary results must use the private temporary tree");
+            assertTrue(Files.size(temporary.resolve("core-test/results.bin")) > 0);
+            assertEquals(temporary.resolve("core-test").toString(), test.get("binaryDirectory").getAsString());
+            assertFalse(test.get("htmlReport").getAsBoolean());
+            assertFalse(Files.exists(core.resolve("build/reports/tests/test/index.html")));
+            BouncyCastleTemporaryOutputs.release(root.toRealPath());
+            assertFalse(Files.exists(temporary));
+            assertArrayEquals(xmlBytes, Files.readAllBytes(xml));
+            assertArrayEquals(logBytes, Files.readAllBytes(log));
+            assertTrue(Files.isRegularFile(core.resolve("build/classes/java/main/probe/Input.class")));
+            assertTrue(Files.isRegularFile(core.resolve("build/classes/java/test/probe/InputTest.class")));
+            assertTrue(Files.isRegularFile(core.resolve("build/libs/core.jar")));
             assertEquals(root.resolve("vectors").toString(), test.getAsJsonObject("environment").get("BC_TEST_DATA_HOME").getAsString());
             assertFalse(test.getAsJsonObject("environment").has("GITHUB_TOKEN"));
             assertEquals(1, test.getAsJsonArray("jvmArgs").asList().stream()
@@ -243,8 +281,9 @@ class BouncyCastleCheckpointTest {
             String destination = System.getProperty("sandbox.cleanup.gradleModelProbeOutput");
             if (destination != null) {
                 Path proof = Files.createDirectories(Path.of(destination));
-                for (String name : List.of("gradle.log", "model.json", "tasks.json"))
+                for (String name : List.of("gradle.log", "model.json", "tasks.json", "temporary-storage.properties"))
                     if (Files.exists(root.resolve(name))) Files.copy(root.resolve(name), proof.resolve(name));
+                if (Files.exists(root.resolve("tests"))) UpstreamCleanupTest.copyTree(root.resolve("tests"), proof.resolve("tests"));
             }
         }
     }

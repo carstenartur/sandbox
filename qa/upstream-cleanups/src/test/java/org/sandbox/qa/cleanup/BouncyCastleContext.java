@@ -57,6 +57,7 @@ final class BouncyCastleContext {
         context.identity.put("gradle", treeDigest(gradle, true));
         context.identity.put("source.commit", NativeBouncyCastle.COMMIT);
         context.identity.put("vectors.commit", data.headCommit());
+        context.identity.put("vectors.tree", NativeBouncyCastle.DATA_TREE);
         context.identity.put("prepared.inputs", portableMap(nativeBuild.preparedInputs()));
         context.identity.put("vectors.inputs", portableMap(data.fingerprints()));
         context.identity.put("gradle.version", model.get("gradleVersion").getAsString());

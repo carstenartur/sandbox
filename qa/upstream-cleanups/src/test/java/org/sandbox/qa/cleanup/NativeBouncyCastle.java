@@ -34,8 +34,11 @@ final class NativeBouncyCastle {
     static final String REF = "refs/tags/r1rv85v2";
     static final String COMMIT = "854bd5c4286e1530132418906bf6175da7d9d83c";
     static final String DATA_COMMIT = "ada04f6a4e53984e6a64a8524e02c616eb755712";
+    // The tree is part of the pinned upstream commit, not supplied by a reusable cache.
+    static final String DATA_TREE = "17aa9ed2a2d98d114b50951bd3bfe9a1fa1ac340";
     private static final long DATA_BYTES = 4_991_924_311L;
     private static final long REQUIRED_FREE_BYTES = 12_000_000_000L;
+    private static final long REUSE_FREE_BYTES = 3_000_000_000L;
     static final List<String> TESTS = List.of(":core:test", ":util:test", ":pg:test", ":pkix:test",
             ":prov:test", ":tls:test", ":test:test", ":mls:test", ":mail:test", ":prov:test25", ":tls:test25");
     private static final List<String> MODULES = List.of("core", "util", "pg", "pkix", "prov", "tls", "test", "mls", "mail", "jmail");
@@ -116,27 +119,48 @@ final class NativeBouncyCastle {
         compareTests(verified, verified);
         assertPreparedInputs();
         assertEquals(data.fingerprints(), vectorFingerprints(data.directory()), "Baseline tests changed pinned vectors");
+        BouncyCastleTemporaryOutputs.release(verified);
         baseline = verified;
     }
 
     static void requireVectorSpace(Path output, String phase) throws IOException {
+        // A borrowed, already allocated tree requires no clone or second working tree.
+        long required = reusableVectors() == null ? REQUIRED_FREE_BYTES : REUSE_FREE_BYTES;
         long available = Files.getFileStore(output).getUsableSpace();
         Files.writeString(output.resolve("space-" + phase + ".properties"),
-                "required.bytes=" + REQUIRED_FREE_BYTES + "\navailable.bytes=" + available + "\n");
-        assertTrue(available >= REQUIRED_FREE_BYTES, "Bouncy Castle qualification needs at least "
-                + REQUIRED_FREE_BYTES + " free bytes before the complete vector clone (working tree, Git history and reserve); "
-                + "available=" + available + " at " + output + ". Use a larger execution volume; no vectors were omitted.");
+                "required.bytes=" + required + "\navailable.bytes=" + available + "\nvector.mode="
+                + (reusableVectors() == null ? "CLONE" : "BORROW") + "\n");
+        assertTrue(available >= required, "Bouncy Castle qualification needs at least " + required
+                + " free bytes for " + (reusableVectors() == null ? "the full vector clone and builds" : "fresh builds and evidence")
+                + "; available=" + available + " at " + output + ". No vectors were omitted.");
     }
 
     static VectorData prepareVectors(Path output) throws Exception {
         requireVectorSpace(output, "vectors");
+        Path reusable = reusableVectors();
+        if (reusable != null) return BouncyCastleVectors.borrow(reusable, output,
+                URI.create("https://github.com/bcgit/bc-test-data.git"), "refs/heads/main", DATA_COMMIT,
+                DATA_TREE, 1851, DATA_BYTES);
         return exportVectors(output, URI.create("https://github.com/bcgit/bc-test-data.git"),
                 "refs/heads/main", DATA_COMMIT, 1851, DATA_BYTES);
     }
 
-    record VectorData(Path directory, String headCommit, Map<Path, String> fingerprints) implements AutoCloseable {
+    private static Path reusableVectors() {
+        String path = System.getProperty("sandbox.cleanup.bcTestData");
+        return path == null || path.isBlank() ? null : Path.of(path);
+    }
+
+    record VectorData(Path directory, String headCommit, Map<Path, String> fingerprints,
+            boolean owned, BouncyCastleVectors.Lease lease) implements AutoCloseable {
+        VectorData(Path directory, String headCommit, Map<Path, String> fingerprints) {
+            this(directory, headCommit, fingerprints, true, null);
+        }
         @Override public void close() throws IOException {
-            if (Files.exists(directory)) FileUtils.delete(directory.toFile(), FileUtils.RECURSIVE | FileUtils.RETRY);
+            try {
+                if (owned && Files.exists(directory)) FileUtils.delete(directory.toFile(), FileUtils.RECURSIVE | FileUtils.RETRY);
+            } finally {
+                if (lease != null) lease.close();
+            }
         }
     }
 
@@ -148,13 +172,13 @@ final class NativeBouncyCastle {
         boolean owned = false;
         try (var source = PinnedGitRepository.cloneAtCommit(privateClone, remote, ref, commit)) {
             assertEquals(commit, source.headCommit());
-            Map<Path, String> fingerprints = vectorFingerprints(source.directory());
-            var files = fingerprints.entrySet().stream().filter(entry -> !entry.getValue().equals("DIRECTORY"))
-                    .map(Map.Entry::getKey).toList();
-            assertEquals(expectedFiles, files.size(), "Incomplete pinned vector file inventory");
-            long bytes = 0;
-            for (Path path : files) bytes += Files.size(source.directory().resolve(path));
-            assertEquals(expectedBytes, bytes, "Incomplete pinned vector byte inventory");
+            var snapshot = BouncyCastleVectors.inspect(source.directory());
+            try (var repository = new FileRepositoryBuilder().setGitDir(privateClone.resolve(".git").toFile()).build()) {
+                assertEquals(repository.resolve("HEAD^{tree}").name(), snapshot.tree(), "Checkout differs from pinned Git objects");
+            }
+            if (DATA_COMMIT.equals(commit)) assertEquals(DATA_TREE, snapshot.tree(), "Pinned vector tree identity");
+            BouncyCastleVectors.assertInventory(snapshot, expectedFiles, expectedBytes);
+            Map<Path, String> fingerprints = snapshot.fingerprints();
             Files.createDirectory(directory);
             owned = true;
             // Same-volume renames preserve every name/byte without a second 4.65 GiB working tree.
@@ -163,9 +187,7 @@ final class NativeBouncyCastle {
                     Files.move(entry, directory.resolve(entry.getFileName()), StandardCopyOption.ATOMIC_MOVE);
             }
             assertEquals(fingerprints, vectorFingerprints(directory), "Export changed pinned vector paths or bytes");
-            Files.writeString(output.resolve("test-data-identity.txt"), remote + "\n" + ref + "\n" + commit + "\n");
-            Files.write(output.resolve("test-data-sha256.tsv"), fingerprints.entrySet().stream()
-                    .map(entry -> entry.getKey() + "\t" + entry.getValue()).toList());
+            BouncyCastleVectors.writeReceipt(output, remote, ref, commit, snapshot, "OWNED_EXPORT", directory);
             // The fixture closes JGit before deleting its now metadata-only private checkout.
             return new VectorData(directory, commit, Map.copyOf(fingerprints));
         } catch (Exception | Error failure) {
@@ -245,6 +267,7 @@ final class NativeBouncyCastle {
                     assertEquals(originalInputs, inputFingerprints(), "Native input inventory was not restored");
                     Files.write(output.resolve("native-qualification.tsv"), receipts);
                 }
+                if (mode.equals("EXECUTED")) BouncyCastleTemporaryOutputs.release(verified);
             }
             assertEquals(executions.size(), receipts.size(), "Incomplete native qualification");
             assertEquals(originalData, vectorFingerprints(data.directory()), "Pinned vectors changed before final acceptance");
@@ -309,6 +332,7 @@ final class NativeBouncyCastle {
                 "--init-script", initScript.toString(), "-Dsandbox.bc.results=" + results,
                 "-Dsandbox.bc.outcomes=" + evidence.resolve("tasks.json"),
                 "-Dsandbox.bc.model=" + output.resolve("bc-model.json")));
+        if (tests) command.add("-Dsandbox.bc.temporary=" + Files.createDirectory(evidence.resolve("temporary-test-output")));
         // Recompile against fresh output so stale classes cannot satisfy a removed declaration.
         command.addAll(MODULES.stream().map(module -> ":" + module + ":clean").toList());
         command.add(model ? "sandboxModel" : "sandboxCompile");
@@ -437,9 +461,11 @@ final class NativeBouncyCastle {
     }
 
     static Map<Path, String> vectorFingerprints(Path checkout) throws Exception {
+        checkout = BouncyCastleVectors.checkedDirectory(checkout);
+        final Path root = checkout;
         var result = new TreeMap<Path, String>();
         try (var paths = Files.walk(checkout)) {
-            for (Path path : paths.filter(path -> !path.equals(checkout) && !path.startsWith(checkout.resolve(".git"))).toList()) {
+            for (Path path : paths.filter(path -> !path.equals(root) && !path.startsWith(root.resolve(".git"))).toList()) {
                 assertFalse(Files.isSymbolicLink(path), "Unexpected vector symlink: " + path);
                 if (Files.isDirectory(path)) result.put(checkout.relativize(path), "DIRECTORY");
                 else {
