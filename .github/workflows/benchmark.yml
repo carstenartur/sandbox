@@ -148,14 +148,35 @@ jobs:
 
       - name: Verify preinstalled Eclipse desktop runtime
         uses: ./sandbox/.github/actions/verify-eclipse-desktop-runtime
-      - name: Verify additional SWT test dependencies
+      - name: Ensure additional SWT test dependencies
         shell: bash
         run: |
           set -euo pipefail
+          missing_packages=()
+          for package in dbus-daemon libwebkit2gtk-4.1-0 ripgrep; do
+            status="$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)"
+            if [[ "$status" != 'install ok installed' ]]; then
+              missing_packages+=("$package")
+            fi
+          done
+          if ((${#missing_packages[@]})); then
+            # Avoid the runner's HTTP mirror fallback and leave its APT configuration intact.
+            sources="$(mktemp)"
+            trap 'rm -f "$sources"' EXIT
+            printf '%s\n' \
+              'deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble main universe' \
+              'deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble-updates main universe' \
+              'deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://security.ubuntu.com/ubuntu noble-security main universe' > "$sources"
+            apt_options=(-o "Dir::Etc::sourcelist=$sources" -o Dir::Etc::sourceparts=-
+              -o Acquire::https::Timeout=30 -o Acquire::Retries=2 -o APT::Update::Error-Mode=any)
+            sudo timeout --kill-after=30s 10m apt-get "${apt_options[@]}" update
+            sudo timeout --kill-after=30s 10m apt-get "${apt_options[@]}" install \
+              -y --no-install-recommends "${missing_packages[@]}"
+          fi
           for executable in dbus-run-session dbus-daemon rg; do
             command -v "$executable"
           done
-          for package in dbus-daemon libwebkit2gtk-4.1-0; do
+          for package in dbus-daemon libwebkit2gtk-4.1-0 ripgrep; do
             test "$(dpkg-query -W -f='${Status}' "$package")" = 'install ok installed'
           done
       - name: Verify pinned sources and produce ordinary Apply patch
