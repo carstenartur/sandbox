@@ -146,11 +146,18 @@ jobs:
         with:
           sandbox-directory: sandbox
 
-      - name: Install GTK and headless display dependencies
+      - name: Verify preinstalled Eclipse desktop runtime
+        uses: ./sandbox/.github/actions/verify-eclipse-desktop-runtime
+      - name: Verify additional SWT test dependencies
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            xvfb xauth dbus-daemon libgtk-3-0 libwebkit2gtk-4.1-0 ripgrep
+          set -euo pipefail
+          for executable in dbus-run-session dbus-daemon rg; do
+            command -v "$executable"
+          done
+          for package in dbus-daemon libwebkit2gtk-4.1-0; do
+            test "$(dpkg-query -W -f='${Status}' "$package")" = 'install ok installed'
+          done
       - name: Verify pinned sources and produce ordinary Apply patch
         working-directory: sandbox
         env:
