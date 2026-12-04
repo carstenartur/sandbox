@@ -45,6 +45,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.sandbox.jdt.internal.corext.fix2.MYCleanUpConstants;
+import org.sandbox.jdt.internal.ui.fix.JUnitCleanUp;
 import org.sandbox.jdt.internal.ui.fix.JUnitCleanUpCore;
 import org.sandbox.jdt.triggerpattern.cleanup.HintFileFixCore;
 import org.sandbox.jdt.ui.tests.quickfix.rules.CompilerDiagnosticAssertions;
@@ -127,6 +128,36 @@ class JUnitTargetRuntimeSafetyTest {
 		ICompilationUnit base= unit("Base", "public abstract class Base extends junit.framework.TestCase { public void testInherited() { assertTrue(true); } }");
 		ICompilationUnit leaf= unit("Leaf", "public class Leaf extends Base { public void testLocal() { assertEquals(1, 1); } }");
 		applyCleanup(new ICompilationUnit[] { base, leaf }, migrationOptions(), true, "org.junit.jupiter.api.Test");
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans= { false, true })
+	void coordinatedScopeAndPreviewRequireTheActualTargetRuntime(boolean jupiterAvailable) throws Exception {
+		if (jupiterAvailable) addJupiter();
+		ICompilationUnit fixture= unit("SharedResource",
+				"public class SharedResource extends org.junit.rules.ExternalResource {"
+				+ " @Override protected void before() throws Throwable {} @Override protected void after() {} }");
+		ICompilationUnit consumer= unit("RuleUser",
+				"public class RuleUser { @org.junit.Rule public SharedResource resource = new SharedResource(); }");
+		var options= Map.of(MYCleanUpConstants.JUNIT_CLEANUP, CleanUpOptions.TRUE,
+				MYCleanUpConstants.JUNIT_CLEANUP_4_RULEEXTERNALRESOURCE, CleanUpOptions.TRUE);
+		var cleanup= new JUnitCleanUp(options);
+		var units= new ICompilationUnit[] { fixture, consumer };
+		var diagnostics= CompilerDiagnosticAssertions.capture(units);
+		var classpath= List.of(project.getRawClasspath());
+		try {
+			var scope= cleanup.expandCleanUpScope(project, List.of(fixture), null);
+			assertEquals(jupiterAvailable ? Set.of(fixture, consumer) : Set.of(), Set.copyOf(scope));
+			assertFalse(cleanup.checkPreConditions(project, units, null).hasFatalError());
+			assertEquals(jupiterAvailable ? 1 : 0, cleanup.getCoordinatedCleanUpPreview(project).size());
+			if (!jupiterAvailable) {
+				for (ICompilationUnit unit : units) assertNull(cleanup.createFix(new CleanUpContext(unit, parse(unit))));
+			}
+			assertEquals(classpath, List.of(project.getRawClasspath()));
+			diagnostics.assertRestored();
+		} finally {
+			cleanup.checkPostConditions(null);
+		}
 	}
 
 	@Test
