@@ -139,8 +139,20 @@ jobs:
         with:
           java-version: '25.0.5+8'
           distribution: temurin
-          cache: maven
-          cache-dependency-path: sandbox/qa/math-optimization/pom.xml
+      - name: Cache pinned SWT Maven Wrapper
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/wrapper/dists
+          key: maven-wrapper-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('sandbox/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Cache SWT mathematics Maven dependencies
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-swt-math-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('sandbox/**/pom.xml', 'sandbox/**/.mvn/extensions.xml', 'sandbox/.mvn/**', 'sandbox/sandbox_target/*.target', 'sandbox/sandbox_math_cleanup/lib/qualification.json', 'sandbox/qa/regelsuche-sdk-bootstrap/src/main/**/*.java', 'sandbox/.github/workflows/benchmark.yml', 'sandbox/.github/actions/provision-regelsuche/action.yml') }}
+          restore-keys: |
+            maven-swt-math-v1-${{ runner.os }}-${{ runner.arch }}-
+            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
+            ${{ runner.os }}-maven-
       - name: Provision the pinned mathematics SDK
         uses: ./sandbox/.github/actions/provision-regelsuche
         with:
