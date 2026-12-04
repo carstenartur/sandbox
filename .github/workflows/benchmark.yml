@@ -360,7 +360,7 @@ jobs:
     needs: jdt-product
     if: >-
       (github.event.action != 'labeled' || github.event.label.name == 'cleanup-upstream-qa') &&
-      (inputs.cleanup_upstream == true || inputs.cleanup_bc == true ||
+      (inputs.cleanup_upstream == true ||
        (github.event_name == 'pull_request' &&
         contains(github.event.pull_request.labels.*.name, 'cleanup-upstream-qa')))
     runs-on: ubuntu-24.04
@@ -368,7 +368,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        family: ${{ fromJSON(inputs.cleanup_bc && (inputs.cleanup_upstream && '["core","ui","swt","bc"]' || '["bc"]') || '["core","ui","swt"]') }}
+        family: [core, ui, swt]
     permissions:
       contents: read
     env:
@@ -384,7 +384,6 @@ jobs:
           distribution: temurin
           java-version: '25.0.5+8'
       - name: Restore shared reactor dependencies
-        if: matrix.family != 'bc'
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
@@ -405,7 +404,6 @@ jobs:
           dbus-run-session -- xvfb-run -a -s '-screen 0 1280x1024x24 -noreset'
           ./mvnw --batch-mode --no-transfer-progress -f qa/upstream-cleanups/pom.xml
           -Dsandbox.cleanup.family=${{ matrix.family }}
-          ${{ matrix.family == 'bc' && '-Dsandbox.cleanup.workers=1' || '' }}
           -Dsandbox.cleanup.productArtifact="$GITHUB_WORKSPACE/jdt-product"
           -Dsandbox.cleanup.output="$GITHUB_WORKSPACE/cleanup-evidence-${{ matrix.family }}"
           test
@@ -418,6 +416,208 @@ jobs:
           path: |
             cleanup-evidence-${{ matrix.family }}/
             sandbox/qa/upstream-cleanups/target/surefire-reports/
+
+  bc-matrix:
+    name: Complete BC baseline and cleanup matrix
+    needs: jdt-product
+    if: inputs.cleanup_bc == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions:
+      contents: read
+    outputs:
+      checkpoint_sha: ${{ steps.matrix.outputs.checkpoint_sha }}
+      deltas: ${{ steps.matrix.outputs.deltas }}
+      has_deltas: ${{ steps.matrix.outputs.has_deltas }}
+    env:
+      MAVEN_OPTS: -Declipse.p2.mirrors=false
+      SWT_GTK4: '0'
+      GDK_BACKEND: x11
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: sandbox
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25.0.5+8'
+      - name: Verify preinstalled Eclipse desktop runtime
+        uses: ./sandbox/.github/actions/verify-eclipse-desktop-runtime
+      - name: Ensure additional BC display dependencies
+        timeout-minutes: 22
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing_packages=()
+          for package in dbus-daemon libwebkit2gtk-4.1-0; do
+            if [[ "$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)" != 'install ok installed' ]]; then
+              missing_packages+=("$package")
+            fi
+          done
+          if ((${#missing_packages[@]})); then
+            sources="$(mktemp)"
+            trap 'rm -f "$sources"' EXIT
+            printf '%s\n' \
+              'deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble main universe' \
+              'deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble-updates main universe' \
+              'deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://security.ubuntu.com/ubuntu noble-security main universe' > "$sources"
+            apt_options=(-o "Dir::Etc::sourcelist=$sources" -o Dir::Etc::sourceparts=-
+              -o Acquire::https::Timeout=30 -o Acquire::Retries=2 -o APT::Update::Error-Mode=any)
+            sudo timeout --kill-after=30s 10m apt-get "${apt_options[@]}" update
+            sudo timeout --kill-after=30s 10m apt-get "${apt_options[@]}" install \
+              -y --no-install-recommends "${missing_packages[@]}"
+          fi
+          command -v dbus-run-session
+          command -v dbus-daemon
+          for package in dbus-daemon libwebkit2gtk-4.1-0; do
+            test "$(dpkg-query -W -f='${Status}' "$package")" = 'install ok installed'
+          done
+      - uses: actions/download-artifact@v8
+        with:
+          name: jdt-math-product
+          path: jdt-product
+      - name: Execute full native baseline and all 1178 cleanup pairs
+        id: matrix
+        working-directory: sandbox
+        run: >-
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1280x1024x24 -noreset'
+          ./mvnw --batch-mode --no-transfer-progress -f qa/upstream-cleanups/pom.xml
+          -Dsandbox.cleanup.family=bc -Dsandbox.cleanup.bcPhase=matrix
+          -Dsandbox.cleanup.workers=1
+          -Dsandbox.cleanup.githubOutput="$GITHUB_OUTPUT"
+          -Dsandbox.cleanup.productArtifact="$GITHUB_WORKSPACE/jdt-product"
+          -Dsandbox.cleanup.output="$GITHUB_WORKSPACE/bc-matrix-evidence"
+          test
+      - name: Publish the sealed successful matrix checkpoint
+        uses: actions/upload-artifact@v7
+        with:
+          name: bc-matrix-checkpoint
+          include-hidden-files: true
+          if-no-files-found: error
+          path: bc-matrix-evidence/checkpoint/
+          retention-days: 14
+      - name: Retain matrix failures and execution reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bc-matrix-execution-${{ github.run_attempt }}
+          include-hidden-files: true
+          path: |
+            bc-matrix-evidence/
+            !bc-matrix-evidence/checkpoint/
+            sandbox/qa/upstream-cleanups/target/surefire-reports/
+          retention-days: 14
+
+  bc-native:
+    name: Complete BC native delta ${{ matrix.digest }}
+    needs: bc-matrix
+    if: needs.bc-matrix.outputs.has_deltas == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.bc-matrix.outputs.deltas) }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: sandbox
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25.0.5+8'
+      - uses: actions/download-artifact@v8
+        with:
+          name: jdt-math-product
+          path: jdt-product
+      - uses: actions/download-artifact@v8
+        with:
+          name: bc-matrix-checkpoint
+          path: bc-checkpoint
+      - name: Verify fresh context and execute all eleven native test tasks
+        working-directory: sandbox
+        run: >-
+          ./mvnw --batch-mode --no-transfer-progress -f qa/upstream-cleanups/pom.xml
+          -Dsandbox.cleanup.family=bc -Dsandbox.cleanup.bcPhase=native
+          -Dsandbox.cleanup.workers=1
+          -Dsandbox.cleanup.delta=${{ matrix.digest }}
+          -Dsandbox.cleanup.checkpoint="$GITHUB_WORKSPACE/bc-checkpoint"
+          -Dsandbox.cleanup.checkpointSha=${{ needs.bc-matrix.outputs.checkpoint_sha }}
+          -Dsandbox.cleanup.productArtifact="$GITHUB_WORKSPACE/jdt-product"
+          -Dsandbox.cleanup.output="$GITHUB_WORKSPACE/bc-native-evidence"
+          test
+      - name: Publish this complete native result
+        uses: actions/upload-artifact@v7
+        with:
+          name: bc-native-result-${{ matrix.digest }}
+          include-hidden-files: true
+          if-no-files-found: error
+          path: bc-native-evidence/native-result/
+          retention-days: 14
+      - name: Retain native failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bc-native-failure-${{ matrix.digest }}-${{ github.run_attempt }}
+          include-hidden-files: true
+          path: |
+            bc-native-evidence/
+            sandbox/qa/upstream-cleanups/target/surefire-reports/
+          retention-days: 14
+
+  bc-aggregate:
+    name: Verify complete BC qualification
+    needs: [bc-matrix, bc-native]
+    if: ${{ always() && needs.bc-matrix.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: sandbox
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25.0.5+8'
+      - uses: actions/download-artifact@v8
+        with:
+          name: jdt-math-product
+          path: jdt-product
+      - uses: actions/download-artifact@v8
+        with:
+          name: bc-matrix-checkpoint
+          path: bc-checkpoint
+      - uses: actions/download-artifact@v8
+        if: needs.bc-matrix.outputs.has_deltas == 'true'
+        with:
+          pattern: bc-native-result-*
+          path: bc-native-results
+          merge-multiple: false
+      - name: Require every matrix assignment and complete native result in Java
+        working-directory: sandbox
+        run: >-
+          ./mvnw --batch-mode --no-transfer-progress -f qa/upstream-cleanups/pom.xml
+          -Dsandbox.cleanup.family=bc -Dsandbox.cleanup.bcPhase=aggregate
+          -Dsandbox.cleanup.checkpoint="$GITHUB_WORKSPACE/bc-checkpoint"
+          -Dsandbox.cleanup.checkpointSha=${{ needs.bc-matrix.outputs.checkpoint_sha }}
+          -Dsandbox.cleanup.nativeResults="$GITHUB_WORKSPACE/bc-native-results"
+          -Dsandbox.cleanup.productArtifact="$GITHUB_WORKSPACE/jdt-product"
+          -Dsandbox.cleanup.output="$GITHUB_WORKSPACE/bc-aggregate-evidence"
+          test
+      - name: Retain the full-coverage decision and comparison receipts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bc-complete-qualification-${{ github.run_attempt }}
+          include-hidden-files: true
+          path: |
+            bc-aggregate-evidence/
+            sandbox/qa/upstream-cleanups/target/surefire-reports/
+          retention-days: 14
 
   benchmark:
     needs: benchmark-scope

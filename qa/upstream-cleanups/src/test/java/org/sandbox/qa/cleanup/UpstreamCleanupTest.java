@@ -31,6 +31,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
@@ -179,7 +180,7 @@ class UpstreamCleanupTest {
         verifyProfiles(FIXTURES.resolve("profiles"));
     }
 
-    private static Set<String> verifyProfiles(Path directory) throws IOException {
+    static Set<String> verifyProfiles(Path directory) throws IOException {
         List<String[]> contract = PROFILE_CONTRACT.lines().map(row -> row.split(" ")).toList();
         Set<String> expected = contract.stream().map(entries -> entries[0]).collect(Collectors.toCollection(TreeSet::new));
         assertEquals(31, contract.size(), "The corpus must keep all 31 explicit profiles");
@@ -298,6 +299,9 @@ class UpstreamCleanupTest {
     void pinnedUpstreamSourcesPreserveCompilerDiagnostics() throws Exception {
         Set<String> profiles = verifyProfiles(FIXTURES.resolve("profiles"));
         String family = required("family");
+        String phase = System.getProperty("sandbox.cleanup.bcPhase", "end-to-end");
+        assertTrue(Set.of("end-to-end", "matrix", "native", "aggregate").contains(phase), "Unknown BC qualification phase");
+        assertTrue(family.equals("bc") || phase.equals("end-to-end"), "Phases apply only to native BC qualification");
         String remote = switch (family) {
             case "core", "ui" -> "https://github.com/eclipse-jdt/eclipse.jdt." + family + ".git";
             case "swt" -> "https://github.com/eclipse-platform/eclipse.platform.swt.git";
@@ -314,6 +318,10 @@ class UpstreamCleanupTest {
         String productCommit;
         try (var repository = new FileRepositoryBuilder().findGitDir(ROOT.toFile()).build()) {
             productCommit = repository.resolve(Constants.HEAD).name();
+            if (!phase.equals("end-to-end")) {
+                assertTrue(new org.eclipse.jgit.api.Git(repository).status().call().isClean(),
+                        "Portable qualification requires the exact clean harness checkout");
+            }
         }
         Path artifact = Path.of(required("productArtifact")).toRealPath();
         Path archive = verifyProductArtifact(artifact, productCommit);
@@ -321,11 +329,15 @@ class UpstreamCleanupTest {
         Path runtime = output.resolve("runtime");
         assertFalse(Files.exists(output), "Use a fresh evidence directory: " + output);
         Files.createDirectories(output);
-        if (family.equals("bc")) NativeBouncyCastle.requireVectorSpace(output, "initial");
+        if (family.equals("bc") && !phase.equals("aggregate")) NativeBouncyCastle.requireVectorSpace(output, "initial");
         String ref = family.equals("bc") ? NativeBouncyCastle.REF : "refs/tags/R4_41";
         Files.writeString(output.resolve("source-identity.txt"), remote + "\n" + ref + "\n" + commit + "\n");
         Files.writeString(output.resolve("product-commit.txt"), productCommit + "\n");
         Files.copy(artifact.resolve("SHA256SUMS"), output.resolve("product-SHA256SUMS"));
+        if (phase.equals("native") || phase.equals("aggregate")) {
+            executeBcConsumer(output, productCommit, profiles, phase);
+            return;
+        }
         Files.createDirectory(runtime);
         Path extractionLog = output.resolve("product-extract.log");
         var extraction = new ProcessBuilder("tar", "-xzf", archive.toString(), "-C", runtime.toString())
@@ -346,6 +358,8 @@ class UpstreamCleanupTest {
             var nativeBuild = new NativeBouncyCastle(checkout, output, output.resolve("helper-inputs"));
             try (var vectors = family.equals("bc") ? NativeBouncyCastle.prepareVectors(output) : null) {
                 if (family.equals("bc")) nativeBuild.prepareAndTestBaseline(vectors);
+                Map<String, String> matrixContext = phase.equals("matrix")
+                        ? BouncyCastleContext.capture(checkout, output, vectors, nativeBuild) : Map.of();
                 int exit = launch(runtime, output, checkout, output.resolve("helper-inputs/profiles"),
                         output.resolve("corpus"), family, 330);
                 if (family.equals("bc")) nativeBuild.assertPreparedInputs();
@@ -364,8 +378,15 @@ class UpstreamCleanupTest {
                     case "bc" -> 38;
                     default -> throw new IllegalArgumentException(family);
                 });
-                if (family.equals("bc")) nativeBuild.verifyVariants(vectors);
-                Files.writeString(output.resolve("qualification-status.txt"), "PASS\n");
+                if (phase.equals("matrix")) {
+                    assertEquals(matrixContext, BouncyCastleContext.capture(checkout, output, vectors, nativeBuild),
+                            "JDT execution changed the prepared native context");
+                    BouncyCastleCheckpoint.create(checkout, output, productCommit, matrixContext, nativeBuild, profiles);
+                    Files.writeString(output.resolve("qualification-status.txt"), "MATRIX_COMPLETE\n");
+                } else {
+                    if (family.equals("bc")) nativeBuild.verifyVariants(vectors);
+                    Files.writeString(output.resolve("qualification-status.txt"), "PASS\n");
+                }
             } catch (Exception | AssertionError failure) {
                 Files.writeString(output.resolve("qualification-status.txt"), "FAIL\n" + failure + "\n");
                 throw failure;
@@ -375,6 +396,59 @@ class UpstreamCleanupTest {
                 else copyTree(checkout, output.resolve("last-checkout"));
             }
         }
+    }
+
+    private static void executeBcConsumer(Path output, String commit, Set<String> profiles, String phase) throws Exception {
+        try {
+            var checkpoint = BouncyCastleCheckpoint.read(Path.of(required("checkpoint")).toRealPath(),
+                    required("checkpointSha"), commit, profiles, output.resolve("checkpoint-verification"));
+            assertEquals(BouncyCastleContext.treeDigest(FIXTURES, false), checkpoint.matrix().context().get("helper.inputs"),
+                    "Current helper/profile sources differ from the matrix");
+            assertEquals(NativeBouncyCastle.hash(output.resolve("product-SHA256SUMS")),
+                    checkpoint.matrix().context().get("product.checksums"), "The actual product archive differs from the matrix");
+            if (phase.equals("aggregate")) {
+                BouncyCastleCheckpoint.aggregate(checkpoint, Path.of(required("nativeResults")), commit, output);
+                return;
+            }
+            String digest = required("delta");
+            Map<Path, byte[]> delta = BouncyCastleCheckpoint.delta(checkpoint, digest);
+            copyTree(FIXTURES, output.resolve("helper-inputs"));
+            String helper = "org.sandbox.qa.cleanup.corpus_1.0.0.jar";
+            // Reuse the actual matrix helper bytes; no replacement runtime or helper is built here.
+            Files.copy(checkpoint.root().resolve(helper), output.resolve(helper));
+            Path checkout = output.resolve("upstream");
+            try (var source = PinnedGitRepository.cloneAt(checkout, URI.create("https://github.com/bcgit/bc-java.git"),
+                    NativeBouncyCastle.REF, NativeBouncyCastle.COMMIT)) {
+                assertEquals(NativeBouncyCastle.COMMIT, source.headCommit());
+                var nativeBuild = new NativeBouncyCastle(checkout, output, output.resolve("helper-inputs"));
+                try (var vectors = NativeBouncyCastle.prepareVectors(output)) {
+                    nativeBuild.prepare(vectors);
+                    var before = BouncyCastleContext.capture(checkout, output, vectors, nativeBuild);
+                    assertEquals(checkpoint.matrix().context(), before, "Fresh native inputs differ from the sealed baseline");
+                    NativeBouncyCastle.assertNoNewWarnings(checkpoint.baseline().resolve("gradle.log"),
+                            output.resolve("native/compile-baseline/gradle.log"), Path.of(checkpoint.matrix().originalCheckout()), checkout);
+                    Path run = nativeBuild.verifyDelta(vectors, delta, checkpoint.baseline(), Path.of(checkpoint.matrix().originalCheckout()));
+                    var after = BouncyCastleContext.capture(checkout, output, vectors, nativeBuild);
+                    BouncyCastleCheckpoint.writeNative(checkpoint, digest, commit, checkout, output, before, after, run);
+                    Files.writeString(output.resolve("qualification-status.txt"), "NATIVE_DELTA_COMPLETE\n");
+                } finally {
+                    copyJavaInputs(checkout, output.resolve("last-java-inputs"));
+                }
+            }
+        } catch (Exception | AssertionError failure) {
+            Files.writeString(output.resolve("qualification-status.txt"), "FAIL\n" + failure + "\n");
+            throw failure;
+        }
+    }
+
+    static void verifyBcCorpus(Path corpus, Set<String> profiles) throws Exception {
+        Properties receipt = properties(corpus.resolve("receipt.properties"));
+        assertEquals("PASS", receipt.getProperty("status"), "A failed matrix is diagnostic evidence only");
+        assertTrue(Integer.parseInt(receipt.getProperty("source.units", "0")) > 0, "No source units checked");
+        assertEquals("25", receipt.getProperty("registrations"), "Incomplete installed cleanup registry");
+        for (String guard : List.of("diagnostic.scope.regression", "bc.apply.scope.regression", "bc.sm4.warning.regression"))
+            assertEquals("PASS", receipt.getProperty(guard), "Missing matrix regression guard: " + guard);
+        verifyCoverage(corpus, receipt, profiles, 38);
     }
 
     private static void provisionUpstreamTestSupport(Path runtime, Path output) throws Exception {
@@ -567,7 +641,7 @@ class UpstreamCleanupTest {
         });
     }
 
-    private static Properties properties(Path path) throws IOException {
+    static Properties properties(Path path) throws IOException {
         var result = new Properties();
         try (var input = Files.newInputStream(path)) { result.load(input); }
         return result;

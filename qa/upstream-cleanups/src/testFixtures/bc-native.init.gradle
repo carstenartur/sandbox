@@ -69,6 +69,10 @@ gradle.projectsEvaluated {
 
     def compile = root.tasks.register('sandboxCompile') {
         dependsOn sourceProjects.collect { it.tasks.withType(JavaCompile) }
+        // Materialize the unchanged runtime resources before sealing a portable baseline.
+        dependsOn sourceProjects.collectMany { project ->
+            project.extensions.getByType(SourceSetContainer).collect { project.tasks.named(it.classesTaskName) }
+        }
         dependsOn sourceProjects.findAll { it != root }.collect { it.tasks.named('jar') }
     }
     root.tasks.register('sandboxModel') {
@@ -101,6 +105,8 @@ gradle.projectsEvaluated {
                             classpath: task.classpath.files.collect(absolutePath),
                             sourcepath: task.options.sourcepath?.files?.collect(absolutePath) ?: [],
                             compilerArgs: task.options.allCompilerArgs,
+                            annotationProcessorPath: task.options.annotationProcessorPath?.files?.collect(absolutePath) ?: [],
+                            compilerJvmArgs: task.options.forkOptions.allJvmArgs,
                             destination: absolutePath(task.destinationDirectory.get().asFile)
                         ])
                     }
@@ -108,11 +114,36 @@ gradle.projectsEvaluated {
             }
             def model = [
                 gradleVersion: gradle.gradleVersion,
+                gradleHome: absolutePath(gradle.gradleHomeDir),
+                gradleUserHome: absolutePath(gradle.gradleUserHomeDir),
+                nativeHome: System.getProperty('user.home'),
+                javaHome: System.getProperty('java.home'),
                 javaVersion: System.getProperty('java.version'),
+                gradleJvmArgs: java.lang.management.ManagementFactory.runtimeMXBean.inputArguments,
+                buildClasspaths: root.allprojects.sort { it.path }.collect { project ->
+                    [project: project.path, classpath: project.buildscript.configurations.classpath.files.collect(absolutePath)]
+                },
+                outputs: sourceProjects.collectMany { project ->
+                    def paths = project.extensions.getByType(SourceSetContainer).collectMany { it.output.files.collect(absolutePath) }
+                    if (project != root) paths.add(absolutePath(project.tasks.named('jar').get().archiveFile.get().asFile))
+                    paths
+                }.unique().sort(),
+                maxWorkers: gradle.startParameter.maxWorkerCount,
                 views: views.sort { it.name },
                 empty: empty.sort { it.name },
                 tests: tests.collect { test ->
-                    [task: test.path, xmlDirectory: absolutePath(test.reports.junitXml.outputLocation.get().asFile)]
+                    [task: test.path, xmlDirectory: absolutePath(test.reports.junitXml.outputLocation.get().asFile),
+                     javaHome: absolutePath(test.javaLauncher.get().metadata.installationPath.asFile),
+                     classpath: test.classpath.files.collect(absolutePath),
+                     classes: test.testClassesDirs.files.collect(absolutePath),
+                     jvmArgs: test.allJvmArgs,
+                     systemProperties: test.systemProperties,
+                     environment: test.environment, workingDir: absolutePath(test.workingDir),
+                     includes: test.includes.sort(), excludes: test.excludes.sort(),
+                     filterIncludes: test.filter.includePatterns.sort(), filterExcludes: test.filter.excludePatterns.sort(),
+                     minHeapSize: test.minHeapSize, maxHeapSize: test.maxHeapSize,
+                     maxParallelForks: test.maxParallelForks, forkEvery: test.forkEvery,
+                     enableAssertions: test.enableAssertions, framework: test.options.class.name]
                 }
             ]
             writeJson(root.file(System.getProperty('sandbox.bc.model')), model)

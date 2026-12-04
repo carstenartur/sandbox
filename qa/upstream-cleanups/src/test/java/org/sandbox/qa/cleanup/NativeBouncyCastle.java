@@ -33,7 +33,7 @@ import com.google.gson.JsonObject;
 final class NativeBouncyCastle {
     static final String REF = "refs/tags/r1rv85v2";
     static final String COMMIT = "854bd5c4286e1530132418906bf6175da7d9d83c";
-    private static final String DATA_COMMIT = "ada04f6a4e53984e6a64a8524e02c616eb755712";
+    static final String DATA_COMMIT = "ada04f6a4e53984e6a64a8524e02c616eb755712";
     private static final long DATA_BYTES = 4_991_924_311L;
     private static final long REQUIRED_FREE_BYTES = 12_000_000_000L;
     static final List<String> TESTS = List.of(":core:test", ":util:test", ":pg:test", ":pkix:test",
@@ -56,11 +56,18 @@ final class NativeBouncyCastle {
         this.initScript = fixtures.resolve("bc-native.init.gradle");
     }
 
+    BouncyCastleModel model() { return sourceModel; }
+    Map<Path, String> preparedInputs() { return preparedInputs; }
+
     void prepare() throws Exception {
+        prepare(null);
+    }
+
+    void prepare(VectorData data) throws Exception {
         Map<Path, String> original = trackedFingerprints(checkout);
         var stamps = new TreeMap<Path, byte[]>();
         for (String path : STAMPED) stamps.put(Path.of(path), Files.readAllBytes(checkout.resolve(path)));
-        Path compilation = run("compile-baseline", null, false, true);
+        Path compilation = run("compile-baseline", data == null ? null : data.directory(), false, true);
         var actual = trackedFingerprints(checkout);
         var changed = new TreeSet<>(original.keySet());
         changed.addAll(actual.keySet());
@@ -102,10 +109,10 @@ final class NativeBouncyCastle {
     }
 
     void prepareAndTestBaseline(VectorData data) throws Exception {
-        prepare();
+        prepare(data);
         assertEquals(DATA_COMMIT, data.headCommit());
         assertEquals(data.fingerprints(), vectorFingerprints(data.directory()), "Preparation changed pinned vectors");
-        Path verified = run("baseline", data.directory(), true, false);
+        Path verified = run("baseline", data.directory(), true, true);
         compareTests(verified, verified);
         assertPreparedInputs();
         assertEquals(data.fingerprints(), vectorFingerprints(data.directory()), "Baseline tests changed pinned vectors");
@@ -244,6 +251,52 @@ final class NativeBouncyCastle {
         }
     }
 
+    /** Executes one complete assigned delta from a separately verified portable matrix. */
+    Path verifyDelta(VectorData data, Map<Path, byte[]> delta, Path verifiedBaseline, Path baselineCheckout) throws Exception {
+        assertFalse(delta.isEmpty(), "Unchanged mappings reuse the full baseline and are not native jobs");
+        assertPreparedInputs();
+        assertEquals(data.fingerprints(), vectorFingerprints(data.directory()), "Vectors changed before native execution");
+        var original = new TreeMap<Path, byte[]>();
+        for (var entry : delta.entrySet()) {
+            Path path = checkout.resolve(entry.getKey()).normalize();
+            assertTrue(path.startsWith(checkout) && !entry.getKey().isAbsolute(), "Delta escapes native checkout");
+            byte[] bytes = Files.exists(path) ? Files.readAllBytes(path) : null;
+            assertFalse(Arrays.equals(bytes, entry.getValue()), "Native delta contains unchanged bytes");
+            original.put(path, bytes);
+        }
+        Path verified;
+        try {
+            for (var entry : delta.entrySet()) writeOrDelete(checkout.resolve(entry.getKey()), entry.getValue());
+            // Export the compiler/test model of THIS execution, not the preparation model.
+            verified = run("delta-" + deltaDigest(delta), data.directory(), true, true);
+            assertEquals(data.fingerprints(), vectorFingerprints(data.directory()), "Native tests changed pinned vectors");
+            compareTests(verifiedBaseline, verified);
+            assertNoNewWarnings(verifiedBaseline.resolve("gradle.log"), verified.resolve("gradle.log"), baselineCheckout, checkout);
+            var expected = new TreeMap<>(preparedInputs);
+            for (var entry : delta.entrySet()) {
+                if (entry.getValue() == null) expected.remove(entry.getKey());
+                else expected.put(entry.getKey(), hash(entry.getValue()));
+            }
+            var actual = inputFingerprints();
+            assertEquals(expected, actual, "Native build changed inputs beyond the exact cleanup delta");
+            var portable = new TreeMap<String, String>();
+            actual.forEach((path, hash) -> portable.put(path.toString().replace('\\', '/'), hash));
+            Files.writeString(verified.resolve("inputs-after-native.json"), new com.google.gson.Gson().toJson(portable));
+            for (var entry : delta.entrySet()) {
+                Path path = checkout.resolve(entry.getKey());
+                assertArrayEquals(entry.getValue(), Files.exists(path) ? Files.readAllBytes(path) : null,
+                        "Native build overwrote a cleanup change: " + entry.getKey());
+            }
+        } finally {
+            for (var entry : original.entrySet()) writeOrDelete(entry.getKey(), entry.getValue());
+            assertPreparedInputs();
+            for (var entry : original.entrySet()) assertArrayEquals(entry.getValue(),
+                    Files.exists(entry.getKey()) ? Files.readAllBytes(entry.getKey()) : null, "Delta was not restored");
+        }
+        assertEquals(data.fingerprints(), vectorFingerprints(data.directory()), "Vectors changed before native acceptance");
+        return verified;
+    }
+
     private Path run(String name, Path data, boolean tests, boolean model) throws Exception {
         Path evidence = Files.createDirectories(output.resolve("native").resolve(name));
         Path results = evidence.resolve("tests");
@@ -263,11 +316,9 @@ final class NativeBouncyCastle {
         Files.write(evidence.resolve("command.txt"), command);
         var builder = new ProcessBuilder(command).directory(checkout.toFile()).redirectErrorStream(true)
                 .redirectOutput(evidence.resolve("gradle.log").toFile());
-        configureDiagnosticLocale(builder.environment());
-        for (String version : List.of("8", "11", "17", "21")) builder.environment().remove("BC_JDK" + version);
-        builder.environment().put("JAVA_HOME", System.getProperty("java.home"));
-        builder.environment().put("BC_JDK25", System.getProperty("java.home"));
-        if (data != null) builder.environment().put("BC_TEST_DATA_HOME", data.toString());
+        Path home = evidence.resolve("home");
+        Files.createDirectory(home);
+        configureNativeEnvironment(builder.environment(), data, home);
         System.out.println("NATIVE " + name + " " + evidence);
         Process process = builder.start();
         try {
@@ -286,25 +337,53 @@ final class NativeBouncyCastle {
                     MODULES.stream().map(module -> ":" + module + ":jar").collect(java.util.stream.Collectors.toSet()));
             assertCompilerDiagnostics(evidence.resolve("gradle.log"));
         }
-        if (tests) {
-            var outcomes = JsonParser.parseString(Files.readString(evidence.resolve("tasks.json"))).getAsJsonArray();
-            for (String task : TESTS) {
+        if (tests) assertExecutedTests(evidence);
+        return evidence;
+    }
+
+    static void assertExecutedTests(Path evidence) throws IOException {
+        assertEquals("0", Files.readString(evidence.resolve("exit-code.txt")).strip(), "Native process must exit successfully");
+        var outcomes = JsonParser.parseString(Files.readString(evidence.resolve("tasks.json"))).getAsJsonArray();
+        assertEquals(new TreeSet<>(TESTS), outcomes.asList().stream().map(element -> element.getAsJsonObject())
+                .filter(row -> row.get("kind").getAsString().equals("test"))
+                .map(row -> row.get("task").getAsString()).collect(java.util.stream.Collectors.toCollection(TreeSet::new)),
+                "Exact native test task inventory");
+        for (String task : TESTS) {
                 var matches = outcomes.asList().stream().map(element -> element.getAsJsonObject())
                         .filter(row -> row.get("task").getAsString().equals(task)).toList();
                 assertEquals(1, matches.size(), "Missing or duplicate native test task: " + task);
                 var state = matches.getFirst();
+                assertTrue(state.has("failure") && state.get("failure").isJsonNull(), "Native test task declares failure: " + state);
                 assertTrue(state.get("didWork").getAsBoolean(), "Native tests did not execute: " + state);
                 assertFalse(state.get("noSource").getAsBoolean() || state.get("skipped").getAsBoolean()
                         || state.get("upToDate").getAsBoolean(), "Native test task was skipped: " + state);
-            }
         }
-        return evidence;
     }
 
     static void configureDiagnosticLocale(Map<String, String> environment) {
         environment.put("LC_ALL", "C.UTF-8");
         environment.put("JAVA_TOOL_OPTIONS", environment.getOrDefault("JAVA_TOOL_OPTIONS", "")
                 + " -Duser.language=en -Duser.country=US");
+    }
+
+    static void configureNativeEnvironment(Map<String, String> environment, Path data, Path privateHome) throws IOException {
+        assertFalse(environment.containsKey("CISCO_EST_SERVER_HOME"), "External EST servers are outside this pinned qualification context");
+        Path gradleHome = Path.of(environment.getOrDefault("GRADLE_USER_HOME",
+                Path.of(System.getProperty("user.home"), ".gradle").toString())).toAbsolutePath().normalize();
+        for (String external : List.of("init.gradle", "init.gradle.kts", "init.d", "gradle.properties")) {
+            assertTrue(Files.notExists(gradleHome.resolve(external), java.nio.file.LinkOption.NOFOLLOW_LINKS),
+                    "External Gradle init/properties are outside the qualification context: " + gradleHome.resolve(external));
+        }
+        environment.clear();
+        environment.put("HOME", privateHome.toString());
+        environment.put("GRADLE_USER_HOME", gradleHome.toString());
+        environment.put("PATH", Path.of(System.getProperty("java.home"), "bin") + ":/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
+        environment.put("JAVA_HOME", System.getProperty("java.home"));
+        environment.put("BC_JDK25", System.getProperty("java.home"));
+        if (data != null) environment.put("BC_TEST_DATA_HOME", data.toString());
+        configureDiagnosticLocale(environment);
+        environment.put("JAVA_TOOL_OPTIONS", environment.get("JAVA_TOOL_OPTIONS") + " -Duser.home=\""
+                + privateHome.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\"");
     }
 
     static void assertNativeCompilerTasks(Path outcomes, BouncyCastleModel model, Set<String> jars) throws IOException {
@@ -320,6 +399,8 @@ final class NativeBouncyCastle {
         var expected = new TreeSet<>(populated);
         model.empty().forEach(empty -> expected.add(empty.task()));
         assertEquals(expected, states.keySet(), "Native compiler/JAR task inventory changed");
+        states.values().forEach(state -> assertTrue(state.has("failure") && state.get("failure").isJsonNull(),
+                "Native compiler/JAR task declares failure: " + state));
         for (String task : populated) {
             var state = states.get(task);
             assertTrue(state.get("didWork").getAsBoolean(), "Native compile/JAR did not execute: " + state);
@@ -370,11 +451,11 @@ final class NativeBouncyCastle {
         return result;
     }
 
-    private static String hash(byte[] bytes) throws Exception {
+    static String hash(byte[] bytes) throws Exception {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
     }
 
-    private static String hash(Path path) throws Exception {
+    static String hash(Path path) throws Exception {
         var digest = MessageDigest.getInstance("SHA-256");
         try (var input = new DigestInputStream(Files.newInputStream(path), digest)) {
             input.transferTo(OutputStream.nullOutputStream());
@@ -382,7 +463,7 @@ final class NativeBouncyCastle {
         return HexFormat.of().formatHex(digest.digest());
     }
 
-    private static void compareTests(Path baseline, Path actual) throws IOException {
+    static void compareTests(Path baseline, Path actual) throws IOException {
         for (String task : TESTS) {
             String directory = task.substring(1).replace(':', '-');
             NativeTestInventory.compare(baseline.resolve("tests").resolve(directory), actual.resolve("tests").resolve(directory),
@@ -407,13 +488,21 @@ final class NativeBouncyCastle {
     }
 
     static void assertNoNewWarnings(Path before, Path after, Path checkout) throws IOException {
-        Map<String, Long> baseline = diagnostics(before, checkout).warnings(), actual = diagnostics(after, checkout).warnings();
+        assertNoNewWarnings(before, after, checkout, checkout);
+    }
+
+    static void assertNoNewWarnings(Path before, Path after, Path beforeCheckout, Path afterCheckout) throws IOException {
+        Map<String, Long> baseline = diagnostics(before, beforeCheckout).warnings(), actual = diagnostics(after, afterCheckout).warnings();
         actual.forEach((warning, count) -> assertTrue(count <= baseline.getOrDefault(warning, 0L),
                 "New native compiler warning: " + warning + " (" + count + ")"));
     }
 
     private void assertCompilerDiagnostics(Path log) throws IOException {
-        assertEquals(sourceModel.views().stream().map(BouncyCastleModel.View::task)
+        assertCompilerDiagnostics(log, sourceModel, checkout);
+    }
+
+    static void assertCompilerDiagnostics(Path log, BouncyCastleModel model, Path checkout) throws IOException {
+        assertEquals(model.views().stream().map(BouncyCastleModel.View::task)
                         .collect(java.util.stream.Collectors.toSet()), diagnostics(log, checkout).tasks(),
                 "Native diagnostic inventory does not cover every populated compiler task");
     }

@@ -59,8 +59,60 @@ xvfb-run --auto-servernum ./mvnw -f qa/upstream-cleanups/pom.xml test \
 For the same gate on GitHub, manually run **Benchmark** on the exact source ref
 with `cleanup_bc=true`. This builds that ref's product and runs only BC unless
 other upstream inputs are also selected; ordinary Core/UI/SWT scope is unchanged.
-The BC job omits the large reactor dependency cache, limits Gradle to one worker
-to bound concurrent test-fork memory, and retains failure evidence.
+The BC jobs omit the large reactor dependency cache, limit Gradle to one worker
+to bound concurrent test-fork memory, and retain failure evidence. The workflow
+uses three Maven/JUnit phases instead of putting every native variant into one
+six-hour runner job:
+
+| Phase | Required work | Successful status |
+| --- | --- | --- |
+| `matrix` | Fresh pinned sources and complete vectors; all eleven unchanged native test tasks; all 38 × 31 cleanup pairs; sealed exact context and delta inventory | `MATRIX_COMPLETE` |
+| `native` | Fresh pinned sources, complete vectors and native compilation; verified context equality; all eleven native test tasks for one assigned nonempty delta | `NATIVE_DELTA_COMPLETE` |
+| `aggregate` | Revalidate the matrix seal, every assignment and every native result; repeat full test-inventory, warning and input comparisons | `PASS` |
+
+At most twenty native delta jobs run concurrently. Each job has its own six-hour
+budget and fresh checkout. The ordinary local command above still runs the
+complete end-to-end gate; no phase property means no checkpoint import.
+
+The checkpoint requires the actual product archive checksums and source commit,
+the original compiled helper bytes and helper/profile sources, prepared native
+input hashes, all vector hashes, complete JDK/Gradle binary trees, ordered native
+classpaths and their manifest dependency closures, compiler settings, and all
+test-task settings. JAR identities retain entry names, order and bytes, excluding
+container timestamps and compression. Internal paths may relocate only under
+verified roots; external inputs are identified by bytes, never dependency names
+alone. Native compiler and test launchers must use the same verified JDK.
+Only declared compiled outputs may change with the exact source delta; path
+order, external dependencies and all other settings remain checked after tests.
+
+Every native invocation starts with a controlled environment and a new private
+home. CI credentials and unrelated inherited variables are not exported into
+the model. External Gradle user init scripts/properties and
+`CISCO_EST_SERVER_HOME` are rejected. The actual vector location remains in the
+verified context. Untracked compiler file flags fail closed.
+
+To run the phases manually, add `-Dsandbox.cleanup.bcPhase=matrix` to the ordinary
+command. Pass the resulting `checkpoint/` directory as
+`-Dsandbox.cleanup.checkpoint=/absolute/path/to/checkpoint` and its externally
+recorded `matrix.sha256` value as `-Dsandbox.cleanup.checkpointSha=...` to both
+consumers. A native consumer also needs `-Dsandbox.cleanup.bcPhase=native` and
+`-Dsandbox.cleanup.delta=<assigned SHA-256>`. Collect each successful
+`native-result/` under a separate `bc-native-result-<SHA-256>` directory; aggregate
+with `-Dsandbox.cleanup.bcPhase=aggregate` and
+`-Dsandbox.cleanup.nativeResults=/absolute/path/to/results`. Each phase verifies
+the same product artifact against the clean current harness commit and requires
+a fresh output directory. In GitHub Actions, the workflow supplies the matrix
+digest through job outputs, downloads artifacts only from the current run, and
+checks producer identities and artifact names. Missing, duplicate, extra,
+modified, unrelated or incomplete results fail; old failed matrices cannot be
+imported. Empty deltas reuse only the fully tested, context-verified baseline.
+
+The [initial measured run](https://github.com/carstenartur/sandbox/actions/runs/47230242286)
+needed 55 minutes 12 seconds for its full baseline and
+contained at least 132 distinct nonempty passing deltas, proved by different
+changed-path sets. At that observed baseline cost, native variants alone project
+to over 121 runner-hours; this is a cost estimate, not a timing guarantee or a
+qualification result. The complete phased workflow is deliberately explicit.
 
 The native Gradle 9.1.0 wrapper uses Java 25. A verified local installation can be
 selected with `-Dsandbox.cleanup.gradle=/path/to/gradle`; the exported version must
@@ -125,8 +177,9 @@ cloning: the current working tree plus Git-history estimate needs about 10.35 GB
 Actual availability is recorded; allow further space for later builds and evidence.
 Every native invocation and final acceptance rechecks the complete vector identity.
 No-edit results require identical prepared sources; identical deltas may reuse a
-successful native receipt. `native-qualification.tsv` distinguishes both reuse modes
-from execution. Full native tests are substantially slower than the local contract.
+successful native receipt. `native-qualification.tsv` identifies every pair's
+baseline or exact delta; the aggregate also records every accepted native seal.
+Full native tests are substantially slower than the local contract.
 
 Only `qualification-status.txt` with `PASS`, together with the complete corpus
 and native receipts, represents full qualification. A source/profile contract,

@@ -49,9 +49,9 @@ class BouncyCastleQualificationTest {
         var model = new BouncyCastleModel(List.of(view), List.of(new BouncyCastleModel.Empty("bc-core-java9", ":core:compileJava9Java")));
         String successful = """
                 [
-                  {"task":":core:compileJava","kind":"compile","didWork":true,"noSource":false,"skipped":false,"upToDate":false},
-                  {"task":":core:compileJava9Java","kind":"compile","didWork":false,"noSource":true,"skipped":true,"upToDate":false},
-                  {"task":":core:jar","kind":"jar","didWork":true,"noSource":false,"skipped":false,"upToDate":false}
+                  {"task":":core:compileJava","kind":"compile","didWork":true,"noSource":false,"skipped":false,"upToDate":false,"failure":null},
+                  {"task":":core:compileJava9Java","kind":"compile","didWork":false,"noSource":true,"skipped":true,"upToDate":false,"failure":null},
+                  {"task":":core:jar","kind":"jar","didWork":true,"noSource":false,"skipped":false,"upToDate":false,"failure":null}
                 ]
                 """;
         Path receipt = Files.writeString(directory.resolve("tasks.json"), successful);
@@ -59,6 +59,8 @@ class BouncyCastleQualificationTest {
         Files.writeString(receipt, successful.replaceFirst("\"didWork\":true", "\"didWork\":false"));
         assertThrows(AssertionError.class, () -> NativeBouncyCastle.assertNativeCompilerTasks(receipt, model, Set.of(":core:jar")));
         Files.writeString(receipt, successful.replaceFirst("\"noSource\":false", "\"noSource\":true"));
+        assertThrows(AssertionError.class, () -> NativeBouncyCastle.assertNativeCompilerTasks(receipt, model, Set.of(":core:jar")));
+        Files.writeString(receipt, successful.replaceFirst("\"failure\":null", "\"failure\":\"contradictory task failure\""));
         assertThrows(AssertionError.class, () -> NativeBouncyCastle.assertNativeCompilerTasks(receipt, model, Set.of(":core:jar")));
     }
 
