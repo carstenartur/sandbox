@@ -64,7 +64,7 @@ class MathematicalEnvironmentTest {
    assertTrue(absent.matches(project));
    for (String relative : new String[] { "activation.jar", "lib/jna.jar", "lib/test-classes/" }) {
     Path target=directory.resolve(relative);
-    Files.createDirectories(target.getParent());
+    Files.createDirectories(java.util.Objects.requireNonNull(target.getParent()));
     if (relative.endsWith("/")) Files.createDirectory(target);
     else writeJar(target, null);
     assertFalse(absent.matches(project), "A formerly absent entry now participates in class lookup: " + relative);
