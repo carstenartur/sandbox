@@ -20,8 +20,8 @@
    <configuration><outputDirectory>${project.build.directory}/corpus-inputs</outputDirectory><artifactItems>
     <artifactItem><groupId>org.eclipse.platform</groupId><artifactId>org.eclipse.swt.gtk.linux.x86_64</artifactId><version>3.135.0</version><type>jar</type><destFileName>swt-binary.jar</destFileName></artifactItem>
     <artifactItem><groupId>org.eclipse.platform</groupId><artifactId>org.eclipse.swt.gtk.linux.x86_64</artifactId><version>3.135.0</version><type>jar</type><classifier>sources</classifier><destFileName>swt-sources.jar</destFileName></artifactItem>
-    <artifactItem><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId><version>1.85.2</version><type>jar</type><destFileName>bc-binary.jar</destFileName></artifactItem>
-    <artifactItem><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId><version>1.85.2</version><type>jar</type><classifier>sources</classifier><destFileName>bc-sources.jar</destFileName></artifactItem>
+    <artifactItem><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId><version>1.87</version><type>jar</type><destFileName>bc-binary.jar</destFileName></artifactItem>
+    <artifactItem><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId><version>1.87</version><type>jar</type><classifier>sources</classifier><destFileName>bc-sources.jar</destFileName></artifactItem>
     <artifactItem><groupId>org.apache.commons</groupId><artifactId>commons-imaging</artifactId><version>1.0.0-alpha6</version><type>jar</type><destFileName>imaging-binary.jar</destFileName></artifactItem>
     <artifactItem><groupId>org.apache.commons</groupId><artifactId>commons-imaging</artifactId><version>1.0.0-alpha6</version><type>jar</type><classifier>sources</classifier><destFileName>imaging-sources.jar</destFileName></artifactItem>
     <artifactItem><groupId>org.jcodec</groupId><artifactId>jcodec</artifactId><version>0.2.3</version><type>jar</type><destFileName>jcodec-binary.jar</destFileName></artifactItem>
