@@ -27,19 +27,19 @@ import org.sandbox.jdt.triggerpattern.cleanup.MatchHolder;
  * 
  * @since 1.2.5
  */
-<span class="nc" id="L30">public class EncodingHolder implements MatchHolder {</span>
+<span class="fc" id="L30">public class EncodingHolder implements MatchHolder {</span>
     
     private ASTNode minv;
-<span class="nc" id="L33">    private Map&lt;String, Object&gt; bindings = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L33">    private Map&lt;String, Object&gt; bindings = new HashMap&lt;&gt;();</span>
     
     @Override
     public ASTNode getMinv() {
-<span class="nc" id="L37">        return minv;</span>
+<span class="fc" id="L37">        return minv;</span>
     }
     
     public void setMinv(ASTNode minv) {
-<span class="nc" id="L41">        this.minv = minv;</span>
-<span class="nc" id="L42">    }</span>
+<span class="fc" id="L41">        this.minv = minv;</span>
+<span class="fc" id="L42">    }</span>
     
     @Override
     public Map&lt;String, Object&gt; getBindings() {
@@ -47,7 +47,7 @@ import org.sandbox.jdt.triggerpattern.cleanup.MatchHolder;
     }
     
     public void setBindings(Map&lt;String, Object&gt; bindings) {
-<span class="nc bnc" id="L50" title="All 2 branches missed.">        this.bindings = bindings != null ? bindings : new HashMap&lt;&gt;();</span>
-<span class="nc" id="L51">    }</span>
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">        this.bindings = bindings != null ? bindings : new HashMap&lt;&gt;();</span>
+<span class="fc" id="L51">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -541,68 +541,84 @@ public final class TypeWideningAnalyzer {
 <span class="pc bpc" id="L541" title="3 of 4 branches missed.">					|| (candidate.isDeprecated() &amp;&amp; !original.isDeprecated())</span>
 <span class="pc bpc" id="L542" title="1 of 2 branches missed.">					|| (Modifier.isStatic(candidate.getModifiers())</span>
 <span class="nc bnc" id="L543" title="All 2 branches missed.">							&amp;&amp; !candidate.getMethodDeclaration().isEqualTo(original.getMethodDeclaration()))</span>
-<span class="fc bfc" id="L544" title="All 2 branches covered.">					|| introducesCheckedException(original, candidate)) {</span>
-<span class="fc" id="L545">				return false;</span>
+<span class="fc bfc" id="L544" title="All 2 branches covered.">					|| !hasSameParameterTypes(original, candidate)</span>
+<span class="fc bfc" id="L545" title="All 2 branches covered.">					|| introducesCheckedException(original, candidate)) {</span>
+<span class="fc" id="L546">				return false;</span>
 			}
 		}
 
-<span class="fc" id="L549">		Map&lt;String, IVariableBinding&gt; candidateFields = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L550">		collectFields(candidateType, new HashSet&lt;&gt;(), candidateFields);</span>
-<span class="fc bfc" id="L551" title="All 2 branches covered.">		for (IVariableBinding original : usedFields) {</span>
-<span class="pc bpc" id="L552" title="1 of 2 branches missed.">			if (original == null) {</span>
-<span class="nc" id="L553">				return false;</span>
+<span class="fc" id="L550">		Map&lt;String, IVariableBinding&gt; candidateFields = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L551">		collectFields(candidateType, new HashSet&lt;&gt;(), candidateFields);</span>
+<span class="fc bfc" id="L552" title="All 2 branches covered.">		for (IVariableBinding original : usedFields) {</span>
+<span class="pc bpc" id="L553" title="1 of 2 branches missed.">			if (original == null) {</span>
+<span class="nc" id="L554">				return false;</span>
 			}
-<span class="fc" id="L555">			IVariableBinding candidate = candidateFields.get(original.getName());</span>
-<span class="pc bpc" id="L556" title="2 of 4 branches missed.">			if (candidate == null || candidate.isRecovered()</span>
-<span class="pc bpc" id="L557" title="1 of 2 branches missed.">					|| !original.getVariableDeclaration().isEqualTo(candidate.getVariableDeclaration())</span>
-<span class="nc bnc" id="L558" title="All 2 branches missed.">					|| !original.getType().isEqualTo(candidate.getType())</span>
-<span class="nc bnc" id="L559" title="All 2 branches missed.">					|| !isAccessible(candidate.getModifiers(), candidate.getDeclaringClass(), sourcePackage)) {</span>
-<span class="fc" id="L560">				return false;</span>
+<span class="fc" id="L556">			IVariableBinding candidate = candidateFields.get(original.getName());</span>
+<span class="pc bpc" id="L557" title="2 of 4 branches missed.">			if (candidate == null || candidate.isRecovered()</span>
+<span class="pc bpc" id="L558" title="1 of 2 branches missed.">					|| !original.getVariableDeclaration().isEqualTo(candidate.getVariableDeclaration())</span>
+<span class="nc bnc" id="L559" title="All 2 branches missed.">					|| !original.getType().isEqualTo(candidate.getType())</span>
+<span class="nc bnc" id="L560" title="All 2 branches missed.">					|| !isAccessible(candidate.getModifiers(), candidate.getDeclaringClass(), sourcePackage)) {</span>
+<span class="fc" id="L561">				return false;</span>
 			}
 		}
-<span class="fc" id="L563">		return true;</span>
+<span class="fc" id="L564">		return true;</span>
+	}
+
+	/** Erasure identifies overrides, but cannot preserve an invocation's generic contract. */
+	private static boolean hasSameParameterTypes(IMethodBinding original, IMethodBinding candidate) {
+<span class="fc" id="L569">		ITypeBinding[] before = original.getParameterTypes();</span>
+<span class="fc" id="L570">		ITypeBinding[] after = candidate.getParameterTypes();</span>
+<span class="pc bpc" id="L571" title="1 of 2 branches missed.">		if (before.length != after.length) {</span>
+<span class="nc" id="L572">			return false;</span>
+		}
+<span class="fc bfc" id="L574" title="All 2 branches covered.">		for (int i = 0; i &lt; before.length; i++) {</span>
+<span class="fc bfc" id="L575" title="All 2 branches covered.">			if (!before[i].isEqualTo(after[i])) {</span>
+<span class="fc" id="L576">				return false;</span>
+			}
+		}
+<span class="fc" id="L579">		return true;</span>
 	}
 
 	/** Compatibility adapter for clients supplying member names rather than use-site bindings. */
 	private static VariableInfo resolveMembers(ITypeBinding type, Set&lt;String&gt; signatures, Set&lt;String&gt; fieldNames) {
-<span class="nc" id="L568">		var result = new VariableInfo();</span>
-<span class="nc" id="L569">		Map&lt;String, IMethodBinding&gt; methods = new HashMap&lt;&gt;();</span>
-<span class="nc" id="L570">		Map&lt;String, IVariableBinding&gt; fields = new HashMap&lt;&gt;();</span>
-<span class="nc" id="L571">		collectMethods(type, new HashSet&lt;&gt;(), methods);</span>
-<span class="nc" id="L572">		collectFields(type, new HashSet&lt;&gt;(), fields);</span>
-<span class="nc bnc" id="L573" title="All 2 branches missed.">		for (String signature : signatures) {</span>
-<span class="nc" id="L574">			result.usedMethods.add(methods.get(signature));</span>
+<span class="nc" id="L584">		var result = new VariableInfo();</span>
+<span class="nc" id="L585">		Map&lt;String, IMethodBinding&gt; methods = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L586">		Map&lt;String, IVariableBinding&gt; fields = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L587">		collectMethods(type, new HashSet&lt;&gt;(), methods);</span>
+<span class="nc" id="L588">		collectFields(type, new HashSet&lt;&gt;(), fields);</span>
+<span class="nc bnc" id="L589" title="All 2 branches missed.">		for (String signature : signatures) {</span>
+<span class="nc" id="L590">			result.usedMethods.add(methods.get(signature));</span>
 		}
-<span class="nc bnc" id="L576" title="All 2 branches missed.">		for (String field : fieldNames) {</span>
-<span class="nc" id="L577">			result.usedFields.add(fields.get(field));</span>
+<span class="nc bnc" id="L592" title="All 2 branches missed.">		for (String field : fieldNames) {</span>
+<span class="nc" id="L593">			result.usedFields.add(fields.get(field));</span>
 		}
-<span class="nc" id="L579">		return result;</span>
+<span class="nc" id="L595">		return result;</span>
 	}
 
 	private static boolean isTypeAccessible(ITypeBinding type, String sourcePackage) {
-<span class="pc bpc" id="L583" title="1 of 2 branches missed.">		return isAccessible(type.getModifiers(), type, sourcePackage)</span>
-<span class="pc bpc" id="L584" title="1 of 4 branches missed.">				&amp;&amp; (type.getDeclaringClass() == null || isTypeAccessible(type.getDeclaringClass(), sourcePackage));</span>
+<span class="pc bpc" id="L599" title="1 of 2 branches missed.">		return isAccessible(type.getModifiers(), type, sourcePackage)</span>
+<span class="pc bpc" id="L600" title="1 of 4 branches missed.">				&amp;&amp; (type.getDeclaringClass() == null || isTypeAccessible(type.getDeclaringClass(), sourcePackage));</span>
 	}
 
 	private static boolean isAccessible(int modifiers, ITypeBinding declaringType, String sourcePackage) {
-<span class="pc bpc" id="L588" title="2 of 6 branches missed.">		return Modifier.isPublic(modifiers) || (!Modifier.isPrivate(modifiers) &amp;&amp; declaringType.getPackage() != null</span>
-<span class="fc bfc" id="L589" title="All 2 branches covered.">				&amp;&amp; declaringType.getPackage().getName().equals(sourcePackage));</span>
+<span class="pc bpc" id="L604" title="2 of 6 branches missed.">		return Modifier.isPublic(modifiers) || (!Modifier.isPrivate(modifiers) &amp;&amp; declaringType.getPackage() != null</span>
+<span class="fc bfc" id="L605" title="All 2 branches covered.">				&amp;&amp; declaringType.getPackage().getName().equals(sourcePackage));</span>
 	}
 
 	private static boolean introducesCheckedException(IMethodBinding original, IMethodBinding candidate) {
-<span class="pc bfc" id="L593" title="All 2 branches covered.">		for (ITypeBinding exception : candidate.getExceptionTypes()) {</span>
-<span class="pc bpc" id="L594" title="2 of 4 branches missed.">			if (isSubtypeOf(exception, &quot;java.lang.RuntimeException&quot;) || isSubtypeOf(exception, &quot;java.lang.Error&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L595">				continue;</span>
+<span class="pc bfc" id="L609" title="All 2 branches covered.">		for (ITypeBinding exception : candidate.getExceptionTypes()) {</span>
+<span class="pc bpc" id="L610" title="2 of 4 branches missed.">			if (isSubtypeOf(exception, &quot;java.lang.RuntimeException&quot;) || isSubtypeOf(exception, &quot;java.lang.Error&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L611">				continue;</span>
 			}
-<span class="fc" id="L597">			boolean covered = false;</span>
-<span class="pc bpc" id="L598" title="1 of 2 branches missed.">			for (ITypeBinding originalException : original.getExceptionTypes()) {</span>
-<span class="nc" id="L599">				covered |= exception.isAssignmentCompatible(originalException);</span>
+<span class="fc" id="L613">			boolean covered = false;</span>
+<span class="pc bpc" id="L614" title="1 of 2 branches missed.">			for (ITypeBinding originalException : original.getExceptionTypes()) {</span>
+<span class="nc" id="L615">				covered |= exception.isAssignmentCompatible(originalException);</span>
 			}
-<span class="pc bpc" id="L601" title="1 of 2 branches missed.">			if (!covered) {</span>
-<span class="fc" id="L602">				return true;</span>
+<span class="pc bpc" id="L617" title="1 of 2 branches missed.">			if (!covered) {</span>
+<span class="fc" id="L618">				return true;</span>
 			}
 		}
-<span class="fc" id="L605">		return false;</span>
+<span class="fc" id="L621">		return false;</span>
 	}
 
 	/**
@@ -610,36 +626,36 @@ public final class TypeWideningAnalyzer {
 	 */
 	private static void collectMethods(ITypeBinding type, Set&lt;ITypeBinding&gt; visited,
 			Map&lt;String, IMethodBinding&gt; methods) {
-<span class="fc bfc" id="L613" title="All 4 branches covered.">		if (type == null || !visited.add(type)) {</span>
-<span class="fc" id="L614">			return;</span>
+<span class="fc bfc" id="L629" title="All 4 branches covered.">		if (type == null || !visited.add(type)) {</span>
+<span class="fc" id="L630">			return;</span>
 		}
 
-<span class="fc bfc" id="L617" title="All 2 branches covered.">		for (IMethodBinding method : type.getDeclaredMethods()) {</span>
-<span class="fc" id="L618">			methods.putIfAbsent(createMethodSignature(method), method);</span>
+<span class="fc bfc" id="L633" title="All 2 branches covered.">		for (IMethodBinding method : type.getDeclaredMethods()) {</span>
+<span class="fc" id="L634">			methods.putIfAbsent(createMethodSignature(method), method);</span>
 		}
 
-<span class="fc" id="L621">		collectMethods(type.getSuperclass(), visited, methods);</span>
-<span class="fc bfc" id="L622" title="All 2 branches covered.">		for (ITypeBinding iface : type.getInterfaces()) {</span>
-<span class="fc" id="L623">			collectMethods(iface, visited, methods);</span>
+<span class="fc" id="L637">		collectMethods(type.getSuperclass(), visited, methods);</span>
+<span class="fc bfc" id="L638" title="All 2 branches covered.">		for (ITypeBinding iface : type.getInterfaces()) {</span>
+<span class="fc" id="L639">			collectMethods(iface, visited, methods);</span>
 		}
-<span class="fc" id="L625">	}</span>
+<span class="fc" id="L641">	}</span>
 
 	/**
 	 * Recursively collects field names for a type and its supertypes.
 	 */
 	private static void collectFields(ITypeBinding type, Set&lt;ITypeBinding&gt; visited, Map&lt;String, IVariableBinding&gt; fields) {
-<span class="fc bfc" id="L631" title="All 4 branches covered.">		if (type == null || !visited.add(type)) {</span>
-<span class="fc" id="L632">			return;</span>
+<span class="fc bfc" id="L647" title="All 4 branches covered.">		if (type == null || !visited.add(type)) {</span>
+<span class="fc" id="L648">			return;</span>
 		}
 
-<span class="fc bfc" id="L635" title="All 2 branches covered.">		for (IVariableBinding field : type.getDeclaredFields()) {</span>
-<span class="fc" id="L636">			fields.putIfAbsent(field.getName(), field);</span>
+<span class="fc bfc" id="L651" title="All 2 branches covered.">		for (IVariableBinding field : type.getDeclaredFields()) {</span>
+<span class="fc" id="L652">			fields.putIfAbsent(field.getName(), field);</span>
 		}
 
-<span class="fc" id="L639">		collectFields(type.getSuperclass(), visited, fields);</span>
-<span class="fc bfc" id="L640" title="All 2 branches covered.">		for (ITypeBinding iface : type.getInterfaces()) {</span>
-<span class="fc" id="L641">			collectFields(iface, visited, fields);</span>
+<span class="fc" id="L655">		collectFields(type.getSuperclass(), visited, fields);</span>
+<span class="fc bfc" id="L656" title="All 2 branches covered.">		for (ITypeBinding iface : type.getInterfaces()) {</span>
+<span class="fc" id="L657">			collectFields(iface, visited, fields);</span>
 		}
-<span class="fc" id="L643">	}</span>
+<span class="fc" id="L659">	}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

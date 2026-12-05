@@ -16,6 +16,8 @@ package org.sandbox.jdt.triggerpattern.encoding;
 import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.rewrite.ASTRewrite;
 import org.eclipse.jdt.core.dom.rewrite.ImportRewrite;
+import org.eclipse.jdt.core.dom.rewrite.ImportRewrite.ImportRewriteContext;
+import org.eclipse.jdt.internal.corext.codemanipulation.ContextSensitiveImportRewriteContext;
 import org.eclipse.text.edits.TextEditGroup;
 import org.sandbox.jdt.triggerpattern.api.CleanupPattern;
 import org.sandbox.jdt.triggerpattern.api.Match;
@@ -47,33 +49,42 @@ import org.sandbox.jdt.triggerpattern.cleanup.AbstractPatternCleanupPlugin;
 @RewriteRule(replaceWith = &quot;StandardCharsets.UTF_8&quot;, removeImports = {}, // Don't remove Charset - might be used
 																			// elsewhere
 		addImports = { &quot;java.nio.charset.StandardCharsets&quot; })
-<span class="fc" id="L50">public class CharsetForNameEncodingPlugin extends AbstractPatternCleanupPlugin&lt;EncodingHolder&gt; {</span>
+<span class="fc" id="L52">public class CharsetForNameEncodingPlugin extends AbstractPatternCleanupPlugin&lt;EncodingHolder&gt; {</span>
 
 	@Override
 	protected EncodingHolder createHolder(Match match) {
-<span class="nc" id="L54">		EncodingHolder holder = new EncodingHolder();</span>
-<span class="nc" id="L55">		holder.setMinv(match.getMatchedNode());</span>
-<span class="nc" id="L56">		holder.setBindings(match.getBindings());</span>
-<span class="nc" id="L57">		return holder;</span>
+<span class="fc" id="L56">		EncodingHolder holder = new EncodingHolder();</span>
+<span class="fc" id="L57">		holder.setMinv(match.getMatchedNode());</span>
+<span class="fc" id="L58">		holder.setBindings(match.getBindings());</span>
+<span class="fc" id="L59">		return holder;</span>
 	}
 
 	@Override
 	protected void processRewrite(TextEditGroup group, ASTRewrite rewriter, AST ast, ImportRewrite importRewriter,
 			EncodingHolder holder) {
-		// Delegate to the declarative @RewriteRule processing
-<span class="nc" id="L64">		processRewriteWithRule(group, rewriter, ast, importRewriter, holder);</span>
-<span class="nc" id="L65">	}</span>
+		// A field access has a different expression kind from the matched method call.
+		// Build that AST directly instead of parsing it as another METHOD_CALL pattern.
+<span class="fc" id="L67">		var matched = holder.getMinv();</span>
+<span class="fc" id="L68">		var context = new ContextSensitiveImportRewriteContext(matched, importRewriter);</span>
+<span class="fc" id="L69">		String type = importRewriter.addImport(&quot;java.nio.charset.StandardCharsets&quot;, context); //$NON-NLS-1$</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">		if (type.indexOf('.') &gt;= 0 &amp;&amp; context.findInContext(&quot;&quot;, &quot;java&quot;, ImportRewriteContext.KIND_TYPE) //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">				!= ImportRewriteContext.RES_NAME_UNKNOWN) {</span>
+<span class="fc" id="L72">			return; // Both the simple receiver and the qualified package root are hidden.</span>
+		}
+<span class="fc" id="L74">		rewriter.replace(matched, ast.newName(type + &quot;.UTF_8&quot;), group); //$NON-NLS-1$</span>
+<span class="fc" id="L75">		processImportRemovals(importRewriter, CharsetForNameEncodingPlugin.class.getAnnotation(RewriteRule.class), matched);</span>
+<span class="fc" id="L76">	}</span>
 
 	@Override
 	public String getPreview(boolean afterRefactoring) {
-<span class="nc bnc" id="L69" title="All 2 branches missed.">		if (afterRefactoring) {</span>
-<span class="nc" id="L70">			return &quot;&quot;&quot;</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">		if (afterRefactoring) {</span>
+<span class="nc" id="L81">			return &quot;&quot;&quot;</span>
 					import java.nio.charset.StandardCharsets;
 
 					Charset charset = StandardCharsets.UTF_8;
 					&quot;&quot;&quot;;
 		}
-<span class="nc" id="L76">		return &quot;&quot;&quot;</span>
+<span class="nc" id="L87">		return &quot;&quot;&quot;</span>
 				import java.nio.charset.Charset;
 
 				Charset charset = Charset.forName(&quot;UTF-8&quot;);

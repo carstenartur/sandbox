@@ -40,6 +40,7 @@ import org.sandbox.jdt.internal.corext.util.AnnotationUtils;
 import org.sandbox.jdt.internal.common.AstProcessorBuilder;
 import org.sandbox.jdt.internal.common.ReferenceHolder;
 import org.sandbox.jdt.internal.corext.fix.JUnitCleanUpFixCore;
+import org.sandbox.jdt.internal.corext.fix.JUnitTargetRuntime;
 import org.sandbox.jdt.internal.corext.fix.helper.lib.AbstractTool;
 import org.sandbox.jdt.internal.corext.fix.helper.lib.JunitHolder;
 
@@ -50,31 +51,34 @@ import org.sandbox.jdt.internal.corext.fix.helper.lib.JunitHolder;
  * &quot;test&quot; - No @Test annotation present - Public void signature with no
  * parameters - Not annotated with lifecycle annotations
  */
-<span class="fc" id="L53">public class LostTestFinderJUnitPlugin extends AbstractTool&lt;ReferenceHolder&lt;Integer, JunitHolder&gt;&gt; {</span>
+<span class="fc" id="L54">public class LostTestFinderJUnitPlugin extends AbstractTool&lt;ReferenceHolder&lt;Integer, JunitHolder&gt;&gt; {</span>
 
-<span class="fc" id="L55">	private static final Set&lt;String&gt; LIFECYCLE_ANNOTATIONS = Set.of(&quot;Before&quot;, &quot;After&quot;, &quot;BeforeClass&quot;, &quot;AfterClass&quot;, // JUnit</span>
+<span class="fc" id="L56">	private static final Set&lt;String&gt; LIFECYCLE_ANNOTATIONS = Set.of(&quot;Before&quot;, &quot;After&quot;, &quot;BeforeClass&quot;, &quot;AfterClass&quot;, // JUnit</span>
 																													// 4
-<span class="fc" id="L57">			&quot;BeforeEach&quot;, &quot;AfterEach&quot;, &quot;BeforeAll&quot;, &quot;AfterAll&quot;, // JUnit 5</span>
-<span class="fc" id="L58">			&quot;Ignore&quot;, &quot;Disabled&quot; // Skip annotations</span>
-<span class="fc" id="L59">	);</span>
+<span class="fc" id="L58">			&quot;BeforeEach&quot;, &quot;AfterEach&quot;, &quot;BeforeAll&quot;, &quot;AfterAll&quot;, // JUnit 5</span>
+<span class="fc" id="L59">			&quot;Ignore&quot;, &quot;Disabled&quot; // Skip annotations</span>
+<span class="fc" id="L60">	);</span>
 
 	@Override
 	public void find(JUnitCleanUpFixCore fixcore, CompilationUnit compilationUnit,
 			Set&lt;CompilationUnitRewriteOperationWithSourceRange&gt; operations, Set&lt;ASTNode&gt; nodesprocessed) {
+<span class="fc bfc" id="L65" title="All 2 branches covered.">		String target= shouldUseJUnit5(compilationUnit) ? ORG_JUNIT_JUPITER_TEST : ORG_JUNIT_TEST;</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">		if (compilationUnit.getJavaElement() == null</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">				|| !JUnitTargetRuntime.hasType(compilationUnit.getJavaElement().getJavaProject(), target)) return;</span>
 
 		// Visit all type declarations to find classes that have @Test methods
-<span class="fc" id="L66">		ReferenceHolder&lt;Integer, JunitHolder&gt; dataHolder = ReferenceHolder.createIndexed();</span>
-<span class="fc" id="L67">		AstProcessorBuilder.with(dataHolder, nodesprocessed)</span>
-<span class="fc" id="L68">			.onTypeDeclaration((node, holder) -&gt; {</span>
+<span class="fc" id="L70">		ReferenceHolder&lt;Integer, JunitHolder&gt; dataHolder = ReferenceHolder.createIndexed();</span>
+<span class="fc" id="L71">		AstProcessorBuilder.with(dataHolder, nodesprocessed)</span>
+<span class="fc" id="L72">			.onTypeDeclaration((node, holder) -&gt; {</span>
 				// Check if this class has any @Test methods (including inherited)
-<span class="fc bfc" id="L70" title="All 2 branches covered.">				if (classHasTestMethods(node)) {</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">				if (classHasTestMethods(node)) {</span>
 					// Find lost test methods in this class
-<span class="fc" id="L72">					findLostTestMethods(fixcore, node, operations, nodesprocessed);</span>
+<span class="fc" id="L76">					findLostTestMethods(fixcore, node, operations, nodesprocessed);</span>
 				}
-<span class="fc" id="L74">				return true;</span>
+<span class="fc" id="L78">				return true;</span>
 			})
-<span class="fc" id="L76">			.build(compilationUnit);</span>
-<span class="fc" id="L77">	}</span>
+<span class="fc" id="L80">			.build(compilationUnit);</span>
+<span class="fc" id="L81">	}</span>
 
 	/**
 	 * Checks if the class or any of its superclasses contains @Test annotated
@@ -82,56 +86,56 @@ import org.sandbox.jdt.internal.corext.fix.helper.lib.JunitHolder;
 	 */
 	private boolean classHasTestMethods(TypeDeclaration typeDecl) {
 		// Check current class methods
-<span class="fc bfc" id="L85" title="All 2 branches covered.">		for (MethodDeclaration method : typeDecl.getMethods()) {</span>
-<span class="fc bfc" id="L86" title="All 2 branches covered.">			if (hasTestAnnotation(method)) {</span>
-<span class="fc" id="L87">				return true;</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">		for (MethodDeclaration method : typeDecl.getMethods()) {</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">			if (hasTestAnnotation(method)) {</span>
+<span class="fc" id="L91">				return true;</span>
 			}
 		}
 
 		// Check superclass hierarchy using ITypeBinding
-<span class="fc" id="L92">		ITypeBinding binding = typeDecl.resolveBinding();</span>
-<span class="pc bpc" id="L93" title="1 of 2 branches missed.">		if (binding != null) {</span>
-<span class="fc" id="L94">			ITypeBinding superclass = binding.getSuperclass();</span>
-<span class="fc bfc" id="L95" title="All 2 branches covered.">			while (superclass != null) {</span>
-<span class="fc bfc" id="L96" title="All 2 branches covered.">				for (IMethodBinding method : superclass.getDeclaredMethods()) {</span>
-<span class="fc bfc" id="L97" title="All 2 branches covered.">					if (hasTestAnnotationOnBinding(method)) {</span>
-<span class="fc" id="L98">						return true;</span>
+<span class="fc" id="L96">		ITypeBinding binding = typeDecl.resolveBinding();</span>
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">		if (binding != null) {</span>
+<span class="fc" id="L98">			ITypeBinding superclass = binding.getSuperclass();</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">			while (superclass != null) {</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">				for (IMethodBinding method : superclass.getDeclaredMethods()) {</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">					if (hasTestAnnotationOnBinding(method)) {</span>
+<span class="fc" id="L102">						return true;</span>
 					}
 				}
-<span class="fc" id="L101">				superclass = superclass.getSuperclass();</span>
+<span class="fc" id="L105">				superclass = superclass.getSuperclass();</span>
 			}
 		}
 
-<span class="fc" id="L105">		return false;</span>
+<span class="fc" id="L109">		return false;</span>
 	}
 
 	/**
 	 * Checks if a method has a @Test annotation
 	 */
 	private boolean hasTestAnnotation(MethodDeclaration method) {
-<span class="fc bfc" id="L112" title="All 2 branches covered.">		for (Object modifier : method.modifiers()) {</span>
-<span class="fc bfc" id="L113" title="All 2 branches covered.">			if (modifier instanceof Annotation) {</span>
-<span class="fc" id="L114">				Annotation ann = (Annotation) modifier;</span>
-<span class="fc" id="L115">				String name = ann.getTypeName().getFullyQualifiedName();</span>
-<span class="pc bpc" id="L116" title="2 of 6 branches missed.">				if (name.equals(&quot;Test&quot;) || name.equals(&quot;org.junit.Test&quot;) || name.equals(&quot;org.junit.jupiter.api.Test&quot;)) {</span>
-<span class="fc" id="L117">					return true;</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">		for (Object modifier : method.modifiers()) {</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">			if (modifier instanceof Annotation) {</span>
+<span class="fc" id="L118">				Annotation ann = (Annotation) modifier;</span>
+<span class="fc" id="L119">				String name = ann.getTypeName().getFullyQualifiedName();</span>
+<span class="pc bpc" id="L120" title="2 of 6 branches missed.">				if (name.equals(&quot;Test&quot;) || name.equals(&quot;org.junit.Test&quot;) || name.equals(&quot;org.junit.jupiter.api.Test&quot;)) {</span>
+<span class="fc" id="L121">					return true;</span>
 				}
 			}
 		}
-<span class="fc" id="L121">		return false;</span>
+<span class="fc" id="L125">		return false;</span>
 	}
 
 	/**
 	 * Checks if a method binding has a @Test annotation
 	 */
 	private boolean hasTestAnnotationOnBinding(IMethodBinding methodBinding) {
-<span class="fc bfc" id="L128" title="All 2 branches covered.">		for (org.eclipse.jdt.core.dom.IAnnotationBinding annotation : methodBinding.getAnnotations()) {</span>
-<span class="fc" id="L129">			String annotationName = annotation.getAnnotationType().getQualifiedName();</span>
-<span class="pc bpc" id="L130" title="1 of 4 branches missed.">			if (annotationName.equals(&quot;org.junit.Test&quot;) || annotationName.equals(&quot;org.junit.jupiter.api.Test&quot;)) {</span>
-<span class="fc" id="L131">				return true;</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">		for (org.eclipse.jdt.core.dom.IAnnotationBinding annotation : methodBinding.getAnnotations()) {</span>
+<span class="fc" id="L133">			String annotationName = annotation.getAnnotationType().getQualifiedName();</span>
+<span class="pc bpc" id="L134" title="1 of 4 branches missed.">			if (annotationName.equals(&quot;org.junit.Test&quot;) || annotationName.equals(&quot;org.junit.jupiter.api.Test&quot;)) {</span>
+<span class="fc" id="L135">				return true;</span>
 			}
 		}
-<span class="fc" id="L134">		return false;</span>
+<span class="fc" id="L138">		return false;</span>
 	}
 
 	/**
@@ -140,80 +144,80 @@ import org.sandbox.jdt.internal.corext.fix.helper.lib.JunitHolder;
 	private void findLostTestMethods(JUnitCleanUpFixCore fixcore, TypeDeclaration typeDecl,
 			Set&lt;CompilationUnitRewriteOperationWithSourceRange&gt; operations, Set&lt;ASTNode&gt; nodesprocessed) {
 
-<span class="fc bfc" id="L143" title="All 2 branches covered.">		for (MethodDeclaration method : typeDecl.getMethods()) {</span>
-<span class="pc bpc" id="L144" title="1 of 4 branches missed.">			if (isLostTestMethod(method) &amp;&amp; !nodesprocessed.contains(method)) {</span>
-<span class="fc" id="L145">				nodesprocessed.add(method);</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">		for (MethodDeclaration method : typeDecl.getMethods()) {</span>
+<span class="pc bpc" id="L148" title="1 of 4 branches missed.">			if (isLostTestMethod(method) &amp;&amp; !nodesprocessed.contains(method)) {</span>
+<span class="fc" id="L149">				nodesprocessed.add(method);</span>
 
-<span class="fc" id="L147">				ReferenceHolder&lt;Integer, JunitHolder&gt; dataHolder = ReferenceHolder.createIndexed();</span>
-<span class="fc" id="L148">				JunitHolder mh = new JunitHolder();</span>
-<span class="fc" id="L149">				mh.setMinv(method);</span>
-<span class="fc" id="L150">				dataHolder.put(0, mh);</span>
-<span class="fc" id="L151">				operations.add(fixcore.rewrite(dataHolder));</span>
+<span class="fc" id="L151">				ReferenceHolder&lt;Integer, JunitHolder&gt; dataHolder = ReferenceHolder.createIndexed();</span>
+<span class="fc" id="L152">				JunitHolder mh = new JunitHolder();</span>
+<span class="fc" id="L153">				mh.setMinv(method);</span>
+<span class="fc" id="L154">				dataHolder.put(0, mh);</span>
+<span class="fc" id="L155">				operations.add(fixcore.rewrite(dataHolder));</span>
 			}
 		}
-<span class="fc" id="L154">	}</span>
+<span class="fc" id="L158">	}</span>
 
 	/**
 	 * Determines if a method is a lost test method
 	 */
 	private boolean isLostTestMethod(MethodDeclaration method) {
 		// Must start with &quot;test&quot;
-<span class="fc" id="L161">		String methodName = method.getName().getIdentifier();</span>
-<span class="fc bfc" id="L162" title="All 2 branches covered.">		if (!methodName.startsWith(&quot;test&quot;)) {</span>
-<span class="fc" id="L163">			return false;</span>
+<span class="fc" id="L165">		String methodName = method.getName().getIdentifier();</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">		if (!methodName.startsWith(&quot;test&quot;)) {</span>
+<span class="fc" id="L167">			return false;</span>
 		}
 
 		// Must not already have @Test annotation
-<span class="fc bfc" id="L167" title="All 2 branches covered.">		if (hasTestAnnotation(method)) {</span>
-<span class="fc" id="L168">			return false;</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">		if (hasTestAnnotation(method)) {</span>
+<span class="fc" id="L172">			return false;</span>
 		}
 
 		// Must be public void with no parameters
-<span class="fc bfc" id="L172" title="All 2 branches covered.">		if (!Modifier.isPublic(method.getModifiers())) {</span>
-<span class="fc" id="L173">			return false;</span>
+<span class="fc bfc" id="L176" title="All 2 branches covered.">		if (!Modifier.isPublic(method.getModifiers())) {</span>
+<span class="fc" id="L177">			return false;</span>
 		}
 
 		// Check for void return type using bindings when available, with a safe AST
 		// fallback
-<span class="fc" id="L178">		org.eclipse.jdt.core.dom.ITypeBinding returnBinding = null;</span>
-<span class="fc" id="L179">		org.eclipse.jdt.core.dom.IMethodBinding methodBinding = method.resolveBinding();</span>
-<span class="pc bpc" id="L180" title="1 of 2 branches missed.">		if (methodBinding != null) {</span>
-<span class="fc" id="L181">			returnBinding = methodBinding.getReturnType();</span>
+<span class="fc" id="L182">		org.eclipse.jdt.core.dom.ITypeBinding returnBinding = null;</span>
+<span class="fc" id="L183">		org.eclipse.jdt.core.dom.IMethodBinding methodBinding = method.resolveBinding();</span>
+<span class="pc bpc" id="L184" title="1 of 2 branches missed.">		if (methodBinding != null) {</span>
+<span class="fc" id="L185">			returnBinding = methodBinding.getReturnType();</span>
 		}
 
-<span class="pc bpc" id="L184" title="1 of 2 branches missed.">		if (returnBinding != null) {</span>
+<span class="pc bpc" id="L188" title="1 of 2 branches missed.">		if (returnBinding != null) {</span>
 			// Binding-based check: require primitive void
-<span class="fc bfc" id="L186" title="All 4 branches covered.">			if (!returnBinding.isPrimitive() || !&quot;void&quot;.equals(returnBinding.getName())) {</span>
-<span class="fc" id="L187">				return false;</span>
+<span class="fc bfc" id="L190" title="All 4 branches covered.">			if (!returnBinding.isPrimitive() || !&quot;void&quot;.equals(returnBinding.getName())) {</span>
+<span class="fc" id="L191">				return false;</span>
 			}
 		} else {
 			// Fallback: inspect the AST return type node defensively
-<span class="nc" id="L191">			org.eclipse.jdt.core.dom.Type astReturnType = method.getReturnType2();</span>
-<span class="nc bnc" id="L192" title="All 2 branches missed.">			if (astReturnType == null) {</span>
-<span class="nc" id="L193">				return false;</span>
+<span class="nc" id="L195">			org.eclipse.jdt.core.dom.Type astReturnType = method.getReturnType2();</span>
+<span class="nc bnc" id="L196" title="All 2 branches missed.">			if (astReturnType == null) {</span>
+<span class="nc" id="L197">				return false;</span>
 			}
-<span class="nc bnc" id="L195" title="All 2 branches missed.">			if (astReturnType.isPrimitiveType()) {</span>
-<span class="nc" id="L196">				org.eclipse.jdt.core.dom.PrimitiveType primitiveType = (org.eclipse.jdt.core.dom.PrimitiveType) astReturnType;</span>
-<span class="nc bnc" id="L197" title="All 2 branches missed.">				if (primitiveType.getPrimitiveTypeCode() != org.eclipse.jdt.core.dom.PrimitiveType.VOID) {</span>
-<span class="nc" id="L198">					return false;</span>
+<span class="nc bnc" id="L199" title="All 2 branches missed.">			if (astReturnType.isPrimitiveType()) {</span>
+<span class="nc" id="L200">				org.eclipse.jdt.core.dom.PrimitiveType primitiveType = (org.eclipse.jdt.core.dom.PrimitiveType) astReturnType;</span>
+<span class="nc bnc" id="L201" title="All 2 branches missed.">				if (primitiveType.getPrimitiveTypeCode() != org.eclipse.jdt.core.dom.PrimitiveType.VOID) {</span>
+<span class="nc" id="L202">					return false;</span>
 				}
 			} else {
 				// Only PrimitiveType with VOID is valid - any other return type is not a lost
 				// test
-<span class="nc" id="L203">				return false;</span>
+<span class="nc" id="L207">				return false;</span>
 			}
 		}
 
-<span class="fc bfc" id="L207" title="All 2 branches covered.">		if (!method.parameters().isEmpty()) {</span>
-<span class="fc" id="L208">			return false;</span>
+<span class="fc bfc" id="L211" title="All 2 branches covered.">		if (!method.parameters().isEmpty()) {</span>
+<span class="fc" id="L212">			return false;</span>
 		}
 
 		// Must not have lifecycle annotations
-<span class="fc bfc" id="L212" title="All 2 branches covered.">		if (hasLifecycleAnnotation(method)) {</span>
-<span class="fc" id="L213">			return false;</span>
+<span class="fc bfc" id="L216" title="All 2 branches covered.">		if (hasLifecycleAnnotation(method)) {</span>
+<span class="fc" id="L217">			return false;</span>
 		}
 
-<span class="fc" id="L216">		return true;</span>
+<span class="fc" id="L220">		return true;</span>
 	}
 
 	/**
@@ -221,21 +225,21 @@ import org.sandbox.jdt.internal.corext.fix.helper.lib.JunitHolder;
 	 * being a test
 	 */
 	private boolean hasLifecycleAnnotation(MethodDeclaration method) {
-<span class="fc bfc" id="L224" title="All 2 branches covered.">		for (Object modifier : method.modifiers()) {</span>
-<span class="fc bfc" id="L225" title="All 2 branches covered.">			if (modifier instanceof Annotation) {</span>
-<span class="fc" id="L226">				Annotation ann = (Annotation) modifier;</span>
-<span class="fc" id="L227">				String name = ann.getTypeName().getFullyQualifiedName();</span>
-<span class="fc" id="L228">				int lastDot = name.lastIndexOf('.');</span>
-<span class="pc bpc" id="L229" title="1 of 2 branches missed.">				String simpleName = lastDot == -1 ? name : name.substring(lastDot + 1);</span>
+<span class="fc bfc" id="L228" title="All 2 branches covered.">		for (Object modifier : method.modifiers()) {</span>
+<span class="fc bfc" id="L229" title="All 2 branches covered.">			if (modifier instanceof Annotation) {</span>
+<span class="fc" id="L230">				Annotation ann = (Annotation) modifier;</span>
+<span class="fc" id="L231">				String name = ann.getTypeName().getFullyQualifiedName();</span>
+<span class="fc" id="L232">				int lastDot = name.lastIndexOf('.');</span>
+<span class="pc bpc" id="L233" title="1 of 2 branches missed.">				String simpleName = lastDot == -1 ? name : name.substring(lastDot + 1);</span>
 				// Check simple name and fully qualified JUnit names
-<span class="pc bpc" id="L231" title="1 of 2 branches missed.">				if (LIFECYCLE_ANNOTATIONS.contains(name)</span>
-<span class="nc bnc" id="L232" title="All 4 branches missed.">						|| ((name.startsWith(&quot;org.junit.&quot;) || name.startsWith(&quot;org.junit.jupiter.api.&quot;))</span>
-<span class="nc bnc" id="L233" title="All 2 branches missed.">								&amp;&amp; LIFECYCLE_ANNOTATIONS.contains(simpleName))) {</span>
-<span class="fc" id="L234">					return true;</span>
+<span class="pc bpc" id="L235" title="1 of 2 branches missed.">				if (LIFECYCLE_ANNOTATIONS.contains(name)</span>
+<span class="nc bnc" id="L236" title="All 4 branches missed.">						|| ((name.startsWith(&quot;org.junit.&quot;) || name.startsWith(&quot;org.junit.jupiter.api.&quot;))</span>
+<span class="nc bnc" id="L237" title="All 2 branches missed.">								&amp;&amp; LIFECYCLE_ANNOTATIONS.contains(simpleName))) {</span>
+<span class="fc" id="L238">					return true;</span>
 				}
 			}
 		}
-<span class="fc" id="L238">		return false;</span>
+<span class="fc" id="L242">		return false;</span>
 	}
 
 	/**
@@ -243,61 +247,61 @@ import org.sandbox.jdt.internal.corext.fix.helper.lib.JunitHolder;
 	 * unit
 	 */
 	private boolean shouldUseJUnit5(CompilationUnit compilationUnit) {
-<span class="fc" id="L246">		final boolean[] hasJUnit5Import = { false };</span>
-<span class="fc" id="L247">		final boolean[] hasJUnit4Import = { false };</span>
+<span class="fc" id="L250">		final boolean[] hasJUnit5Import = { false };</span>
+<span class="fc" id="L251">		final boolean[] hasJUnit4Import = { false };</span>
 
 		// Check imports
-<span class="fc" id="L250">		List&lt;?&gt; imports = compilationUnit.imports();</span>
-<span class="fc bfc" id="L251" title="All 2 branches covered.">		for (Object obj : imports) {</span>
-<span class="pc bpc" id="L252" title="1 of 2 branches missed.">			if (obj instanceof ImportDeclaration) {</span>
-<span class="fc" id="L253">				ImportDeclaration imp = (ImportDeclaration) obj;</span>
-<span class="fc" id="L254">				String importName = imp.getName().getFullyQualifiedName();</span>
-<span class="fc bfc" id="L255" title="All 2 branches covered.">				if (importName.startsWith(&quot;org.junit.jupiter.api&quot;)) {</span>
-<span class="fc" id="L256">					hasJUnit5Import[0] = true;</span>
-<span class="fc bfc" id="L257" title="All 2 branches covered.">				} else if (importName.equals(&quot;org.junit.Test&quot;)</span>
-<span class="pc bpc" id="L258" title="1 of 4 branches missed.">						|| (importName.equals(&quot;org.junit&quot;) &amp;&amp; imp.isOnDemand())) {</span>
-<span class="fc" id="L259">					hasJUnit4Import[0] = true;</span>
+<span class="fc" id="L254">		List&lt;?&gt; imports = compilationUnit.imports();</span>
+<span class="fc bfc" id="L255" title="All 2 branches covered.">		for (Object obj : imports) {</span>
+<span class="pc bpc" id="L256" title="1 of 2 branches missed.">			if (obj instanceof ImportDeclaration) {</span>
+<span class="fc" id="L257">				ImportDeclaration imp = (ImportDeclaration) obj;</span>
+<span class="fc" id="L258">				String importName = imp.getName().getFullyQualifiedName();</span>
+<span class="fc bfc" id="L259" title="All 2 branches covered.">				if (importName.startsWith(&quot;org.junit.jupiter.api&quot;)) {</span>
+<span class="fc" id="L260">					hasJUnit5Import[0] = true;</span>
+<span class="fc bfc" id="L261" title="All 2 branches covered.">				} else if (importName.equals(&quot;org.junit.Test&quot;)</span>
+<span class="pc bpc" id="L262" title="1 of 4 branches missed.">						|| (importName.equals(&quot;org.junit&quot;) &amp;&amp; imp.isOnDemand())) {</span>
+<span class="fc" id="L263">					hasJUnit4Import[0] = true;</span>
 				}
 			}
 		}
 
 		// Prefer JUnit 5 if both are imported or neither
-<span class="fc bfc" id="L265" title="All 4 branches covered.">		return hasJUnit5Import[0] || !hasJUnit4Import[0];</span>
+<span class="fc bfc" id="L269" title="All 4 branches covered.">		return hasJUnit5Import[0] || !hasJUnit4Import[0];</span>
 	}
 
 	@Override
 	protected void process2Rewrite(TextEditGroup group, ASTRewrite rewriter, AST ast, ImportRewrite importRewriter,
 			JunitHolder junitHolder) {
-<span class="fc" id="L271">		MethodDeclaration method = (MethodDeclaration) junitHolder.getMinv();</span>
-<span class="fc" id="L272">		CompilationUnit cu = (CompilationUnit) method.getRoot();</span>
+<span class="fc" id="L275">		MethodDeclaration method = (MethodDeclaration) junitHolder.getMinv();</span>
+<span class="fc" id="L276">		CompilationUnit cu = (CompilationUnit) method.getRoot();</span>
 
 		// Determine which @Test to use
-<span class="fc" id="L275">		boolean useJUnit5 = shouldUseJUnit5(cu);</span>
+<span class="fc" id="L279">		boolean useJUnit5 = shouldUseJUnit5(cu);</span>
 
 		// Add @Test annotation
-<span class="fc" id="L278">		ListRewrite modifiers = rewriter.getListRewrite(method, MethodDeclaration.MODIFIERS2_PROPERTY);</span>
-<span class="fc" id="L279">		MarkerAnnotation testAnnotation = AnnotationUtils.createMarkerAnnotation(ast, ANNOTATION_TEST);</span>
-<span class="fc" id="L280">		modifiers.insertFirst(testAnnotation, group);</span>
+<span class="fc" id="L282">		ListRewrite modifiers = rewriter.getListRewrite(method, MethodDeclaration.MODIFIERS2_PROPERTY);</span>
+<span class="fc" id="L283">		MarkerAnnotation testAnnotation = AnnotationUtils.createMarkerAnnotation(ast, ANNOTATION_TEST);</span>
+<span class="fc" id="L284">		modifiers.insertFirst(testAnnotation, group);</span>
 
 		// Add import
-<span class="fc bfc" id="L283" title="All 2 branches covered.">		if (useJUnit5) {</span>
-<span class="fc" id="L284">			importRewriter.addImport(ORG_JUNIT_JUPITER_TEST);</span>
-<span class="fc" id="L285">		} else {</span>
-<span class="fc" id="L286">			importRewriter.addImport(ORG_JUNIT_TEST);</span>
+<span class="fc bfc" id="L287" title="All 2 branches covered.">		if (useJUnit5) {</span>
+<span class="fc" id="L288">			importRewriter.addImport(ORG_JUNIT_JUPITER_TEST);</span>
+<span class="fc" id="L289">		} else {</span>
+<span class="fc" id="L290">			importRewriter.addImport(ORG_JUNIT_TEST);</span>
 		}
-<span class="fc" id="L288">	}</span>
+<span class="fc" id="L292">	}</span>
 
 	@Override
 	public String getPreview(boolean afterRefactoring) {
-<span class="nc bnc" id="L292" title="All 2 branches missed.">		if (afterRefactoring) {</span>
-<span class="nc" id="L293">			return &quot;&quot;&quot;</span>
+<span class="nc bnc" id="L296" title="All 2 branches missed.">		if (afterRefactoring) {</span>
+<span class="nc" id="L297">			return &quot;&quot;&quot;</span>
 					@Test
 					public void testEdgeCase() {
 						assertEquals(0, calc.divide(0, 1));
 					}
 					&quot;&quot;&quot;; //$NON-NLS-1$
 		}
-<span class="nc" id="L300">		return &quot;&quot;&quot;</span>
+<span class="nc" id="L304">		return &quot;&quot;&quot;</span>
 				public void testEdgeCase() {
 					assertEquals(0, calc.divide(0, 1));
 				}
@@ -306,7 +310,7 @@ import org.sandbox.jdt.internal.corext.fix.helper.lib.JunitHolder;
 
 	@Override
 	public String toString() {
-<span class="fc" id="L309">		return &quot;LostTests&quot;; //$NON-NLS-1$</span>
+<span class="fc" id="L313">		return &quot;LostTests&quot;; //$NON-NLS-1$</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

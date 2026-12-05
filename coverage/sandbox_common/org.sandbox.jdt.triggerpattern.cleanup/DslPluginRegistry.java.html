@@ -98,9 +98,9 @@ public final class DslPluginRegistry {
 	 * @return immutable snapshot of matching plugins, never {@code null}
 	 */
 	public static List&lt;AbstractPatternCleanupPlugin&lt;?&gt;&gt; getPluginsForBundle(String bundleId) {
-<span class="nc" id="L101">		synchronized (LOCK) {</span>
-<span class="nc" id="L102">			List&lt;AbstractPatternCleanupPlugin&lt;?&gt;&gt; plugins= BY_BUNDLE_ID.get(bundleId);</span>
-<span class="nc bnc" id="L103" title="All 2 branches missed.">			return plugins == null ? List.of() : List.copyOf(plugins);</span>
+<span class="fc" id="L101">		synchronized (LOCK) {</span>
+<span class="fc" id="L102">			List&lt;AbstractPatternCleanupPlugin&lt;?&gt;&gt; plugins= BY_BUNDLE_ID.get(bundleId);</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">			return plugins == null ? List.of() : List.copyOf(plugins);</span>
 		}
 	}
 }

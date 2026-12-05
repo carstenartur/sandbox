@@ -97,20 +97,21 @@ import org.eclipse.jdt.internal.corext.util.JavaModelUtil;
 <span class="fc" id="L97">		AST ast= cuRewrite.getRoot().getAST();</span>
 <span class="fc" id="L98">		NodeData nodedata= (NodeData) data.get(visited);</span>
 <span class="fc" id="L99">		ASTNode callToCharsetDefaultCharset= cb.computeCharsetASTNode(cuRewrite, ast, visited, nodedata.encoding(),getCharsetConstants(cuRewrite));</span>
-<span class="fc" id="L100">		ASTNodes.replaceButKeepComment(rewrite, visited, callToCharsetDefaultCharset, group);</span>
-<span class="fc" id="L101">	}</span>
+<span class="fc" id="L100">		cuRewrite.getImportRemover().registerRemovedNode(visited);</span>
+<span class="fc" id="L101">		ASTNodes.replaceButKeepComment(rewrite, visited, callToCharsetDefaultCharset, group);</span>
+<span class="fc" id="L102">	}</span>
 
 	@Override
 	public String getPreview(boolean afterRefactoring, ChangeBehavior cb) {
-<span class="nc bnc" id="L105" title="All 2 branches missed.">		if (afterRefactoring) {</span>
-<span class="nc" id="L106">			return &quot;Charset s=StandardCharsets.UTF_8;\n&quot;; //$NON-NLS-1$</span>
+<span class="nc bnc" id="L106" title="All 2 branches missed.">		if (afterRefactoring) {</span>
+<span class="nc" id="L107">			return &quot;Charset s=StandardCharsets.UTF_8;\n&quot;; //$NON-NLS-1$</span>
 		}
-<span class="nc" id="L108">		return &quot;Charset s=Charset.forName(\&quot;UTF-8\&quot;);\n&quot;; //$NON-NLS-1$</span>
+<span class="nc" id="L109">		return &quot;Charset s=Charset.forName(\&quot;UTF-8\&quot;);\n&quot;; //$NON-NLS-1$</span>
 	}
 
 	@Override
 	public String toString() {
-<span class="fc" id="L113">		return &quot;Charset.forName(\&quot;UTF-8\&quot;)&quot;; //$NON-NLS-1$</span>
+<span class="fc" id="L114">		return &quot;Charset.forName(\&quot;UTF-8\&quot;)&quot;; //$NON-NLS-1$</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

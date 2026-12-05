@@ -144,7 +144,7 @@ public final class JUnitSharedHelperScopeDetector {
 <span class="fc" id="L144">		Set&lt;List&lt;IJavaElement&gt;&gt; assertionPaths= new LinkedHashSet&lt;&gt;();</span>
 <span class="fc bfc" id="L145" title="All 2 branches covered.">		HelperChecks checks= migrateAssertions ? HelperChecks.ASSERTIONS : HelperChecks.ASSUMPTIONS;</span>
 <span class="pc bpc" id="L146" title="1 of 4 branches missed.">		boolean followAssertionPaths= allowAssertionPaths &amp;&amp; (migrateAssertions != migrateAssumptions)</span>
-<span class="fc bfc" id="L147" title="All 2 branches covered.">				&amp;&amp; available(project, checks.target);</span>
+<span class="pc bpc" id="L147" title="1 of 2 branches missed.">				&amp;&amp; available(project, checks.target);</span>
 <span class="fc" id="L148">		Map&lt;String, CompilationUnit&gt; selectedRoots= parse(project, selected, monitor);</span>
 <span class="fc bfc" id="L149" title="All 2 branches covered.">		for (CompilationUnit root : selectedRoots.values()) {</span>
 <span class="fc" id="L150">			collect(root, migrateAssertions, migrateAssumptions,</span>
@@ -489,7 +489,7 @@ public final class JUnitSharedHelperScopeDetector {
 	private static boolean available(IJavaProject project, String target) {
 		try {
 <span class="fc" id="L491">			IType type= project.findType(target);</span>
-<span class="pc bpc" id="L492" title="1 of 4 branches missed.">			return type != null &amp;&amp; type.exists();</span>
+<span class="pc bpc" id="L492" title="2 of 4 branches missed.">			return type != null &amp;&amp; type.exists();</span>
 <span class="nc" id="L493">		} catch (JavaModelException e) {</span>
 <span class="nc" id="L494">			return false;</span>
 		}

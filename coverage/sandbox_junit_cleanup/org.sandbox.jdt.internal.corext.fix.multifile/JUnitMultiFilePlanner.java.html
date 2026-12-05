@@ -151,8 +151,8 @@ public final class JUnitMultiFilePlanner {
 			ICompilationUnit[] selectedUnits, boolean migrateExternalResourceRules, IProgressMonitor monitor)
 			throws CoreException {
 <span class="fc" id="L153">		SelectedCompilationUnitPlan selectedScope= SelectedCompilationUnitPlan.of(project, selectedUnits);</span>
-<span class="pc bpc" id="L154" title="2 of 4 branches missed.">		if (!migrateExternalResourceRules || selectedUnits.length == 0) {</span>
-<span class="nc" id="L155">			return MultiFileCleanUpPlanResult.success(emptyPlan(selectedScope));</span>
+<span class="pc bpc" id="L154" title="1 of 4 branches missed.">		if (!migrateExternalResourceRules || selectedUnits.length == 0) {</span>
+<span class="fc" id="L155">			return MultiFileCleanUpPlanResult.success(emptyPlan(selectedScope));</span>
 		}
 <span class="pc bpc" id="L157" title="3 of 4 branches missed.">		if (monitor != null &amp;&amp; monitor.isCanceled()) {</span>
 <span class="nc" id="L158">			throw new OperationCanceledException();</span>
@@ -247,7 +247,7 @@ public final class JUnitMultiFilePlanner {
 <span class="fc bfc" id="L247" title="All 2 branches covered.">				options.diagnoseParameterizedCandidates()</span>
 <span class="fc" id="L248">						? JUnit4ParameterizedPlanner.discover(rootsByHandle, parameterizedSnapshots, closedScope,</span>
 <span class="fc bfc" id="L249" title="All 2 branches covered.">								options.executeParameterizedPlans()</span>
-<span class="fc bfc" id="L250" title="All 2 branches covered.">										&amp;&amp; project.findType(&quot;org.junit.jupiter.params.ParameterizedClass&quot;) != null, monitor) //$NON-NLS-1$</span>
+<span class="pc bpc" id="L250" title="1 of 2 branches missed.">										&amp;&amp; project.findType(&quot;org.junit.jupiter.params.ParameterizedClass&quot;) != null, monitor) //$NON-NLS-1$</span>
 <span class="fc" id="L251">						: new JUnit4ParameterizedPlanner.Result(List.of(), List.of());</span>
 
 <span class="fc bfc" id="L253" title="All 2 branches covered.">		if (!closedScope) {</span>

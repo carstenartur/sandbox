@@ -138,29 +138,31 @@ public enum UseExplicitEncodingFixCore {
 <span class="fc" id="L138">		return new CompilationUnitRewriteOperation() {</span>
 			@Override
 			public void rewriteAST(final CompilationUnitRewrite cuRewrite, final LinkedProposalModelCore linkedModel) throws CoreException {
-<span class="fc bfc" id="L141" title="All 2 branches covered.">				if (ExceptionCleanupHelper.isInRemovedCatch(visited, cuRewrite.getASTRewrite())) {</span>
-<span class="fc" id="L142">					return;</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">				if (ExceptionCleanupHelper.isInRemovedCatch(visited, cuRewrite.getASTRewrite())</span>
+<span class="fc" id="L142">						|| !ExceptionCleanupHelper.canRemoveExceptionWithoutUnusedThrows(visited,</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">								&quot;java.io.UnsupportedEncodingException&quot;, cuRewrite.getASTRewrite())) { //$NON-NLS-1$</span>
+<span class="fc" id="L144">					return;</span>
 				}
-<span class="fc" id="L144">				TextEditGroup group= createTextEditGroup(Messages.format(MultiFixMessages.ExplicitEncodingCleanUp_description,new Object[] {UseExplicitEncodingFixCore.this.toString(), cb.toString()}), cuRewrite);</span>
-<span class="fc" id="L145">				cuRewrite.getASTRewrite().setTargetSourceRangeComputer(computer);</span>
-<span class="fc" id="L146">				explicitencoding.rewrite(UseExplicitEncodingFixCore.this, visited, cuRewrite, group, cb, data);</span>
-<span class="fc" id="L147">			}</span>
+<span class="fc" id="L146">				TextEditGroup group= createTextEditGroup(Messages.format(MultiFixMessages.ExplicitEncodingCleanUp_description,new Object[] {UseExplicitEncodingFixCore.this.toString(), cb.toString()}), cuRewrite);</span>
+<span class="fc" id="L147">				cuRewrite.getASTRewrite().setTargetSourceRangeComputer(computer);</span>
+<span class="fc" id="L148">				explicitencoding.rewrite(UseExplicitEncodingFixCore.this, visited, cuRewrite, group, cb, data);</span>
+<span class="fc" id="L149">			}</span>
 		};
 	}
 
-<span class="fc" id="L151">	final static TargetSourceRangeComputer computer= new TargetSourceRangeComputer() {</span>
+<span class="fc" id="L153">	final static TargetSourceRangeComputer computer= new TargetSourceRangeComputer() {</span>
 		@Override
 		public SourceRange computeSourceRange(final ASTNode nodeWithComment) {
-<span class="fc bfc" id="L154" title="All 2 branches covered.">			if (Boolean.TRUE.equals(nodeWithComment.getProperty(ASTNodes.UNTOUCH_COMMENT))) {</span>
-<span class="fc" id="L155">				return new SourceRange(nodeWithComment.getStartPosition(), nodeWithComment.getLength());</span>
+<span class="fc bfc" id="L156" title="All 2 branches covered.">			if (Boolean.TRUE.equals(nodeWithComment.getProperty(ASTNodes.UNTOUCH_COMMENT))) {</span>
+<span class="fc" id="L157">				return new SourceRange(nodeWithComment.getStartPosition(), nodeWithComment.getLength());</span>
 			}
-<span class="fc" id="L157">			return super.computeSourceRange(nodeWithComment);</span>
+<span class="fc" id="L159">			return super.computeSourceRange(nodeWithComment);</span>
 		}
-<span class="fc" id="L159">	};</span>
+<span class="fc" id="L161">	};</span>
 
 	@Override
 	public String toString() {
-<span class="fc" id="L163">		return explicitencoding.toString();</span>
+<span class="fc" id="L165">		return explicitencoding.toString();</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

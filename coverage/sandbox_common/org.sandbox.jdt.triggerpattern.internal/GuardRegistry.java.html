@@ -69,12 +69,13 @@ public final class GuardRegistry {
 <span class="fc" id="L69">	private static final GuardRegistry INSTANCE = new GuardRegistry();</span>
 	
 <span class="fc" id="L71">	private final Map&lt;String, GuardFunction&gt; guards = new ConcurrentHashMap&lt;&gt;();</span>
+	private boolean extensionsLoaded;
 	
-<span class="fc" id="L73">	private GuardRegistry() {</span>
-<span class="fc" id="L74">		BuiltInGuardRegistration.registerAll(guards);</span>
+<span class="fc" id="L74">	private GuardRegistry() {</span>
+<span class="fc" id="L75">		BuiltInGuardRegistration.registerAll(guards);</span>
 		// Register this registry as the resolver for GuardExpression evaluation
-<span class="fc" id="L76">		org.sandbox.jdt.triggerpattern.api.GuardFunctionResolverHolder.setResolver(this::get);</span>
-<span class="fc" id="L77">	}</span>
+<span class="fc" id="L77">		org.sandbox.jdt.triggerpattern.api.GuardFunctionResolverHolder.setResolver(this::get);</span>
+<span class="fc" id="L78">	}</span>
 	
 	/**
 	 * Returns the singleton instance.
@@ -82,7 +83,7 @@ public final class GuardRegistry {
 	 * @return the guard registry instance
 	 */
 	public static GuardRegistry getInstance() {
-<span class="fc" id="L85">		return INSTANCE;</span>
+<span class="fc" id="L86">		return INSTANCE;</span>
 	}
 	
 	/**
@@ -92,8 +93,8 @@ public final class GuardRegistry {
 	 * @param fn the guard function
 	 */
 	public void register(String name, GuardFunction fn) {
-<span class="fc" id="L95">		guards.put(name, fn);</span>
-<span class="fc" id="L96">	}</span>
+<span class="fc" id="L96">		guards.put(name, fn);</span>
+<span class="fc" id="L97">	}</span>
 	
 	/**
 	 * Removes a guard function by name.
@@ -102,8 +103,8 @@ public final class GuardRegistry {
 	 * @since 1.5.0
 	 */
 	public void unregister(String name) {
-<span class="fc" id="L105">		guards.remove(name);</span>
-<span class="fc" id="L106">	}</span>
+<span class="fc" id="L106">		guards.remove(name);</span>
+<span class="fc" id="L107">	}</span>
 	
 	/**
 	 * Returns the guard function registered under the given name.
@@ -112,8 +113,18 @@ public final class GuardRegistry {
 	 * @return the guard function, or {@code null} if not found
 	 */
 	public GuardFunction get(String name) {
-<span class="fc" id="L115">		return guards.get(name);</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">		if (!guards.containsKey(name)) {</span>
+<span class="fc" id="L117">			loadExtensionsOnce();</span>
+		}
+<span class="fc" id="L119">		return guards.get(name);</span>
 	}
+
+	private synchronized void loadExtensionsOnce() {
+<span class="fc bfc" id="L123" title="All 2 branches covered.">		if (extensionsLoaded) return;</span>
+		// Set before invoking contributed constructors: they may reenter this registry.
+<span class="fc" id="L125">		extensionsLoaded= true;</span>
+<span class="fc" id="L126">		loadExtensions();</span>
+<span class="fc" id="L127">	}</span>
 	
 	/**
 	 * Returns the names of all registered guard functions.
@@ -122,7 +133,7 @@ public final class GuardRegistry {
 	 * @since 1.3.6
 	 */
 	public Set&lt;String&gt; getRegisteredNames() {
-<span class="fc" id="L125">		return java.util.Collections.unmodifiableSet(guards.keySet());</span>
+<span class="fc" id="L136">		return java.util.Collections.unmodifiableSet(guards.keySet());</span>
 	}
 	
 	/**
@@ -141,46 +152,46 @@ public final class GuardRegistry {
 	 * @since 1.3.6
 	 */
 	public List&lt;String&gt; loadExtensions() {
-<span class="fc" id="L144">		List&lt;String&gt; loaded = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L155">		List&lt;String&gt; loaded = new ArrayList&lt;&gt;();</span>
 		
-<span class="fc" id="L146">		IExtensionRegistry registry = Platform.getExtensionRegistry();</span>
-<span class="pc bpc" id="L147" title="1 of 2 branches missed.">		if (registry == null) {</span>
-<span class="fc" id="L148">			return loaded;</span>
+<span class="fc" id="L157">		IExtensionRegistry registry = Platform.getExtensionRegistry();</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">		if (registry == null) {</span>
+<span class="fc" id="L159">			return loaded;</span>
 		}
 		
-<span class="nc" id="L151">		IConfigurationElement[] elements = registry.getConfigurationElementsFor(GUARDS_EXTENSION_POINT_ID);</span>
+<span class="fc" id="L162">		IConfigurationElement[] elements = registry.getConfigurationElementsFor(GUARDS_EXTENSION_POINT_ID);</span>
 		
-<span class="nc bnc" id="L153" title="All 2 branches missed.">		for (IConfigurationElement element : elements) {</span>
-<span class="nc bnc" id="L154" title="All 2 branches missed.">			if (!&quot;guard&quot;.equals(element.getName())) { //$NON-NLS-1$</span>
-<span class="nc" id="L155">				continue;</span>
+<span class="fc bfc" id="L164" title="All 2 branches covered.">		for (IConfigurationElement element : elements) {</span>
+<span class="pc bpc" id="L165" title="1 of 2 branches missed.">			if (!&quot;guard&quot;.equals(element.getName())) { //$NON-NLS-1$</span>
+<span class="nc" id="L166">				continue;</span>
 			}
-<span class="nc" id="L157">			String name = element.getAttribute(&quot;name&quot;); //$NON-NLS-1$</span>
-<span class="nc bnc" id="L158" title="All 4 branches missed.">			if (name == null || name.isEmpty()) {</span>
-<span class="nc" id="L159">				continue;</span>
+<span class="fc" id="L168">			String name = element.getAttribute(&quot;name&quot;); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L169" title="2 of 4 branches missed.">			if (name == null || name.isEmpty()) {</span>
+<span class="nc" id="L170">				continue;</span>
 			}
 			try {
-<span class="nc" id="L162">				Bundle bundle = Platform.getBundle(element.getContributor().getName());</span>
-<span class="nc bnc" id="L163" title="All 2 branches missed.">				if (bundle == null) {</span>
-<span class="nc" id="L164">					continue;</span>
+<span class="fc" id="L173">				Bundle bundle = Platform.getBundle(element.getContributor().getName());</span>
+<span class="pc bpc" id="L174" title="1 of 2 branches missed.">				if (bundle == null) {</span>
+<span class="nc" id="L175">					continue;</span>
 				}
-<span class="nc" id="L166">				String className = element.getAttribute(&quot;class&quot;); //$NON-NLS-1$</span>
-<span class="nc bnc" id="L167" title="All 2 branches missed.">				if (className == null) {</span>
-<span class="nc" id="L168">					continue;</span>
+<span class="fc" id="L177">				String className = element.getAttribute(&quot;class&quot;); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L178" title="1 of 2 branches missed.">				if (className == null) {</span>
+<span class="nc" id="L179">					continue;</span>
 				}
-<span class="nc" id="L170">				Class&lt;?&gt; guardClass = bundle.loadClass(className);</span>
-<span class="nc" id="L171">				Object instance = guardClass.getDeclaredConstructor().newInstance();</span>
-<span class="nc bnc" id="L172" title="All 2 branches missed.">				if (instance instanceof GuardFunction guardFunction) {</span>
-<span class="nc" id="L173">					register(name, guardFunction);</span>
-<span class="nc" id="L174">					loaded.add(name);</span>
+<span class="fc" id="L181">				Class&lt;?&gt; guardClass = bundle.loadClass(className);</span>
+<span class="fc" id="L182">				Object instance = guardClass.getDeclaredConstructor().newInstance();</span>
+<span class="pc bpc" id="L183" title="1 of 2 branches missed.">				if (instance instanceof GuardFunction guardFunction) {</span>
+<span class="fc" id="L184">					register(name, guardFunction);</span>
+<span class="fc" id="L185">					loaded.add(name);</span>
 				}
-<span class="nc" id="L176">			} catch (Exception e) {</span>
-<span class="nc" id="L177">				ILog log = Platform.getLog(GuardRegistry.class);</span>
-<span class="nc" id="L178">				log.log(Status.warning(</span>
-<span class="nc" id="L179">						&quot;Failed to load guard function from extension: &quot; + name, e)); //$NON-NLS-1$</span>
+<span class="pc" id="L187">			} catch (Exception e) {</span>
+<span class="nc" id="L188">				ILog log = Platform.getLog(GuardRegistry.class);</span>
+<span class="nc" id="L189">				log.log(Status.warning(</span>
+<span class="nc" id="L190">						&quot;Failed to load guard function from extension: &quot; + name, e)); //$NON-NLS-1$</span>
 			}
 		}
 		
-<span class="nc" id="L183">		return loaded;</span>
+<span class="fc" id="L194">		return loaded;</span>
 	}
 	
 }
