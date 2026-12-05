@@ -195,13 +195,15 @@ Its [Git tree](https://github.com/bcgit/bc-test-data/commit/ada04f6a4e53984e6a64
 is independently pinned as `17aa9ed2a2d98d114b50951bd3bfe9a1fa1ac340`.
 The default path verifies the advertised history with the shared JGit fixture,
 all 1,851 files and 4,991,924,311 bytes, and the actual working tree against the
-commit's Git objects. Same-volume moves preserve the full tree; the closed
-private Git checkout is removed. The BC tree-only checkout explicitly opts into
-depth-one fetches for exact advertised tips; historical pins whose source ref
-advanced still retain their full ancestry proof. Other shared-fixture callers
+commit's Git objects. The fixture moves the full tree on the same volume,
+closes the private Git checkout and removes its object store. For BC tree-only
+checkouts, it fetches an exact advertised tip at depth one. For a historical
+pin, it first fetches the advertised ref at depth 32. It uses that object store
+only when it can prove the pin is an ancestor of the fetched tip. Otherwise it
+fetches full history and repeats the ancestry check before checking out the
+pin. Both paths materialize every file and blob at the pin. The full-history
+fallback can still require substantial space. Other shared-fixture callers
 retain full history for parent and tree-diff verification.
-No sparse checkout or blob filter is used. In particular, a historical vector
-clone can still have a large peak Git object store.
 
 A complete, already available vector tree can be reused across sequential local
 qualifications, including the separate matrix and native phases:
@@ -228,9 +230,13 @@ object store. Closing a borrowed tree never deletes its data or existing `.git`.
 An exclusive sibling `<directory>.sandbox-bc.lock` is held for the complete use;
 its parent must be writable. Concurrent use fails before native execution, and
 the empty lock file remains to keep the lock inode stable. External writers must
-also leave the tree untouched. The full before/after hashes still reject native
-input mutations. Each run writes fresh provenance, hashes and a storage-mode
-receipt outside the vectors, including the independently pinned tree identity.
+also leave the tree untouched. Each native verification reads every vector once
+to recompute both its Git blob identity and SHA-256. The gate compares the
+reconstructed Git tree (including executable bits), all path hashes, file count
+and byte count with the verified acquisition. The matrix repeats this check
+after Eclipse finishes and before sealing its checkpoint. Each run writes fresh
+provenance, hashes and a storage-mode receipt outside the vectors, including the
+independently pinned tree identity.
 The matrix checkpoint seals these receipts together with the other evidence.
 
 Cold preparation still requires 12,000,000,000 free bytes initially and before

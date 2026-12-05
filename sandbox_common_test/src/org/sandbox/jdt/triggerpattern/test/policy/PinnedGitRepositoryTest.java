@@ -23,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Random;
 import java.util.Set;
 
@@ -172,6 +173,46 @@ public class PinnedGitRepositoryTest {
 			}
 		}
 		assertFalse(Files.exists(checkout), "Closing the fixture must remove the checkout"); //$NON-NLS-1$
+	}
+
+	@Test
+	void testCompactHistoricalFetchProvesReachabilityAcrossShallowBoundary() throws Exception {
+		Path source = temporaryDirectory.resolve("history"), checkout = temporaryDirectory.resolve("clone"); //$NON-NLS-1$ //$NON-NLS-2$
+		try (Git upstream = Git.init().setInitialBranch("main").setDirectory(source.toFile()).call()) { //$NON-NLS-1$
+			byte[] obsolete = new byte[1024 * 1024];
+			new Random(2054).nextBytes(obsolete);
+			Files.write(source.resolve("obsolete.bin"), obsolete); //$NON-NLS-1$
+			upstream.add().addFilepattern("obsolete.bin").call(); //$NON-NLS-1$
+			var first = commit(upstream, source, "fixture.txt", "first", "Before removal"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			var obsoleteBlob = upstream.getRepository().resolve(first.name() + ":obsolete.bin"); //$NON-NLS-1$
+			upstream.rm().addFilepattern("obsolete.bin").call(); //$NON-NLS-1$
+			var history = new ArrayList<RevCommit>();
+			for (int i = 0; i < 53; i++) {
+				history.add(commit(upstream, source, "fixture.txt", "revision " + i, "Advance fixture")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			}
+			var recent = history.get(33); // 19 commits behind the advertised tip.
+			try (var fixture = PinnedGitRepository.cloneAtCommitCompact(checkout, source.toUri(), "refs/heads/main", recent.name()); //$NON-NLS-1$
+					var inspected = Git.open(checkout.toFile())) {
+				assertEquals(recent.name(), fixture.headCommit());
+				assertEquals("revision 33", fixture.readString("fixture.txt")); //$NON-NLS-1$ //$NON-NLS-2$
+				assertEquals(history.getLast(), inspected.getRepository().resolve("refs/sandbox/pinned")); //$NON-NLS-1$
+				assertEquals(Set.of(history.get(21)), inspected.getRepository().getObjectDatabase().getShallowCommits());
+				assertFalse(inspected.getRepository().getObjectDatabase().has(obsoleteBlob));
+			}
+			var distant = history.getFirst(); // Older than the shallow boundary.
+			try (var fixture = PinnedGitRepository.cloneAtCommitCompact(checkout, source.toUri(), "refs/heads/main", distant.name()); //$NON-NLS-1$
+					var inspected = Git.open(checkout.toFile())) {
+				assertEquals(distant.name(), fixture.headCommit());
+				assertEquals("revision 0", fixture.readString("fixture.txt")); //$NON-NLS-1$ //$NON-NLS-2$
+				assertTrue(inspected.getRepository().getObjectDatabase().getShallowCommits().isEmpty());
+				assertTrue(inspected.getRepository().getObjectDatabase().has(obsoleteBlob));
+			}
+			upstream.checkout().setName(distant.name()).call();
+			var outside = commit(upstream, source, "fixture.txt", "other", "Divergent history"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			assertThrows(IllegalArgumentException.class, () -> PinnedGitRepository.cloneAtCommitCompact(checkout,
+					source.toUri(), "refs/heads/main", outside.name())); //$NON-NLS-1$
+			assertFalse(Files.exists(checkout));
+		}
 	}
 
 	@Test

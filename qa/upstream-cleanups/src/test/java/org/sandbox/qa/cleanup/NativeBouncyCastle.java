@@ -111,16 +111,17 @@ final class NativeBouncyCastle {
         assertEquals(preparedInputs, inputFingerprints(), "Cleanup execution changed the prepared native baseline");
     }
 
-    void prepareAndTestBaseline(VectorData data) throws Exception {
+    BouncyCastleVectors.Snapshot prepareAndTestBaseline(VectorData data) throws Exception {
         prepare(data);
         assertEquals(DATA_COMMIT, data.headCommit());
-        assertEquals(data.fingerprints(), vectorFingerprints(data.directory()), "Preparation changed pinned vectors");
+        data.verifyCurrent("Preparation changed pinned vectors");
         Path verified = run("baseline", data.directory(), true, true);
         compareTests(verified, verified);
         assertPreparedInputs();
-        assertEquals(data.fingerprints(), vectorFingerprints(data.directory()), "Baseline tests changed pinned vectors");
+        var verifiedVectors = data.verifyCurrent("Baseline tests changed pinned vectors");
         BouncyCastleTemporaryOutputs.release(verified);
         baseline = verified;
+        return verifiedVectors;
     }
 
     static void requireVectorSpace(Path output, String phase) throws IOException {
@@ -150,11 +151,18 @@ final class NativeBouncyCastle {
         return path == null || path.isBlank() ? null : Path.of(path);
     }
 
-    record VectorData(Path directory, String headCommit, Map<Path, String> fingerprints,
+    record VectorData(Path directory, String headCommit, BouncyCastleVectors.Snapshot pinned,
             boolean owned, BouncyCastleVectors.Lease lease) implements AutoCloseable {
-        VectorData(Path directory, String headCommit, Map<Path, String> fingerprints) {
-            this(directory, headCommit, fingerprints, true, null);
+        Map<Path, String> fingerprints() { return pinned.fingerprints(); }
+
+        BouncyCastleVectors.Snapshot verifyCurrent(String phase) throws Exception {
+            var current = BouncyCastleVectors.inspect(directory);
+            assertEquals(pinned.tree(), current.tree(), phase + ": Git tree (paths, modes and blobs)");
+            assertEquals(pinned.fingerprints(), current.fingerprints(), phase + ": SHA-256 inventory");
+            BouncyCastleVectors.assertInventory(current, pinned.files(), pinned.bytes());
+            return current;
         }
+
         @Override public void close() throws IOException {
             try {
                 if (owned && Files.exists(directory)) FileUtils.delete(directory.toFile(), FileUtils.RECURSIVE | FileUtils.RETRY);
@@ -178,7 +186,6 @@ final class NativeBouncyCastle {
             }
             if (DATA_COMMIT.equals(commit)) assertEquals(DATA_TREE, snapshot.tree(), "Pinned vector tree identity");
             BouncyCastleVectors.assertInventory(snapshot, expectedFiles, expectedBytes);
-            Map<Path, String> fingerprints = snapshot.fingerprints();
             Files.createDirectory(directory);
             owned = true;
             // Same-volume renames preserve every name/byte without a second 4.65 GiB working tree.
@@ -186,10 +193,11 @@ final class NativeBouncyCastle {
                 for (Path entry : entries.filter(path -> !path.getFileName().toString().equals(".git")).toList())
                     Files.move(entry, directory.resolve(entry.getFileName()), StandardCopyOption.ATOMIC_MOVE);
             }
-            assertEquals(fingerprints, vectorFingerprints(directory), "Export changed pinned vector paths or bytes");
+            var data = new VectorData(directory, commit, snapshot, true, null);
+            data.verifyCurrent("Export changed pinned vectors");
             BouncyCastleVectors.writeReceipt(output, remote, ref, commit, snapshot, "OWNED_EXPORT", directory);
             // The fixture closes JGit before deleting its now metadata-only private checkout.
-            return new VectorData(directory, commit, Map.copyOf(fingerprints));
+            return data;
         } catch (Exception | Error failure) {
             if (owned) try {
                 FileUtils.delete(directory.toFile(), FileUtils.RECURSIVE | FileUtils.RETRY);
@@ -204,8 +212,7 @@ final class NativeBouncyCastle {
         // Release vectors immediately after native checks; the caller also handles earlier failures.
         try (data) {
             assertEquals(DATA_COMMIT, data.headCommit());
-            Map<Path, String> originalData = data.fingerprints();
-            assertEquals(originalData, vectorFingerprints(data.directory()), "Pinned vectors changed during cleanup preparation");
+            data.verifyCurrent("Pinned vectors changed during cleanup preparation");
             assertNotNull(baseline, "The complete native baseline must pass before the cleanup matrix");
             Map<String, Path> validated = new LinkedHashMap<>();
             List<Path> executions;
@@ -238,10 +245,10 @@ final class NativeBouncyCastle {
                 String mode = delta.isEmpty() ? "IDENTICAL_TO_BASELINE" : verified == null ? "EXECUTED" : "IDENTICAL_TO_VALIDATED_DELTA";
                 try {
                     if (verified == null) {
-                        assertEquals(originalData, vectorFingerprints(data.directory()), "Pinned vectors changed before native execution");
+                        data.verifyCurrent("Pinned vectors changed before native execution");
                         for (var entry : delta.entrySet()) writeOrDelete(checkout.resolve(entry.getKey()), entry.getValue());
                         verified = run("delta-" + digest, data.directory(), true, false);
-                        assertEquals(originalData, vectorFingerprints(data.directory()), "Native tests changed pinned vectors");
+                        data.verifyCurrent("Native tests changed pinned vectors");
                         compareTests(baseline, verified);
                         assertNoNewWarnings(baseline.resolve("gradle.log"), verified.resolve("gradle.log"), checkout);
                         var expectedInputs = new TreeMap<>(originalInputs);
@@ -270,7 +277,7 @@ final class NativeBouncyCastle {
                 if (mode.equals("EXECUTED")) BouncyCastleTemporaryOutputs.release(verified);
             }
             assertEquals(executions.size(), receipts.size(), "Incomplete native qualification");
-            assertEquals(originalData, vectorFingerprints(data.directory()), "Pinned vectors changed before final acceptance");
+            data.verifyCurrent("Pinned vectors changed before final acceptance");
         }
     }
 
@@ -278,7 +285,6 @@ final class NativeBouncyCastle {
     Path verifyDelta(VectorData data, Map<Path, byte[]> delta, Path verifiedBaseline, Path baselineCheckout) throws Exception {
         assertFalse(delta.isEmpty(), "Unchanged mappings reuse the full baseline and are not native jobs");
         assertPreparedInputs();
-        assertEquals(data.fingerprints(), vectorFingerprints(data.directory()), "Vectors changed before native execution");
         var original = new TreeMap<Path, byte[]>();
         for (var entry : delta.entrySet()) {
             Path path = checkout.resolve(entry.getKey()).normalize();
@@ -290,9 +296,10 @@ final class NativeBouncyCastle {
         Path verified;
         try {
             for (var entry : delta.entrySet()) writeOrDelete(checkout.resolve(entry.getKey()), entry.getValue());
+            data.verifyCurrent("Vectors changed before native execution");
             // Export the compiler/test model of THIS execution, not the preparation model.
             verified = run("delta-" + deltaDigest(delta), data.directory(), true, true);
-            assertEquals(data.fingerprints(), vectorFingerprints(data.directory()), "Native tests changed pinned vectors");
+            data.verifyCurrent("Native tests changed pinned vectors");
             compareTests(verifiedBaseline, verified);
             assertNoNewWarnings(verifiedBaseline.resolve("gradle.log"), verified.resolve("gradle.log"), baselineCheckout, checkout);
             var expected = new TreeMap<>(preparedInputs);
@@ -316,7 +323,7 @@ final class NativeBouncyCastle {
             for (var entry : original.entrySet()) assertArrayEquals(entry.getValue(),
                     Files.exists(entry.getKey()) ? Files.readAllBytes(entry.getKey()) : null, "Delta was not restored");
         }
-        assertEquals(data.fingerprints(), vectorFingerprints(data.directory()), "Vectors changed before native acceptance");
+        // The caller rechecks the restored portable context, including live vectors, before sealing this result.
         return verified;
     }
 

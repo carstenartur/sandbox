@@ -41,6 +41,12 @@ final class BouncyCastleContext {
 
     static Map<String, String> capture(Path checkout, Path output, NativeBouncyCastle.VectorData data,
             NativeBouncyCastle nativeBuild) throws Exception {
+        var current = data.verifyCurrent("Pinned vectors changed before capturing the portable context");
+        return captureVerified(checkout, output, data, nativeBuild, current);
+    }
+
+    static Map<String, String> captureVerified(Path checkout, Path output, NativeBouncyCastle.VectorData data,
+            NativeBouncyCastle nativeBuild, BouncyCastleVectors.Snapshot current) throws Exception {
         var context = new BouncyCastleContext(Map.of(), Set.of());
         var model = JsonParser.parseString(Files.readString(output.resolve("bc-model.json"))).getAsJsonObject();
         context.roots.put(checkout.toRealPath(), "checkout");
@@ -57,9 +63,9 @@ final class BouncyCastleContext {
         context.identity.put("gradle", treeDigest(gradle, true));
         context.identity.put("source.commit", NativeBouncyCastle.COMMIT);
         context.identity.put("vectors.commit", data.headCommit());
-        context.identity.put("vectors.tree", NativeBouncyCastle.DATA_TREE);
+        context.identity.put("vectors.tree", current.tree());
         context.identity.put("prepared.inputs", portableMap(nativeBuild.preparedInputs()));
-        context.identity.put("vectors.inputs", portableMap(data.fingerprints()));
+        context.identity.put("vectors.inputs", portableMap(current.fingerprints()));
         context.identity.put("gradle.version", model.get("gradleVersion").getAsString());
         context.identity.put("java.version", model.get("javaVersion").getAsString());
         context.identity.put("gradle.workers", model.get("maxWorkers").getAsString());

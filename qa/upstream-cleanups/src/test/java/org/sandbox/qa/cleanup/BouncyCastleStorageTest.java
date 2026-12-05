@@ -57,6 +57,49 @@ class BouncyCastleStorageTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"executable.rsp", "vectors.rsp"})
+    void rejectsExecutableModeChangesAfterSuccessfulBorrow(String filename, @TempDir Path temporary) throws Exception {
+        Fixture fixture = fixture(temporary);
+        Path vector = fixture.directory().resolve(filename);
+        var originalPermissions = Files.getPosixFilePermissions(vector);
+        boolean executable = Files.isExecutable(vector);
+        assertEquals(filename.equals("executable.rsp"), executable);
+        try (var data = borrow(fixture, fixture.directory(), output(temporary))) {
+            assertEquals(fixture.tree(), data.verifyCurrent("before execution").tree());
+            try {
+                assertTrue(vector.toFile().setExecutable(!executable, false));
+                assertNotEquals(executable, Files.isExecutable(vector));
+                assertEquals(fixture.fingerprints(), NativeBouncyCastle.vectorFingerprints(fixture.directory()),
+                        "This mutation preserves every path and byte");
+                assertThrows(AssertionError.class, () -> data.verifyCurrent("before acceptance"));
+            } finally {
+                Files.setPosixFilePermissions(vector, originalPermissions);
+            }
+            var restored = data.verifyCurrent("after restoring permissions");
+            assertEquals(fixture.tree(), restored.tree());
+            assertEquals(fixture.fingerprints(), restored.fingerprints());
+        }
+    }
+
+    @Test
+    void matrixRecaptureRequiresTheActualPinnedVectorTree(@TempDir Path temporary) throws Exception {
+        Fixture fixture = fixture(temporary);
+        Path output = output(temporary);
+        Path checkout = Files.createDirectory(temporary.resolve("sources"));
+        var nativeBuild = new NativeBouncyCastle(checkout, output, temporary);
+        try (var data = borrow(fixture, fixture.directory(), output)) {
+            assertTrue(fixture.directory().resolve("executable.rsp").toFile().setExecutable(false, false));
+            String changedTree = BouncyCastleVectors.inspect(fixture.directory()).tree();
+            assertNotEquals(fixture.tree(), changedTree);
+            // The changed vector tree must fail before any compiler-model or checkpoint evidence is consumed.
+            var failure = assertThrows(org.opentest4j.AssertionFailedError.class,
+                    () -> BouncyCastleContext.capture(checkout, output, data, nativeBuild));
+            assertEquals(fixture.tree(), failure.getExpected().getValue());
+            assertEquals(changedTree, failure.getActual().getValue());
+        }
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"modified", "missing", "extra", "empty-directory", "mode", "renamed"})
     void rejectsModifiedInventoriesEvenWhenAnEditableReceiptIsRecomputed(String mutation, @TempDir Path temporary) throws Exception {
         Fixture fixture = fixture(temporary);
