@@ -1,4 +1,4 @@
-/*******************************************************************************
+/*
  * Copyright (c) 2026 Carsten Hammer.
  *
  * This program and the accompanying materials
@@ -18,6 +18,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -26,6 +27,7 @@ import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 
+import org.eclipse.jgit.api.FetchCommand;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.lib.Constants;
@@ -42,7 +44,9 @@ import org.eclipse.jgit.util.FileUtils;
  * A JGit-backed test fixture that checks out one exact repository ref and commit.
  *
  * <p>The fixture deliberately does not invoke command-line Git or Python. It
- * resolves the advertised ref first and fetches only that ref. Closing the
+ * resolves the advertised ref first and fetches only that ref. The default methods
+ * retain history for consumers that inspect parent commits or compare trees. Only
+ * explicitly compact checkouts may limit the depth of a fetch. Closing the
  * fixture releases JGit resources and removes the checkout directory.</p>
  *
  * @since 1.3.4
@@ -50,6 +54,7 @@ import org.eclipse.jgit.util.FileUtils;
 public final class PinnedGitRepository implements AutoCloseable {
 
 	private static final String PINNED_REF = "refs/sandbox/pinned"; //$NON-NLS-1$
+	private static final int HISTORY_DEPTH = 32;
 
 	private final Path directory;
 	private final Git git;
@@ -73,7 +78,7 @@ public final class PinnedGitRepository implements AutoCloseable {
 	 */
 	public static PinnedGitRepository cloneAt(Path directory, URI remote, String ref,
 			String expectedCommit) throws GitAPIException, IOException {
-		return cloneVerified(directory, remote, ref, expectedCommit, false);
+		return cloneVerified(directory, remote, ref, expectedCommit, false, false);
 	}
 
 	/**
@@ -91,16 +96,55 @@ public final class PinnedGitRepository implements AutoCloseable {
 	 */
 	public static PinnedGitRepository cloneAtCommit(Path directory, URI remote, String advertisedSourceRef,
 			String expectedCommit) throws GitAPIException, IOException {
-		return cloneVerified(directory, remote, advertisedSourceRef, expectedCommit, true);
+		return cloneVerified(directory, remote, advertisedSourceRef, expectedCommit, true, false);
+	}
+
+	/**
+	 * Exact-tip checkout for consumers that require only the pinned tree, not
+	 * parent objects. Unlike {@link #cloneAt}, this may be shallow.
+	 *
+	 * @param directory target checkout directory, which must not exist
+	 * @param remote exact repository URI
+	 * @param ref advertised ref to verify
+	 * @param expectedCommit full exact commit ID
+	 * @return the verified detached fixture
+	 * @throws GitAPIException when discovery, fetch or checkout fails
+	 * @throws IOException when verification or cleanup fails
+	 */
+	public static PinnedGitRepository cloneAtCompact(Path directory, URI remote, String ref,
+			String expectedCommit) throws GitAPIException, IOException {
+		return cloneVerified(directory, remote, ref, expectedCommit, false, true);
+	}
+
+	/**
+	 * Compact checkout with historical reachability verification. An exact tip uses
+	 * depth one. An older pin is first sought in a bounded history. The fixture
+	 * deepens the same ref to full history if ancestry is still unproven.
+	 *
+	 * @param directory target checkout directory, which must not exist
+	 * @param remote exact repository URI
+	 * @param advertisedSourceRef advertised ref whose history contains the pin
+	 * @param expectedCommit full exact commit ID
+	 * @return the verified detached fixture
+	 * @throws GitAPIException when discovery, fetch or checkout fails
+	 * @throws IOException when verification or cleanup fails
+	 */
+	public static PinnedGitRepository cloneAtCommitCompact(Path directory, URI remote, String advertisedSourceRef,
+			String expectedCommit) throws GitAPIException, IOException {
+		return cloneVerified(directory, remote, advertisedSourceRef, expectedCommit, true, true);
 	}
 
 	private static PinnedGitRepository cloneVerified(Path directory, URI remote, String ref,
-			String expectedCommit, boolean historical) throws GitAPIException, IOException {
+			String expectedCommit, boolean historical, boolean compact) throws GitAPIException, IOException {
 		Objects.requireNonNull(directory, "directory"); //$NON-NLS-1$
 		Objects.requireNonNull(remote, "remote"); //$NON-NLS-1$
 		Objects.requireNonNull(ref, "ref"); //$NON-NLS-1$
 		Objects.requireNonNull(expectedCommit, "expectedCommit"); //$NON-NLS-1$
-		if (Files.exists(directory)) {
+		if (!ObjectId.isId(expectedCommit)) {
+			throw new IllegalArgumentException("Expected commit must be a full object ID: " + expectedCommit); //$NON-NLS-1$
+		}
+		ObjectId expected = ObjectId.fromString(expectedCommit);
+		if (Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {
 			throw new IllegalArgumentException("Checkout directory already exists: " + directory); //$NON-NLS-1$
 		}
 
@@ -108,6 +152,9 @@ public final class PinnedGitRepository implements AutoCloseable {
 		if (advertisedRef == null) {
 			throw new IllegalArgumentException("Pinned ref is not advertised by the remote: " + ref); //$NON-NLS-1$
 		}
+		ObjectId advertisedCommit = advertisedRef.getPeeledObjectId() == null
+				? advertisedRef.getObjectId() : advertisedRef.getPeeledObjectId();
+		boolean boundedHistory = compact && historical && !expected.equals(advertisedCommit);
 
 		Git git = Git.init().setDirectory(directory.toFile()).call();
 		try {
@@ -125,29 +172,20 @@ public final class PinnedGitRepository implements AutoCloseable {
 					.setForceUpdate(true)
 					.setSource(advertisedRef.getName())
 					.setDestination(PINNED_REF);
-			git.fetch()
-					.setRemote(Constants.DEFAULT_REMOTE_NAME)
-					.setRefSpecs(pinnedRefSpec)
-					.setTagOpt(TagOpt.NO_TAGS)
-					.call();
-
-			if (!ObjectId.isId(expectedCommit)) {
-				throw new IllegalArgumentException("Expected commit must be a full object ID: " + expectedCommit); //$NON-NLS-1$
+			var fetch = fetchRef(git, pinnedRefSpec);
+			if (compact) {
+				fetch.setDepth(boundedHistory ? HISTORY_DEPTH : 1);
 			}
-			ObjectId expected = ObjectId.fromString(expectedCommit);
-			if (!repository.getObjectDatabase().has(expected)) {
-				throw new IllegalArgumentException(
-						"Expected commit is unavailable after fetching the pinned ref: " + expectedCommit); //$NON-NLS-1$
-			}
+			fetch.call();
 			ObjectId actualRef = repository.resolve(PINNED_REF + "^{commit}"); //$NON-NLS-1$
 			if (actualRef == null) {
 				throw new IllegalStateException("Fetched pinned ref cannot be resolved: " + PINNED_REF); //$NON-NLS-1$
 			}
+			if (compact && !advertisedCommit.equals(actualRef)) {
+				throw new IllegalArgumentException("Source ref changed while fetching: " + advertisedRef.getName()); //$NON-NLS-1$
+			}
 			if (historical) {
-				try (RevWalk walk = new RevWalk(repository)) {
-					if (!walk.isMergedInto(walk.parseCommit(expected), walk.parseCommit(actualRef)))
-						throw new IllegalArgumentException("Expected commit is not an ancestor of fetched source ref: " + expectedCommit); //$NON-NLS-1$
-				}
+				verifyAncestry(git, pinnedRefSpec, expected, actualRef, boundedHistory);
 			} else if (!expected.equals(actualRef)) {
 				throw new IllegalArgumentException("Pinned ref " + advertisedRef.getName() + " resolves to " //$NON-NLS-1$ //$NON-NLS-2$
 						+ actualRef.name() + ", expected " + expected.name()); //$NON-NLS-1$
@@ -214,6 +252,38 @@ public final class PinnedGitRepository implements AutoCloseable {
 	public void close() throws IOException {
 		git.close();
 		deleteRecursively(directory);
+	}
+
+	private static FetchCommand fetchRef(Git git, RefSpec refSpec) {
+		return git.fetch().setRemote(Constants.DEFAULT_REMOTE_NAME).setRefSpecs(refSpec).setTagOpt(TagOpt.NO_TAGS);
+	}
+
+	private static void verifyAncestry(Git git, RefSpec source, ObjectId pin, ObjectId tip, boolean boundedHistory)
+			throws IOException, GitAPIException {
+		Repository repository = git.getRepository();
+		if (isAncestor(repository, pin, tip)) {
+			return;
+		}
+		if (boundedHistory && !repository.getObjectDatabase().getShallowCommits().isEmpty()) {
+			// Keep received objects. Resolve and verify the same advertised tip again after deepening.
+			fetchRef(git, source).setUnshallow(true).call();
+			if (!tip.equals(repository.resolve(PINNED_REF + "^{commit}"))) { //$NON-NLS-1$
+				throw new IllegalArgumentException("Source ref changed while deepening: " + source.getSource()); //$NON-NLS-1$
+			}
+			if (isAncestor(repository, pin, tip)) {
+				return;
+			}
+		}
+		throw new IllegalArgumentException("Expected commit is not an ancestor of fetched source ref: " + pin.name()); //$NON-NLS-1$
+	}
+
+	private static boolean isAncestor(Repository repository, ObjectId ancestor, ObjectId tip) throws IOException {
+		if (!repository.getObjectDatabase().has(ancestor)) {
+			return false;
+		}
+		try (var walk = new RevWalk(repository)) {
+			return walk.isMergedInto(walk.parseCommit(ancestor), walk.parseCommit(tip));
+		}
 	}
 
 	private static Ref resolveRemoteRef(URI remote, String ref) throws GitAPIException {

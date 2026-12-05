@@ -1,0 +1,123 @@
+name: Qualify and replay one native Bouncy Castle delta
+description: Run all eleven Gradle tasks and verify the exact uploaded archive before publishing its receipt
+inputs:
+  delta:
+    description: SHA-256 of the delta assigned to this runner
+    required: true
+  checkpoint-sha:
+    description: SHA-256 of the sealed matrix checkpoint
+    required: true
+  maven-cache-key:
+    description: Maven QA dependency cache from the matrix job
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: '25.0.5+8'
+    - name: Restore pinned Maven Wrapper distribution
+      continue-on-error: true
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/.m2/wrapper/dists
+        key: maven-wrapper-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('sandbox/.mvn/wrapper/maven-wrapper.properties') }}
+    - name: Restore the matrix Maven QA cache
+      continue-on-error: true
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/.m2/repository
+        key: ${{ inputs.maven-cache-key }}
+    - uses: actions/download-artifact@v8
+      with:
+        name: jdt-math-product
+        path: jdt-product
+        digest-mismatch: error
+    - uses: actions/download-artifact@v8
+      with:
+        name: bc-matrix-checkpoint
+        path: bc-checkpoint
+        digest-mismatch: error
+    - name: Verify fresh context and execute all eleven native test tasks
+      shell: bash
+      working-directory: sandbox
+      env:
+        DELTA: ${{ inputs.delta }}
+        CHECKPOINT_SHA: ${{ inputs.checkpoint-sha }}
+      run: >-
+        ./mvnw --batch-mode --no-transfer-progress -f qa/upstream-cleanups/pom.xml
+        -Dsandbox.cleanup.family=bc -Dsandbox.cleanup.bcPhase=native
+        -Dsandbox.cleanup.workers=1
+        -Dsandbox.cleanup.delta="$DELTA"
+        -Dsandbox.cleanup.checkpoint="$GITHUB_WORKSPACE/bc-checkpoint"
+        -Dsandbox.cleanup.checkpointSha="$CHECKPOINT_SHA"
+        -Dsandbox.cleanup.productArtifact="$GITHUB_WORKSPACE/jdt-product"
+        -Dsandbox.cleanup.output="$GITHUB_WORKSPACE/bc-native-evidence"
+        test
+    - name: Publish the native result for this attempt
+      id: raw
+      uses: actions/upload-artifact@v7
+      with:
+        name: bc-native-result-${{ inputs.delta }}-attempt-${{ github.run_attempt }}
+        include-hidden-files: true
+        if-no-files-found: error
+        path: bc-native-evidence/native-result/
+        retention-days: 35
+    - name: Require an addressable native archive
+      id: archive
+      shell: bash
+      env:
+        RAW_ID: ${{ steps.raw.outputs.artifact-id }}
+        RAW_DIGEST: ${{ steps.raw.outputs.artifact-digest }}
+      run: |
+        sha="${RAW_DIGEST#sha256:}"
+        [[ "$RAW_ID" =~ ^[1-9][0-9]*$ && "$sha" =~ ^[a-f0-9]{64}$ ]]
+        printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+    - name: Retrieve this attempt's immutable archive for replay
+      uses: actions/download-artifact@v8
+      with:
+        artifact-ids: ${{ steps.raw.outputs.artifact-id }}
+        path: ${{ github.workspace }}/bc-replay-input/bc-native-result-${{ inputs.delta }}
+        merge-multiple: true
+        digest-mismatch: error
+    - name: Replay the downloaded result against the sealed checkpoint
+      shell: bash
+      working-directory: sandbox
+      env:
+        DELTA: ${{ inputs.delta }}
+        CHECKPOINT_SHA: ${{ inputs.checkpoint-sha }}
+        RAW_ID: ${{ steps.raw.outputs.artifact-id }}
+        RAW_SHA: ${{ steps.archive.outputs.sha }}
+      run: >-
+        ./mvnw --batch-mode --no-transfer-progress -f qa/upstream-cleanups/pom.xml
+        -Dsandbox.cleanup.family=bc -Dsandbox.cleanup.bcPhase=replay
+        -Dsandbox.cleanup.workers=1
+        -Dsandbox.cleanup.delta="$DELTA"
+        -Dsandbox.cleanup.checkpoint="$GITHUB_WORKSPACE/bc-checkpoint"
+        -Dsandbox.cleanup.checkpointSha="$CHECKPOINT_SHA"
+        -Dsandbox.cleanup.productArtifact="$GITHUB_WORKSPACE/jdt-product"
+        -Dsandbox.cleanup.output="$GITHUB_WORKSPACE/bc-replay-evidence"
+        -Dsandbox.cleanup.nativeArtifactDirectory="$GITHUB_WORKSPACE/bc-replay-input/bc-native-result-$DELTA"
+        -Dsandbox.cleanup.rawArtifactId="$RAW_ID"
+        -Dsandbox.cleanup.rawArtifactSha="$RAW_SHA"
+        -Dsandbox.cleanup.rawArtifactAttempt="$GITHUB_RUN_ATTEMPT"
+        test
+    - name: Publish the verified receipt for this delta
+      uses: actions/upload-artifact@v7
+      with:
+        name: bc-native-receipt-${{ inputs.delta }}-attempt-${{ github.run_attempt }}
+        if-no-files-found: error
+        path: bc-replay-evidence/verified-receipt/
+        retention-days: 35
+    - name: Retain native and replay failure diagnostics
+      if: failure()
+      uses: actions/upload-artifact@v7
+      with:
+        name: bc-native-failure-${{ inputs.delta }}-${{ github.run_attempt }}
+        include-hidden-files: true
+        path: |
+          bc-native-evidence/
+          bc-replay-evidence/
+          sandbox/qa/upstream-cleanups/target/surefire-reports/
+        retention-days: 35
