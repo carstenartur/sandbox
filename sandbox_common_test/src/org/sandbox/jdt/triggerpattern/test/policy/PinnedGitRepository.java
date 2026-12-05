@@ -27,6 +27,7 @@ import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 
+import org.eclipse.jgit.api.FetchCommand;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.lib.Constants;
@@ -45,7 +46,7 @@ import org.eclipse.jgit.util.FileUtils;
  * <p>The fixture deliberately does not invoke command-line Git or Python. It
  * resolves the advertised ref first and fetches only that ref. The default methods
  * retain history for consumers that inspect parent commits or compare trees. Only
- * explicitly compact checkouts may use a depth-one fetch. Closing the
+ * explicitly compact checkouts may limit the depth of a fetch. Closing the
  * fixture releases JGit resources and removes the checkout directory.</p>
  *
  * @since 1.3.4
@@ -53,6 +54,7 @@ import org.eclipse.jgit.util.FileUtils;
 public final class PinnedGitRepository implements AutoCloseable {
 
 	private static final String PINNED_REF = "refs/sandbox/pinned"; //$NON-NLS-1$
+	private static final int HISTORY_DEPTH = 32;
 
 	private final Path directory;
 	private final Git git;
@@ -115,9 +117,9 @@ public final class PinnedGitRepository implements AutoCloseable {
 	}
 
 	/**
-	 * Compact tree checkout with historical reachability verification. A depth-one
-	 * fetch is used only when the advertised tip equals the expected commit;
-	 * an older pin retains the fetched history.
+	 * Compact checkout with historical reachability verification. An exact tip uses
+	 * depth one. An older pin is first sought in a bounded history. The fixture
+	 * deepens the same ref to full history if ancestry is still unproven.
 	 *
 	 * @param directory target checkout directory, which must not exist
 	 * @param remote exact repository URI
@@ -152,7 +154,7 @@ public final class PinnedGitRepository implements AutoCloseable {
 		}
 		ObjectId advertisedCommit = advertisedRef.getPeeledObjectId() == null
 				? advertisedRef.getObjectId() : advertisedRef.getPeeledObjectId();
-		boolean shallow = compact && (!historical || expected.equals(advertisedCommit));
+		boolean boundedHistory = compact && historical && !expected.equals(advertisedCommit);
 
 		Git git = Git.init().setDirectory(directory.toFile()).call();
 		try {
@@ -170,27 +172,20 @@ public final class PinnedGitRepository implements AutoCloseable {
 					.setForceUpdate(true)
 					.setSource(advertisedRef.getName())
 					.setDestination(PINNED_REF);
-			var fetch = git.fetch()
-					.setRemote(Constants.DEFAULT_REMOTE_NAME)
-					.setRefSpecs(pinnedRefSpec)
-					.setTagOpt(TagOpt.NO_TAGS);
-			// The complete pinned tree is fetched, but unrelated historical blobs need not be.
-			// An older pin still needs the full fetched ancestry to prove its source ref.
-			if (shallow) fetch.setDepth(1);
-			fetch.call();
-			if (!repository.getObjectDatabase().has(expected)) {
-				throw new IllegalArgumentException(
-						"Expected commit is unavailable after fetching the pinned ref: " + expectedCommit); //$NON-NLS-1$
+			var fetch = fetchRef(git, pinnedRefSpec);
+			if (compact) {
+				fetch.setDepth(boundedHistory ? HISTORY_DEPTH : 1);
 			}
+			fetch.call();
 			ObjectId actualRef = repository.resolve(PINNED_REF + "^{commit}"); //$NON-NLS-1$
 			if (actualRef == null) {
 				throw new IllegalStateException("Fetched pinned ref cannot be resolved: " + PINNED_REF); //$NON-NLS-1$
 			}
-			if (historical && !shallow) {
-				try (RevWalk walk = new RevWalk(repository)) {
-					if (!walk.isMergedInto(walk.parseCommit(expected), walk.parseCommit(actualRef)))
-						throw new IllegalArgumentException("Expected commit is not an ancestor of fetched source ref: " + expectedCommit); //$NON-NLS-1$
-				}
+			if (compact && !advertisedCommit.equals(actualRef)) {
+				throw new IllegalArgumentException("Source ref changed while fetching: " + advertisedRef.getName()); //$NON-NLS-1$
+			}
+			if (historical) {
+				verifyAncestry(git, pinnedRefSpec, expected, actualRef, boundedHistory);
 			} else if (!expected.equals(actualRef)) {
 				throw new IllegalArgumentException("Pinned ref " + advertisedRef.getName() + " resolves to " //$NON-NLS-1$ //$NON-NLS-2$
 						+ actualRef.name() + ", expected " + expected.name()); //$NON-NLS-1$
@@ -257,6 +252,38 @@ public final class PinnedGitRepository implements AutoCloseable {
 	public void close() throws IOException {
 		git.close();
 		deleteRecursively(directory);
+	}
+
+	private static FetchCommand fetchRef(Git git, RefSpec refSpec) {
+		return git.fetch().setRemote(Constants.DEFAULT_REMOTE_NAME).setRefSpecs(refSpec).setTagOpt(TagOpt.NO_TAGS);
+	}
+
+	private static void verifyAncestry(Git git, RefSpec source, ObjectId pin, ObjectId tip, boolean boundedHistory)
+			throws IOException, GitAPIException {
+		Repository repository = git.getRepository();
+		if (isAncestor(repository, pin, tip)) {
+			return;
+		}
+		if (boundedHistory && !repository.getObjectDatabase().getShallowCommits().isEmpty()) {
+			// Keep received objects. Resolve and verify the same advertised tip again after deepening.
+			fetchRef(git, source).setUnshallow(true).call();
+			if (!tip.equals(repository.resolve(PINNED_REF + "^{commit}"))) { //$NON-NLS-1$
+				throw new IllegalArgumentException("Source ref changed while deepening: " + source.getSource()); //$NON-NLS-1$
+			}
+			if (isAncestor(repository, pin, tip)) {
+				return;
+			}
+		}
+		throw new IllegalArgumentException("Expected commit is not an ancestor of fetched source ref: " + pin.name()); //$NON-NLS-1$
+	}
+
+	private static boolean isAncestor(Repository repository, ObjectId ancestor, ObjectId tip) throws IOException {
+		if (!repository.getObjectDatabase().has(ancestor)) {
+			return false;
+		}
+		try (var walk = new RevWalk(repository)) {
+			return walk.isMergedInto(walk.parseCommit(ancestor), walk.parseCommit(tip));
+		}
 	}
 
 	private static Ref resolveRemoteRef(URI remote, String ref) throws GitAPIException {

@@ -361,9 +361,13 @@ class UpstreamCleanupTest {
             copyTree(checkout, output.resolve("original-checkout"));
             var nativeBuild = new NativeBouncyCastle(checkout, output, output.resolve("helper-inputs"));
             try (var vectors = family.equals("bc") ? NativeBouncyCastle.prepareVectors(output) : null) {
-                if (family.equals("bc")) nativeBuild.prepareAndTestBaseline(vectors);
-                Map<String, String> matrixContext = phase.equals("matrix")
-                        ? BouncyCastleContext.capture(checkout, output, vectors, nativeBuild) : Map.of();
+                Map<String, String> matrixContext = Map.of();
+                if (family.equals("bc")) {
+                    var baselineVectors = nativeBuild.prepareAndTestBaseline(vectors);
+                    if (phase.equals("matrix")) {
+                        matrixContext = BouncyCastleContext.captureVerified(checkout, output, vectors, nativeBuild, baselineVectors);
+                    }
+                }
                 int exit = launch(runtime, output, checkout, output.resolve("helper-inputs/profiles"),
                         output.resolve("corpus"), family, 330);
                 if (family.equals("bc")) nativeBuild.assertPreparedInputs();
@@ -438,7 +442,8 @@ class UpstreamCleanupTest {
                 var nativeBuild = new NativeBouncyCastle(checkout, output, output.resolve("helper-inputs"));
                 try (var vectors = NativeBouncyCastle.prepareVectors(output)) {
                     nativeBuild.prepare(vectors);
-                    var before = BouncyCastleContext.capture(checkout, output, vectors, nativeBuild);
+                    // verifyDelta revalidates this complete vector identity immediately before starting Gradle.
+                    var before = BouncyCastleContext.captureVerified(checkout, output, vectors, nativeBuild, vectors.pinned());
                     assertEquals(checkpoint.matrix().context(), before, "Fresh native inputs differ from the sealed baseline");
                     NativeBouncyCastle.assertNoNewWarnings(checkpoint.baseline().resolve("gradle.log"),
                             output.resolve("native/compile-baseline/gradle.log"), Path.of(checkpoint.matrix().originalCheckout()), checkout);

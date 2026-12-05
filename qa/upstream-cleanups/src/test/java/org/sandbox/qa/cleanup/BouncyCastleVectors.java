@@ -64,7 +64,7 @@ final class BouncyCastleVectors {
             assertEquals(expectedTree, snapshot.tree(), "Reusable vectors differ from the pinned Git tree");
             assertInventory(snapshot, expectedFiles, expectedBytes);
             writeReceipt(output, remote, ref, commit, snapshot, "BORROWED_PINNED_TREE", directory);
-            return new NativeBouncyCastle.VectorData(directory, commit, snapshot.fingerprints(), false, lease);
+            return new NativeBouncyCastle.VectorData(directory, commit, snapshot, false, lease);
         } catch (Exception | Error failure) {
             try { lease.close(); } catch (IOException cleanup) { failure.addSuppressed(cleanup); }
             throw failure;
