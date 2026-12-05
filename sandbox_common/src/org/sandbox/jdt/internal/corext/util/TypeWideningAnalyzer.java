@@ -541,6 +541,7 @@ public final class TypeWideningAnalyzer {
 					|| (candidate.isDeprecated() && !original.isDeprecated())
 					|| (Modifier.isStatic(candidate.getModifiers())
 							&& !candidate.getMethodDeclaration().isEqualTo(original.getMethodDeclaration()))
+					|| !hasSameParameterTypes(original, candidate)
 					|| introducesCheckedException(original, candidate)) {
 				return false;
 			}
@@ -557,6 +558,21 @@ public final class TypeWideningAnalyzer {
 					|| !original.getVariableDeclaration().isEqualTo(candidate.getVariableDeclaration())
 					|| !original.getType().isEqualTo(candidate.getType())
 					|| !isAccessible(candidate.getModifiers(), candidate.getDeclaringClass(), sourcePackage)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** Erasure identifies overrides, but cannot preserve an invocation's generic contract. */
+	private static boolean hasSameParameterTypes(IMethodBinding original, IMethodBinding candidate) {
+		ITypeBinding[] before = original.getParameterTypes();
+		ITypeBinding[] after = candidate.getParameterTypes();
+		if (before.length != after.length) {
+			return false;
+		}
+		for (int i = 0; i < before.length; i++) {
+			if (!before[i].isEqualTo(after[i])) {
 				return false;
 			}
 		}

@@ -45,6 +45,33 @@ public class UseGeneralTypeBindingSafetyTest {
 	final AbstractEclipseJava dependency = new EclipseJava8();
 
 	@ParameterizedTest
+	@ValueSource(booleans = { true, false })
+	void receiverWideningPreservesGenericParameterContracts(boolean rawOverride) throws Exception {
+		String parameter = rawOverride ? "List" : "List<? extends Number>"; //$NON-NLS-1$ //$NON-NLS-2$
+		ICompilationUnit unit = create("Owner.java", """
+				package test;
+				import java.util.ArrayList;
+				import java.util.List;
+				class Owner {
+				    static class Base {
+				        public int count(List<? extends Number> values) { return values.size(); }
+				    }
+				    static class Child extends Base {
+				        @Override public int count(@PARAMETER_TYPE@ values) { return values.size(); }
+				    }
+				    public int run(@PARAMETER_TYPE@ values) {
+				        Child candidate = new Child();
+				        ArrayList<String> safe = new ArrayList<>();
+				        return candidate.count(values) + safe.size();
+				    }
+				}
+				""".replace("@PARAMETER_TYPE@", parameter)); //$NON-NLS-1$ //$NON-NLS-2$
+		String output = applyAndUndo(unit, unit);
+		assertTrue(output.contains((rawOverride ? "Child" : "Base") + " candidate"), output); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		assertTrue(output.contains("List<String> safe"), output); //$NON-NLS-1$
+	}
+
+	@ParameterizedTest
 	@MethodSource("restrictedTypes") //$NON-NLS-1$
 	void classpathAccessRulesDoNotBecomeNewTypeReferences(String restrictedType, int accessKind) throws Exception {
 		var pack = dependency.getSourceFolder().createPackageFragment("api", false, null); //$NON-NLS-1$

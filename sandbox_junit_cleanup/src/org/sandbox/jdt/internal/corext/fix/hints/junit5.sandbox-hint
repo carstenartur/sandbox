@@ -12,6 +12,7 @@
 
 // Assert.assertEquals(expected, actual) → Assertions.assertEquals(expected, actual)
 org.junit.Assert.assertEquals($expected, $actual)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertEquals($expected, $actual)
 ;;
 
@@ -19,19 +20,20 @@ org.junit.Assert.assertEquals($expected, $actual)
 // Note: JUnit 5 swaps message to last position
 // Type guard: first argument must be a String (message) to disambiguate from delta form
 org.junit.Assert.assertEquals($msg, $expected, $actual)
-  :: $msg instanceof java.lang.String
+  :: $msg instanceof java.lang.String && junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertEquals($expected, $actual, $msg)
 ;;
 
 // Assert.assertEquals(message, expected, actual, delta) → Assertions.assertEquals(expected, actual, delta, message)
 org.junit.Assert.assertEquals($msg, $expected, $actual, $delta)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertEquals($expected, $actual, $delta, $msg)
 ;;
 
 // Assert.assertEquals(expected, actual, delta) → Assertions.assertEquals(expected, actual, delta)
 // Type guard: third argument must be a double (delta) to disambiguate from message form
 org.junit.Assert.assertEquals($expected, $actual, $delta)
-  :: $delta instanceof double
+  :: $delta instanceof double && junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertEquals($expected, $actual, $delta)
 ;;
 
@@ -39,25 +41,27 @@ org.junit.Assert.assertEquals($expected, $actual, $delta)
 
 // Assert.assertNotEquals(unexpected, actual) → Assertions.assertNotEquals(unexpected, actual)
 org.junit.Assert.assertNotEquals($unexpected, $actual)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertNotEquals($unexpected, $actual)
 ;;
 
 // Assert.assertNotEquals(message, unexpected, actual) → Assertions.assertNotEquals(unexpected, actual, message)
 // Type guard: first argument must be a String (message) to disambiguate from delta form
 org.junit.Assert.assertNotEquals($msg, $unexpected, $actual)
-  :: $msg instanceof java.lang.String
+  :: $msg instanceof java.lang.String && junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertNotEquals($unexpected, $actual, $msg)
 ;;
 
 // Assert.assertNotEquals(message, unexpected, actual, delta) → Assertions.assertNotEquals(unexpected, actual, delta, message)
 org.junit.Assert.assertNotEquals($msg, $unexpected, $actual, $delta)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertNotEquals($unexpected, $actual, $delta, $msg)
 ;;
 
 // Assert.assertNotEquals(unexpected, actual, delta) → Assertions.assertNotEquals(unexpected, actual, delta)
 // Type guard: third argument must be a double (delta) to disambiguate from message form
 org.junit.Assert.assertNotEquals($unexpected, $actual, $delta)
-  :: $delta instanceof double
+  :: $delta instanceof double && junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertNotEquals($unexpected, $actual, $delta)
 ;;
 
@@ -65,11 +69,13 @@ org.junit.Assert.assertNotEquals($unexpected, $actual, $delta)
 
 // Assert.assertArrayEquals(expected, actual) → Assertions.assertArrayEquals(expected, actual)
 org.junit.Assert.assertArrayEquals($expected, $actual)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertArrayEquals($expected, $actual)
 ;;
 
 // Assert.assertArrayEquals(message, expected, actual) → Assertions.assertArrayEquals(expected, actual, message)
 org.junit.Assert.assertArrayEquals($msg, $expected, $actual)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertArrayEquals($expected, $actual, $msg)
 ;;
 
@@ -77,21 +83,25 @@ org.junit.Assert.assertArrayEquals($msg, $expected, $actual)
 
 // Assert.assertTrue(condition) → Assertions.assertTrue(condition)
 org.junit.Assert.assertTrue($cond)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertTrue($cond)
 ;;
 
 // Assert.assertTrue(message, condition) → Assertions.assertTrue(condition, message)
 org.junit.Assert.assertTrue($msg, $cond)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertTrue($cond, $msg)
 ;;
 
 // Assert.assertFalse(condition) → Assertions.assertFalse(condition)
 org.junit.Assert.assertFalse($cond)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertFalse($cond)
 ;;
 
 // Assert.assertFalse(message, condition) → Assertions.assertFalse(condition, message)
 org.junit.Assert.assertFalse($msg, $cond)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertFalse($cond, $msg)
 ;;
 
@@ -99,21 +109,25 @@ org.junit.Assert.assertFalse($msg, $cond)
 
 // Assert.assertNull(obj) → Assertions.assertNull(obj)
 org.junit.Assert.assertNull($obj)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertNull($obj)
 ;;
 
 // Assert.assertNull(message, obj) → Assertions.assertNull(obj, message)
 org.junit.Assert.assertNull($msg, $obj)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertNull($obj, $msg)
 ;;
 
 // Assert.assertNotNull(obj) → Assertions.assertNotNull(obj)
 org.junit.Assert.assertNotNull($obj)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertNotNull($obj)
 ;;
 
 // Assert.assertNotNull(message, obj) → Assertions.assertNotNull(obj, message)
 org.junit.Assert.assertNotNull($msg, $obj)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertNotNull($obj, $msg)
 ;;
 
@@ -121,21 +135,25 @@ org.junit.Assert.assertNotNull($msg, $obj)
 
 // Assert.assertSame(expected, actual) → Assertions.assertSame(expected, actual)
 org.junit.Assert.assertSame($expected, $actual)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertSame($expected, $actual)
 ;;
 
 // Assert.assertSame(message, expected, actual) → Assertions.assertSame(expected, actual, message)
 org.junit.Assert.assertSame($msg, $expected, $actual)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertSame($expected, $actual, $msg)
 ;;
 
 // Assert.assertNotSame(unexpected, actual) → Assertions.assertNotSame(unexpected, actual)
 org.junit.Assert.assertNotSame($unexpected, $actual)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertNotSame($unexpected, $actual)
 ;;
 
 // Assert.assertNotSame(message, unexpected, actual) → Assertions.assertNotSame(unexpected, actual, message)
 org.junit.Assert.assertNotSame($msg, $unexpected, $actual)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.assertNotSame($unexpected, $actual, $msg)
 ;;
 
@@ -143,11 +161,13 @@ org.junit.Assert.assertNotSame($msg, $unexpected, $actual)
 
 // Assert.fail() → Assertions.fail()
 org.junit.Assert.fail()
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.fail()
 ;;
 
 // Assert.fail(message) → Assertions.fail(message)
 org.junit.Assert.fail($msg)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assertions)
 => org.junit.jupiter.api.Assertions.fail($msg)
 ;;
 

@@ -72,6 +72,7 @@ public class JUnitScopeExpansionTest {
 
 	@Test
 	public void assertionHelperAddsItsDeclarationAndCompleteSourceCallerClosure() throws CoreException {
+		addJupiter();
 		IPackageFragment pack= root.createPackageFragment("test", true, null); //$NON-NLS-1$
 		ICompilationUnit helper= pack.createCompilationUnit("Checks.java", //$NON-NLS-1$
 				"""
@@ -626,6 +627,7 @@ public class JUnitScopeExpansionTest {
 
 	@Test
 	public void selectedExternalResourceFindsOnlyRequiredRuleUser() throws CoreException {
+		addJupiter();
 		IPackageFragment pack= root.createPackageFragment("test", true, null); //$NON-NLS-1$
 		ICompilationUnit selected= pack.createCompilationUnit("SharedResource.java", //$NON-NLS-1$
 				"""
@@ -665,6 +667,7 @@ public class JUnitScopeExpansionTest {
 	@ParameterizedTest
 	@ValueSource(strings = { "TestName", "TemporaryFolder" })
 	public void localDedicatedRuleDoesNotBlockRequiredSourceClosure(String ruleType) throws CoreException {
+		addJupiter();
 		IPackageFragment pack= root.createPackageFragment("test", true, null);
 		ICompilationUnit resource= ruleUnit(pack, "SharedResource",
 				"extends org.junit.rules.ExternalResource", "");
@@ -690,6 +693,7 @@ public class JUnitScopeExpansionTest {
 	@ParameterizedTest
 	@ValueSource(strings = { "factory", "anonymous", "different-subtype", "mixed-fragments" })
 	public void unprovedDedicatedRuleInitializerRetainsConservativeScope(String variant) throws CoreException {
+		addJupiter();
 		IPackageFragment pack= root.createPackageFragment("test", true, null);
 		ICompilationUnit resource= ruleUnit(pack, "SharedResource", "extends org.junit.rules.ExternalResource", "");
 		ICompilationUnit user= ruleUnit(pack, "RuleUser", "",
@@ -716,6 +720,7 @@ public class JUnitScopeExpansionTest {
 
 	@Test
 	public void binaryIntermediateExternalResourceRemainsOutsideEditableClosure() throws CoreException {
+		addJupiter();
 		IPackageFragment pack= root.createPackageFragment("test", true, null);
 		ICompilationUnit resource= ruleUnit(pack, "CustomFolder", "extends org.junit.rules.TemporaryFolder", "");
 		ICompilationUnit user= ruleUnit(pack, "RuleUser", "",

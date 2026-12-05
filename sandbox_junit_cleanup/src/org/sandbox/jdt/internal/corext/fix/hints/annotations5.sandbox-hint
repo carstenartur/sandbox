@@ -12,21 +12,25 @@
 
 // @Before → @BeforeEach
 @org.junit.Before
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.BeforeEach)
 => @org.junit.jupiter.api.BeforeEach
 ;;
 
 // @After → @AfterEach
 @org.junit.After
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.AfterEach)
 => @org.junit.jupiter.api.AfterEach
 ;;
 
 // @BeforeClass → @BeforeAll
 @org.junit.BeforeClass
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.BeforeAll)
 => @org.junit.jupiter.api.BeforeAll
 ;;
 
 // @AfterClass → @AfterAll
 @org.junit.AfterClass
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.AfterAll)
 => @org.junit.jupiter.api.AfterAll
 ;;
 
@@ -36,11 +40,13 @@
 // Note: annotations with parameters (e.g., @Ignore("reason")) will preserve
 // their values (e.g., @Disabled("reason")) via the annotation rewrite support
 @org.junit.Ignore
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Disabled)
 => @org.junit.jupiter.api.Disabled
 ;;
 
 // @Test → @Test (simple annotation migration, JUnit 4 → JUnit 5)
 // Note: @Test(expected=...) and @Test(timeout=...) are handled imperatively
 @org.junit.Test
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Test)
 => @org.junit.jupiter.api.Test
 ;;
