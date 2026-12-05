@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.jar.JarEntry;
@@ -44,6 +45,7 @@ import org.eclipse.jdt.core.search.SearchMatch;
 import org.eclipse.jdt.core.search.SearchParticipant;
 import org.eclipse.jdt.core.search.SearchPattern;
 import org.eclipse.jdt.core.search.SearchRequestor;
+import org.eclipse.jdt.core.search.TypeNameRequestor;
 import org.eclipse.jdt.internal.corext.refactoring.nls.NLSElement;
 import org.eclipse.jdt.internal.corext.refactoring.nls.NLSScanner;
 import org.eclipse.jdt.internal.ui.JavaPlugin;
@@ -70,6 +72,8 @@ import org.sandbox.jdt.ui.tests.quickfix.rules.CompilerDiagnosticAssertions;
 @SuppressWarnings("nls")
 class RepeatedSequenceDiagnosticsTest {
 
+	private static final AtomicInteger PROJECT_SEQUENCE= new AtomicInteger();
+
 	private IProject resource;
 	private IJavaProject project;
 	private boolean autoBuilding;
@@ -92,7 +96,7 @@ class RepeatedSequenceDiagnosticsTest {
 			createdVm.setInstallLocation(Path.of(System.getProperty("java.home")).toFile());
 			JavaRuntime.setDefaultVMInstall(createdVm, null);
 		}
-		resource= workspace.getRoot().getProject("RepeatedSequenceDiagnostics");
+		resource= workspace.getRoot().getProject("RepeatedSequenceDiagnostics" + PROJECT_SEQUENCE.incrementAndGet());
 		resource.create(null);
 		resource.open(null);
 		var description= resource.getDescription();
@@ -259,9 +263,25 @@ class RepeatedSequenceDiagnosticsTest {
 					}
 				}
 				""";
-		addBinarySubtype(directory, source, kind);
 		var unit= project.getPackageFragmentRoot(resource.getFolder("src")).createPackageFragment("test1", false, null)
 				.createCompilationUnit("Sample.java", source, false, null);
+		addBinarySubtype(directory, source, kind);
+		// External-archive discovery and indexing are asynchronous. Prepare the real
+		// index before exercising the implementor search; do not retry failed assertions.
+		project.getJavaModel().refreshExternalArchives(new IJavaElement[] { project }, null);
+		var indexedOwners= new ArrayList<String>();
+		new SearchEngine().searchAllTypeNames("test1".toCharArray(), SearchPattern.R_EXACT_MATCH | SearchPattern.R_CASE_SENSITIVE,
+				"BinaryOwner".toCharArray(), SearchPattern.R_EXACT_MATCH | SearchPattern.R_CASE_SENSITIVE,
+				IJavaSearchConstants.TYPE, SearchEngine.createJavaSearchScope(new IJavaElement[] { project }),
+				new TypeNameRequestor() {
+					@Override
+					public void acceptType(int modifiers, char[] packageName, char[] simpleTypeName,
+							char[][] enclosingTypeNames, String path) {
+						indexedOwners.add(path);
+					}
+				}, IJavaSearchConstants.WAIT_UNTIL_READY_TO_SEARCH, null);
+		assertTrue(indexedOwners.stream().anyMatch(path -> path.contains("binary-subtype.jar")),
+				"The binary fixture must be indexed before checking implementors");
 		var found= new ArrayList<IType>();
 		new SearchEngine().search(SearchPattern.createPattern("test1.Sample", IJavaSearchConstants.TYPE,
 				IJavaSearchConstants.IMPLEMENTORS, SearchPattern.R_CASE_SENSITIVE),
