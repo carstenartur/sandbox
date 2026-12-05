@@ -50,7 +50,7 @@
 		<bouncycastle.version>1.87</bouncycastle.version>
 		<bouncycastle.bcprov.version>1.87</bouncycastle.bcprov.version>
 		<assertj.version>3.27.7</assertj.version>
-		<bnd.version>7.3.0</bnd.version>
+		<bnd.version>7.5.0</bnd.version>
 		<caffeine.version>3.3.1</caffeine.version>
 		<djl.version>0.40.0</djl.version>
 		<!-- Pin ONNX Runtime native version: 1.21.1 (from DJL 0.36.0) fails
