@@ -27,7 +27,6 @@ import org.eclipse.jdt.core.dom.Expression;
 import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.IVariableBinding;
 import org.eclipse.jdt.core.dom.LambdaExpression;
-import org.eclipse.jdt.core.dom.MethodInvocation;
 import org.eclipse.jdt.core.dom.Modifier;
 import org.eclipse.jdt.core.dom.Statement;
 import org.eclipse.jdt.core.dom.Type;
@@ -66,376 +65,366 @@ import org.sandbox.jdt.internal.corext.fix.UseFunctionalCallFixCore;
  * their runtime implementation is preserved with
  * {@code Collectors.toCollection(...)}.&lt;/p&gt;
  */
-<span class="fc" id="L69">public class SafeEnhancedForHandler extends EnhancedForHandler {</span>
+<span class="fc" id="L68">public class SafeEnhancedForHandler extends EnhancedForHandler {</span>
 
-<span class="fc" id="L71">	private final JdtLoopExtractor extractor= new JdtLoopExtractor();</span>
+<span class="fc" id="L70">	private final JdtLoopExtractor extractor= new JdtLoopExtractor();</span>
 
 	@Override
 	public void find(UseFunctionalCallFixCore fixCore, CompilationUnit compilationUnit,
 			Set&lt;CompilationUnitRewriteOperation&gt; operations, Set&lt;ASTNode&gt; nodesProcessed) {
-<span class="fc" id="L76">		ReferenceHolder&lt;String, Object&gt; treeHolder= ReferenceHolder.create();</span>
-<span class="fc" id="L77">		LoopTree tree= new LoopTree();</span>
-<span class="fc" id="L78">		treeHolder.put(&quot;tree&quot;, tree); //$NON-NLS-1$</span>
-<span class="fc" id="L79">		ReferenceHolder&lt;ASTNode, Object&gt; dataHolder= ReferenceHolder.create();</span>
+<span class="fc" id="L75">		ReferenceHolder&lt;String, Object&gt; treeHolder= ReferenceHolder.create();</span>
+<span class="fc" id="L76">		LoopTree tree= new LoopTree();</span>
+<span class="fc" id="L77">		treeHolder.put(&quot;tree&quot;, tree); //$NON-NLS-1$</span>
+<span class="fc" id="L78">		ReferenceHolder&lt;ASTNode, Object&gt; dataHolder= ReferenceHolder.create();</span>
 
-<span class="fc" id="L81">		HelperVisitorFactory.callEnhancedForStatementVisitor(compilationUnit, dataHolder, nodesProcessed,</span>
-<span class="fc" id="L82">				(visited, holder) -&gt; visitLoop(visited, treeHolder, nodesProcessed),</span>
-<span class="fc" id="L83">				(visited, holder) -&gt; endVisitLoop(visited, treeHolder, compilationUnit));</span>
+<span class="fc" id="L80">		HelperVisitorFactory.callEnhancedForStatementVisitor(compilationUnit, dataHolder, nodesProcessed,</span>
+<span class="fc" id="L81">				(visited, holder) -&gt; visitLoop(visited, treeHolder, nodesProcessed),</span>
+<span class="fc" id="L82">				(visited, holder) -&gt; endVisitLoop(visited, treeHolder, compilationUnit));</span>
 
-<span class="fc bfc" id="L85" title="All 2 branches covered.">		for (LoopTreeNode node : tree.getConvertibleNodes()) {</span>
-<span class="fc" id="L86">			EnhancedForStatement loop= (EnhancedForStatement) node.getAstNodeReference();</span>
-<span class="pc bpc" id="L87" title="2 of 4 branches missed.">			if (loop == null || nodesProcessed.contains(loop)) {</span>
-<span class="nc" id="L88">				continue;</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">		for (LoopTreeNode node : tree.getConvertibleNodes()) {</span>
+<span class="fc" id="L85">			EnhancedForStatement loop= (EnhancedForStatement) node.getAstNodeReference();</span>
+<span class="pc bpc" id="L86" title="2 of 4 branches missed.">			if (loop == null || nodesProcessed.contains(loop)) {</span>
+<span class="nc" id="L87">				continue;</span>
 			}
-<span class="fc" id="L90">			JdtLoopExtractor.ExtractedLoop extracted= (JdtLoopExtractor.ExtractedLoop) treeHolder</span>
-<span class="fc" id="L91">					.get(&quot;extracted_&quot; + System.identityHashCode(loop)); //$NON-NLS-1$</span>
-<span class="pc bpc" id="L92" title="1 of 2 branches missed.">			if (extracted == null) {</span>
-<span class="nc" id="L93">				extracted= extractor.extract(loop);</span>
+<span class="fc" id="L89">			JdtLoopExtractor.ExtractedLoop extracted= (JdtLoopExtractor.ExtractedLoop) treeHolder</span>
+<span class="fc" id="L90">					.get(&quot;extracted_&quot; + System.identityHashCode(loop)); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">			if (extracted == null) {</span>
+<span class="nc" id="L92">				extracted= extractor.extract(loop);</span>
 			}
-<span class="fc bfc" id="L95" title="All 2 branches covered.">			if (!isSafeToSchedule(loop, extracted)) {</span>
-<span class="fc" id="L96">				continue;</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">			if (!isSafeToSchedule(loop, extracted)) {</span>
+<span class="fc" id="L95">				continue;</span>
 			}
-<span class="fc" id="L98">			dataHolder.put(loop, extracted);</span>
-<span class="fc" id="L99">			operations.add(fixCore.rewrite(loop, dataHolder));</span>
-<span class="fc" id="L100">			nodesProcessed.add(loop);</span>
+<span class="fc" id="L97">			dataHolder.put(loop, extracted);</span>
+<span class="fc" id="L98">			operations.add(fixCore.rewrite(loop, dataHolder));</span>
+<span class="fc" id="L99">			nodesProcessed.add(loop);</span>
 		}
-<span class="fc" id="L102">	}</span>
+<span class="fc" id="L101">	}</span>
 
 	@Override
 	public void rewrite(UseFunctionalCallFixCore fixCore, EnhancedForStatement visited,
 			CompilationUnitRewrite cuRewrite, TextEditGroup group,
 			ReferenceHolder&lt;ASTNode, Object&gt; data) throws CoreException {
-<span class="fc" id="L108">		JdtLoopExtractor.ExtractedLoop extracted= (JdtLoopExtractor.ExtractedLoop) data.get(visited);</span>
-<span class="fc" id="L109">		boolean retainsBody= isExistingArrayCollect(visited, extracted);</span>
-<span class="fc bfc" id="L110" title="All 2 branches covered.">		if (isExistingArrayCollect(visited, extracted)) {</span>
-<span class="fc" id="L111">			rewriteExistingArrayCollect(visited, extracted, cuRewrite, group);</span>
-<span class="pc bpc" id="L112" title="1 of 2 branches missed.">		} else if (extracted != null</span>
-<span class="fc bfc" id="L113" title="All 2 branches covered.">				&amp;&amp; extracted.model.getTerminal() instanceof CollectTerminal terminal</span>
-<span class="fc bfc" id="L114" title="All 2 branches covered.">				&amp;&amp; terminal.hasCollectionFactory()) {</span>
-<span class="fc bfc" id="L115" title="All 2 branches covered.">			retainsBody= !isVariableReferencedAfter(visited, findFreshAccumulator(visited, terminal.targetVariable()));</span>
-<span class="fc" id="L116">			rewriteFreshCollect(visited, extracted, cuRewrite, group);</span>
-<span class="fc" id="L117">		} else {</span>
-<span class="fc" id="L118">			super.rewrite(fixCore, visited, cuRewrite, group, data);</span>
-<span class="pc bpc" id="L119" title="1 of 4 branches missed.">			retainsBody= extracted != null &amp;&amp; extracted.model.getTerminal() instanceof CollectTerminal;</span>
+<span class="fc" id="L107">		JdtLoopExtractor.ExtractedLoop extracted= (JdtLoopExtractor.ExtractedLoop) data.get(visited);</span>
+<span class="fc" id="L108">		boolean retainsBody= isExistingArrayCollect(visited, extracted);</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">		if (isExistingArrayCollect(visited, extracted)) {</span>
+<span class="fc" id="L110">			rewriteExistingArrayCollect(visited, extracted, cuRewrite, group);</span>
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">		} else if (extracted != null</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">				&amp;&amp; extracted.model.getTerminal() instanceof CollectTerminal terminal</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">				&amp;&amp; terminal.hasCollectionFactory()) {</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">			retainsBody= !isVariableReferencedAfter(visited, findFreshAccumulator(visited, terminal.targetVariable()));</span>
+<span class="fc" id="L115">			rewriteFreshCollect(visited, extracted, cuRewrite, group);</span>
+<span class="fc" id="L116">		} else {</span>
+<span class="fc" id="L117">			super.rewrite(fixCore, visited, cuRewrite, group, data);</span>
+<span class="pc bpc" id="L118" title="1 of 4 branches missed.">			retainsBody= extracted != null &amp;&amp; extracted.model.getTerminal() instanceof CollectTerminal;</span>
 		}
 		// The inferred lambda parameter no longer names the enhanced-for variable type.
-<span class="fc" id="L122">		IVariableBinding element= visited.getParameter().resolveBinding();</span>
-<span class="pc bpc" id="L123" title="2 of 6 branches missed.">		if (element == null || Modifier.isFinal(element.getModifiers()) || element.isEffectivelyFinal()) {</span>
-<span class="fc" id="L124">			cuRewrite.getImportRemover().registerRemovedNode(visited.getParameter().getType());</span>
+<span class="fc" id="L121">		IVariableBinding element= visited.getParameter().resolveBinding();</span>
+<span class="pc bpc" id="L122" title="2 of 6 branches missed.">		if (element == null || Modifier.isFinal(element.getModifiers()) || element.isEffectivelyFinal()) {</span>
+<span class="fc" id="L123">			cuRewrite.getImportRemover().registerRemovedNode(visited.getParameter().getType());</span>
 		}
-<span class="pc bpc" id="L126" title="1 of 4 branches missed.">		if (!retainsBody &amp;&amp; extracted != null) registerEliminatedMappedTypes(visited, extracted.model, cuRewrite);</span>
-<span class="fc" id="L127">		cuRewrite.getImportRemover().applyRemoves(cuRewrite.getImportRewrite());</span>
-<span class="fc" id="L128">		IteratorImportCleanup.removeUnusedPackageImports(cuRewrite);</span>
-<span class="fc" id="L129">		LoopImportPreservation.retainOnDemandTypeBindings(cuRewrite);</span>
-<span class="fc" id="L130">	}</span>
+<span class="pc bpc" id="L125" title="1 of 4 branches missed.">		if (!retainsBody &amp;&amp; extracted != null) registerEliminatedMappedTypes(visited, extracted.model, cuRewrite);</span>
+<span class="fc" id="L126">		cuRewrite.getImportRemover().applyRemoves(cuRewrite.getImportRewrite());</span>
+<span class="fc" id="L127">		IteratorImportCleanup.removeUnusedPackageImports(cuRewrite);</span>
+<span class="fc" id="L128">		LoopImportPreservation.retainOnDemandTypeBindings(cuRewrite);</span>
+<span class="fc" id="L129">	}</span>
 
 	private void registerEliminatedMappedTypes(EnhancedForStatement loop, LoopModel model,
 			CompilationUnitRewrite cuRewrite) {
-<span class="fc" id="L134">		List&lt;MapOp&gt; maps= model.getOperations().stream().filter(MapOp.class::isInstance).map(MapOp.class::cast).toList();</span>
+<span class="fc" id="L133">		List&lt;MapOp&gt; maps= model.getOperations().stream().filter(MapOp.class::isInstance).map(MapOp.class::cast).toList();</span>
 		// A side-effect pipeline may use the original-body fallback in the base handler.
-<span class="fc bfc" id="L136" title="All 2 branches covered.">		if (maps.stream().anyMatch(MapOp::isSideEffect)) return;</span>
-<span class="fc" id="L137">		loop.getBody().accept(new ASTVisitor() {</span>
-<span class="fc" id="L138">			@Override public boolean visit(LambdaExpression node) { return false; }</span>
-<span class="fc" id="L139">			@Override public boolean visit(AnonymousClassDeclaration node) { return false; }</span>
-<span class="nc" id="L140">			@Override public boolean visit(TypeDeclaration node) { return false; }</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">		if (maps.stream().anyMatch(MapOp::isSideEffect)) return;</span>
+<span class="fc" id="L136">		loop.getBody().accept(new ASTVisitor() {</span>
+<span class="fc" id="L137">			@Override public boolean visit(LambdaExpression node) { return false; }</span>
+<span class="fc" id="L138">			@Override public boolean visit(AnonymousClassDeclaration node) { return false; }</span>
+<span class="nc" id="L139">			@Override public boolean visit(TypeDeclaration node) { return false; }</span>
 			@Override public boolean visit(VariableDeclarationStatement node) {
-<span class="pc bpc" id="L142" title="1 of 2 branches missed.">				if (node.fragments().size() == 1) {</span>
-<span class="fc" id="L143">					VariableDeclarationFragment fragment= (VariableDeclarationFragment) node.fragments().get(0);</span>
-<span class="pc bpc" id="L144" title="1 of 2 branches missed.">					if (fragment.getInitializer() != null &amp;&amp; maps.stream().anyMatch(map -&gt;</span>
-<span class="fc bfc" id="L145" title="All 2 branches covered.">							fragment.getName().getIdentifier().equals(map.outputVariableName())</span>
-<span class="pc bpc" id="L146" title="1 of 4 branches missed.">							&amp;&amp; fragment.getInitializer().toString().equals(map.expression()))) {</span>
-<span class="fc" id="L147">						cuRewrite.getImportRemover().registerRemovedNode(node.getType());</span>
+<span class="pc bpc" id="L141" title="1 of 2 branches missed.">				if (node.fragments().size() == 1) {</span>
+<span class="fc" id="L142">					VariableDeclarationFragment fragment= (VariableDeclarationFragment) node.fragments().get(0);</span>
+<span class="pc bpc" id="L143" title="1 of 2 branches missed.">					if (fragment.getInitializer() != null &amp;&amp; maps.stream().anyMatch(map -&gt;</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">							fragment.getName().getIdentifier().equals(map.outputVariableName())</span>
+<span class="pc bpc" id="L145" title="1 of 4 branches missed.">							&amp;&amp; fragment.getInitializer().toString().equals(map.expression()))) {</span>
+<span class="fc" id="L146">						cuRewrite.getImportRemover().registerRemovedNode(node.getType());</span>
 					}
 				}
-<span class="fc" id="L150">				return true;</span>
+<span class="fc" id="L149">				return true;</span>
 			}
 		});
-<span class="fc" id="L153">	}</span>
+<span class="fc" id="L152">	}</span>
 
 	private boolean visitLoop(EnhancedForStatement loop, ReferenceHolder&lt;String, Object&gt; treeHolder,
 			Set&lt;ASTNode&gt; nodesProcessed) {
-<span class="pc bpc" id="L157" title="1 of 2 branches missed.">		if (nodesProcessed.contains(loop)) {</span>
-<span class="nc" id="L158">			return false;</span>
+<span class="pc bpc" id="L156" title="1 of 2 branches missed.">		if (nodesProcessed.contains(loop)) {</span>
+<span class="nc" id="L157">			return false;</span>
 		}
-<span class="fc" id="L160">		LoopTree tree= (LoopTree) treeHolder.get(&quot;tree&quot;); //$NON-NLS-1$</span>
-<span class="pc bpc" id="L161" title="1 of 2 branches missed.">		if (tree == null) {</span>
-<span class="nc" id="L162">			return false;</span>
+<span class="fc" id="L159">		LoopTree tree= (LoopTree) treeHolder.get(&quot;tree&quot;); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L160" title="1 of 2 branches missed.">		if (tree == null) {</span>
+<span class="nc" id="L161">			return false;</span>
 		}
-<span class="fc" id="L164">		LoopTreeNode node= tree.pushLoop(LoopKind.ENHANCED_FOR);</span>
-<span class="fc" id="L165">		node.setAstNodeReference(loop);</span>
-<span class="fc" id="L166">		LoopBodyScopeScanner scanner= new LoopBodyScopeScanner(loop);</span>
-<span class="fc" id="L167">		scanner.scan();</span>
-<span class="fc" id="L168">		scanner.populateScopeInfo(node.getScopeInfo());</span>
-<span class="fc" id="L169">		treeHolder.put(&quot;scanner_&quot; + System.identityHashCode(loop), scanner); //$NON-NLS-1$</span>
-<span class="fc" id="L170">		return true;</span>
+<span class="fc" id="L163">		LoopTreeNode node= tree.pushLoop(LoopKind.ENHANCED_FOR);</span>
+<span class="fc" id="L164">		node.setAstNodeReference(loop);</span>
+<span class="fc" id="L165">		LoopBodyScopeScanner scanner= new LoopBodyScopeScanner(loop);</span>
+<span class="fc" id="L166">		scanner.scan();</span>
+<span class="fc" id="L167">		scanner.populateScopeInfo(node.getScopeInfo());</span>
+<span class="fc" id="L168">		treeHolder.put(&quot;scanner_&quot; + System.identityHashCode(loop), scanner); //$NON-NLS-1$</span>
+<span class="fc" id="L169">		return true;</span>
 	}
 
 	private void endVisitLoop(EnhancedForStatement loop, ReferenceHolder&lt;String, Object&gt; treeHolder,
 			CompilationUnit compilationUnit) {
-<span class="fc" id="L175">		LoopTree tree= (LoopTree) treeHolder.get(&quot;tree&quot;); //$NON-NLS-1$</span>
-<span class="pc bpc" id="L176" title="2 of 4 branches missed.">		if (tree == null || !tree.isInsideLoop()) {</span>
-<span class="nc" id="L177">			return;</span>
+<span class="fc" id="L174">		LoopTree tree= (LoopTree) treeHolder.get(&quot;tree&quot;); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L175" title="2 of 4 branches missed.">		if (tree == null || !tree.isInsideLoop()) {</span>
+<span class="nc" id="L176">			return;</span>
 		}
-<span class="fc" id="L179">		LoopTreeNode current= tree.current();</span>
-<span class="pc bpc" id="L180" title="2 of 4 branches missed.">		if (current == null || current.getAstNodeReference() != loop) {</span>
-<span class="nc" id="L181">			return;</span>
+<span class="fc" id="L178">		LoopTreeNode current= tree.current();</span>
+<span class="pc bpc" id="L179" title="2 of 4 branches missed.">		if (current == null || current.getAstNodeReference() != loop) {</span>
+<span class="nc" id="L180">			return;</span>
 		}
-<span class="fc" id="L183">		LoopTreeNode node= tree.popLoop();</span>
-<span class="fc bfc" id="L184" title="All 2 branches covered.">		if (node.hasConvertibleDescendant()) {</span>
-<span class="fc" id="L185">			node.setDecision(ConversionDecision.SKIPPED_INNER_CONVERTED);</span>
-<span class="fc" id="L186">			return;</span>
+<span class="fc" id="L182">		LoopTreeNode node= tree.popLoop();</span>
+<span class="fc bfc" id="L183" title="All 2 branches covered.">		if (node.hasConvertibleDescendant()) {</span>
+<span class="fc" id="L184">			node.setDecision(ConversionDecision.SKIPPED_INNER_CONVERTED);</span>
+<span class="fc" id="L185">			return;</span>
 		}
 
-<span class="fc" id="L189">		LoopBodyScopeScanner scanner= (LoopBodyScopeScanner) treeHolder</span>
-<span class="fc" id="L190">				.get(&quot;scanner_&quot; + System.identityHashCode(loop)); //$NON-NLS-1$</span>
-<span class="pc bpc" id="L191" title="1 of 4 branches missed.">		if (scanner != null &amp;&amp; node.getParent() != null) {</span>
-<span class="fc" id="L192">			LoopTreeNode parent= node.getParent();</span>
-<span class="fc bfc" id="L193" title="All 2 branches covered.">			while (parent != null) {</span>
-<span class="fc bfc" id="L194" title="All 2 branches covered.">				for (String referencedVariable : scanner.getReferencedVariables()) {</span>
-<span class="fc bfc" id="L195" title="All 2 branches covered.">					if (parent.getScopeInfo().getModifiedVariables().contains(referencedVariable)) {</span>
-<span class="fc" id="L196">						node.setDecision(ConversionDecision.NOT_CONVERTIBLE);</span>
-<span class="fc" id="L197">						return;</span>
+<span class="fc" id="L188">		LoopBodyScopeScanner scanner= (LoopBodyScopeScanner) treeHolder</span>
+<span class="fc" id="L189">				.get(&quot;scanner_&quot; + System.identityHashCode(loop)); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L190" title="1 of 4 branches missed.">		if (scanner != null &amp;&amp; node.getParent() != null) {</span>
+<span class="fc" id="L191">			LoopTreeNode parent= node.getParent();</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">			while (parent != null) {</span>
+<span class="fc bfc" id="L193" title="All 2 branches covered.">				for (String referencedVariable : scanner.getReferencedVariables()) {</span>
+<span class="fc bfc" id="L194" title="All 2 branches covered.">					if (parent.getScopeInfo().getModifiedVariables().contains(referencedVariable)) {</span>
+<span class="fc" id="L195">						node.setDecision(ConversionDecision.NOT_CONVERTIBLE);</span>
+<span class="fc" id="L196">						return;</span>
 					}
 				}
-<span class="fc" id="L200">				parent= parent.getParent();</span>
+<span class="fc" id="L199">				parent= parent.getParent();</span>
 			}
 		}
 
-<span class="fc" id="L204">		JdtLoopExtractor.ExtractedLoop extracted= extractor.extract(loop, compilationUnit);</span>
-<span class="fc bfc" id="L205" title="All 4 branches covered.">		if (!isConvertible(extracted.model) || extracted.model.getTerminal() == null) {</span>
-<span class="fc" id="L206">			node.setDecision(ConversionDecision.NOT_CONVERTIBLE);</span>
-<span class="fc" id="L207">			return;</span>
+<span class="fc" id="L203">		JdtLoopExtractor.ExtractedLoop extracted= extractor.extract(loop, compilationUnit);</span>
+<span class="fc bfc" id="L204" title="All 4 branches covered.">		if (!isConvertible(extracted.model) || extracted.model.getTerminal() == null) {</span>
+<span class="fc" id="L205">			node.setDecision(ConversionDecision.NOT_CONVERTIBLE);</span>
+<span class="fc" id="L206">			return;</span>
 		}
-<span class="fc" id="L209">		treeHolder.put(&quot;extracted_&quot; + System.identityHashCode(loop), extracted); //$NON-NLS-1$</span>
-<span class="fc" id="L210">		node.setDecision(ConversionDecision.CONVERTIBLE);</span>
-<span class="fc" id="L211">	}</span>
+<span class="fc" id="L208">		treeHolder.put(&quot;extracted_&quot; + System.identityHashCode(loop), extracted); //$NON-NLS-1$</span>
+<span class="fc" id="L209">		node.setDecision(ConversionDecision.CONVERTIBLE);</span>
+<span class="fc" id="L210">	}</span>
 
 	private boolean isSafeToSchedule(EnhancedForStatement loop, JdtLoopExtractor.ExtractedLoop extracted) {
-<span class="pc bpc" id="L214" title="3 of 6 branches missed.">		if (extracted == null || !isConvertible(extracted.model) || extracted.model.getTerminal() == null) {</span>
-<span class="nc" id="L215">			return false;</span>
+<span class="pc bpc" id="L213" title="3 of 6 branches missed.">		if (extracted == null || !isConvertible(extracted.model) || extracted.model.getTerminal() == null) {</span>
+<span class="nc" id="L214">			return false;</span>
 		}
-<span class="fc" id="L217">		LoopModel model= extracted.model;</span>
-<span class="fc bfc" id="L218" title="All 4 branches covered.">		if (isExistingArrayCollect(loop, extracted) &amp;&amp; !hasCompatibleArrayStreamElementType(loop)) {</span>
-<span class="fc" id="L219">			return false;</span>
+<span class="fc" id="L216">		LoopModel model= extracted.model;</span>
+<span class="fc bfc" id="L217" title="All 4 branches covered.">		if (model.getSource().type() == SourceDescriptor.SourceType.ARRAY &amp;&amp; !ASTStreamRenderer.canNameArrayStream(loop)) {</span>
+<span class="fc" id="L218">			return false;</span>
 		}
-<span class="fc bfc" id="L221" title="All 2 branches covered.">		if (model.getTerminal() instanceof CollectTerminal collectTerminal) {</span>
-<span class="fc" id="L222">			VariableDeclarationStatement adjacent= findAdjacentAccumulator(loop, collectTerminal.targetVariable());</span>
-<span class="fc" id="L223">			VariableDeclarationStatement fresh= findFreshAccumulator(loop, collectTerminal.targetVariable());</span>
-<span class="fc bfc" id="L224" title="All 2 branches covered.">			if (fresh != null) {</span>
-<span class="fc" id="L225">				CollectTerminal preserved= ConcreteCollectionFactory.preserveFactory(fresh, collectTerminal);</span>
-<span class="pc bpc" id="L226" title="1 of 2 branches missed.">				if (preserved == null) {</span>
-<span class="nc" id="L227">					return false;</span>
+<span class="fc bfc" id="L220" title="All 4 branches covered.">		if (isExistingArrayCollect(loop, extracted) &amp;&amp; !hasCompatibleArrayStreamElementType(loop)) {</span>
+<span class="fc" id="L221">			return false;</span>
+		}
+<span class="fc bfc" id="L223" title="All 2 branches covered.">		if (model.getTerminal() instanceof CollectTerminal collectTerminal) {</span>
+<span class="fc" id="L224">			VariableDeclarationStatement adjacent= findAdjacentAccumulator(loop, collectTerminal.targetVariable());</span>
+<span class="fc" id="L225">			VariableDeclarationStatement fresh= findFreshAccumulator(loop, collectTerminal.targetVariable());</span>
+<span class="fc bfc" id="L226" title="All 2 branches covered.">			if (fresh != null) {</span>
+<span class="fc" id="L227">				CollectTerminal preserved= ConcreteCollectionFactory.preserveFactory(fresh, collectTerminal);</span>
+<span class="pc bpc" id="L228" title="1 of 2 branches missed.">				if (preserved == null) {</span>
+<span class="nc" id="L229">					return false;</span>
 				}
-<span class="fc" id="L229">				model.setTerminal(preserved);</span>
-<span class="fc bfc" id="L230" title="All 2 branches covered.">			} else if (adjacent != null</span>
-<span class="fc bfc" id="L231" title="All 2 branches covered.">					&amp;&amp; !ConcreteCollectionFactory.hasSupportedConcreteType(adjacent, collectTerminal)) {</span>
-<span class="fc" id="L232">				return false;</span>
+<span class="fc" id="L231">				model.setTerminal(preserved);</span>
+<span class="fc bfc" id="L232" title="All 2 branches covered.">			} else if (adjacent != null</span>
+<span class="fc bfc" id="L233" title="All 2 branches covered.">					&amp;&amp; !ConcreteCollectionFactory.hasSupportedConcreteType(adjacent, collectTerminal)) {</span>
+<span class="fc" id="L234">				return false;</span>
 			}
 		}
-<span class="fc" id="L235">		return !LambdaCaptureSafety.hasUnsafeCapture(loop.getBody(), liftedAccumulatorNames(loop, model),</span>
-<span class="fc bfc" id="L236" title="All 2 branches covered.">				loop.getParameter().resolveBinding());</span>
+<span class="fc" id="L237">		return !LambdaCaptureSafety.hasUnsafeCapture(loop.getBody(), liftedAccumulatorNames(loop, model),</span>
+<span class="fc bfc" id="L238" title="All 2 branches covered.">				loop.getParameter().resolveBinding());</span>
 	}
 
 	private boolean isExistingArrayCollect(EnhancedForStatement loop,
 			JdtLoopExtractor.ExtractedLoop extracted) {
-<span class="pc bpc" id="L241" title="2 of 4 branches missed.">		if (extracted == null || extracted.model == null</span>
-<span class="pc bpc" id="L242" title="1 of 2 branches missed.">				|| extracted.model.getSource() == null</span>
-<span class="fc bfc" id="L243" title="All 2 branches covered.">				|| extracted.model.getSource().type() != SourceDescriptor.SourceType.ARRAY</span>
-<span class="fc bfc" id="L244" title="All 2 branches covered.">				|| !(extracted.model.getTerminal() instanceof CollectTerminal collectTerminal)) {</span>
-<span class="fc" id="L245">			return false;</span>
+<span class="pc bpc" id="L243" title="2 of 4 branches missed.">		if (extracted == null || extracted.model == null</span>
+<span class="pc bpc" id="L244" title="1 of 2 branches missed.">				|| extracted.model.getSource() == null</span>
+<span class="fc bfc" id="L245" title="All 2 branches covered.">				|| extracted.model.getSource().type() != SourceDescriptor.SourceType.ARRAY</span>
+<span class="fc bfc" id="L246" title="All 2 branches covered.">				|| !(extracted.model.getTerminal() instanceof CollectTerminal collectTerminal)) {</span>
+<span class="fc" id="L247">			return false;</span>
 		}
-<span class="fc bfc" id="L247" title="All 2 branches covered.">		return findFreshAccumulator(loop, collectTerminal.targetVariable()) == null;</span>
+<span class="fc bfc" id="L249" title="All 2 branches covered.">		return findFreshAccumulator(loop, collectTerminal.targetVariable()) == null;</span>
 	}
 
 	private boolean hasCompatibleArrayStreamElementType(EnhancedForStatement loop) {
-<span class="fc" id="L251">		ITypeBinding arrayType= loop.getExpression().resolveTypeBinding();</span>
-<span class="fc" id="L252">		IVariableBinding parameterBinding= loop.getParameter().resolveBinding();</span>
-<span class="pc bpc" id="L253" title="3 of 6 branches missed.">		if (arrayType == null || !arrayType.isArray() || parameterBinding == null) {</span>
-<span class="nc" id="L254">			return false;</span>
+<span class="fc" id="L253">		ITypeBinding arrayType= loop.getExpression().resolveTypeBinding();</span>
+<span class="fc" id="L254">		IVariableBinding parameterBinding= loop.getParameter().resolveBinding();</span>
+<span class="pc bpc" id="L255" title="3 of 6 branches missed.">		if (arrayType == null || !arrayType.isArray() || parameterBinding == null) {</span>
+<span class="nc" id="L256">			return false;</span>
 		}
-<span class="fc" id="L256">		ITypeBinding componentType= arrayType.getComponentType();</span>
-<span class="fc" id="L257">		ITypeBinding parameterType= parameterBinding.getType();</span>
-<span class="pc bpc" id="L258" title="2 of 6 branches missed.">		if (componentType == null || parameterType == null || !componentType.isEqualTo(parameterType)) {</span>
-<span class="fc" id="L259">			return false;</span>
+<span class="fc" id="L258">		ITypeBinding componentType= arrayType.getComponentType();</span>
+<span class="fc" id="L259">		ITypeBinding parameterType= parameterBinding.getType();</span>
+<span class="pc bpc" id="L260" title="2 of 6 branches missed.">		if (componentType == null || parameterType == null || !componentType.isEqualTo(parameterType)) {</span>
+<span class="fc" id="L261">			return false;</span>
 		}
-<span class="fc bfc" id="L261" title="All 2 branches covered.">		if (!componentType.isPrimitive()) {</span>
-<span class="fc" id="L262">			return true;</span>
+<span class="fc bfc" id="L263" title="All 2 branches covered.">		if (!componentType.isPrimitive()) {</span>
+<span class="fc" id="L264">			return true;</span>
 		}
-<span class="pc bpc" id="L264" title="1 of 2 branches missed.">		return switch (componentType.getName()) {</span>
-<span class="fc" id="L265">			case &quot;int&quot;, &quot;long&quot;, &quot;double&quot; -&gt; true; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
-<span class="nc" id="L266">			default -&gt; false;</span>
+<span class="pc bpc" id="L266" title="1 of 2 branches missed.">		return switch (componentType.getName()) {</span>
+<span class="fc" id="L267">			case &quot;int&quot;, &quot;long&quot;, &quot;double&quot; -&gt; true; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
+<span class="nc" id="L268">			default -&gt; false;</span>
 		};
 	}
 
 	private void rewriteExistingArrayCollect(EnhancedForStatement loop,
 			JdtLoopExtractor.ExtractedLoop extracted, CompilationUnitRewrite cuRewrite, TextEditGroup group) {
-<span class="fc" id="L272">		AST ast= cuRewrite.getRoot().getAST();</span>
-<span class="fc" id="L273">		ASTRewrite rewrite= cuRewrite.getASTRewrite();</span>
-<span class="fc" id="L274">		ASTStreamRenderer renderer= new ASTStreamRenderer(ast, rewrite, cuRewrite.getRoot(), loop.getBody());</span>
-<span class="fc" id="L275">		Expression forEach= renderer.renderDirectForEach(extracted.model.getSource(), List.of(),</span>
-<span class="fc" id="L276">				loop.getParameter().getName().getIdentifier(), true);</span>
-<span class="fc" id="L277">		renderer.preserveImports(cuRewrite);</span>
-<span class="fc" id="L278">		String arraysReference= cuRewrite.getImportRewrite().addImport(&quot;java.util.Arrays&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L279">		MethodInvocation stream= (MethodInvocation) ((MethodInvocation) forEach).getExpression();</span>
-<span class="fc" id="L280">		stream.setExpression(ast.newName(arraysReference));</span>
-<span class="fc" id="L281">		rewrite.replace(loop, ast.newExpressionStatement(forEach), group);</span>
-<span class="fc" id="L282">	}</span>
+<span class="fc" id="L274">		AST ast= cuRewrite.getRoot().getAST();</span>
+<span class="fc" id="L275">		ASTRewrite rewrite= cuRewrite.getASTRewrite();</span>
+<span class="fc" id="L276">		ASTStreamRenderer renderer= new ASTStreamRenderer(ast, rewrite, cuRewrite.getRoot(), loop.getBody());</span>
+<span class="fc" id="L277">		Expression forEach= renderer.renderDirectForEach(extracted.model.getSource(), List.of(),</span>
+<span class="fc" id="L278">				loop.getParameter().getName().getIdentifier(), true);</span>
+<span class="fc" id="L279">		renderer.preserveImports(cuRewrite);</span>
+<span class="fc" id="L280">		rewrite.replace(loop, ast.newExpressionStatement(forEach), group);</span>
+<span class="fc" id="L281">	}</span>
 
 	private void rewriteFreshCollect(EnhancedForStatement loop, JdtLoopExtractor.ExtractedLoop extracted,
 			CompilationUnitRewrite cuRewrite, TextEditGroup group) {
-<span class="fc" id="L286">		LoopModel model= extracted.model;</span>
-<span class="fc" id="L287">		CollectTerminal terminal= (CollectTerminal) model.getTerminal();</span>
-<span class="fc" id="L288">		VariableDeclarationStatement accumulator= findFreshAccumulator(loop, terminal.targetVariable());</span>
-<span class="pc bpc" id="L289" title="1 of 2 branches missed.">		if (accumulator == null || !terminal.targetVariable().equals(</span>
-<span class="pc bpc" id="L290" title="1 of 2 branches missed.">				CollectPatternDetector.isEmptyCollectionDeclaration(accumulator))) {</span>
-<span class="nc" id="L291">			return;</span>
+<span class="fc" id="L285">		LoopModel model= extracted.model;</span>
+<span class="fc" id="L286">		CollectTerminal terminal= (CollectTerminal) model.getTerminal();</span>
+<span class="fc" id="L287">		VariableDeclarationStatement accumulator= findFreshAccumulator(loop, terminal.targetVariable());</span>
+<span class="pc bpc" id="L288" title="1 of 2 branches missed.">		if (accumulator == null || !terminal.targetVariable().equals(</span>
+<span class="pc bpc" id="L289" title="1 of 2 branches missed.">				CollectPatternDetector.isEmptyCollectionDeclaration(accumulator))) {</span>
+<span class="nc" id="L290">			return;</span>
 		}
-<span class="fc" id="L293">		CollectTerminal preserved= ConcreteCollectionFactory.preserveFactory(accumulator, terminal);</span>
-<span class="pc bpc" id="L294" title="1 of 2 branches missed.">		if (preserved == null) {</span>
-<span class="nc" id="L295">			return;</span>
+<span class="fc" id="L292">		CollectTerminal preserved= ConcreteCollectionFactory.preserveFactory(accumulator, terminal);</span>
+<span class="pc bpc" id="L293" title="1 of 2 branches missed.">		if (preserved == null) {</span>
+<span class="nc" id="L294">			return;</span>
 		}
-<span class="fc" id="L297">		model.setTerminal(preserved);</span>
-<span class="fc bfc" id="L298" title="All 2 branches covered.">		if (!isVariableReferencedAfter(loop, accumulator)) {</span>
-<span class="fc" id="L299">			AST ast= cuRewrite.getRoot().getAST();</span>
-<span class="fc" id="L300">			ASTRewrite rewrite= cuRewrite.getASTRewrite();</span>
-<span class="fc" id="L301">			ASTStreamRenderer renderer= new ASTStreamRenderer(ast, rewrite, cuRewrite.getRoot(), extracted.originalBody);</span>
-<span class="pc bpc" id="L302" title="1 of 2 branches missed.">			String variableName= model.getElement() != null ? model.getElement().variableName() : &quot;item&quot;; //$NON-NLS-1$</span>
-<span class="fc" id="L303">			Expression directForEach= renderer.renderDirectForEach(model.getSource(), java.util.List.of(), variableName, true);</span>
-<span class="fc" id="L304">			renderer.preserveImports(cuRewrite);</span>
-<span class="fc" id="L305">			rewrite.replace(loop, ast.newExpressionStatement(directForEach), group);</span>
-<span class="fc" id="L306">			return;</span>
+<span class="fc" id="L296">		model.setTerminal(preserved);</span>
+<span class="fc bfc" id="L297" title="All 2 branches covered.">		if (!isVariableReferencedAfter(loop, accumulator)) {</span>
+<span class="fc" id="L298">			AST ast= cuRewrite.getRoot().getAST();</span>
+<span class="fc" id="L299">			ASTRewrite rewrite= cuRewrite.getASTRewrite();</span>
+<span class="fc" id="L300">			ASTStreamRenderer renderer= new ASTStreamRenderer(ast, rewrite, cuRewrite.getRoot(), extracted.originalBody);</span>
+<span class="pc bpc" id="L301" title="1 of 2 branches missed.">			String variableName= model.getElement() != null ? model.getElement().variableName() : &quot;item&quot;; //$NON-NLS-1$</span>
+<span class="fc" id="L302">			Expression directForEach= renderer.renderDirectForEach(model.getSource(), java.util.List.of(), variableName, true);</span>
+<span class="fc" id="L303">			renderer.preserveImports(cuRewrite);</span>
+<span class="fc" id="L304">			rewrite.replace(loop, ast.newExpressionStatement(directForEach), group);</span>
+<span class="fc" id="L305">			return;</span>
 		}
 
-<span class="fc" id="L309">		AST ast= cuRewrite.getRoot().getAST();</span>
-<span class="fc" id="L310">		ASTRewrite rewrite= cuRewrite.getASTRewrite();</span>
-<span class="fc" id="L311">		ConcreteCollectionASTStreamRenderer renderer= new ConcreteCollectionASTStreamRenderer(</span>
-<span class="fc" id="L312">				ast, rewrite, cuRewrite.getRoot(), extracted.originalBody);</span>
-<span class="fc" id="L313">		Expression streamExpression= new LoopModelTransformer&lt;&gt;(renderer).transform(model);</span>
-<span class="pc bpc" id="L314" title="1 of 2 branches missed.">		if (streamExpression == null) {</span>
-<span class="nc" id="L315">			return;</span>
+<span class="fc" id="L308">		AST ast= cuRewrite.getRoot().getAST();</span>
+<span class="fc" id="L309">		ASTRewrite rewrite= cuRewrite.getASTRewrite();</span>
+<span class="fc" id="L310">		ConcreteCollectionASTStreamRenderer renderer= new ConcreteCollectionASTStreamRenderer(</span>
+<span class="fc" id="L311">				ast, rewrite, cuRewrite.getRoot(), extracted.originalBody);</span>
+<span class="fc" id="L312">		Expression streamExpression= new LoopModelTransformer&lt;&gt;(renderer).transform(model);</span>
+<span class="pc bpc" id="L313" title="1 of 2 branches missed.">		if (streamExpression == null) {</span>
+<span class="nc" id="L314">			return;</span>
 		}
-<span class="fc" id="L317">		renderer.preserveImports(cuRewrite);</span>
+<span class="fc" id="L316">		renderer.preserveImports(cuRewrite);</span>
 
-<span class="fc" id="L319">		VariableDeclarationStatement replacement= createMergedDeclaration(ast, accumulator, streamExpression);</span>
-<span class="fc" id="L320">		rewrite.remove(accumulator, group);</span>
-<span class="fc" id="L321">		cuRewrite.getImportRemover().registerRemovedNode(accumulator);</span>
-<span class="fc" id="L322">		cuRewrite.getImportRemover().registerRetainedNode(accumulator.getType());</span>
-<span class="pc bpc" id="L323" title="1 of 2 branches missed.">		for (Object modifier : accumulator.modifiers()) {</span>
-<span class="nc" id="L324">			cuRewrite.getImportRemover().registerRetainedNode((ASTNode) modifier);</span>
+<span class="fc" id="L318">		VariableDeclarationStatement replacement= createMergedDeclaration(ast, accumulator, streamExpression);</span>
+<span class="fc" id="L319">		rewrite.remove(accumulator, group);</span>
+<span class="fc" id="L320">		cuRewrite.getImportRemover().registerRemovedNode(accumulator);</span>
+<span class="fc" id="L321">		cuRewrite.getImportRemover().registerRetainedNode(accumulator.getType());</span>
+<span class="pc bpc" id="L322" title="1 of 2 branches missed.">		for (Object modifier : accumulator.modifiers()) {</span>
+<span class="nc" id="L323">			cuRewrite.getImportRemover().registerRetainedNode((ASTNode) modifier);</span>
 		}
-<span class="fc" id="L326">		cuRewrite.getImportRemover().applyRemoves(cuRewrite.getImportRewrite());</span>
-<span class="fc" id="L327">		rewrite.replace(loop, replacement, group);</span>
-<span class="fc" id="L328">		addRequiredImports(cuRewrite, model);</span>
-<span class="fc" id="L329">	}</span>
+<span class="fc" id="L325">		cuRewrite.getImportRemover().applyRemoves(cuRewrite.getImportRewrite());</span>
+<span class="fc" id="L326">		rewrite.replace(loop, replacement, group);</span>
+<span class="fc" id="L327">		cuRewrite.getImportRewrite().addImport(&quot;java.util.stream.Collectors&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L328">	}</span>
 
 	@SuppressWarnings(&quot;unchecked&quot;)
 	private VariableDeclarationStatement createMergedDeclaration(AST ast,
 			VariableDeclarationStatement original, Expression initializer) {
-<span class="fc" id="L334">		VariableDeclarationFragment originalFragment=</span>
-<span class="fc" id="L335">				(VariableDeclarationFragment) original.fragments().get(0);</span>
-<span class="fc" id="L336">		VariableDeclarationFragment fragment= ast.newVariableDeclarationFragment();</span>
-<span class="fc" id="L337">		fragment.setName(ast.newSimpleName(originalFragment.getName().getIdentifier()));</span>
+<span class="fc" id="L333">		VariableDeclarationFragment originalFragment=</span>
+<span class="fc" id="L334">				(VariableDeclarationFragment) original.fragments().get(0);</span>
+<span class="fc" id="L335">		VariableDeclarationFragment fragment= ast.newVariableDeclarationFragment();</span>
+<span class="fc" id="L336">		fragment.setName(ast.newSimpleName(originalFragment.getName().getIdentifier()));</span>
 		// This detached expression can contain ASTRewrite copy/string targets.
 		// Copying its AST would discard those targets and leave empty lambda blocks.
-<span class="fc" id="L340">		fragment.setInitializer(initializer);</span>
-<span class="fc" id="L341">		VariableDeclarationStatement declaration= ast.newVariableDeclarationStatement(fragment);</span>
-<span class="fc" id="L342">		declaration.setType((Type) ASTNode.copySubtree(ast, original.getType()));</span>
-<span class="fc" id="L343">		declaration.modifiers().addAll(ASTNode.copySubtrees(ast, original.modifiers()));</span>
-<span class="fc" id="L344">		return declaration;</span>
+<span class="fc" id="L339">		fragment.setInitializer(initializer);</span>
+<span class="fc" id="L340">		VariableDeclarationStatement declaration= ast.newVariableDeclarationStatement(fragment);</span>
+<span class="fc" id="L341">		declaration.setType((Type) ASTNode.copySubtree(ast, original.getType()));</span>
+<span class="fc" id="L342">		declaration.modifiers().addAll(ASTNode.copySubtrees(ast, original.modifiers()));</span>
+<span class="fc" id="L343">		return declaration;</span>
 	}
 
 	private boolean isVariableReferencedAfter(EnhancedForStatement loop, VariableDeclarationStatement accumulator) {
-<span class="pc bpc" id="L348" title="1 of 2 branches missed.">		if (!(loop.getParent() instanceof Block block)) {</span>
-<span class="nc" id="L349">			return true;</span>
+<span class="pc bpc" id="L347" title="1 of 2 branches missed.">		if (!(loop.getParent() instanceof Block block)) {</span>
+<span class="nc" id="L348">			return true;</span>
 		}
-<span class="fc" id="L351">		int loopIndex= block.statements().indexOf(loop);</span>
-<span class="pc bpc" id="L352" title="2 of 4 branches missed.">		if (loopIndex &lt; 0 || accumulator.fragments().isEmpty()) {</span>
-<span class="nc" id="L353">			return true;</span>
+<span class="fc" id="L350">		int loopIndex= block.statements().indexOf(loop);</span>
+<span class="pc bpc" id="L351" title="2 of 4 branches missed.">		if (loopIndex &lt; 0 || accumulator.fragments().isEmpty()) {</span>
+<span class="nc" id="L352">			return true;</span>
 		}
-<span class="fc" id="L355">		VariableDeclarationFragment fragment=</span>
-<span class="fc" id="L356">				(VariableDeclarationFragment) accumulator.fragments().get(0);</span>
-<span class="fc" id="L357">		IVariableBinding binding= fragment.resolveBinding();</span>
-<span class="pc bfc" id="L358" title="All 2 branches covered.">		for (int i= loopIndex + 1; i &lt; block.statements().size(); i++) {</span>
-<span class="pc bpc" id="L359" title="1 of 2 branches missed.">			if (referencesVariable((Statement) block.statements().get(i), fragment.getName().getIdentifier(), binding)) {</span>
-<span class="fc" id="L360">				return true;</span>
+<span class="fc" id="L354">		VariableDeclarationFragment fragment=</span>
+<span class="fc" id="L355">				(VariableDeclarationFragment) accumulator.fragments().get(0);</span>
+<span class="fc" id="L356">		IVariableBinding binding= fragment.resolveBinding();</span>
+<span class="pc bfc" id="L357" title="All 2 branches covered.">		for (int i= loopIndex + 1; i &lt; block.statements().size(); i++) {</span>
+<span class="pc bpc" id="L358" title="1 of 2 branches missed.">			if (referencesVariable((Statement) block.statements().get(i), fragment.getName().getIdentifier(), binding)) {</span>
+<span class="fc" id="L359">				return true;</span>
 			}
 		}
-<span class="fc" id="L363">		return false;</span>
+<span class="fc" id="L362">		return false;</span>
 	}
 
 	private boolean referencesVariable(ASTNode node, String variableName, IVariableBinding binding) {
-<span class="fc" id="L367">		final boolean[] referenced= { false };</span>
-<span class="fc" id="L368">		ReferenceHolder&lt;ASTNode, Object&gt; data= ReferenceHolder.create();</span>
-<span class="fc" id="L369">		HelperVisitorFactory.callSimpleNameVisitor(node, data, new HashSet&lt;&gt;(), (name, holder) -&gt; {</span>
-<span class="fc bfc" id="L370" title="All 2 branches covered.">			if (!variableName.equals(name.getIdentifier())) {</span>
-<span class="fc" id="L371">				return true;</span>
+<span class="fc" id="L366">		final boolean[] referenced= { false };</span>
+<span class="fc" id="L367">		ReferenceHolder&lt;ASTNode, Object&gt; data= ReferenceHolder.create();</span>
+<span class="fc" id="L368">		HelperVisitorFactory.callSimpleNameVisitor(node, data, new HashSet&lt;&gt;(), (name, holder) -&gt; {</span>
+<span class="fc bfc" id="L369" title="All 2 branches covered.">			if (!variableName.equals(name.getIdentifier())) {</span>
+<span class="fc" id="L370">				return true;</span>
 			}
-<span class="pc bpc" id="L373" title="2 of 4 branches missed.">			if (binding == null || binding.equals(name.resolveBinding())) {</span>
-<span class="fc" id="L374">				referenced[0]= true;</span>
-<span class="fc" id="L375">				return false;</span>
+<span class="pc bpc" id="L372" title="2 of 4 branches missed.">			if (binding == null || binding.equals(name.resolveBinding())) {</span>
+<span class="fc" id="L373">				referenced[0]= true;</span>
+<span class="fc" id="L374">				return false;</span>
 			}
-<span class="nc" id="L377">			return true;</span>
+<span class="nc" id="L376">			return true;</span>
 		});
-<span class="fc" id="L379">		return referenced[0];</span>
+<span class="fc" id="L378">		return referenced[0];</span>
 	}
 
-	private void addRequiredImports(CompilationUnitRewrite cuRewrite, LoopModel model) {
-<span class="fc bfc" id="L383" title="All 2 branches covered.">		switch (model.getSource().type()) {</span>
-			case ARRAY:
-<span class="fc" id="L385">				cuRewrite.getImportRewrite().addImport(&quot;java.util.Arrays&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L386">				break;</span>
-			default:
-				break;
-		}
-<span class="fc" id="L390">		cuRewrite.getImportRewrite().addImport(&quot;java.util.stream.Collectors&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L391">	}</span>
 
 	private Set&lt;String&gt; liftedAccumulatorNames(EnhancedForStatement loop, LoopModel model) {
-<span class="fc" id="L394">		String targetVariable= null;</span>
-<span class="fc bfc" id="L395" title="All 2 branches covered.">		if (model.getTerminal() instanceof ReduceTerminal reduceTerminal) {</span>
-<span class="fc" id="L396">			targetVariable= reduceTerminal.targetVariable();</span>
-<span class="fc bfc" id="L397" title="All 2 branches covered.">		} else if (model.getTerminal() instanceof CollectTerminal collectTerminal</span>
-<span class="fc bfc" id="L398" title="All 2 branches covered.">				&amp;&amp; findFreshAccumulator(loop, collectTerminal.targetVariable()) != null) {</span>
-<span class="fc" id="L399">			targetVariable= collectTerminal.targetVariable();</span>
+<span class="fc" id="L383">		String targetVariable= null;</span>
+<span class="fc bfc" id="L384" title="All 2 branches covered.">		if (model.getTerminal() instanceof ReduceTerminal reduceTerminal) {</span>
+<span class="fc" id="L385">			targetVariable= reduceTerminal.targetVariable();</span>
+<span class="fc bfc" id="L386" title="All 2 branches covered.">		} else if (model.getTerminal() instanceof CollectTerminal collectTerminal</span>
+<span class="fc bfc" id="L387" title="All 2 branches covered.">				&amp;&amp; findFreshAccumulator(loop, collectTerminal.targetVariable()) != null) {</span>
+<span class="fc" id="L388">			targetVariable= collectTerminal.targetVariable();</span>
 		}
-<span class="pc bpc" id="L401" title="1 of 4 branches missed.">		if (targetVariable == null || targetVariable.indexOf('.') &gt;= 0) {</span>
-<span class="fc" id="L402">			return Set.of();</span>
+<span class="pc bpc" id="L390" title="1 of 4 branches missed.">		if (targetVariable == null || targetVariable.indexOf('.') &gt;= 0) {</span>
+<span class="fc" id="L391">			return Set.of();</span>
 		}
-<span class="fc" id="L404">		return Set.of(targetVariable);</span>
+<span class="fc" id="L393">		return Set.of(targetVariable);</span>
 	}
 
 	private VariableDeclarationStatement findFreshAccumulator(EnhancedForStatement loop, String targetVariable) {
-<span class="fc" id="L408">		VariableDeclarationStatement declaration= findAdjacentAccumulator(loop, targetVariable);</span>
-<span class="fc bfc" id="L409" title="All 2 branches covered.">		return declaration != null &amp;&amp; targetVariable.equals(</span>
-<span class="fc bfc" id="L410" title="All 2 branches covered.">				CollectPatternDetector.isEmptyCollectionDeclaration(declaration)) ? declaration : null;</span>
+<span class="fc" id="L397">		VariableDeclarationStatement declaration= findAdjacentAccumulator(loop, targetVariable);</span>
+<span class="fc bfc" id="L398" title="All 2 branches covered.">		return declaration != null &amp;&amp; targetVariable.equals(</span>
+<span class="fc bfc" id="L399" title="All 2 branches covered.">				CollectPatternDetector.isEmptyCollectionDeclaration(declaration)) ? declaration : null;</span>
 	}
 
 	private VariableDeclarationStatement findAdjacentAccumulator(EnhancedForStatement loop, String targetVariable) {
-<span class="pc bpc" id="L414" title="2 of 4 branches missed.">		if (targetVariable == null || !(loop.getParent() instanceof Block block)) {</span>
-<span class="nc" id="L415">			return null;</span>
+<span class="pc bpc" id="L403" title="2 of 4 branches missed.">		if (targetVariable == null || !(loop.getParent() instanceof Block block)) {</span>
+<span class="nc" id="L404">			return null;</span>
 		}
 		@SuppressWarnings(&quot;unchecked&quot;) //$NON-NLS-1$
-<span class="fc" id="L418">		List&lt;Statement&gt; statements= block.statements();</span>
-<span class="fc" id="L419">		int loopIndex= statements.indexOf(loop);</span>
-<span class="fc bfc" id="L420" title="All 2 branches covered.">		if (loopIndex &lt;= 0) {</span>
-<span class="fc" id="L421">			return null;</span>
+<span class="fc" id="L407">		List&lt;Statement&gt; statements= block.statements();</span>
+<span class="fc" id="L408">		int loopIndex= statements.indexOf(loop);</span>
+<span class="fc bfc" id="L409" title="All 2 branches covered.">		if (loopIndex &lt;= 0) {</span>
+<span class="fc" id="L410">			return null;</span>
 		}
-<span class="fc" id="L423">		Statement previous= statements.get(loopIndex - 1);</span>
-<span class="fc bfc" id="L424" title="All 2 branches covered.">		if (!(previous instanceof VariableDeclarationStatement declaration)</span>
-<span class="pc bpc" id="L425" title="1 of 2 branches missed.">				|| declaration.fragments().size() != 1) {</span>
-<span class="fc" id="L426">			return null;</span>
+<span class="fc" id="L412">		Statement previous= statements.get(loopIndex - 1);</span>
+<span class="fc bfc" id="L413" title="All 2 branches covered.">		if (!(previous instanceof VariableDeclarationStatement declaration)</span>
+<span class="pc bpc" id="L414" title="1 of 2 branches missed.">				|| declaration.fragments().size() != 1) {</span>
+<span class="fc" id="L415">			return null;</span>
 		}
-<span class="fc" id="L428">		VariableDeclarationFragment fragment=</span>
-<span class="fc" id="L429">				(VariableDeclarationFragment) declaration.fragments().get(0);</span>
-<span class="fc bfc" id="L430" title="All 2 branches covered.">		return targetVariable.equals(fragment.getName().getIdentifier()) ? declaration : null;</span>
+<span class="fc" id="L417">		VariableDeclarationFragment fragment=</span>
+<span class="fc" id="L418">				(VariableDeclarationFragment) declaration.fragments().get(0);</span>
+<span class="fc bfc" id="L419" title="All 2 branches covered.">		return targetVariable.equals(fragment.getName().getIdentifier()) ? declaration : null;</span>
 	}
 
 	private boolean isConvertible(LoopModel model) {
-<span class="pc bpc" id="L434" title="1 of 2 branches missed.">		if (model == null) {</span>
-<span class="nc" id="L435">			return false;</span>
+<span class="pc bpc" id="L423" title="1 of 2 branches missed.">		if (model == null) {</span>
+<span class="nc" id="L424">			return false;</span>
 		}
-<span class="fc" id="L437">		LoopMetadata metadata= model.getMetadata();</span>
-<span class="pc bpc" id="L438" title="1 of 6 branches missed.">		return metadata == null || !metadata.hasBreak() &amp;&amp; !metadata.hasContinue();</span>
+<span class="fc" id="L426">		LoopMetadata metadata= model.getMetadata();</span>
+<span class="pc bpc" id="L427" title="1 of 6 branches missed.">		return metadata == null || !metadata.hasBreak() &amp;&amp; !metadata.hasContinue();</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

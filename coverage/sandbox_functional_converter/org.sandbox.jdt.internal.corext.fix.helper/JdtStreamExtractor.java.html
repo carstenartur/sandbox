@@ -274,7 +274,7 @@ public final class JdtStreamExtractor {
 <span class="fc" id="L274">			return denotable(type.getElementType());</span>
 		}
 <span class="fc bfc" id="L276" title="All 2 branches covered.">		for (ITypeBinding argument : type.getTypeArguments()) {</span>
-<span class="pc bpc" id="L277" title="2 of 6 branches missed.">			if (!(argument.isWildcardType() ? argument.getBound() == null || denotable(argument.getBound())</span>
+<span class="pc bpc" id="L277" title="1 of 6 branches missed.">			if (!(argument.isWildcardType() ? argument.getBound() == null || denotable(argument.getBound())</span>
 <span class="pc bpc" id="L278" title="1 of 2 branches missed.">					: denotable(argument))) {</span>
 <span class="nc" id="L279">				return false;</span>
 			}
