@@ -182,7 +182,7 @@ jobs:
         run: >-
           ./mvnw --batch-mode --no-transfer-progress
           -f qa/math-optimization/pom.xml
-          -Dtest=SwtCurrentSourceRefinementTest
+          -Dtest=SwtCurrentSourceRefinementTest,SwtOrbitRecoveryTest
           -Dsandbox.math.swt.current=true test
       - name: Execute changed JPEG, TIFF and native renderer methods
         working-directory: sandbox

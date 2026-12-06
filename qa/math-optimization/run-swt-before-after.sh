@@ -34,6 +34,33 @@ for input in "$RELENG/eclipse-platform-parent" "$RELENG/eclipse.platform.releng.
   fi
   diff -qr "$input" "$destination"
 done
+# Keep the pinned checkout and its target byte-for-byte unchanged. Only a confirmed
+# retired repository permits a derived target with exactly the original IU versions.
+RECOVERY=false
+RECOVERY_TOOL="$SANDBOX_ROOT/qa/math-optimization/src/main/java/org/sandbox/math/qa/SwtOrbitRecovery.java"
+if [[ "${SANDBOX_SWT_BASELINE_OFFLINE:-false}" != true ]]; then
+  original_orbit=https://download.eclipse.org/tools/orbit/simrel/orbit-aggregation/milestone/S202610121234
+  http_status=$(curl --silent --show-error --location --max-time 30 --retry 2 --output /dev/null --write-out "%{http_code}" "$original_orbit/p2.index") || http_status=transport-error
+  printf "%s\n" "$http_status" > "$OUTPUT/orbit-original-http-status.txt"
+  if [[ "$http_status" == 404 || "$http_status" == 410 ]]; then
+    prereqs="$RELENG/eclipse.platform.releng.prereqs.sdk"
+    destination="$BUILD_ROOT/eclipse.platform.releng.prereqs.sdk"
+    cp "$prereqs/eclipse-sdk-prereqs.target" "$OUTPUT/original-eclipse-sdk-prereqs.target"
+    java "$RECOVERY_TOOL" target "$OUTPUT/original-eclipse-sdk-prereqs.target" "$OUTPUT/recovered-eclipse-sdk-prereqs.target"
+    if [[ -L "$destination" ]]; then
+      [[ "$(realpath "$destination")" == "$(realpath "$prereqs")" ]]
+      unlink "$destination"
+      cp -a "$prereqs" "$destination"
+    fi
+    [[ "$(realpath "$destination")" != "$(realpath "$prereqs")" ]]
+    cp "$OUTPUT/recovered-eclipse-sdk-prereqs.target" "$destination/eclipse-sdk-prereqs.target"
+    sha256sum "$OUTPUT/original-eclipse-sdk-prereqs.target" "$OUTPUT/recovered-eclipse-sdk-prereqs.target" > "$OUTPUT/orbit-targets.sha256"
+    git -C "$RELENG" diff --exit-code HEAD -- eclipse-platform-parent eclipse.platform.releng.prereqs.sdk
+    RECOVERY=true
+  fi
+fi
+printf "%s\n" "$RECOVERY" > "$OUTPUT/orbit-recovery.txt"
+
 REACTOR="$BUILD_ROOT/swt-reactor.xml"
 TEMPLATE="$SANDBOX_ROOT/qa/math-optimization/swt-reactor.xml"
 if [[ ! -e "$REACTOR" && ! -L "$REACTOR" ]]; then
@@ -89,10 +116,18 @@ run_upstream() {
 }
 
 run_upstream baseline
+baseline_recovery_status=0
+if [[ "$RECOVERY" == true ]]; then
+  java "$RECOVERY_TOOL" record "$OUTPUT/baseline" "$HOME/.m2/repository" "$OUTPUT/baseline-recovered-jars.sha256" > "$OUTPUT/baseline-recovery.log" 2>&1 || baseline_recovery_status=$?
+fi
 git -C "$SWT_CHECKOUT" apply "$PATCH"
 git -C "$SWT_CHECKOUT" diff --check
 git -C "$SWT_CHECKOUT" diff --binary > "$OUTPUT/observed.patch"
 run_upstream generated
+generated_recovery_status=0
+if [[ "$RECOVERY" == true ]]; then
+  java "$RECOVERY_TOOL" record "$OUTPUT/generated" "$HOME/.m2/repository" "$OUTPUT/generated-recovered-jars.sha256" > "$OUTPUT/generated-recovery.log" 2>&1 || generated_recovery_status=$?
+fi
 
 comparison_status=0
 (cd "$SANDBOX_ROOT" && "$MAVEN" --batch-mode --no-transfer-progress \
@@ -108,3 +143,8 @@ printf '%s\n' "$comparison_status" > "$OUTPUT/inventory-comparison-exit-code.txt
 [[ "$(cat "$OUTPUT/baseline-exit-code.txt")" == 0 ]]
 [[ "$(cat "$OUTPUT/generated-exit-code.txt")" == 0 ]]
 [[ "$comparison_status" == 0 ]]
+[[ "$baseline_recovery_status" == 0 ]]
+[[ "$generated_recovery_status" == 0 ]]
+if [[ "$RECOVERY" == true ]]; then
+  cmp "$OUTPUT/baseline-recovered-jars.sha256" "$OUTPUT/generated-recovered-jars.sha256"
+fi
