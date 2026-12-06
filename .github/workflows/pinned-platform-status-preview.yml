@@ -61,10 +61,19 @@ jobs:
       GTK_A11Y: none
       NO_AT_BRIDGE: '1'
     steps:
+      - name: Align the container and hosted Maven cache paths
+        run: |
+          # Hosted tar entries are relative to the checkout, e.g. ../../../.m2/repository.
+          # In this container that path and the action's $HOME/.m2 otherwise differ.
+          hosted_cache=$(realpath -m "$GITHUB_WORKSPACE/../../../.m2")
+          mkdir -p "$HOME/.m2"
+          if [[ ! "$hosted_cache" -ef "$HOME/.m2" ]]; then
+            ln -sT "$HOME/.m2" "$hosted_cache"
+          fi
+          echo "MAVEN_OPTS=${MAVEN_OPTS:+$MAVEN_OPTS }-Dmaven.repo.local=$HOME/.m2/repository" >> "$GITHUB_ENV"
+
       - name: Install the Debian 13 Eclipse and Xvfb runtime
         run: |
-          # In a job container Java's user.home is /root and the Actions cache uses $HOME.
-          echo "MAVEN_OPTS=${MAVEN_OPTS:+$MAVEN_OPTS }-Dmaven.repo.local=$HOME/.m2/repository" >> "$GITHUB_ENV"
           echo "SANDBOX_STATUS_RUNTIME=$RUNNER_TEMP/pinned-status" >> "$GITHUB_ENV"
           apt-get update
           apt-get install --yes --no-install-recommends \

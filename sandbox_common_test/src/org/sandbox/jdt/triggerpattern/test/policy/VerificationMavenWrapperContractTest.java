@@ -13,6 +13,9 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -136,11 +139,34 @@ class VerificationMavenWrapperContractTest {
     }
 
     @Test
-    void jobContainerUsesTheCacheHomeForTheMavenLocalRepository() throws IOException {
+    @EnabledOnOs(OS.LINUX)
+    void jobContainerRestoresTheHostedArchiveIntoItsMavenRepository(@TempDir Path temp) throws Exception {
         String preview = workflow("pinned-platform-status-preview.yml");
-        String setup = step(preview, "Install the Debian 13 Eclipse and Xvfb runtime");
-        assertTrue(setup.contains("-Dmaven.repo.local=$HOME/.m2/repository\" >> \"$GITHUB_ENV\""));
+        String setup = step(preview, "Align the container and hosted Maven cache paths");
         assertTrue(preview.indexOf(setup) < preview.indexOf("uses: ./.github/actions/cache-maven-verification"));
+        String script = setup.substring(setup.indexOf("run: |") + "run: |".length()).stripIndent();
+        Path producer = Files.createDirectories(temp.resolve("host/home/runner/work/sandbox/sandbox"));
+        Path repository = Files.createDirectories(temp.resolve("host/home/runner/.m2/repository"));
+        Files.writeString(repository.resolve("fixture.jar"), "cached bytes");
+        Path archive = temp.resolve("maven.tar");
+        String entry = producer.relativize(repository).toString();
+        assertEquals(0, new ProcessBuilder("tar", "-Pcf", archive.toString(), "-C", producer.toString(), entry)
+                .inheritIO().start().waitFor());
+
+        Path checkout = Files.createDirectories(temp.resolve("container/__w/sandbox/sandbox"));
+        Path home = Files.createDirectories(temp.resolve("container/github/home"));
+        Path environment = Files.createFile(temp.resolve("environment"));
+        var align = new ProcessBuilder("bash", "-eu", "-c", script).inheritIO();
+        align.environment().put("GITHUB_WORKSPACE", checkout.toString());
+        align.environment().put("GITHUB_ENV", environment.toString());
+        align.environment().put("HOME", home.toString());
+        assertEquals(0, align.start().waitFor());
+        assertEquals(0, align.start().waitFor());
+        assertEquals(0, new ProcessBuilder("tar", "-Pxf", archive.toString(), "-C", checkout.toString())
+                .inheritIO().start().waitFor());
+        Path restored = home.resolve(".m2/repository");
+        assertEquals("cached bytes", Files.readString(restored.resolve("fixture.jar")));
+        assertTrue(Files.readString(environment).contains("-Dmaven.repo.local=" + restored));
     }
 
     @Test
