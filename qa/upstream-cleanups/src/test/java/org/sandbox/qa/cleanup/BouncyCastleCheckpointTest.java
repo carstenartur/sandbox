@@ -205,7 +205,7 @@ class BouncyCastleCheckpointTest {
     void actualGradleApiExportsChildBuildscriptAndControlledTestInputs(@TempDir Path root) throws Exception {
         Path project = Files.createDirectory(root.resolve("project"));
         Path core = Files.createDirectory(project.resolve("core"));
-        Files.writeString(project.resolve("settings.gradle"), "rootProject.name = 'native-context-probe'\ninclude 'core'\n");
+        Files.writeString(project.resolve("settings.gradle"), "rootProject.name = 'native-context-probe'\ninclude 'core', 'test'\n");
         var testLibraries = new java.util.TreeSet<>(List.of(System.getProperty("surefire.test.class.path")
                 .split(java.util.regex.Pattern.quote(java.io.File.pathSeparator))));
         testLibraries.add(Path.of(Class.forName("org.junit.platform.launcher.Launcher")
@@ -241,6 +241,50 @@ class BouncyCastleCheckpointTest {
                     }
                 }
                 """);
+        // Force a reversed local-JAR order with an unrelated JAR between them.
+        // The native compiler/test tasks must reorder only those local slots,
+        // retain the project-produced core JAR and resolve duplicate resources
+        // in the actual worker using the same order reported by the model.
+        Path testProject = Files.createDirectory(project.resolve("test"));
+        Path libs = Files.createDirectory(testProject.resolve("libs"));
+        jar(libs.resolve("z.jar"), Map.of("order-probe.txt", "z"), 1_000_000);
+        jar(libs.resolve("a.jar"), Map.of("order-probe.txt", "a"), 1_000_000);
+        jar(testProject.resolve("marker.jar"), Map.of("marker.txt", "marker"), 1_000_000);
+        Files.writeString(testProject.resolve("build.gradle"), """
+                plugins { id 'java' }
+                dependencies {
+                    implementation files('libs/z.jar', 'marker.jar', 'libs/a.jar')
+                    implementation project(':core')
+                    testImplementation files(%s)
+                }
+                java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+                tasks.named('test') { useJUnitPlatform() }
+                def checkOrder = { cp ->
+                    def selected = cp.files.findAll { it.name in ['a.jar', 'marker.jar', 'z.jar'] }*.name
+                    assert selected == ['a.jar', 'marker.jar', 'z.jar']
+                }
+                tasks.withType(JavaCompile).configureEach { task ->
+                    doFirst { checkOrder(task.classpath) }
+                }
+                tasks.withType(Test).configureEach { task ->
+                    doFirst { checkOrder(task.classpath) }
+                }
+                """.formatted(testClasspath));
+        Path consumerSource = Files.createDirectories(testProject.resolve("src/main/java/probe"));
+        Files.writeString(consumerSource.resolve("Consumer.java"),
+                "package probe; public final class Consumer { public static Class<?> dependency() { return Input.class; } }\n");
+        Path consumerTests = Files.createDirectories(testProject.resolve("src/test/java/probe"));
+        Files.writeString(consumerTests.resolve("OrderTest.java"), """
+                package probe;
+                class OrderTest {
+                    @org.junit.jupiter.api.Test void actualWorkerUsesOrderedLibraries() throws Exception {
+                        if (Consumer.dependency() != Input.class) throw new AssertionError("missing core dependency");
+                        try (var input = getClass().getClassLoader().getResourceAsStream("order-probe.txt")) {
+                            if (input == null || input.read() != 'a') throw new AssertionError("unexpected actual classpath order");
+                        }
+                    }
+                }
+                """);
         Path home = Files.createDirectory(root.resolve("home"));
         Path log = root.resolve("gradle.log"), model = root.resolve("model.json");
         Path temporary = Files.createDirectory(root.resolve("temporary-test-output"));
@@ -250,7 +294,7 @@ class BouncyCastleCheckpointTest {
                 "--max-workers=1", "-Dorg.gradle.jvmargs=-Xmx256m", "--init-script", fixtures.resolve("bc-native.init.gradle").toString(),
                 "-Dsandbox.bc.model=" + model, "-Dsandbox.bc.outcomes=" + root.resolve("tasks.json"),
                 "-Dsandbox.bc.results=" + root.resolve("tests"), "-Dsandbox.bc.temporary=" + temporary,
-                "sandboxModel", ":core:test");
+                "sandboxModel", ":core:test", ":test:test");
         var builder = new ProcessBuilder(command).directory(project.toFile()).redirectErrorStream(true).redirectOutput(log.toFile());
         builder.environment().put("GRADLE_USER_HOME", System.getProperty("sandbox.cleanup.gradleModelCache"));
         NativeBouncyCastle.configureNativeEnvironment(builder.environment(), root.resolve("vectors"), home);
@@ -270,6 +314,17 @@ class BouncyCastleCheckpointTest {
             var changed = new BouncyCastleContext(Map.of(project, "checkout"), Set.of());
             changed.buildClasspaths(projects);
             assertThrows(AssertionError.class, () -> BouncyCastleContext.assertStableAfterDelta(context.identity(), changed.identity(), List.of()));
+            for (var item : exported.getAsJsonArray("views")) {
+                var view = item.getAsJsonObject();
+                if (view.get("name").getAsString().startsWith("bc-test-")) {
+                    assertLocalTestLibraryOrder(view.getAsJsonArray("classpath"));
+                }
+            }
+            var consumerTest = exported.getAsJsonArray("tests").asList().stream().map(value -> value.getAsJsonObject())
+                    .filter(value -> value.get("task").getAsString().equals(":test:test")).findFirst().orElseThrow();
+            assertLocalTestLibraryOrder(consumerTest.getAsJsonArray("classpath"));
+            assertTrue(Files.readString(root.resolve("tests/test-test/TEST-probe.OrderTest.xml"))
+                    .contains("name=\"actualWorkerUsesOrderedLibraries()\""));
             JsonObject test = exported.getAsJsonArray("tests").get(0).getAsJsonObject();
             Path xml = root.resolve("tests/core-test/TEST-probe.InputTest.xml");
             assertTrue(Files.readString(xml).contains("name=\"executes()\""), "The real selected native test must execute");
@@ -305,6 +360,12 @@ class BouncyCastleCheckpointTest {
                 if (Files.exists(root.resolve("tests"))) UpstreamCleanupTest.copyTree(root.resolve("tests"), proof.resolve("tests"));
             }
         }
+    }
+
+    private static void assertLocalTestLibraryOrder(JsonArray classpath) {
+        var selected = classpath.asList().stream().map(value -> Path.of(value.getAsString()).getFileName().toString())
+                .filter(name -> List.of("a.jar", "marker.jar", "z.jar").contains(name)).toList();
+        assertEquals(List.of("a.jar", "marker.jar", "z.jar"), selected);
     }
 
     @Test

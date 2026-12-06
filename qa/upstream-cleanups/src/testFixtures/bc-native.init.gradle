@@ -13,11 +13,35 @@ def writeJson = { File output, Object data ->
     output.setText(JsonOutput.prettyPrint(JsonOutput.toJson(data)) + '\n', 'UTF-8')
 }
 
+// BC's pinned :test implementation uses fileTree('libs') with no ordering
+// guarantee. Stabilize the actual compiler and worker classpaths, not just
+// the exported model. Only the positions occupied by those JARs are sorted;
+// all other entries and the original producer task dependencies are retained.
+def orderTestLibraryClasspath = { task ->
+    def original = task.classpath
+    def libraryDirectory = task.project.file('libs').toPath().toAbsolutePath().normalize()
+    def isTestLibrary = { File file ->
+        file.toPath().toAbsolutePath().normalize().parent == libraryDirectory && file.name.endsWith('.jar')
+    }
+    def ordered = task.project.files(task.project.provider {
+        def files = original.files.toList()
+        def libraries = files.findAll(isTestLibrary).sort { it.name }
+        int index = 0
+        files.collect { file -> isTestLibrary(file) ? libraries[index++] : file }
+    })
+    ordered.builtBy(original.buildDependencies)
+    task.classpath = ordered
+}
+
 gradle.projectsEvaluated {
     def root = gradle.rootProject
     def sourceProjects = root.allprojects.findAll { it.pluginManager.hasPlugin('java') }
     sourceProjects.each { project ->
-        project.tasks.withType(JavaCompile).configureEach {
+        if (project.path == ':test') {
+            project.tasks.withType(Test).configureEach { task -> orderTestLibraryClasspath(task) }
+        }
+        project.tasks.withType(JavaCompile).configureEach { task ->
+            if (project.path == ':test') orderTestLibraryClasspath(task)
             // Compare complete caller diagnostics; retain upstream warnings as the baseline.
             options.compilerArgs.addAll(['-Xlint:all', '-Xmaxwarns', '1000000'])
             options.forkOptions.jvmArgs = (options.forkOptions.jvmArgs ?: []) + ['-Duser.language=en', '-Duser.country=US']
