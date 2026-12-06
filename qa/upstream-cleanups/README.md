@@ -59,6 +59,11 @@ xvfb-run --auto-servernum ./mvnw -f qa/upstream-cleanups/pom.xml test \
 For the same gate on GitHub, manually run **Benchmark** on the exact source ref
 with `cleanup_bc=true`. This builds that ref's product and runs only BC unless
 other upstream inputs are also selected; ordinary Core/UI/SWT scope is unchanged.
+On a pull request from this repository, a maintainer can instead apply the
+`bc-native-qa` label to qualify the current head commit, including its product,
+all native deltas and aggregate receipts. Each application starts one run.
+Remove and reapply it to qualify a later head. Ordinary pushes and other labels
+do not repeat this expensive qualification.
 The BC jobs cache the pinned Maven Wrapper and QA-POM-specific dependencies.
 The matrix may seed this cache from a verified full Java build; native and
 aggregate jobs request only the matrix's exact QA key. Cache misses or cache

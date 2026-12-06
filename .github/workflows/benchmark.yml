@@ -77,14 +77,26 @@ jobs:
 
   benchmark-scope:
     name: Check benchmark paths
-    if: github.event.action != 'labeled' && inputs.cleanup_bc != true
+    if: github.event.action != 'labeled' || github.event.label.name == 'bc-native-qa'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
     outputs:
       run: ${{ steps.paths.outputs.run }}
+      bc_ref: ${{ steps.bc.outputs.ref }}
     steps:
+      - name: Select the exact Bouncy Castle product revision
+        id: bc
+        if: >-
+          inputs.cleanup_bc == true ||
+          (github.event_name == 'pull_request' && github.event.action == 'labeled' &&
+           github.event.label.name == 'bc-native-qa' &&
+           github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          SOURCE_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: printf 'ref=%s\n' "$SOURCE_REF" >> "$GITHUB_OUTPUT"
       - id: paths
+        if: github.event.action != 'labeled' && inputs.cleanup_bc != true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -194,17 +206,20 @@ jobs:
 
   jdt-product:
     name: Build product for upstream cleanup qualification
+    needs: benchmark-scope
     concurrency:
       group: ${{ github.workflow }}-jdt-product-${{ github.ref }}
       cancel-in-progress: true
     if: >-
-      (github.event.action != 'labeled' ||
-       github.event.label.name == 'math-upstream-qa' ||
-       github.event.label.name == 'cleanup-upstream-qa') &&
-      (inputs.jdt_upstream == true || inputs.cleanup_upstream == true || inputs.cleanup_bc == true ||
-       (github.event_name == 'pull_request' &&
-        (contains(github.event.pull_request.labels.*.name, 'math-upstream-qa') ||
-         contains(github.event.pull_request.labels.*.name, 'cleanup-upstream-qa'))))
+      !cancelled() &&
+      (needs.benchmark-scope.outputs.bc_ref != '' ||
+       ((github.event.action != 'labeled' ||
+         github.event.label.name == 'math-upstream-qa' ||
+         github.event.label.name == 'cleanup-upstream-qa') &&
+        (inputs.jdt_upstream == true || inputs.cleanup_upstream == true ||
+         (github.event_name == 'pull_request' &&
+          (contains(github.event.pull_request.labels.*.name, 'math-upstream-qa') ||
+           contains(github.event.pull_request.labels.*.name, 'cleanup-upstream-qa'))))))
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     permissions:
@@ -214,7 +229,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ needs.benchmark-scope.outputs.bc_ref || github.sha }}
           path: sandbox
       - uses: actions/setup-java@v6
         with:
@@ -421,13 +436,14 @@ jobs:
 
   bc-matrix:
     name: Complete BC baseline and cleanup matrix
-    needs: jdt-product
-    if: inputs.cleanup_bc == true
+    needs: [benchmark-scope, jdt-product]
+    if: needs.benchmark-scope.outputs.bc_ref != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     permissions:
       contents: read
     outputs:
+      source_ref: ${{ needs.benchmark-scope.outputs.bc_ref }}
       checkpoint_sha: ${{ steps.matrix.outputs.checkpoint_sha }}
       window_count: ${{ steps.matrix.outputs.window_count }}
       deltas_1: ${{ steps.matrix.outputs.deltas_1 }}
@@ -443,7 +459,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ needs.benchmark-scope.outputs.bc_ref }}
           path: sandbox
       - uses: actions/setup-java@v6
         with:
@@ -561,7 +577,7 @@ jobs:
     steps: &bc-native-steps
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ needs.bc-matrix.outputs.source_ref }}
           path: sandbox
       - uses: ./sandbox/.github/actions/qualify-bc-native
         with:
@@ -627,8 +643,8 @@ jobs:
 
   bc-aggregate:
     name: Verify complete BC qualification
-    needs: [bc-matrix, bc-native, bc-native-2, bc-native-3, bc-native-4, bc-native-5]
-    if: ${{ always() && inputs.cleanup_bc == true }}
+    needs: [benchmark-scope, bc-matrix, bc-native, bc-native-2, bc-native-3, bc-native-4, bc-native-5]
+    if: ${{ always() && needs.benchmark-scope.outputs.bc_ref != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
@@ -642,7 +658,7 @@ jobs:
           exit 1
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ needs.benchmark-scope.outputs.bc_ref }}
           path: sandbox
       - uses: actions/setup-java@v6
         with:
