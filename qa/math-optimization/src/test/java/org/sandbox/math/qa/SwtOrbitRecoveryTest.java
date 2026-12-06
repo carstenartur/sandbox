@@ -85,6 +85,25 @@ class SwtOrbitRecoveryTest {
     }
 
     @Test
+    void inventoryRetainsEveryNestedTychoJarRatherThanItsBundleDirectory() throws Exception {
+        Path file = temp.resolve("TEST-nested.xml");
+        String prefix = ".cache/tycho/org.apache.ant-1.10.18.v20260906-1000.jar/lib/";
+        String ant = prefix + "ant.jar";
+        String launcher = prefix + "ant-launcher.jar";
+        String report = """
+                <testsuite><properties>
+                <property name="java.class.path" value="/a/.m2/repository/%s:/a/.m2/repository/%s"/>
+                <property name="osgi.bundles" value="reference:file:/a/.m2/repository/%s@start"/>
+                </properties><testcase name="pass"/></testsuite>
+                """.formatted(ant, launcher, ant);
+        Files.writeString(file, report, StandardCharsets.UTF_8);
+        var inventory = SwtOrbitRecovery.inventory(temp);
+        assertEquals(Set.of(ant, launcher), inventory.jars());
+        Files.writeString(file, report.replace("ant-launcher.jar", "ant-junit.jar"), StandardCharsets.UTF_8);
+        assertNotEquals(inventory.digest(), SwtOrbitRecovery.inventory(temp).digest());
+    }
+
+    @Test
     void inventoryIgnoresRunnerPrefixAndOrderButDetectsCoordinateDrift() throws Exception {
         Path file = temp.resolve("TEST-example.xml");
         String report = """

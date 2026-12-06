@@ -37,9 +37,11 @@ public final class SwtOrbitRecovery {
     // Derived from successful artifact 15932284660 (2026-12-05), ZIP SHA-256
     // 325ee7aba8e83e6f4e0b58fcc05088cb803c7891bcf030020aece1b42972f5dd.
     // This authenticates the historical per-report dependency coordinates, not JAR bytes.
-    private static final String HISTORICAL = "768ddfcb86ed256a060c42da7a45680fdeb48d7900978ed0eb3e500bbecd6f27";
+    private static final String HISTORICAL = "a388954c7fabcc7b73f9150c2b6c063ff581473f65d218117dc6b536326c9100";
     private static final Set<String> PROPERTIES = Set.of("java.class.path", "surefire.test.class.path", "osgi.bundles", "osgi.framework");
-    private static final Pattern JAR = Pattern.compile("/\\.m2/repository/([^\\s,;:@]+?\\.jar)");
+    // Tycho extracts nested bundle classpath JARs into directories ending in .jar.
+    // Match the entire path up to a classpath delimiter, not the first .jar suffix.
+    private static final Pattern JAR = Pattern.compile("/\\.m2/repository/([^\\s,;:@]+\\.jar)(?=$|[\\s,;:@])");
 
     private SwtOrbitRecovery() { }
 
@@ -144,7 +146,7 @@ public final class SwtOrbitRecovery {
     }
 
     static void requireHistorical(Inventory inventory) throws IOException {
-        if (!HISTORICAL.equals(inventory.digest()) || inventory.jars().size() != 251 || inventory.reports() != 175
+        if (!HISTORICAL.equals(inventory.digest()) || inventory.jars().size() != 275 || inventory.reports() != 175
                 || inventory.tests() != 5012 || inventory.skipped() != 462 || inventory.failed() != 0) {
             throw new IOException("Recovered runtime differs from historical SWT evidence: " + inventory.digest()
                     + "; reports=" + inventory.reports() + "; tests=" + inventory.tests()
