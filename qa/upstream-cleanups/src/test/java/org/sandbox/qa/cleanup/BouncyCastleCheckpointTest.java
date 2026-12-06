@@ -49,6 +49,25 @@ class BouncyCastleCheckpointTest {
     }
 
     @Test
+    void binaryContextHasCanonicalObjectKeysAcrossProcesses(@TempDir Path checkout) throws Exception {
+        Path directory = Files.createDirectory(checkout.resolve("classes"));
+        Files.writeString(directory.resolve("Example.class"), "exact bytes");
+        Path generated = jar(checkout.resolve("generated.jar"), Map.of("META-INF/MANIFEST.MF",
+                "Manifest-Version: 1.0\r\nClass-Path: z.jar a.jar\r\n\r\n"), 1_000_000);
+        var identity = context(checkout, Set.of(directory, generated), directory, generated);
+        assertEquals("{\"sha256\":\"GENERATED_OUTPUT\",\"state\":\"DIRECTORY\"}",
+                identity.get("compile/core/classpath/stable/0"));
+        assertEquals("{\"manifest\":[{\"entry\":\"z.jar\",\"input\":{\"state\":\"ABSENT\"}},"
+                + "{\"entry\":\"a.jar\",\"input\":{\"state\":\"ABSENT\"}}],"
+                + "\"sha256\":\"GENERATED_OUTPUT\",\"state\":\"FILE\"}",
+                identity.get("compile/core/classpath/stable/1"));
+        String serializedDirectory = "{\"sha256\":\"" + BouncyCastleContext.treeDigest(directory, false)
+                + "\",\"state\":\"DIRECTORY\"}";
+        assertEquals(NativeBouncyCastle.hash(serializedDirectory.getBytes(StandardCharsets.UTF_8)),
+                BouncyCastleContext.binaryDigest(directory));
+    }
+
+    @Test
     void manifestDependencyPresenceAndBytesRemainPartOfGeneratedJarContext(@TempDir Path root) throws Exception {
         Path checkout = Files.createDirectory(root.resolve("checkout"));
         Path generated = jar(checkout.resolve("generated.jar"), Map.of("META-INF/MANIFEST.MF",

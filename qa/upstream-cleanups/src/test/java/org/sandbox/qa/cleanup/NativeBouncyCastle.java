@@ -544,6 +544,10 @@ final class NativeBouncyCastle {
 
     private static Diagnostics diagnostics(Path log, Path checkout) throws IOException {
         var pattern = Pattern.compile("^(.*\\.java):[0-9]+: warning: (.*)$");
+        // javac can report additional absolute source paths inside a diagnostic
+        // (for example -Xlint:auxiliaryclass), not only in the leading location.
+        var checkoutPath = Pattern.compile("(?<![\\w/\\\\.-])"
+                + Pattern.quote(checkout.toString() + java.io.File.separator));
         var result = new TreeMap<String, Long>();
         var tasks = new TreeSet<String>();
         var jars = MODULES.stream().map(module -> ":" + module + ":jar").collect(java.util.stream.Collectors.toSet());
@@ -565,9 +569,10 @@ final class NativeBouncyCastle {
                 } else {
                     assertFalse(line.contains("only showing the first") && line.contains("warnings"), "Truncated native compiler diagnostics");
                     var matcher = pattern.matcher(line);
-                    String warning = matcher.matches() ? matcher.group(1).replace(checkout.toString(), "") + ": " + matcher.group(2)
+                    String warning = matcher.matches() ? matcher.group(1) + ": " + matcher.group(2)
                             : line.startsWith("warning: ") ? line : null;
                     if (warning != null) {
+                        warning = checkoutPath.matcher(warning).replaceAll("@checkout/");
                         String owner = context != null ? context : line.startsWith("warning: ") && jars.contains(task) ? task : null;
                         assertNotNull(owner, "Unattributed native compiler warning: " + warning);
                         result.merge(owner + "\t" + warning, 1L, Long::sum);

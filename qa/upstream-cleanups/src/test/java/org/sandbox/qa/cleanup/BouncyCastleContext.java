@@ -181,7 +181,7 @@ final class BouncyCastleContext {
             }
             entries.add(label + "\t" + fingerprint);
             order.add(label);
-            identity.put(key + "/stable/" + (entries.size() - 1), JSON.toJson(binary(path, new HashSet<>(), outputs)));
+            identity.put(key + "/stable/" + (entries.size() - 1), canonicalBinary(path, outputs));
             if (!path.startsWith(roots.entrySet().stream().filter(entry -> entry.getValue().equals("checkout"))
                     .map(Map.Entry::getKey).findFirst().orElseThrow())) {
                 identity.put("external/" + key + "/" + (entries.size() - 1), label + "\t" + fingerprint);
@@ -243,7 +243,13 @@ final class BouncyCastleContext {
     }
 
     static String binaryDigest(Path path) throws Exception {
-        return NativeBouncyCastle.hash(JSON.toJson(binary(path.toAbsolutePath().normalize(), new HashSet<>(), Set.of())).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return NativeBouncyCastle.hash(canonicalBinary(path.toAbsolutePath().normalize(), Set.of()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private static String canonicalBinary(Path path, Set<Path> outputs) throws Exception {
+        // Map.of iteration order is deliberately randomized between JVMs.
+        // Canonicalize only object keys; array order is actual classpath order.
+        return JSON.toJson(canonical(JSON.toJsonTree(binary(path, new HashSet<>(), outputs))));
     }
 
     private static Object binary(Path path, java.util.Set<Path> visited, Set<Path> outputs) throws Exception {

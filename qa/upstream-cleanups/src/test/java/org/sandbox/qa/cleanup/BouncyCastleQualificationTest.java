@@ -144,6 +144,28 @@ class BouncyCastleQualificationTest {
                 "Unattributed diagnostics cannot be accepted as a complete inventory");
     }
 
+    @Test
+    void auxiliaryClassWarningsPreserveBothRelativeSourcePathsAcrossCheckouts(@TempDir Path directory) throws Exception {
+        Path first = Files.createDirectory(directory.resolve("matrix"));
+        Path second = Files.createDirectory(directory.resolve("native"));
+        String task = ":mls:compileJava";
+        String message = ":5: warning: [auxiliaryclass] auxiliary class Helper in ";
+        String beforeWarning = first.resolve("Access.java") + message + first.resolve("Owner.java")
+                + " should not be accessed from outside its own source file\n";
+        String afterWarning = second.resolve("Access.java") + message + second.resolve("Owner.java")
+                + " should not be accessed from outside its own source file\n";
+        Path before = Files.writeString(directory.resolve("before.log"), compilerLog(task, beforeWarning));
+        Path after = Files.writeString(directory.resolve("after.log"), compilerLog(task, afterWarning));
+        NativeBouncyCastle.assertNoNewWarnings(before, after, first, second);
+        Files.writeString(after, compilerLog(task, afterWarning.replace("Owner.java", "DifferentOwner.java")));
+        assertThrows(AssertionError.class, () -> NativeBouncyCastle.assertNoNewWarnings(before, after, first, second));
+        Files.writeString(after, compilerLog(task, afterWarning + afterWarning));
+        assertThrows(AssertionError.class, () -> NativeBouncyCastle.assertNoNewWarnings(before, after, first, second));
+        Files.writeString(after, compilerLog(task, afterWarning.replace(second.resolve("Owner.java").toString(),
+                directory.resolve("native-other").resolve("Owner.java").toString())));
+        assertThrows(AssertionError.class, () -> NativeBouncyCastle.assertNoNewWarnings(before, after, first, second));
+    }
+
     private static String compilerLog(String task, String diagnostics) {
         return "SANDBOX_JAVAC_BEGIN\t" + task + "\n" + diagnostics + "SANDBOX_JAVAC_END\t" + task + "\n";
     }
