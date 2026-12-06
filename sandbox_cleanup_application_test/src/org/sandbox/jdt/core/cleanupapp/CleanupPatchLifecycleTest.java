@@ -719,7 +719,8 @@ class CleanupPatchLifecycleTest {
 		javaProject.setRawClasspath(new IClasspathEntry[] {
 				JavaCore.newSourceEntry(sourceRoot.getFullPath()),
 				JavaCore.newContainerEntry(new org.eclipse.core.runtime.Path("org.eclipse.jdt.launching.JRE_CONTAINER")),
-				JavaCore.newContainerEntry(new org.eclipse.core.runtime.Path("org.eclipse.jdt.junit.JUNIT_CONTAINER/4"))
+				JavaCore.newContainerEntry(new org.eclipse.core.runtime.Path("org.eclipse.jdt.junit.JUNIT_CONTAINER/4")),
+				JavaCore.newContainerEntry(new org.eclipse.core.runtime.Path("org.eclipse.jdt.junit.JUNIT_CONTAINER/5"))
 		}, project.getFullPath().append("bin"), monitor);
 		IFile source= createSource("src/test/java/probe/AllTests.java", """
 				package probe;

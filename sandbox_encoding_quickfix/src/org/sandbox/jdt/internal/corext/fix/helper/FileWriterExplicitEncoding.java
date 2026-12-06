@@ -23,10 +23,13 @@ import org.eclipse.text.edits.TextEditGroup;
 
 import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTNode;
+import org.eclipse.jdt.core.dom.ASTVisitor;
 import org.eclipse.jdt.core.dom.ClassInstanceCreation;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.Expression;
 import org.eclipse.jdt.core.dom.ITypeBinding;
+import org.eclipse.jdt.core.dom.MethodInvocation;
+import org.eclipse.jdt.core.dom.Name;
 import org.eclipse.jdt.core.dom.ParenthesizedExpression;
 import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
 import org.eclipse.jdt.core.dom.rewrite.ASTRewrite;
@@ -71,12 +74,30 @@ public class FileWriterExplicitEncoding extends AbstractExplicitEncoding<ClassIn
 				|| (parameters.length == 2 && !"boolean".equals(parameters[1].getQualifiedName()))) { //$NON-NLS-1$
 			return false;
 		}
-		if (!hasCharsetConstructor && !acceptsOutputStreamWriter(visited)) {
+		if (!hasCharsetConstructor && (!acceptsOutputStreamWriter(visited) || isExplicitlyClosed(visited))) {
 			return false;
 		}
 		holder.put(visited, Boolean.valueOf(hasCharsetConstructor));
 		operations.add(fixcore.rewrite(visited, cb, holder));
 		return false;
+	}
+
+	/** A visible extra wrapper would add another try-with-resources warning at close(). */
+	private static boolean isExplicitlyClosed(ClassInstanceCreation creation) {
+		VariableDeclarationFragment variable= ASTNodes.getFirstAncestorOrNull(creation, VariableDeclarationFragment.class);
+		if (variable == null || variable.resolveBinding() == null) return false;
+		var binding= variable.resolveBinding();
+		boolean[] closed= { false };
+		variable.getRoot().accept(new ASTVisitor() {
+			@Override public boolean visit(MethodInvocation call) {
+				if ("close".equals(call.getName().getIdentifier()) && call.arguments().isEmpty() //$NON-NLS-1$
+						&& call.getExpression() instanceof Name receiver && binding.isEqualTo(receiver.resolveBinding())) {
+					closed[0]= true;
+				}
+				return !closed[0];
+			}
+		});
+		return closed[0];
 	}
 
 	private static boolean acceptsOutputStreamWriter(ClassInstanceCreation creation) {

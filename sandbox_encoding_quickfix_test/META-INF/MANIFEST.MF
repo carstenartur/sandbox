@@ -8,6 +8,7 @@ Fragment-Host: sandbox_encoding_quickfix
 Bundle-RequiredExecutionEnvironment: JavaSE-25
 Require-Bundle: org.junit,
  sandbox_test_commons,
+ org.eclipse.jdt.launching,
  org.eclipse.jface.text
 Bundle-ActivationPolicy: lazy
 Eclipse-BundleShape: dir

@@ -28,6 +28,7 @@ import org.eclipse.core.runtime.CoreException;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.IPackageFragment;
 import org.eclipse.jdt.core.IPackageFragmentRoot;
+import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.junit.JUnitCore;
 import org.eclipse.jdt.ui.cleanup.CleanUpOptions;
 
@@ -47,6 +48,8 @@ public class JUnitSuiteScopeExpansionTest {
 	@BeforeEach
 	public void setup() throws CoreException {
 		root= context.createClasspathForJUnit(JUnitCore.JUNIT4_CONTAINER_PATH);
+		AbstractEclipseJava.addToClasspath(context.getJavaProject(),
+				JavaCore.newContainerEntry(JUnitCore.JUNIT5_CONTAINER_PATH));
 	}
 
 	@Test

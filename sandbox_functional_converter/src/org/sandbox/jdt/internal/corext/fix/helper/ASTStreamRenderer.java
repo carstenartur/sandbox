@@ -20,10 +20,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
+import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.manipulation.ImportReferencesCollector;
 import org.eclipse.jdt.core.dom.*;
 import org.eclipse.jdt.core.dom.rewrite.ASTRewrite;
+import org.eclipse.jdt.core.dom.rewrite.ImportRewrite;
 import org.eclipse.jdt.internal.corext.codemanipulation.ContextSensitiveImportRewriteContext;
 import org.eclipse.jdt.internal.corext.dom.ASTNodes;
 import org.eclipse.jdt.internal.corext.dom.Bindings;
@@ -60,6 +62,7 @@ public class ASTStreamRenderer implements ASTAwareRenderer<Expression, Statement
     private Type emittedElementType;
     private final Set<Type> retainedMappedTypes = new HashSet<>();
     private final Set<MethodInvocation> iterableStreams = new HashSet<>();
+    private MethodInvocation arrayStream;
     
     public ASTStreamRenderer(AST ast, ASTRewrite rewrite, CompilationUnit compilationUnit, Statement originalBody) {
         this.ast = ast;
@@ -101,6 +104,7 @@ public class ASTStreamRenderer implements ASTAwareRenderer<Expression, Statement
                 arraysStream.setExpression(ast.newSimpleName(ARRAYS_CLASS_NAME));
                 arraysStream.setName(ast.newSimpleName(STREAM_METHOD));
                 arraysStream.arguments().add(createExpression(source.expression()));
+                arrayStream = arraysStream;
                 return arraysStream;
                 
             case ITERABLE:
@@ -514,6 +518,7 @@ public class ASTStreamRenderer implements ASTAwareRenderer<Expression, Statement
                                            String variableName, boolean ordered) {
         // A direct fallback may replace a previously rendered collect pipeline.
         iterableStreams.clear();
+        arrayStream = null;
         // Arrays need a stream receiver, but must retain the same original body
         // as collections when the caller requests a conservative direct fallback.
         boolean streamSource = source.type() == SourceDescriptor.SourceType.ARRAY || primitiveElementAdapter() != null;
@@ -1010,7 +1015,39 @@ public class ASTStreamRenderer implements ASTAwareRenderer<Expression, Statement
         return !inferred.isPrimitive() && !declared.isEqualTo(inferred);
     }
 
+    static boolean canNameArrayStream(EnhancedForStatement loop) {
+        Expression anchor = loop.getExpression();
+        var root = (CompilationUnit) loop.getRoot();
+        // An expression receiver beginning with java can bind to a variable or type.
+        for (IBinding binding : new ScopeAnalyzer(root).getDeclarationsInScope(anchor.getStartPosition(),
+                ScopeAnalyzer.VARIABLES | ScopeAnalyzer.TYPES | ScopeAnalyzer.CHECK_VISIBILITY)) {
+            if (binding.getName().equals("java")) { //$NON-NLS-1$
+                return root.getTypeRoot() instanceof ICompilationUnit
+                        && ARRAYS_CLASS_NAME.equals(arrayStreamReference(anchor, ImportRewrite.create(root, true)));
+            }
+        }
+        return true;
+    }
+
+    private static String arrayStreamReference(ASTNode anchor, ImportRewrite imports) {
+        var context = new ContextSensitiveImportRewriteContext(anchor, imports);
+        return imports.addImport("java.util.Arrays", context); //$NON-NLS-1$
+    }
+
     void preserveImports(CompilationUnitRewrite cuRewrite) {
+        if (arrayStream != null) {
+            // The stream receiver replaces the loop, outside the element variable's scope.
+            ASTNode anchor = originalBody != null && originalBody.getParent() instanceof EnhancedForStatement loop
+                    ? loop.getExpression() : originalBody;
+            String reference = "java.util.Arrays"; //$NON-NLS-1$
+            if (anchor != null && anchor.getRoot() == cuRewrite.getRoot()) {
+                reference = arrayStreamReference(anchor, cuRewrite.getImportRewrite());
+            }
+            arrayStream.setExpression(ast.newName(reference));
+            if (ARRAYS_CLASS_NAME.equals(reference)) {
+                cuRewrite.getImportRemover().registerAddedImport(reference);
+            }
+        }
         if (!iterableStreams.isEmpty()) {
             int position = originalBody == null ? 0 : originalBody.getStartPosition();
             if (position < 0 && originalBody instanceof Block block && !block.statements().isEmpty()) {

@@ -31,6 +31,8 @@ import org.eclipse.ltk.core.refactoring.Change;
 import org.eclipse.ltk.core.refactoring.RefactoringStatus;
 
 import org.eclipse.jdt.core.ICompilationUnit;
+import org.eclipse.jdt.core.IJavaElement;
+import org.eclipse.jdt.core.IType;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.compiler.IProblem;
 import org.eclipse.jdt.core.dom.AST;
@@ -47,6 +49,12 @@ import org.eclipse.jdt.core.dom.Modifier;
 import org.eclipse.jdt.core.dom.NodeFinder;
 import org.eclipse.jdt.core.dom.Statement;
 import org.eclipse.jdt.core.refactoring.CompilationUnitChange;
+import org.eclipse.jdt.core.search.IJavaSearchConstants;
+import org.eclipse.jdt.core.search.SearchEngine;
+import org.eclipse.jdt.core.search.SearchMatch;
+import org.eclipse.jdt.core.search.SearchParticipant;
+import org.eclipse.jdt.core.search.SearchPattern;
+import org.eclipse.jdt.core.search.SearchRequestor;
 import org.eclipse.jdt.internal.corext.refactoring.code.ExtractMethodRefactoring;
 import org.eclipse.jdt.internal.corext.refactoring.code.SnippetFinder;
 import org.eclipse.jdt.ui.cleanup.ICleanUpFix;
@@ -159,14 +167,24 @@ public final class RepeatedCodeSequenceExtractor {
 		String source= unit.getSource();
 		int minimumStatements= normalizeMinimum(configuredMinimum);
 		List<List<Candidate>> groups= candidateGroups(root, minimumStatements);
+		Map<AbstractTypeDeclaration, Boolean> inspectableTypes= new LinkedHashMap<>();
 		PreparedExtraction best= null;
 		int checks= 0;
 		for (List<Candidate> group : groups) {
 			for (Candidate candidate : group) {
+				if (Boolean.FALSE.equals(inspectableTypes.get(candidate.enclosingType()))) {
+					continue;
+				}
 				if (checks++ >= MAX_REFACTORING_CHECKS) {
 					return validatedFix(best, unit, source);
 				}
 				if (!hasJdtDuplicate(candidate)) {
+					continue;
+				}
+				if (!inspectableTypes.containsKey(candidate.enclosingType())) {
+					inspectableTypes.put(candidate.enclosingType(), hasSourceForNestedImplementors(candidate.enclosingType()));
+				}
+				if (!inspectableTypes.get(candidate.enclosingType())) {
 					continue;
 				}
 				PreparedExtraction prepared= prepare(root, candidate);
@@ -179,6 +197,35 @@ public final class RepeatedCodeSequenceExtractor {
 			}
 		}
 		return validatedFix(best, unit, source);
+	}
+
+	private static boolean hasSourceForNestedImplementors(AbstractTypeDeclaration enclosingType) throws CoreException {
+		ITypeBinding binding= enclosingType.resolveBinding();
+		if (binding == null || binding.isRecovered() || binding.getJavaElement() == null) {
+			return false;
+		}
+		SearchPattern pattern= SearchPattern.createPattern(binding.getQualifiedName(), IJavaSearchConstants.TYPE,
+				IJavaSearchConstants.IMPLEMENTORS, SearchPattern.R_EXACT_MATCH | SearchPattern.R_CASE_SENSITIVE);
+		if (pattern == null) {
+			return true;
+		}
+		// Mirror Extract Method's override search once per enclosing type. JDT needs
+		// a compilation unit for nested matches and cannot inspect a binary subtype.
+		// Do not let its null-source AST abort unrelated extraction candidates.
+		boolean[] inspectable= { true };
+		new SearchEngine().search(pattern, new SearchParticipant[] { SearchEngine.getDefaultSearchParticipant() },
+				SearchEngine.createJavaSearchScope(new IJavaElement[] { binding.getJavaElement().getJavaProject() }),
+				new SearchRequestor() {
+					@Override
+					public void acceptSearchMatch(SearchMatch match) throws CoreException {
+						if (match.getAccuracy() == SearchMatch.A_ACCURATE && match.getElement() instanceof IType type
+								&& type.getCompilationUnit() == null
+								&& (type.isLocal() || type.isAnonymous() || type.isMember())) {
+							inspectable[0]= false;
+						}
+					}
+				}, null);
+		return inspectable[0];
 	}
 
 

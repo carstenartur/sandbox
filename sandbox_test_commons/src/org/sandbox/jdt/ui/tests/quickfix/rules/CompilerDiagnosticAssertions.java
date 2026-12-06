@@ -20,7 +20,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.eclipse.core.runtime.CoreException;
@@ -30,20 +32,31 @@ import org.eclipse.ltk.core.refactoring.Change;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.compiler.IProblem;
+import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.ASTParser;
 import org.eclipse.jdt.core.dom.ASTVisitor;
 import org.eclipse.jdt.core.dom.Block;
 import org.eclipse.jdt.core.dom.Expression;
 import org.eclipse.jdt.core.dom.IMethodBinding;
+import org.eclipse.jdt.core.dom.ITypeBinding;
+import org.eclipse.jdt.core.dom.IVariableBinding;
 import org.eclipse.jdt.core.dom.MethodDeclaration;
+import org.eclipse.jdt.core.dom.MethodInvocation;
+import org.eclipse.jdt.core.dom.Modifier;
+import org.eclipse.jdt.core.dom.Name;
 import org.eclipse.jdt.core.dom.NodeFinder;
+import org.eclipse.jdt.core.dom.ParenthesizedExpression;
+import org.eclipse.jdt.core.dom.StringLiteral;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.internal.corext.dom.Bindings;
 import org.eclipse.jdt.internal.corext.dom.IASTSharedValues;
 
 /** Compares the JDT warning and error multiset for each complete source unit. */
 public final class CompilerDiagnosticAssertions {
+	private static final Set<String> STANDARD_CHARSETS= Set.of("UTF-8", "UTF-16", "UTF-16BE", "UTF-16LE", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+			"US-ASCII", "ISO-8859-1"); //$NON-NLS-1$ //$NON-NLS-2$
+
 	private CompilerDiagnosticAssertions() {
 	}
 
@@ -68,7 +81,8 @@ public final class CompilerDiagnosticAssertions {
 	}
 
 	private static String[] unassignedResourceArguments(IProblem problem, CompilationUnit root, String[] arguments) {
-		if (problem.getID() != IProblem.PotentiallyUnclosedCloseable || arguments.length != 1
+		if ((problem.getID() != IProblem.PotentiallyUnclosedCloseable && problem.getID() != IProblem.MandatoryCloseNotShown)
+				|| arguments.length != 1
 				|| !("<unassigned Closeable value>".equals(arguments[0]) //$NON-NLS-1$
 						|| arguments[0].matches("<unassigned Closeable value from line [1-9][0-9]*>"))) { //$NON-NLS-1$
 			return arguments;
@@ -100,13 +114,13 @@ public final class CompilerDiagnosticAssertions {
 		if (key == null || key.isBlank()) {
 			return arguments;
 		}
-		String source= expression.toString();
+		String source= resourceExpressionSource(expression);
 		List<Expression> occurrences= new ArrayList<>();
 		location.method().accept(new ASTVisitor() {
 			@Override
 			public boolean preVisit2(ASTNode candidate) {
 				if (candidate.getNodeType() == expression.getNodeType() && candidate instanceof Expression other
-						&& source.equals(other.toString()) && location.equals(resourceLocation(other))) {
+						&& location.equals(resourceLocation(other)) && source.equals(resourceExpressionSource(other))) {
 					occurrences.add(other);
 				}
 				return true;
@@ -117,6 +131,61 @@ public final class CompilerDiagnosticAssertions {
 		// The total count also prevents deleted occurrences from crediting a new one.
 		return new String[] { "<unassigned Closeable value>", key, location.path(), source, //$NON-NLS-1$
 				occurrences.indexOf(expression) + "/" + occurrences.size() }; //$NON-NLS-1$
+	}
+
+	/** Canonicalize only the pure Charset argument of an actual String.getBytes call. */
+	private static String resourceExpressionSource(Expression expression) {
+		List<MethodInvocation> calls= methodInvocations(expression);
+		List<Integer> normalized= new ArrayList<>();
+		for (int index= 0; index < calls.size(); index++) {
+			if (hasPureEncodingArgument(calls.get(index))) normalized.add(index);
+		}
+		if (normalized.isEmpty()) return expression.toString();
+		Expression copy= (Expression) ASTNode.copySubtree(AST.newAST(expression.getAST().apiLevel(), true), expression);
+		List<MethodInvocation> copiedCalls= methodInvocations(copy);
+		for (int index : normalized) copiedCalls.get(index).arguments().clear();
+		return copy.toString();
+	}
+
+	private static List<MethodInvocation> methodInvocations(Expression expression) {
+		List<MethodInvocation> calls= new ArrayList<>();
+		expression.accept(new ASTVisitor() {
+			@Override public boolean visit(MethodInvocation call) {
+				calls.add(call);
+				return true;
+			}
+		});
+		return calls;
+	}
+
+	private static boolean hasPureEncodingArgument(MethodInvocation call) {
+		if (call.arguments().size() != 1 || (call.getFlags() & (ASTNode.MALFORMED | ASTNode.RECOVERED)) != 0) return false;
+		IMethodBinding method= call.resolveMethodBinding();
+		if (method == null || method.isRecovered() || method.getDeclaringClass() == null
+				|| !"java.lang.String".equals(method.getDeclaringClass().getQualifiedName()) //$NON-NLS-1$
+				|| !"getBytes".equals(method.getName()) || Modifier.isStatic(method.getModifiers()) //$NON-NLS-1$
+				|| method.getParameterTypes().length != 1 || !"byte[]".equals(method.getReturnType().getQualifiedName())) return false; //$NON-NLS-1$
+		Expression argument= (Expression) call.arguments().get(0);
+		while (argument instanceof ParenthesizedExpression parentheses) argument= parentheses.getExpression();
+		String parameter= method.getParameterTypes()[0].getQualifiedName();
+		if ("java.lang.String".equals(parameter)) { //$NON-NLS-1$
+			return argument instanceof StringLiteral literal && STANDARD_CHARSETS.contains(literal.getLiteralValue().toUpperCase(Locale.ROOT));
+		}
+		if (!"java.nio.charset.Charset".equals(parameter)) return false; //$NON-NLS-1$
+		if (argument instanceof Name name && name.resolveBinding() instanceof IVariableBinding field) {
+			return !field.isRecovered() && field.isField() && Modifier.isStatic(field.getModifiers()) && Modifier.isFinal(field.getModifiers())
+					&& field.getDeclaringClass() != null && "java.nio.charset.StandardCharsets".equals(field.getDeclaringClass().getQualifiedName()) //$NON-NLS-1$
+					&& STANDARD_CHARSETS.contains(field.getName().replace('_', '-'));
+		}
+		if (argument instanceof MethodInvocation factory && factory.arguments().isEmpty()
+				&& factory.getExpression() instanceof Name name && name.resolveBinding() instanceof ITypeBinding owner
+				&& "java.nio.charset.Charset".equals(owner.getQualifiedName())) { //$NON-NLS-1$
+			IMethodBinding binding= factory.resolveMethodBinding();
+			return binding != null && !binding.isRecovered() && Modifier.isStatic(binding.getModifiers())
+					&& "defaultCharset".equals(binding.getName()) && binding.getDeclaringClass() != null //$NON-NLS-1$
+					&& "java.nio.charset.Charset".equals(binding.getDeclaringClass().getQualifiedName()); //$NON-NLS-1$
+		}
+		return false;
 	}
 
 	private record ResourceLocation(MethodDeclaration method, String path) {
