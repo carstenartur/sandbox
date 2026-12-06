@@ -105,6 +105,6 @@ comparison_status=0
   "-Dsandbox.junit.inventory.output=$OUTPUT/test-inventory-comparison.json" \
   test) > "$OUTPUT/inventory-comparison.log" 2>&1 || comparison_status=$?
 printf '%s\n' "$comparison_status" > "$OUTPUT/inventory-comparison-exit-code.txt"
-[[ $(cat "$OUTPUT/baseline-exit-code.txt") == 0 ]]
-[[ $(cat "$OUTPUT/generated-exit-code.txt") == 0 ]]
+[[ "$(cat "$OUTPUT/baseline-exit-code.txt")" == 0 ]]
+[[ "$(cat "$OUTPUT/generated-exit-code.txt")" == 0 ]]
 [[ "$comparison_status" == 0 ]]
