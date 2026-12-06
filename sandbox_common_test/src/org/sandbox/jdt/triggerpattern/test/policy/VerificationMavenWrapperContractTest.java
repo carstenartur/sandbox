@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -114,6 +115,47 @@ class VerificationMavenWrapperContractTest {
                 "Restore the dependency archive before the SDK bootstrap needs its Maven plugins");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = { "benchmark.yml", "deploy-snapshot.yml", "distribution-smoke.yml",
+            "eclipse-help-screenshots.yml", "jdt-ui-junit4-strict-qa.yml", "pinned-platform-status-preview.yml" })
+    void restorePrecedesEverySdkBootstrapInTheSameJob(String file) throws IOException {
+        int consumers = 0;
+        for (String job : workflow(file).split("(?m)^  [a-zA-Z0-9_-]+:\\s*$")) {
+            int provision = job.indexOf("/.github/actions/provision-regelsuche\n");
+            if (provision < 0) continue;
+            String setup = job.substring(0, provision);
+            assertTrue(setup.contains("/.github/actions/cache-maven-verification\n"), file);
+            assertFalse(setup.contains("cache: maven"), file);
+            if (job.contains("uses: ./sandbox/.github/actions/provision-regelsuche")) {
+                assertTrue(setup.contains("uses: ./sandbox/.github/actions/cache-maven-verification\n"
+                        + "        with:\n          sandbox-directory: sandbox"), file);
+            }
+            consumers++;
+        }
+        assertTrue(consumers > 0, file);
+    }
+
+    @Test
+    void linuxConsumersReadTheBuildArchiveAndWindowsReusesItsOwnDistributionCache() throws IOException {
+        String action = repositoryFile(".github/actions/cache-maven-verification/action.yml");
+        String linux = step(action, "Restore the verified Linux Maven repository");
+        String producer = repositoryCache(workflow("maven.yml"));
+        String buildKey = producer.lines().map(String::strip).filter(line -> line.startsWith("key: "))
+                .findFirst().orElseThrow().replace("${{ github.job }}", "build");
+        assertTrue(linux.contains(buildKey));
+        assertTrue(linux.contains("uses: actions/cache/restore@"));
+        assertTrue(linux.contains("path: ~/.m2/repository"));
+        for (String job : new String[] { "build", "oomph", "quality-coverage" }) {
+            assertTrue(linux.contains("maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-" + job + "-\n"));
+        }
+        String windows = step(action, "Cache the Windows distribution Maven repository");
+        assertTrue(windows.contains("if: runner.os == 'Windows'"));
+        assertTrue(windows.contains("uses: actions/cache@"));
+        assertTrue(windows.contains("path: ${{ steps.windows.outputs.repository }}"));
+        assertTrue(windows.contains("setup-java-${{ runner.os }}-${{ steps.windows.outputs.arch }}-maven-"));
+        assertTrue(windows.contains("maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-distribution-\n"));
+    }
+
     private static String repositoryCache(String workflow) {
         return Stream.of(workflow.split("(?m)(?=^[ ]*- (?:name|uses): )"))
                 .filter(block -> block.contains("path: ~/.m2/repository"))
@@ -180,10 +222,14 @@ class VerificationMavenWrapperContractTest {
     }
 
     private static String workflow(String file) throws IOException {
+        return repositoryFile(".github/workflows/" + file);
+    }
+
+    private static String repositoryFile(String file) throws IOException {
         for (Path root = Path.of("").toAbsolutePath(); root != null; root = root.getParent()) {
-            Path path = root.resolve(".github/workflows").resolve(file);
+            Path path = root.resolve(file);
             if (Files.isRegularFile(path)) return Files.readString(path);
         }
-        throw new IOException("Repository workflow not found: " + file);
+        throw new IOException("Repository file not found: " + file);
     }
 }

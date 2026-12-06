@@ -5,6 +5,7 @@ on:
     branches:
       - main
     paths:
+      - '.github/actions/cache-maven-verification/**'
       - 'pom.xml'
       - 'sandbox-benchmarks/**'
       - 'qa/math-optimization/**'
@@ -47,7 +48,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '25.0.5+8'
-          cache: maven
+
+      - uses: ./.github/actions/cache-maven-verification
+
       - uses: ./.github/actions/provision-regelsuche
       - name: Qualify original upstream source and generated Java
         run: >-
@@ -95,7 +98,7 @@ jobs:
             --jq '.[] | (.filename, (.previous_filename // empty))')
           benchmark_paths='^(sandbox-benchmarks|qa/math-optimization|qa/upstream-cleanups|sandbox_math_cleanup|sandbox_math_cleanup_test|sandbox-functional-converter-core|sandbox-ast-api)/'
           policy_paths='^sandbox_common_test/src/org/sandbox/jdt/triggerpattern/test/policy/(JUnitXmlInventoryComparator|PinnedGitRepository)[^/]*\.java$'
-          if grep -Eq -e '^pom\.xml$' -e '^\.github/actions/provision-regelsuche/' \
+          if grep -Eq -e '^pom\.xml$' -e '^\.github/actions/(provision-regelsuche|cache-maven-verification)/' \
             -e "$benchmark_paths" -e "$policy_paths" -e '^\.github/workflows/benchmark\.yml$' <<< "$files"; then
             printf 'run=true\n' >> "$GITHUB_OUTPUT"
           fi
@@ -139,8 +142,11 @@ jobs:
         with:
           java-version: '25.0.5+8'
           distribution: temurin
-          cache: maven
-          cache-dependency-path: sandbox/qa/math-optimization/pom.xml
+
+      - uses: ./sandbox/.github/actions/cache-maven-verification
+        with:
+          sandbox-directory: sandbox
+
       - name: Provision the pinned mathematics SDK
         uses: ./sandbox/.github/actions/provision-regelsuche
         with:
@@ -215,12 +221,9 @@ jobs:
         with:
           java-version: '25.0.5+8'
           distribution: temurin
-      - name: Restore shared reactor dependencies
-        uses: actions/cache/restore@v6
+      - uses: ./sandbox/.github/actions/cache-maven-verification
         with:
-          path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('sandbox/**/pom.xml', 'sandbox/sandbox_target/*.target') }}
-          restore-keys: ${{ runner.os }}-maven-
+          sandbox-directory: sandbox
       - name: Provision the pinned mathematics SDK
         uses: ./sandbox/.github/actions/provision-regelsuche
         with:
@@ -304,8 +307,11 @@ jobs:
             JavaSE-17
             JavaSE-21
             JavaSE-25
-          cache: maven
-          cache-dependency-path: sandbox/qa/math-optimization/pom.xml
+
+      - uses: ./sandbox/.github/actions/cache-maven-verification
+        with:
+          sandbox-directory: sandbox
+
       - name: Provision the pinned mathematics SDK
         uses: ./sandbox/.github/actions/provision-regelsuche
         with:
@@ -379,12 +385,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '25.0.5+8'
-      - name: Restore shared reactor dependencies
-        uses: actions/cache/restore@v6
+      - uses: ./sandbox/.github/actions/cache-maven-verification
         with:
-          path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('sandbox/**/pom.xml', 'sandbox/sandbox_target/*.target') }}
-          restore-keys: ${{ runner.os }}-maven-
+          sandbox-directory: sandbox
       - name: Install native display dependencies
         run: |
           sudo apt-get update
@@ -429,8 +432,9 @@ jobs:
         with:
           java-version: '25.0.5+8'
           distribution: 'temurin'
-          cache: maven
-          
+
+      - uses: ./.github/actions/cache-maven-verification
+
       - name: Provision the pinned mathematics SDK
         uses: ./.github/actions/provision-regelsuche
 

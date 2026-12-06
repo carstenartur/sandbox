@@ -1,0 +1,51 @@
+name: Reuse verified Maven dependencies
+description: Restore the wrapper and Maven repositories used by Sandbox verification
+inputs:
+  sandbox-directory:
+    description: Sandbox checkout path relative to the workspace
+    default: .
+runs:
+  using: composite
+  steps:
+    # setup-java keys include Node's lowercase architecture and absolute cache paths.
+    - name: Locate existing Windows Maven caches
+      if: runner.os == 'Windows'
+      id: windows
+      shell: pwsh
+      run: |
+        $mavenHome = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.m2'
+        "repository=$(Join-Path $mavenHome 'repository')" >> $env:GITHUB_OUTPUT
+        "wrapper=$(Join-Path $mavenHome 'wrapper' 'dists')" >> $env:GITHUB_OUTPUT
+        "arch=$('${{ runner.arch }}'.ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+
+    - name: Cache the pinned Maven Wrapper
+      uses: actions/cache@v6
+      with:
+        path: ${{ steps.windows.outputs.wrapper || '~/.m2/wrapper/dists' }}
+        key: maven-wrapper-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(format('{0}/.mvn/wrapper/maven-wrapper.properties', inputs.sandbox-directory)) }}
+        restore-keys: setup-java-${{ runner.os }}-${{ steps.windows.outputs.arch }}-maven-wrapper-${{ hashFiles(format('{0}/.mvn/wrapper/maven-wrapper.properties', inputs.sandbox-directory)) }}
+
+    # The build and coverage jobs already publish these archives on success.
+    # Consumers can use them without storing another multi-gigabyte Linux copy.
+    - name: Restore the verified Linux Maven repository
+      if: runner.os == 'Linux'
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/.m2/repository
+        key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
+        restore-keys: |
+          maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
+          maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-
+          maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-
+          ${{ runner.os }}-maven-
+
+    # The distribution matrix is the producer of Windows-native dependencies.
+    - name: Cache the Windows distribution Maven repository
+      if: runner.os == 'Windows'
+      uses: actions/cache@v6
+      with:
+        path: ${{ steps.windows.outputs.repository }}
+        key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-distribution-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
+        restore-keys: |
+          maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-distribution-
+          setup-java-${{ runner.os }}-${{ steps.windows.outputs.arch }}-maven-
