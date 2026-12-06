@@ -12,11 +12,13 @@
 
 // Assume.assumeTrue(condition) → Assumptions.assumeTrue(condition)
 org.junit.Assume.assumeTrue($cond)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assumptions)
 => org.junit.jupiter.api.Assumptions.assumeTrue($cond)
 ;;
 
 // Assume.assumeTrue(message, condition) → Assumptions.assumeTrue(condition, message)
 org.junit.Assume.assumeTrue($msg, $cond)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assumptions)
 => org.junit.jupiter.api.Assumptions.assumeTrue($cond, $msg)
 ;;
 
@@ -24,11 +26,13 @@ org.junit.Assume.assumeTrue($msg, $cond)
 
 // Assume.assumeFalse(condition) → Assumptions.assumeFalse(condition)
 org.junit.Assume.assumeFalse($cond)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assumptions)
 => org.junit.jupiter.api.Assumptions.assumeFalse($cond)
 ;;
 
 // Assume.assumeFalse(message, condition) → Assumptions.assumeFalse(condition, message)
 org.junit.Assume.assumeFalse($msg, $cond)
+  :: junitTargetTypeAvailable(org.junit.jupiter.api.Assumptions)
 => org.junit.jupiter.api.Assumptions.assumeFalse($cond, $msg)
 ;;
 

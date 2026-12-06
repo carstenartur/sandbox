@@ -40,6 +40,7 @@ import org.sandbox.jdt.internal.corext.util.AnnotationUtils;
 import org.sandbox.jdt.internal.common.AstProcessorBuilder;
 import org.sandbox.jdt.internal.common.ReferenceHolder;
 import org.sandbox.jdt.internal.corext.fix.JUnitCleanUpFixCore;
+import org.sandbox.jdt.internal.corext.fix.JUnitTargetRuntime;
 import org.sandbox.jdt.internal.corext.fix.helper.lib.AbstractTool;
 import org.sandbox.jdt.internal.corext.fix.helper.lib.JunitHolder;
 
@@ -61,6 +62,9 @@ public class LostTestFinderJUnitPlugin extends AbstractTool<ReferenceHolder<Inte
 	@Override
 	public void find(JUnitCleanUpFixCore fixcore, CompilationUnit compilationUnit,
 			Set<CompilationUnitRewriteOperationWithSourceRange> operations, Set<ASTNode> nodesprocessed) {
+		String target= shouldUseJUnit5(compilationUnit) ? ORG_JUNIT_JUPITER_TEST : ORG_JUNIT_TEST;
+		if (compilationUnit.getJavaElement() == null
+				|| !JUnitTargetRuntime.hasType(compilationUnit.getJavaElement().getJavaProject(), target)) return;
 
 		// Visit all type declarations to find classes that have @Test methods
 		ReferenceHolder<Integer, JunitHolder> dataHolder = ReferenceHolder.createIndexed();
