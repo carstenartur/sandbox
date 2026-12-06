@@ -20,7 +20,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 3: The import org.eclipse.jdt.internal.corext cannot be resolved",
-    "verifiedAt": "2026-12-04T02:16:51.006973583Z",
+    "verifiedAt": "2026-12-06T02:16:17.706782702Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

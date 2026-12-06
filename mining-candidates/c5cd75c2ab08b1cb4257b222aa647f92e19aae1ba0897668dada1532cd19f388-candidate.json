@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "AFTER_REWRITE",
     "message": "Transformed source is invalid: Java compile error at line 8: Type mismatch: cannot convert from IScopeContext to DefaultScope",
-    "verifiedAt": "2026-12-04T02:16:52.108909052Z",
+    "verifiedAt": "2026-12-06T02:16:19.381149312Z",
     "verifierVersion": "9",
     "matches": 1,
     "replacements": 1
