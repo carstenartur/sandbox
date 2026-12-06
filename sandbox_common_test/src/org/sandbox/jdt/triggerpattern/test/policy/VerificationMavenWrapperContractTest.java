@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.regex.Pattern;
@@ -147,7 +148,7 @@ class VerificationMavenWrapperContractTest {
         String script = setup.substring(setup.indexOf("run: |") + "run: |".length()).stripIndent();
         Path producer = Files.createDirectories(temp.resolve("host/home/runner/work/sandbox/sandbox"));
         Path repository = Files.createDirectories(temp.resolve("host/home/runner/.m2/repository"));
-        Files.writeString(repository.resolve("fixture.jar"), "cached bytes");
+        Files.writeString(repository.resolve("fixture.jar"), "cached bytes", StandardCharsets.UTF_8);
         Path archive = temp.resolve("maven.tar");
         String entry = producer.relativize(repository).toString();
         assertEquals(0, new ProcessBuilder("tar", "-Pcf", archive.toString(), "-C", producer.toString(), entry)
@@ -165,8 +166,8 @@ class VerificationMavenWrapperContractTest {
         assertEquals(0, new ProcessBuilder("tar", "-Pxf", archive.toString(), "-C", checkout.toString())
                 .inheritIO().start().waitFor());
         Path restored = home.resolve(".m2/repository");
-        assertEquals("cached bytes", Files.readString(restored.resolve("fixture.jar")));
-        assertTrue(Files.readString(environment).contains("-Dmaven.repo.local=" + restored));
+        assertEquals("cached bytes", Files.readString(restored.resolve("fixture.jar"), StandardCharsets.UTF_8));
+        assertTrue(Files.readString(environment, StandardCharsets.UTF_8).contains("-Dmaven.repo.local=" + restored));
     }
 
     @Test
@@ -287,7 +288,7 @@ class VerificationMavenWrapperContractTest {
     private static String repositoryFile(String file) throws IOException {
         for (Path root = Path.of("").toAbsolutePath(); root != null; root = root.getParent()) {
             Path path = root.resolve(file);
-            if (Files.isRegularFile(path)) return Files.readString(path);
+            if (Files.isRegularFile(path)) return Files.readString(path, StandardCharsets.UTF_8);
         }
         throw new IOException("Repository file not found: " + file);
     }
