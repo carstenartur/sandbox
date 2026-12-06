@@ -7,6 +7,7 @@ package org.sandbox.jdt.internal.ui.fix;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.LinkOption;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -126,9 +127,37 @@ final class MathematicalEnvironment {
   Path path=resource!=null && resource.getLocation()!=null ? resource.getLocation().toFile().toPath() : entry.getPath().toFile().toPath();
   append(content,path.toAbsolutePath().normalize().toString());
   try {
-   append(content,binaryFingerprint(path,monitor));
+   append(content,classpathFingerprint(entry,path,monitor));
   } catch(OperationCanceledException cancelled) { throw cancelled;
   } catch(IOException | RuntimeException unavailable) { throw new CoreException(Status.error("Cannot verify classpath contents: "+path,unavailable)); }
+ }
+ private static String classpathFingerprint(IClasspathEntry entry,Path path,IProgressMonitor monitor) throws IOException {
+  if(entry.getReferencingEntry()!=null) {
+   // JDT expands a JAR's MANIFEST Class-Path even when a referenced binary is
+   // absent. Raw classpath entries never have a referencing entry and remain strict.
+   cancelled(monitor);
+   try { Files.readAttributes(path,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS); }
+   catch(NoSuchFileException absent) { return absentManifestFingerprint(path,monitor); }
+  }
+  return binaryFingerprint(path,monitor);
+ }
+ private static String absentManifestFingerprint(Path path,IProgressMonitor monitor) throws IOException {
+  Path absolute=path.toAbsolutePath(),current=absolute.getRoot();
+  for(Path segment:absolute) {
+   cancelled(monitor);
+   current=current.resolve(segment);
+   BasicFileAttributes attributes;
+   try { attributes=Files.readAttributes(current,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS); }
+   catch(NoSuchFileException absent) {
+    // Only a confirmed missing component is absence. Access failures propagate;
+    // a dangling link or a symbolic ancestor must not masquerade as a missing JAR.
+    cancelled(monitor);
+    return "absent-manifest-entry"; //$NON-NLS-1$
+   }
+   if(attributes.isSymbolicLink() || (!current.equals(absolute) && !attributes.isDirectory()))
+    throw new IOException("Unverifiable manifest classpath component: "+current); //$NON-NLS-1$
+  }
+  throw new IOException("Manifest classpath entry appeared during verification: "+path); //$NON-NLS-1$
  }
  static String binaryFingerprint(Path path) throws IOException {
   return binaryFingerprint(path,null);

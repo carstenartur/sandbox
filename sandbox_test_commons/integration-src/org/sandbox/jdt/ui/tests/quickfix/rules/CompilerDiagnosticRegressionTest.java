@@ -19,6 +19,8 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import org.eclipse.core.runtime.CoreException;
 
@@ -242,6 +244,146 @@ class CompilerDiagnosticRegressionTest {
 				"java.util.Iterator<?> values= java.util.List.of(first, second).iterator();\n" //$NON-NLS-1$
 						+ "while (values.hasNext()) { Object value= values.next(); System.out.println(value); }"); //$NON-NLS-1$
 		assertResourceChangePreserved(original, changed);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings= { "java.nio.charset.StandardCharsets.UTF_8", "java.nio.charset.Charset.defaultCharset()" }) //$NON-NLS-1$ //$NON-NLS-2$
+	void explicitStandardEncodingKeepsTheSameResourceOccurrence(String charset) throws Exception {
+		String original= encodingResourceSource("data.getBytes()"); //$NON-NLS-1$
+		assertResourceIdentityChange(original, original.replace("data.getBytes()", "data.getBytes(" + charset + ")"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				IProblem.PotentiallyUnclosedCloseable, true, 0);
+	}
+
+	@Test
+	void typedStandardEncodingKeepsTheExistingStringCharsetResourceOccurrence() throws Exception {
+		String original= encodingResourceSource("data.getBytes(\"UTF-8\")"); //$NON-NLS-1$
+		assertResourceIdentityChange(original, original.replace("\"UTF-8\"", "java.nio.charset.StandardCharsets.UTF_8"), //$NON-NLS-1$ //$NON-NLS-2$
+				IProblem.PotentiallyUnclosedCloseable, true, 0);
+	}
+
+	@Test
+	void staticImportedStandardCharsetKeepsTheSameResourceOccurrence() throws Exception {
+		String original= encodingResourceSource("data.getBytes(java.nio.charset.StandardCharsets.UTF_8)"); //$NON-NLS-1$
+		String changed= original.replace("package test;", "package test;\nimport static java.nio.charset.StandardCharsets.UTF_8;") //$NON-NLS-1$ //$NON-NLS-2$
+				.replace("data.getBytes(java.nio.charset.StandardCharsets.UTF_8)", "data.getBytes(UTF_8)"); //$NON-NLS-1$ //$NON-NLS-2$
+		assertResourceIdentityChange(original, changed, IProblem.PotentiallyUnclosedCloseable, true, 0);
+	}
+
+	@Test
+	void changingTheResourceCalleeCannotUseAnExistingEncodingWarning() throws Exception {
+		String original= encodingResourceSource("data.getBytes()"); //$NON-NLS-1$
+		assertResourceIdentityChange(original, original.replace("open(data.getBytes()", //$NON-NLS-1$
+				"other(data.getBytes(java.nio.charset.StandardCharsets.UTF_8)"), //$NON-NLS-1$
+				IProblem.PotentiallyUnclosedCloseable, false, 0);
+	}
+
+	@Test
+	void anotherResourceOccurrenceCannotUseAnExistingEncodingWarning() throws Exception {
+		String original= encodingResourceSource("data.getBytes()"); //$NON-NLS-1$
+		assertResourceIdentityChange(original, original.replace("open(data.getBytes().length);", //$NON-NLS-1$
+				"open(data.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);\nopen(data.getBytes().length);"), //$NON-NLS-1$
+				IProblem.PotentiallyUnclosedCloseable, false, 1);
+	}
+
+	@Test
+	void sideEffectingCharsetArgumentRetainsItsResourceIdentity() throws Exception {
+		String original= encodingResourceSource("data.getBytes()"); //$NON-NLS-1$
+		assertResourceIdentityChange(original, original.replace("data.getBytes()", "data.getBytes(charset())"), //$NON-NLS-1$ //$NON-NLS-2$
+				IProblem.PotentiallyUnclosedCloseable, false, 0);
+	}
+
+	@Test
+	void nonstandardCharsetLiteralRetainsItsResourceIdentity() throws Exception {
+		String original= encodingResourceSource("data.getBytes(\"not-a-charset\")"); //$NON-NLS-1$
+		assertResourceIdentityChange(original, original.replace("\"not-a-charset\"", "java.nio.charset.StandardCharsets.UTF_8"), //$NON-NLS-1$ //$NON-NLS-2$
+				IProblem.PotentiallyUnclosedCloseable, false, 0);
+	}
+
+	@Test
+	void anotherTypesGetBytesMethodRetainsItsResourceIdentity() throws Exception {
+		String original= encodingResourceSource("data.getBytes()") //$NON-NLS-1$
+				.replace("String data", "Encoder data") //$NON-NLS-1$ //$NON-NLS-2$
+				.replace("class Sample {", """
+						class Encoder {
+							byte[] getBytes() { return new byte[0]; }
+							byte[] getBytes(java.nio.charset.Charset charset) { return new byte[0]; }
+						}
+						class Sample {
+						"""); //$NON-NLS-1$
+		assertResourceIdentityChange(original, original.replace("data.getBytes()", //$NON-NLS-1$
+				"data.getBytes(java.nio.charset.StandardCharsets.UTF_8)"), //$NON-NLS-1$
+				IProblem.PotentiallyUnclosedCloseable, false, 0);
+	}
+
+	@Test
+	void lineMovementKeepsTheSameMandatoryCloseOccurrence() throws Exception {
+		String original= """
+				package test;
+				class Sample {
+					static void run(Source source) throws java.io.IOException {
+						throw new Failure(
+								source.open());
+					}
+					static class Source {
+						java.io.InputStream open() throws java.io.IOException { return new java.io.FileInputStream("input"); }
+					}
+					static class Failure extends java.io.IOException {
+						Failure(java.io.InputStream body) throws java.io.IOException { body.close(); }
+					}
+				}
+				""";
+		assertResourceIdentityChange(original, original.replace("throw new Failure", "\n\nthrow new Failure"), //$NON-NLS-1$ //$NON-NLS-2$
+				IProblem.MandatoryCloseNotShown, true, 0);
+	}
+
+	private static String encodingResourceSource(String bytes) {
+		return """
+				package test;
+				class Sample {
+					static void run(String data) throws java.io.IOException { open(BYTES.length); }
+					static java.io.InputStream open(int length) throws java.io.IOException {
+						return new java.io.FileInputStream(Integer.toString(length));
+					}
+					static java.io.InputStream other(int length) throws java.io.IOException { return open(length); }
+					static java.nio.charset.Charset charset() {
+						System.out.println("effect");
+						return java.nio.charset.StandardCharsets.UTF_8;
+					}
+				}
+				""".replace("BYTES", bytes); //$NON-NLS-1$
+	}
+
+	private void assertResourceIdentityChange(String original, String changed, int problemId,
+			boolean preserved, long additional) throws Exception {
+		ICompilationUnit unit= createUnit(original);
+		var before= CompilerDiagnosticAssertions.captureCompilerDiagnostics(new ICompilationUnit[] { unit }).get(unit);
+		assertTrue(before.keySet().stream().noneMatch(CompilerDiagnosticAssertions.CompilerProblemKey::error), before.toString());
+		long count= before.entrySet().stream().filter(entry -> entry.getKey().id() == problemId)
+				.mapToLong(Map.Entry::getValue).sum();
+		assertTrue(count > 0, before.toString());
+		var options= context.getJavaProject().getOptions(false);
+		var baseline= CompilerDiagnosticAssertions.capture(unit);
+		try {
+			unit.getBuffer().setContents(changed);
+			var after= CompilerDiagnosticAssertions.captureCompilerDiagnostics(new ICompilationUnit[] { unit }).get(unit);
+			assertTrue(after.keySet().stream().noneMatch(CompilerDiagnosticAssertions.CompilerProblemKey::error), after.toString());
+			assertEquals(count + additional, after.entrySet().stream().filter(entry -> entry.getKey().id() == problemId)
+					.mapToLong(Map.Entry::getValue).sum(), after.toString());
+			for (var entry : after.entrySet()) {
+				if (entry.getKey().id() != problemId) {
+					assertTrue(entry.getValue() <= before.getOrDefault(entry.getKey(), 0L), after.toString());
+				}
+			}
+			if (preserved) assertDoesNotThrow(() -> { baseline.assertNoNewDiagnostics(); });
+			else {
+				AssertionError failure= assertThrows(AssertionError.class, baseline::assertNoNewDiagnostics);
+				assertTrue(failure.getMessage().contains("id=" + problemId), failure.getMessage()); //$NON-NLS-1$
+			}
+		} finally {
+			unit.getBuffer().setContents(original);
+			baseline.assertRestored();
+			assertEquals(options, context.getJavaProject().getOptions(false));
+		}
 	}
 
 	private void assertResourceChangePreserved(String original, String changed) throws Exception {

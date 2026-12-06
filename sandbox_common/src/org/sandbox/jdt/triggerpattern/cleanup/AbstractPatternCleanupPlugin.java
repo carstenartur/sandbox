@@ -587,25 +587,7 @@ public abstract class AbstractPatternCleanupPlugin<H> {
      * @param removedNode the AST node being removed/replaced (for ImportRemover registration)
      */
     private void processImports(ImportRewrite importRewriter, RewriteRule rewriteRule, ASTNode removedNode) {
-        // --- Import removal (safe via ImportRemover when available) ---
-        if (rewriteRule.removeImports().length == 0) {
-            // Use ImportRemover for safe removal: only removes if no other references exist
-            if (currentCuRewrite != null && removedNode != null) {
-                ImportRemover remover = currentCuRewrite.getImportRemover();
-                remover.registerRemovedNode(removedNode);
-                remover.applyRemoves(importRewriter);
-            } else if (!usesQualifiedTarget(removedNode, rewriteRule)) {
-                // Fallback: direct removal from @CleanupPattern.qualifiedType
-                CleanupPattern cleanupPattern = getCleanupPatternAnnotation();
-                if (cleanupPattern != null && !cleanupPattern.qualifiedType().isEmpty()) {
-                    importRewriter.removeImport(cleanupPattern.qualifiedType());
-                }
-            }
-        } else {
-            for (String importToRemove : rewriteRule.removeImports()) {
-                importRewriter.removeImport(importToRemove);
-            }
-        }
+        processImportRemovals(importRewriter, rewriteRule, removedNode);
         // --- Import addition ---
         // Priority: targetQualifiedType > addImports > auto-detect from replaceWith
         if (!rewriteRule.targetQualifiedType().isEmpty()) {
@@ -630,6 +612,29 @@ public abstract class AbstractPatternCleanupPlugin<H> {
         }
     }
     
+    /** Removes imports made unused by a replacement whose new imports are already resolved. */
+    protected final void processImportRemovals(ImportRewrite importRewriter, RewriteRule rewriteRule, ASTNode removedNode) {
+        // --- Import removal (safe via ImportRemover when available) ---
+        if (rewriteRule.removeImports().length == 0) {
+            // Use ImportRemover for safe removal: only removes if no other references exist
+            if (currentCuRewrite != null && removedNode != null) {
+                ImportRemover remover = currentCuRewrite.getImportRemover();
+                remover.registerRemovedNode(removedNode);
+                remover.applyRemoves(importRewriter);
+            } else if (!usesQualifiedTarget(removedNode, rewriteRule)) {
+                // Fallback: direct removal from @CleanupPattern.qualifiedType
+                CleanupPattern cleanupPattern = getCleanupPatternAnnotation();
+                if (cleanupPattern != null && !cleanupPattern.qualifiedType().isEmpty()) {
+                    importRewriter.removeImport(cleanupPattern.qualifiedType());
+                }
+            }
+        } else {
+            for (String importToRemove : rewriteRule.removeImports()) {
+                importRewriter.removeImport(importToRemove);
+            }
+        }
+    }
+
     /**
      * Gets the matched node from holder using reflection.
      * Subclasses can override if they have a type-safe way to access the matched node.

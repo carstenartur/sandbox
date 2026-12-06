@@ -69,6 +69,7 @@ public final class GuardRegistry {
 	private static final GuardRegistry INSTANCE = new GuardRegistry();
 	
 	private final Map<String, GuardFunction> guards = new ConcurrentHashMap<>();
+	private boolean extensionsLoaded;
 	
 	private GuardRegistry() {
 		BuiltInGuardRegistration.registerAll(guards);
@@ -112,7 +113,17 @@ public final class GuardRegistry {
 	 * @return the guard function, or {@code null} if not found
 	 */
 	public GuardFunction get(String name) {
+		if (!guards.containsKey(name)) {
+			loadExtensionsOnce();
+		}
 		return guards.get(name);
+	}
+
+	private synchronized void loadExtensionsOnce() {
+		if (extensionsLoaded) return;
+		// Set before invoking contributed constructors: they may reenter this registry.
+		extensionsLoaded= true;
+		loadExtensions();
 	}
 	
 	/**

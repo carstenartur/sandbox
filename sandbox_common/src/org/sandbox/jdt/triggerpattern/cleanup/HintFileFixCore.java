@@ -468,6 +468,11 @@ public class HintFileFixCore {
 					|| ExceptionCleanupHelper.isInRemovedCatch(matchedNode, rewrite)) {
 				return;
 			}
+			if (!ExceptionCleanupHelper.canRemoveExceptionWithoutUnusedThrows(matchedNode,
+					"java.io.UnsupportedEncodingException", rewrite) //$NON-NLS-1$
+					&& TypeChangeDetector.detectCharsetTypeChange(matchedNode, replacement) != null) {
+				return;
+			}
 			boolean sequence= result.rule().sourcePattern().getKind() == PatternKind.STATEMENT_SEQUENCE;
 			boolean ordinaryStatement= matchedNode instanceof Statement
 					&& !(matchedNode instanceof VariableDeclarationStatement && replacement.contains("$widestType")); //$NON-NLS-1$
