@@ -190,6 +190,31 @@ class VerificationMavenWrapperContractTest {
         assertTrue(windows.contains("maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-distribution-\n"));
     }
 
+    @Test
+    void pinnedSwtUsesOnlyTheExactHistoricalCacheForAnOfflineBaseline() throws IOException {
+        String benchmark = workflow("benchmark.yml");
+        String restore = step(benchmark, "Restore historical verified SWT dependencies");
+        assertTrue(restore.contains("uses: actions/cache/restore@"));
+        assertTrue(restore.contains("path: ${{ steps.swt-cache-location.outputs.repository }}"));
+        assertTrue(restore.contains("key: setup-java-Linux-x64-maven-dddf6f24d71b860b9075193840a12bedc52eb160720ee6ead87db05b7e4053ee"));
+        assertFalse(restore.contains("restore-keys:"), "A partial cache match cannot select offline baseline mode");
+        int swt = benchmark.indexOf("  swt-before-after:");
+        assertTrue(swt >= 0);
+        String swtJob = benchmark.substring(swt, benchmark.indexOf("  jdt-product:", swt));
+        assertTrue(swtJob.indexOf(restore) < swtJob.indexOf("Provision the pinned mathematics SDK"));
+        String execution = step(benchmark, "Run complete upstream Linux GTK tests before and after");
+        assertTrue(execution.contains("steps.swt-native-cache.outputs.cache-hit == 'true' && 'true' || 'false'"));
+        String script = repositoryFile("qa/math-optimization/run-swt-before-after.sh");
+        assertTrue(script.contains("if [[ \"$phase\" == generated || \"${SANDBOX_SWT_BASELINE_OFFLINE:-false}\" == true ]]; then"));
+        assertTrue(script.contains("command+=(--offline)"));
+        assertTrue(script.contains("-DskipNativeTests=false"));
+        assertTrue(script.contains("run_upstream baseline"));
+        assertTrue(script.contains("run_upstream generated"));
+        assertTrue(script.contains("[[ \"$(cat \"$OUTPUT/baseline-exit-code.txt\")\" == 0 ]]"));
+        assertTrue(script.contains("[[ \"$(cat \"$OUTPUT/generated-exit-code.txt\")\" == 0 ]]"));
+        assertTrue(script.contains("[[ \"$comparison_status\" == 0 ]]"));
+    }
+
     private static String repositoryCache(String workflow) {
         return Stream.of(workflow.split("(?m)(?=^[ ]*- (?:name|uses): )"))
                 .filter(block -> block.contains("path: ~/.m2/repository"))

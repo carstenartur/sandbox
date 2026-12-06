@@ -147,6 +147,22 @@ jobs:
         with:
           sandbox-directory: sandbox
 
+      # The pinned platform target references an Orbit milestone no longer served.
+      # This exact archive was saved after the complete successful SWT before/after
+      # job 146059290013 on 2026-12-05. setup-java uses an absolute repository path
+      # in its cache version; do not substitute a prefix or the generic cache.
+      - name: Locate historical SWT Maven repository
+        id: swt-cache-location
+        shell: bash
+        run: printf 'repository=%s/.m2/repository\n' "$HOME" >> "$GITHUB_OUTPUT"
+
+      - name: Restore historical verified SWT dependencies
+        id: swt-native-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.swt-cache-location.outputs.repository }}
+          key: setup-java-Linux-x64-maven-dddf6f24d71b860b9075193840a12bedc52eb160720ee6ead87db05b7e4053ee
+
       - name: Provision the pinned mathematics SDK
         uses: ./sandbox/.github/actions/provision-regelsuche
         with:
@@ -180,6 +196,8 @@ jobs:
           -Dsandbox.math.swt.methods.sources=${{ github.workspace }}/sandbox/qa/math-optimization/target/org.eclipse.swt.gtk.linux.x86_64.source_3.136.0.v20261029-1803.jar
           test
       - name: Run complete upstream Linux GTK tests before and after
+        env:
+          SANDBOX_SWT_BASELINE_OFFLINE: ${{ steps.swt-native-cache.outputs.cache-hit == 'true' && 'true' || 'false' }}
         run: >-
           bash sandbox/qa/math-optimization/run-swt-before-after.sh
           upstream/swt swt-evidence "${{ github.workspace }}/sandbox/mvnw"

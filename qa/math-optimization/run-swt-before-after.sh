@@ -62,8 +62,9 @@ run_upstream() {
     -Dtycho.baseline.replace=none --fail-at-end clean verify
   )
   # Maven's no-snapshot-updates flag does not freeze the upstream P2 composite.
-  if [[ "$phase" == generated ]]; then
-    # Use only the baseline's resolved artifacts for the generated build.
+  # An explicitly preloaded historical repository can also be used for the
+  # unchanged baseline. An incomplete cache must fail, not change the target.
+  if [[ "$phase" == generated || "${SANDBOX_SWT_BASELINE_OFFLINE:-false}" == true ]]; then
     command+=(--offline)
   else
     # The release parent also consults eclipse-hosted for ordinary Maven roots in the SDK target.
