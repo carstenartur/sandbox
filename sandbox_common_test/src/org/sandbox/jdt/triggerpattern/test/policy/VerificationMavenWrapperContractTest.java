@@ -136,6 +136,14 @@ class VerificationMavenWrapperContractTest {
     }
 
     @Test
+    void jobContainerUsesTheCacheHomeForTheMavenLocalRepository() throws IOException {
+        String preview = workflow("pinned-platform-status-preview.yml");
+        String setup = step(preview, "Install the Debian 13 Eclipse and Xvfb runtime");
+        assertTrue(setup.contains("-Dmaven.repo.local=$HOME/.m2/repository\" >> \"$GITHUB_ENV\""));
+        assertTrue(preview.indexOf(setup) < preview.indexOf("uses: ./.github/actions/cache-maven-verification"));
+    }
+
+    @Test
     void linuxConsumersReadTheBuildArchiveAndWindowsReusesItsOwnDistributionCache() throws IOException {
         String action = repositoryFile(".github/actions/cache-maven-verification/action.yml");
         String linux = step(action, "Restore the verified Linux Maven repository");

@@ -63,6 +63,8 @@ jobs:
     steps:
       - name: Install the Debian 13 Eclipse and Xvfb runtime
         run: |
+          # In a job container Java's user.home is /root and the Actions cache uses $HOME.
+          echo "MAVEN_OPTS=${MAVEN_OPTS:+$MAVEN_OPTS }-Dmaven.repo.local=$HOME/.m2/repository" >> "$GITHUB_ENV"
           echo "SANDBOX_STATUS_RUNTIME=$RUNNER_TEMP/pinned-status" >> "$GITHUB_ENV"
           apt-get update
           apt-get install --yes --no-install-recommends \
