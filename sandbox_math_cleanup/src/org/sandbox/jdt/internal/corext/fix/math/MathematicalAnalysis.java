@@ -7,6 +7,7 @@
 package org.sandbox.jdt.internal.corext.fix.math;
 
 import de.regelsuche.sdk.optimization.CancellationToken;
+import de.regelsuche.sdk.optimization.CandidateRanking;
 import de.regelsuche.sdk.optimization.CheckedPolicy;
 import de.regelsuche.sdk.optimization.ComputationOptimizer;
 import de.regelsuche.sdk.optimization.ComputationExplanations;
@@ -508,7 +509,7 @@ public final class MathematicalAnalysis {
                try {
                   boolean sourceRanked = request.safetyProfile() == SafetyProfile.PRESERVE_JAVA
                         && (!region.arrayReads().isEmpty() || region.trace().occurrences().stream().anyMatch(o -> o.evaluatedKind() == NumericKind.BIG_INTEGER));
-                  OptimizationResult result = optimizer.optimize(request, cancellation,
+                  OptimizationResult result = optimizeRegion(optimizer, request, cancellation,
                         sourceRanked ? new JavaCandidateRanking(request, region, options, source) : null);
                   // Keep ordinary Java sharing improvements. A different overflow contract is
                   // only needed after that search fails, and both attempts share one work budget.
@@ -1109,6 +1110,20 @@ public final class MathematicalAnalysis {
          throw new OperationCanceledException("Mathematics analysis interrupted");
       }
       return monitor.isCanceled();
+   }
+
+   private static OptimizationResult optimizeRegion(ComputationOptimizer optimizer, OptimizationRequest request,
+         CancellationToken cancellation, CandidateRanking ranking) {
+      // The SDK checks this same bounded DAG envelope when it starts the search.
+      // Reject an unrepresentable source before preparing proof evidence for its expanded trace.
+      try {
+         request.plan().searchExpression();
+      } catch (IllegalArgumentException invalid) {
+         if ("expanded frontier AST exceeds transport bound".equals(invalid.getMessage())) //$NON-NLS-1$
+            return new OptimizationResult.Unsupported(invalid.getMessage());
+         // Keep the SDK's original diagnostics and work accounting for other preparation failures.
+      }
+      return optimizer.optimize(request, cancellation, ranking);
    }
 
    private static long failedPreparationWork(long allocation, long remainingWork) {

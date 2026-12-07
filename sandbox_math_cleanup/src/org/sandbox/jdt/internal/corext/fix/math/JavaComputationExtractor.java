@@ -1,4 +1,4 @@
-/*******************************************************************************
+/* *****************************************************************************
  * Copyright (c) 2026 Carsten Hammer.
  * This program and the accompanying materials are made available under the
  * terms of the Eclipse Public License 2.0 at https://www.eclipse.org/legal/epl-2.0/
@@ -450,7 +450,7 @@ public final class JavaComputationExtractor {
    }
 
    private static JavaComputationExtractor.Diagnostic diagnostic(JavaComputationExtractor.Rejected rejected) {
-      return new JavaComputationExtractor.Diagnostic(rejected.getMessage(), rejected.getMessage(), rejected.node.getStartPosition(), rejected.node.getLength());
+      return new JavaComputationExtractor.Diagnostic(rejected.getMessage(), rejected.getMessage(), rejected.offset, rejected.length);
    }
 
    private static void finish(JavaComputationExtractor.Builder builder, List<JavaComputationRegion> regions,
@@ -1054,12 +1054,12 @@ public final class JavaComputationExtractor {
                   operands.add((Expression)extendedOperand);
                }
 
-               Expression left = (Expression)operands.getFirst();
+               Expression left = operands.getFirst();
                NumericKind leftKind = this.kind(left.resolveTypeBinding(), left);
                Expr leftValue = this.expression(left, false, depth + 1);
 
                for (int index = 1; index < operands.size(); index++) {
-                  Expression right = (Expression)operands.get(index);
+                  Expression right = operands.get(index);
                   NumericKind rightKind = this.kind(right.resolveTypeBinding(), right);
                   boolean shift = operation == NumericOperation.SHIFT_LEFT
                      || operation == NumericOperation.SHIFT_RIGHT
@@ -1710,11 +1710,13 @@ public final class JavaComputationExtractor {
 
    private static final class Rejected extends RuntimeException {
       private static final long serialVersionUID = 1L;
-      final ASTNode node;
+      final int offset;
+      final int length;
 
       Rejected(String diagnostic, ASTNode node) {
          super(diagnostic);
-         this.node = node;
+         this.offset = node.getStartPosition();
+         this.length = node.getLength();
       }
    }
 }

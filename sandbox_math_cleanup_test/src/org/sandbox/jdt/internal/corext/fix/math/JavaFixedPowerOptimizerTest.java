@@ -47,7 +47,7 @@ class JavaFixedPowerOptimizerTest {
         var fixture=new JavaImmutableValueTest();fixture.directory=directory;String source=source();var ast=fixture.parse(source);
         var options=JavaValueAlgebraProofTest.options();var edits=new ArrayList<MathematicalAnalysis.Replacement>();var evidence=new ArrayList<MathematicalAnalysis.VerifiedRegion>();var diagnostics=new ArrayList<MathematicalAnalysis.Diagnostic>();
         var checks=new java.util.concurrent.atomic.AtomicInteger();
-        try(var context=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
+        try(var _=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
             for(var work:List.of(new JavaValueSourceSummary.Work(100,options,()->false),new JavaValueSourceSummary.Work(options.workBudget(),options,()->true),new JavaValueSourceSummary.Work(options.workBudget(),options,()->checks.incrementAndGet()>1000))) {
                 JavaFixedPowerOptimizer.optimize(ast,source,options,null,-1,0,Map.of(),fixture.environment(),edits,evidence,diagnostics,work);assertTrue(edits.isEmpty());
             }

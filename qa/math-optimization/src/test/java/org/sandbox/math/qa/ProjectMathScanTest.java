@@ -7,8 +7,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.Properties;
 import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
 import javax.tools.ToolProvider;
 import org.junit.jupiter.api.Test;
@@ -92,6 +94,32 @@ class ProjectMathScanTest {
                     "-d", Files.createDirectory(output.resolve(variant + "-classes")).toString(), source.toString()));
         }
     }
+    @Test void oversizedSearchRegionsRemainLocalToTheirOwnCalculations() throws Exception {
+        String field = "org/bouncycastle/math/ec/custom/sec/SecT131Field.java";
+        String rainbow = "org/bouncycastle/pqc/legacy/rainbow/GF2Field.java";
+        Path output = directory.resolve("transport");
+        ProjectMathScan.main(new String[] { System.getProperty("sandbox.math.bc.mavenBinary"),
+                System.getProperty("sandbox.math.bc.mavenSources"), "qa/math-optimization/profiles/bc-mathematical.properties",
+                output.toString(), "b37ac84b1d5435ab7b8d166c16ab9f75e09f68f8ec50479bae433939b241b03f", "17", field, rainbow });
+        var report = new ObjectMapper().readTree(output.resolve("review.json").toFile());
+        assertEquals("COMPLETED", report.path("status").asText());
+        var file = report.path("files").get(0);
+        assertEquals(field, file.path("path").asText());
+        assertEquals(54, file.path("extractedRegions").asInt());
+        var rejected = java.util.stream.StreamSupport.stream(file.path("diagnostics").spliterator(), false)
+                .filter(d -> d.path("code").asText().equals("UNSUPPORTED"))
+                .filter(d -> d.path("message").asText().contains("expanded frontier AST exceeds transport bound"))
+                .map(d -> d.path("length").asInt()).toList();
+        assertEquals(java.util.List.of(1351, 1406), rejected);
+        var mixed = report.path("files").get(1);
+        assertEquals(rainbow, mixed.path("path").asText());
+        assertTrue(java.util.stream.StreamSupport.stream(mixed.path("diagnostics").spliterator(), false)
+                .anyMatch(d -> d.path("message").asText().contains("expanded frontier AST exceeds transport bound")));
+        assertTrue(java.util.stream.StreamSupport.stream(mixed.path("reviewCandidates").spliterator(), false)
+                .anyMatch(c -> c.path("offset").asInt() == 7271 && c.path("length").asInt() == 189),
+                "The proven scalar edit after an oversized region must still be emitted");
+    }
+
     @Test void maintainedCorpusProfilesAreCompleteAndPreserveTheirExplicitBudgets() throws Exception {
         for (String name : java.util.List.of("bc-strict", "bc-mathematical", "swt-strict")) {
             var options = ProjectMathScan.profile(Path.of("qa/math-optimization/profiles/" + name + ".properties"),
@@ -99,6 +127,30 @@ class ProjectMathScanTest {
             assertEquals(1_000_000, options.workBudget()); assertEquals(20_000, options.maxStates());
             assertEquals(5, options.timeoutSeconds());
             assertEquals(name.equals("bc-mathematical"), options.mathematicalOptIn());
+        }
+    }
+    @Test void pinnedBouncyCastleVersionedSourcesAllQualify() throws Exception {
+        String binary = System.getProperty("sandbox.math.bc.mavenBinary");
+        String sources = System.getProperty("sandbox.math.bc.mavenSources");
+        Path output = directory.resolve("versioned");
+        var args = new ArrayList<>(java.util.List.of(binary, sources,
+                "qa/math-optimization/profiles/bc-strict.properties", output.toString(),
+                "b37ac84b1d5435ab7b8d166c16ab9f75e09f68f8ec50479bae433939b241b03f", "17"));
+        try (var jar = new JarFile(sources)) {
+            args.addAll(jar.stream().map(JarEntry::getName)
+                    .filter(name -> name.startsWith("META-INF/versions/") && name.endsWith(".java"))
+                    .toList());
+        }
+        assertEquals(27, args.size() - 6);
+        ProjectMathScan.main(args.toArray(String[]::new));
+        var report = new ObjectMapper().readTree(output.resolve("review.json").toFile());
+        assertEquals("COMPLETED", report.path("status").asText());
+        assertEquals(27, report.path("parsedFiles").asInt());
+        assertEquals(0, report.path("parseErrorFiles").asInt());
+        assertTrue(report.path("bcJava17UsesRuntimeApi").asBoolean());
+        for (var entry : report.path("files")) {
+            int release = entry.path("targetJava").asInt();
+            assertEquals(release == 17 ? "running JDK" : "javac --release " + release, entry.path("platformApi").asText());
         }
     }
     private Path profile() throws Exception {

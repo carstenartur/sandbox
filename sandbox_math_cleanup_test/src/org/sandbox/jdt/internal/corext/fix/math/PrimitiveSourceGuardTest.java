@@ -72,7 +72,7 @@ class PrimitiveSourceGuardTest {
         Files.writeString(helper, "class Helper { static void error() { return; } }");
         assertFalse(checkpoint.current(), "Changed throwing helper source invalidates Apply");
         var fresh = parse(source, environment);
-        try (var context = JavaSourceContext.open(fresh, source, environment, new NullProgressMonitor(), options())) {
+        try (var _ = JavaSourceContext.open(fresh, source, environment, new NullProgressMonitor(), options())) {
             assertFalse(refined(fresh, source).stream().anyMatch(r -> nonnegative(r, "x")));
         }
     }
@@ -120,7 +120,7 @@ class PrimitiveSourceGuardTest {
         for(int i=0;i<500;i++) source.append("void m").append(i).append("() {}");
         source.append("int f(int x) { if(x<0) throw new IllegalArgumentException(); return 3-(x%4); } }");
         var ast=parse(source.toString(),null);
-        try(var context=JavaSourceContext.open(ast,source.toString(),null,new NullProgressMonitor(),options(),100)) {
+        try(var _=JavaSourceContext.open(ast,source.toString(),null,new NullProgressMonitor(),options(),100)) {
             assertFalse(refined(ast,source.toString()).stream().anyMatch(r->nonnegative(r,"x")),
                     "Finding a late region may not bypass metering of preceding sibling nodes");
         }
@@ -131,7 +131,7 @@ class PrimitiveSourceGuardTest {
     }
     private static List<JavaComputationRegion> extract(String source) {
         var ast = parse(source, null);
-        try (var context = JavaSourceContext.open(ast, source, null, new NullProgressMonitor(), options())) {
+        try (var _ = JavaSourceContext.open(ast, source, null, new NullProgressMonitor(), options())) {
             return refined(ast, source);
         }
     }

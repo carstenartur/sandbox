@@ -7,7 +7,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.net.URI;
 import java.security.MessageDigest;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
@@ -29,6 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /** Real project Apply receipts and complete upstream test evidence share one Maven authority. */
 class JdtMathQualificationTest {
@@ -39,13 +39,13 @@ class JdtMathQualificationTest {
 
     @Test void receiptMustMatchTheObservedSource() throws Exception {
         var fixture = receipt();
-        ((Map<String,Object>) ((List<?>) fixture.get("files")).getFirst()).put("observedSourceSha256", "stale");
+        fixture.withObject("/files/0").put("observedSourceSha256", "stale");
         assertThrows(AssertionError.class, () -> checkFixture(fixture));
     }
 
     @Test void receiptRequiresCompleteUniqueSourceScope() throws Exception {
-        var missing = receipt(); missing.put("files", List.of());
-        var duplicate = receipt(); var files = (List<Object>) duplicate.get("files"); files.add(files.getFirst());
+        var missing = receipt(); missing.withArrayProperty("files").removeAll();
+        var duplicate = receipt(); var files = duplicate.withArrayProperty("files"); files.add(files.get(0));
         assertAll(() -> assertThrows(AssertionError.class, () -> checkFixture(missing)),
                 () -> assertThrows(AssertionError.class, () -> checkFixture(duplicate)));
     }
@@ -140,7 +140,7 @@ class JdtMathQualificationTest {
             var originals = new HashMap<String,Map<String,String>>();
             for (String project : projects) originals.put(project, sources(repository.resolve(project)));
             JSON.writeValue(output.resolve("original-source-hashes.json").toFile(), originals);
-            Process process = new ProcessBuilder("bash", "qa/math-optimization/run-jdt-math-before-after.sh", temporary.toString(),
+            Process process = new ProcessBuilder("bash", "qa/math-optimization/run-jdt-math-before-after.sh", releng.directory().getParent().toString(),
                     product.toString(), output.toString(), property("maven"), family).redirectErrorStream(true).redirectOutput(output.resolve("runner.log").toFile()).start();
             int exit;
             try { assertTrue(process.waitFor(340, TimeUnit.MINUTES), "Upstream qualification timed out"); exit = process.exitValue(); }
@@ -257,15 +257,18 @@ class JdtMathQualificationTest {
     }
     private static String property(String name) { String value = System.getProperty("sandbox.math.jdt." + name); assertNotNull(value, name); assertFalse(value.isBlank(), name); return value; }
 
-    private Map<String,Object> receipt() throws Exception {
+    private ObjectNode receipt() throws Exception {
         Path file = temporary.resolve("demo/src/A.java"); Files.createDirectories(file.getParent()); Files.writeString(file, "class A {}\n");
         String hash = hash(file);
-        var entry = new HashMap<String,Object>(Map.of("path", "/demo/src/A.java", "sourceSha256", hash,
-                "afterSha256", hash, "observedSourceSha256", hash, "applicationStatus", "ORIGINAL", "changes", List.of()));
-        return new HashMap<>(Map.of("project", "demo", "mode", "apply", "status", "SUCCESS", "sdkSha256", "sdk",
-                "adapterBundleSha256", "adapter", "failures", List.of(), "files", new ArrayList<>(List.of(entry))));
+        ObjectNode receipt = JSON.createObjectNode().put("project", "demo").put("mode", "apply")
+                .put("status", "SUCCESS").put("sdkSha256", "sdk").put("adapterBundleSha256", "adapter");
+        receipt.putArray("failures");
+        receipt.putArray("files").addObject().put("path", "/demo/src/A.java").put("sourceSha256", hash)
+                .put("afterSha256", hash).put("observedSourceSha256", hash).put("applicationStatus", "ORIGINAL")
+                .putArray("changes");
+        return receipt;
     }
-    private int checkFixture(Map<String,Object> receipt) throws Exception {
+    private int checkFixture(ObjectNode receipt) throws Exception {
         Path report = temporary.resolve("receipt.json"); JSON.writeValue(report.toFile(), receipt);
         return verifyReceipt(report, "demo", temporary.resolve("demo"), Map.of("src/A.java", hash(temporary.resolve("demo/src/A.java"))), "sdk", "adapter");
     }

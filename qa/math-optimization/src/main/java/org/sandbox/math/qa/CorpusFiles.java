@@ -14,6 +14,8 @@ import java.util.jar.JarFile;
 
 /** Portable, exact source selection. An absent or unsafe input is never a successful scan. */
 final class CorpusFiles {
+    static final String VERSION_PREFIX = "META-INF/versions/";
+
     private CorpusFiles() { }
     static List<String> select(JarFile jar, List<String> requested) throws IOException {
         var available = new TreeSet<String>();
@@ -31,12 +33,34 @@ final class CorpusFiles {
         return unique.stream().sorted().toList();
     }
     static Path relative(String name) throws IOException {
-        if (name.isBlank() || !name.endsWith(".java") || name.indexOf('\\') >= 0 || name.indexOf(':') >= 0
-                || name.startsWith("/") || name.contains("//")) throw new IOException("Unsafe Java entry: " + name);
+        if (!name.endsWith(".java")) throw new IOException("Expected a Java entry: " + name);
+        return safePath(name);
+    }
+
+    static Path safePath(String name) throws IOException {
+        if (name.isBlank() || name.indexOf('\\') >= 0 || name.indexOf(':') >= 0
+                || name.startsWith("/") || name.contains("//")) throw new IOException("Unsafe archive entry: " + name);
         Path path = Path.of(name);
-        for (Path part : path) if (part.toString().equals("..") || part.toString().equals(".")) throw new IOException("Unsafe Java entry: " + name);
-        if (path.isAbsolute()) throw new IOException("Absolute Java entry: " + name);
+        for (Path part : path) if (part.toString().equals("..") || part.toString().equals(".")) throw new IOException("Unsafe archive entry: " + name);
+        if (path.isAbsolute()) throw new IOException("Absolute archive entry: " + name);
         return path;
+    }
+
+    record LayerEntry(int release, String unitName) {
+        static LayerEntry of(String entry) throws IOException {
+            if (!entry.startsWith(VERSION_PREFIX)) return new LayerEntry(0, entry);
+            int slash = entry.indexOf('/', VERSION_PREFIX.length());
+            if (slash < 0) throw new IOException("Missing versioned entry name: " + entry);
+            try {
+                String version = entry.substring(VERSION_PREFIX.length(), slash);
+                int release = Integer.parseInt(version);
+                if (release < 9 || !Integer.toString(release).equals(version))
+                    throw new IOException("Invalid archive release: " + entry);
+                return new LayerEntry(release, entry.substring(slash + 1));
+            } catch (NumberFormatException invalid) {
+                throw new IOException("Invalid archive release: " + entry, invalid);
+            }
+        }
     }
     static String sha256(Path path) throws IOException {
         try {

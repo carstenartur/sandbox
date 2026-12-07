@@ -259,6 +259,8 @@ final class PinnedFilePreviewDriver {
         bot.waitUntil(new DefaultCondition() {
             private List<PreviewViewport> previous;
             private byte[] previousImage;
+            private String positionState = "not polled";
+            private String imageState = "not compared";
 
             @Override public boolean test() throws Exception {
                 boolean captured = UIThreadRunnable.syncExec(shell.display, (Result<Boolean>) () -> {
@@ -267,7 +269,13 @@ final class PinnedFilePreviewDriver {
                     var before = previewViewports(shell.widget);
                     boolean positioned = positionComparisonForCapture(shell.widget, positionComparison);
                     var after = previewViewports(shell.widget);
-                    boolean settled = positioned && before.equals(after) && after.equals(previous);
+                    boolean viewportUnchanged = before.equals(after);
+                    boolean consecutiveViewport = after.equals(previous);
+                    Control focus = shell.display.getFocusControl();
+                    positionState = "positioned=" + positioned + ", viewportUnchanged=" + viewportUnchanged
+                            + ", consecutiveViewport=" + consecutiveViewport + ", focus="
+                            + (focus == null ? "none" : focus.getClass().getName());
+                    boolean settled = positioned && viewportUnchanged && consecutiveViewport;
                     previous = after;
                     if (settled) {
                         assertTrue(SWTUtils.captureScreenshot(temp.toString(), area));
@@ -276,18 +284,21 @@ final class PinnedFilePreviewDriver {
                 });
                 if (!captured) {
                     previousImage = null;
+                    imageState = "not compared";
                     return false;
                 }
                 // Compare connectors can still repaint without changing a source viewport.
                 // Consecutive SWTBot polls allow queued native painting to run between captures.
                 byte[] currentImage = Files.readAllBytes(temp);
                 boolean stable = previousImage != null && MessageDigest.isEqual(previousImage, currentImage);
+                imageState = Boolean.toString(stable);
                 previousImage = currentImage;
                 return stable;
             }
 
             @Override public String getFailureMessage() {
-                return "The requested comparison position and native painting did not settle after window remapping";
+                return "The requested comparison position and native painting did not settle after window remapping: "
+                        + positionState + ", imageStable=" + imageState;
             }
         });
     }
@@ -299,6 +310,10 @@ final class PinnedFilePreviewDriver {
     static boolean positionComparisonForCapture(Shell shell, BooleanSupplier positionComparison, Runnable updateDisplay) {
         boolean positioned = positionComparison.getAsBoolean();
         var requested = previewViewports(shell);
+        // Direct StyledText scrolling does not invalidate the separate Compare canvases.
+        // Repaint them at the requested position before accepting stable image bytes.
+        Rectangle area = shell.getClientArea();
+        shell.redraw(0, 0, area.width, area.height, true);
         updateDisplay.run();
         return positioned && requested.equals(previewViewports(shell));
     }

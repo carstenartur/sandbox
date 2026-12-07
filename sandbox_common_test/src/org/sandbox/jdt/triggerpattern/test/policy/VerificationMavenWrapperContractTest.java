@@ -216,6 +216,66 @@ class VerificationMavenWrapperContractTest {
         assertTrue(script.contains("[[ \"$comparison_status\" == 0 ]]"));
     }
 
+    @Test
+    void swtCanSeedItsCacheFromSuccessfulMathematicsDependencies() throws IOException {
+        assertSwtMathematicsSeed(workflow("benchmark.yml"));
+    }
+
+    @Test
+    void swtSeedRequiresMatchingPathsSuccessfulTestsAndColdFallback() throws IOException {
+        String original = workflow("benchmark.yml");
+        assertSwtMathematicsSeed(original);
+        String save = step(original, "Save resolved mathematics dependencies for SWT");
+        assertThrows(AssertionError.class, () -> assertSwtMathematicsSeed(original.replace(save,
+                save.replace("~/.m2/repository", "/home/runner/.m2/repository"))));
+        assertThrows(AssertionError.class, () -> assertSwtMathematicsSeed(original.replace(save,
+                save.replace("if: ", "if: always() && "))));
+        assertThrows(AssertionError.class, () -> assertSwtMathematicsSeed(original.replace(
+                "${{ needs.guarded-root.outputs.swt-qa-cache }}", "")));
+        assertThrows(AssertionError.class, () -> assertSwtMathematicsSeed(original.replace(
+                "!cancelled() && needs.benchmark-scope.result", "success() && needs.benchmark-scope.result")));
+    }
+
+    private static void assertSwtMathematicsSeed(String workflow) {
+        String swt = job(workflow, "swt-before-after");
+        String producer = job(workflow, "guarded-root");
+        String lookup = step(producer, "Look up the SWT mathematics dependency seed");
+        String save = step(producer, "Save resolved mathematics dependencies for SWT");
+        String restore = repositoryCache(swt);
+        for (String archive : new String[] { lookup, save, restore })
+            assertTrue(archive.lines().anyMatch(line -> line.strip().equals("path: ~/.m2/repository")),
+                    "The literal input path participates in the Actions cache version");
+        for (String optional : new String[] { lookup, save })
+            assertTrue(optional.contains("continue-on-error: true"));
+        assertTrue(lookup.contains("uses: actions/cache/restore@v6") && lookup.contains("lookup-only: true"));
+        assertTrue(lookup.contains("id: qa-seed") && lookup.contains("key: maven-swt-qa-v1-"));
+        assertTrue(lookup.contains("'qa/math-optimization/pom.xml'")
+                && lookup.contains("'qa/regelsuche-sdk-bootstrap/pom.xml'"));
+        assertTrue(save.contains("uses: actions/cache/save@v6"));
+        assertTrue(save.contains("if: steps.qa-seed.outputs.cache-hit != 'true'"
+                + " && steps.qa-seed.outputs.cache-primary-key != ''"));
+        String key = "${{ steps.qa-seed.outputs.cache-primary-key }}";
+        assertTrue(save.contains("key: " + key) && producer.contains("swt-qa-cache: " + key));
+        String qualification = step(producer, "Check benchmark isolation, exact outputs and artifact freshness");
+        assertTrue(producer.indexOf(qualification) < producer.indexOf(save));
+        assertTrue(swt.contains("needs: [benchmark-scope, guarded-root]"));
+        String eligible = "if: ${{ !cancelled() && needs.benchmark-scope.result == 'success'"
+                + " && needs.benchmark-scope.outputs.run == 'true' }}";
+        assertTrue(swt.lines().map(String::strip).anyMatch(eligible::equals),
+                "A failed seed producer must not skip an otherwise qualifying SWT job");
+        int seed = restore.indexOf("${{ needs.guarded-root.outputs.swt-qa-cache }}");
+        assertTrue(seed >= 0 && seed < restore.indexOf("maven-verification-v1-"),
+                "Prefer the exact resolved QA seed before an incomplete generic build archive");
+        assertTrue(swt.indexOf(restore) < swt.indexOf(step(swt, "Provision the pinned mathematics SDK")));
+    }
+
+    private static String job(String workflow, String name) {
+        var match = Pattern.compile("(?ms)^  " + Pattern.quote(name) + ":.*?(?=^  [\\w-]+:|\\z)")
+                .matcher(workflow);
+        assertTrue(match.find(), "Missing workflow job: " + name);
+        return match.group();
+    }
+
     private static String repositoryCache(String workflow) {
         return Stream.of(workflow.split("(?m)(?=^[ ]*- (?:name|uses): )"))
                 .filter(block -> block.contains("path: ~/.m2/repository"))

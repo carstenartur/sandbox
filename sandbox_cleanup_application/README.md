@@ -145,6 +145,7 @@ Archive the JSON report and stderr when diagnosing CI failures.
 
 ## Safety and limitations
 
+- When handing a headless workspace to another Eclipse process, add `--launcher.appendVmargs` before `-application` and append `-vmargs -Dsandbox.cleanup.awaitWorkspaceJobs=true` after the source paths. The cleanup application then waits for JDT indexing, automatic builds and active PDE classpath updates before releasing the workspace.
 - Keep source under version control and start with `check` or `diff`.
 - A file outside the workspace is an error, not a successful skip.
 - Cleanup behavior depends on resolved Eclipse projects, classpaths, bindings, and installed cleanup bundles.
