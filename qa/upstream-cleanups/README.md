@@ -70,6 +70,12 @@ aggregate jobs request only the matrix's exact QA key. Cache misses or cache
 service errors use ordinary Maven resolution; the 12 GB space gates remain.
 The jobs limit Gradle to one worker to bound concurrent test-fork memory and
 retain failure evidence. Maven/JUnit enforces the following phases:
+The successful matrix also publishes the Gradle module cache and pinned wrapper
+distribution as one immutable artifact for that run. Each native worker restores
+them into a fresh private Gradle home and resolves dependencies offline. Project
+outputs, build caches, init scripts and user properties stay outside this archive.
+The existing compiler, classpath, test, checkout and checkpoint verification
+also applies to these offline builds.
 
 | Phase | Required work | Successful status |
 | --- | --- | --- |

@@ -333,6 +333,7 @@ final class NativeBouncyCastle {
         assertFalse(Files.exists(results), "Refuse stale native test results: " + results);
         var command = new ArrayList<String>();
         command.add(System.getProperty("sandbox.cleanup.gradle", checkout.resolve("gradlew").toString()));
+        if (Boolean.getBoolean("sandbox.cleanup.gradleOffline")) command.add("--offline");
         command.addAll(List.of("--no-daemon", "--no-parallel", "--no-configuration-cache", "--no-build-cache",
                 "--console=plain", "--stacktrace", "--rerun-tasks", "--max-workers="
                 + Integer.getInteger("sandbox.cleanup.workers", Runtime.getRuntime().availableProcessors()),

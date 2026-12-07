@@ -547,6 +547,8 @@ jobs:
       - name: Execute full native baseline and all 1178 cleanup pairs
         id: matrix
         working-directory: sandbox
+        env:
+          GRADLE_USER_HOME: ${{ runner.temp }}/bc-gradle-home
         run: >-
           dbus-run-session -- xvfb-run -a -s '-screen 0 1280x1024x24 -noreset'
           ./mvnw --batch-mode --no-transfer-progress -f qa/upstream-cleanups/pom.xml
@@ -563,6 +565,22 @@ jobs:
         with:
           path: ~/.m2/repository
           key: ${{ steps.qa_cache_identity.outputs.key }}
+      - name: Package the resolved Gradle modules and pinned wrapper distribution
+        if: steps.matrix.outputs.window_count > 0
+        env:
+          GRADLE_USER_HOME: ${{ runner.temp }}/bc-gradle-home
+        run: >-
+          bash sandbox/qa/upstream-cleanups/transfer-bc-gradle-inputs.sh pack
+          "$GRADLE_USER_HOME" "$RUNNER_TEMP/bc-gradle-inputs.tar"
+      - name: Publish the Gradle inputs for this matrix
+        if: steps.matrix.outputs.window_count > 0
+        uses: actions/upload-artifact@v7
+        with:
+          name: bc-gradle-inputs
+          path: ${{ runner.temp }}/bc-gradle-inputs.tar
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 35
       - name: Publish the sealed successful matrix checkpoint
         uses: actions/upload-artifact@v7
         with:

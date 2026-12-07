@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 import org.eclipse.jgit.api.Git;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,6 +23,42 @@ import org.junit.jupiter.params.provider.ValueSource;
 class BouncyCastleStorageTest {
     private record Fixture(Path directory, String commit, String tree, long files, long bytes,
             Map<Path, String> fingerprints) { }
+
+    @Test
+    @EnabledOnOs(OS.LINUX)
+    void transfersOnlyGradleDependenciesAndTheExecutableWrapper(@TempDir Path temporary) throws Exception {
+        Path source = Files.createDirectory(temporary.resolve("producer"));
+        Path copied = temporary.resolve("consumer");
+        Path jar = Path.of("caches/modules-2/files-2.1/example.jar");
+        Path metadata = Path.of("caches/modules-2/metadata-2.107/descriptors.bin");
+        Path wrapper = Path.of("wrapper/dists/pinned/bin/gradle");
+        List<Path> included = List.of(jar, metadata, wrapper);
+        List<Path> excluded = List.of(Path.of("init.gradle"), Path.of("gradle.properties"),
+                Path.of("caches/build-cache-1/output"), Path.of("caches/modules-2/modules-2.lock"),
+                Path.of("caches/modules-2/gc.properties"), Path.of("wrapper/dists/pinned/dist.zip.lck"));
+        for (var paths : List.of(included, excluded)) {
+            for (Path path : paths) {
+                Files.createDirectories(source.resolve(path).getParent());
+                Files.writeString(source.resolve(path), path.toString());
+            }
+        }
+        assertTrue(source.resolve(wrapper).toFile().setExecutable(true));
+        Path archive = temporary.resolve("transfer.tar");
+        assertEquals(0, transferGradle("pack", source, archive));
+        // Refuse to overlay a populated home, preserving the archive for a retry.
+        assertNotEquals(0, transferGradle("restore", source, archive));
+        assertTrue(Files.exists(archive));
+        assertEquals(0, transferGradle("restore", copied, archive));
+        for (Path path : included) assertArrayEquals(Files.readAllBytes(source.resolve(path)), Files.readAllBytes(copied.resolve(path)));
+        for (Path path : excluded) assertFalse(Files.exists(copied.resolve(path)), path.toString());
+        assertTrue(Files.isExecutable(copied.resolve(wrapper)));
+        assertFalse(Files.exists(archive));
+    }
+
+    private static int transferGradle(String operation, Path home, Path archive) throws Exception {
+        Path script = Path.of(System.getProperty("sandbox.cleanup.repo"), "qa", "upstream-cleanups", "transfer-bc-gradle-inputs.sh");
+        return new ProcessBuilder("bash", script.toString(), operation, home.toString(), archive.toString()).inheritIO().start().waitFor();
+    }
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})

@@ -39,15 +39,29 @@ runs:
         name: bc-matrix-checkpoint
         path: bc-checkpoint
         digest-mismatch: error
+    - name: Download the Gradle inputs resolved by the successful matrix
+      uses: actions/download-artifact@v8
+      with:
+        name: bc-gradle-inputs
+        path: ${{ runner.temp }}/bc-gradle-transfer
+        digest-mismatch: error
+    - name: Restore the modules and wrapper into a fresh Gradle home
+      shell: bash
+      env:
+        GRADLE_USER_HOME: ${{ runner.temp }}/bc-gradle-home
+      run: >-
+        bash sandbox/qa/upstream-cleanups/transfer-bc-gradle-inputs.sh restore
+        "$GRADLE_USER_HOME" "$RUNNER_TEMP/bc-gradle-transfer/bc-gradle-inputs.tar"
     - name: Verify fresh context and execute all eleven native test tasks
       shell: bash
       working-directory: sandbox
       env:
+        GRADLE_USER_HOME: ${{ runner.temp }}/bc-gradle-home
         DELTA: ${{ inputs.delta }}
         CHECKPOINT_SHA: ${{ inputs.checkpoint-sha }}
       run: >-
         ./mvnw --batch-mode --no-transfer-progress -f qa/upstream-cleanups/pom.xml
-        -Dsandbox.cleanup.family=bc -Dsandbox.cleanup.bcPhase=native
+        -Dsandbox.cleanup.family=bc -Dsandbox.cleanup.bcPhase=native -Dsandbox.cleanup.gradleOffline=true
         -Dsandbox.cleanup.workers=1
         -Dsandbox.cleanup.delta="$DELTA"
         -Dsandbox.cleanup.checkpoint="$GITHUB_WORKSPACE/bc-checkpoint"
