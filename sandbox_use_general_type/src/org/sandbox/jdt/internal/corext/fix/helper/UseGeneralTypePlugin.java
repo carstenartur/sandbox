@@ -208,7 +208,15 @@ public class UseGeneralTypePlugin {
 				if (target >= actual) {
 					return target == actual;
 				}
-				var symbols = JRTUtil.getCtSym(image.toPath().getParent().getParent());
+				var libraryDirectory = image.toPath().getParent();
+				if (libraryDirectory == null) {
+					return false;
+				}
+				var jdkHome = libraryDirectory.getParent();
+				if (jdkHome == null) {
+					return false;
+				}
+				var symbols = JRTUtil.getCtSym(jdkHome);
 				String binary = type.getFullyQualifiedName('$').replace('.', '/') + ".sig"; //$NON-NLS-1$
 				return symbols.getFullPath(CtSym.getReleaseCode(release), binary, root.getElementName()) != null;
 			} catch (IOException | IllegalArgumentException exception) {
