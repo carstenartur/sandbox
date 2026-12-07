@@ -133,6 +133,8 @@ jobs:
           key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
           restore-keys: |
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
+            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-
+            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-
             ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml', 'sandbox_target/*.target') }}
             ${{ runner.os }}-maven-
 
@@ -236,6 +238,8 @@ jobs:
           key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
           restore-keys: |
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
+            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
+            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-
             ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml', 'sandbox_target/*.target') }}
             ${{ runner.os }}-maven-
 
