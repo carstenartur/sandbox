@@ -14,6 +14,7 @@ import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.Path;
 import org.eclipse.jdt.core.IAccessRule;
 import org.eclipse.jdt.core.IClasspathAttribute;
+import org.eclipse.jdt.core.IClasspathEntry;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.dom.AST;
@@ -117,6 +118,41 @@ public class UseGeneralTypeBindingSafetyTest {
 				Arguments.of("Base", IAccessRule.K_NON_ACCESSIBLE), //$NON-NLS-1$
 				Arguments.of("Hidden", IAccessRule.K_DISCOURAGED), //$NON-NLS-1$
 				Arguments.of("Hidden", IAccessRule.K_NON_ACCESSIBLE)); //$NON-NLS-1$
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { JavaCore.VERSION_1_8, JavaCore.VERSION_11, JavaCore.VERSION_17, JavaCore.VERSION_25 })
+	void releaseTargetMustExposeWidenedPlatformType(String release) throws Exception {
+		var project = context.getJavaProject();
+		// Use the running modular JDK, not the Java 8 fixture's historical stubs.
+		project.setRawClasspath(new IClasspathEntry[] {
+				JavaCore.newSourceEntry(context.getSourceFolder().getPath()),
+				JavaCore.newContainerEntry(new Path("org.eclipse.jdt.launching.JRE_CONTAINER")) }, null); //$NON-NLS-1$
+		var options = project.getOptions(true);
+		JavaCore.setComplianceOptions(release, options);
+		options.put(JavaCore.COMPILER_RELEASE, JavaCore.ENABLED);
+		project.setOptions(options);
+		ICompilationUnit unit = create("Owner.java", """
+				package test;
+				import java.util.ArrayList;
+				import java.util.Random;
+				class Owner {
+				    int sample() {
+				        Random random = new Random();
+				        return random.nextInt(10);
+				    }
+				    int size() {
+				        ArrayList<String> values = new ArrayList<>();
+				        values.add("x");
+				        return values.size();
+				    }
+				}
+				"""); //$NON-NLS-1$
+		String output = applyAndUndo(unit, unit);
+		boolean available = JavaCore.VERSION_17.equals(release) || JavaCore.VERSION_25.equals(release);
+		assertEquals(available, output.contains("RandomGenerator random"), output); //$NON-NLS-1$
+		assertEquals(!available, output.contains("Random random"), output); //$NON-NLS-1$
+		assertTrue(output.contains("List<String> values"), output); //$NON-NLS-1$
 	}
 
 	@Test

@@ -179,7 +179,7 @@ class InstanceMethodExpansionTest {
             var unit = parse(source); var calls = new ArrayList<MethodInvocation>();
             unit.accept(new ASTVisitor(){@Override public boolean visit(MethodInvocation call){calls.add(call);return true;}});
             Files.writeString(directory.resolve("Helper.java"), originalHelper.replace("final ", ""));
-            try (var context = JavaSourceContext.open(unit, source, environment(), null, options())) {
+            try (var _ = JavaSourceContext.open(unit, source, environment(), null, options())) {
                 assertNull(JavaScalarMethodBody.resolve(unit, calls.getFirst(), false, true));
             }
         }

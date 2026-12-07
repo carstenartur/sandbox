@@ -1,4 +1,4 @@
-/*******************************************************************************
+/* *****************************************************************************
  * Copyright (c) 2026 Carsten Hammer.
  * This program and the accompanying materials are made available under the
  * terms of the Eclipse Public License 2.0 at https://www.eclipse.org/legal/epl-2.0/
@@ -133,11 +133,11 @@ class JavaComputationRoundTripTest {
       Document var3 = new Document(var1);
       var2.newEdit().apply(var3);
       Assertions.assertEquals(6, this.invoke(var3.get(), 6));
-      InvocationTargetException var4 = (InvocationTargetException)Assertions.assertThrows(
+      InvocationTargetException var4 = Assertions.assertThrows(
          InvocationTargetException.class, () -> this.invoke(var3.get(), 2147483647)
       );
       Assertions.assertInstanceOf(ArithmeticException.class, var4.getCause());
-      Assertions.assertTrue(((MathematicalAnalysis.Replacement)var2.replacements().getFirst()).description().contains("CHECKED_THROW"));
+      Assertions.assertTrue(var2.replacements().getFirst().description().contains("CHECKED_THROW"));
    }
 
    @Test
@@ -221,12 +221,12 @@ class JavaComputationRoundTripTest {
       Document var3 = new Document(var1);
       var2.newEdit().apply(var3);
       Assertions.assertEquals(37, this.invoke(var3.get(), BigInteger.class, BigInteger.valueOf(37L)));
-      InvocationTargetException var4 = (InvocationTargetException)Assertions.assertThrows(
+      InvocationTargetException var4 = Assertions.assertThrows(
          InvocationTargetException.class, () -> this.invoke(var3.get(), BigInteger.class, null)
       );
       Assertions.assertInstanceOf(NullPointerException.class, var4.getCause());
-      Assertions.assertFalse(((MathematicalAnalysis.VerifiedRegion)var2.evidence().getFirst()).cost().estimatedRuntimeImprovement());
-      Assertions.assertTrue(((MathematicalAnalysis.VerifiedRegion)var2.evidence().getFirst()).cost().checkWork() >= 5L);
+      Assertions.assertFalse(var2.evidence().getFirst().cost().estimatedRuntimeImprovement());
+      Assertions.assertTrue(var2.evidence().getFirst().cost().checkWork() >= 5L);
    }
 
    @Test
@@ -289,7 +289,7 @@ class JavaComputationRoundTripTest {
       );
       Assertions.assertFalse(var2.changed());
       Assertions.assertTrue(var2.diagnostics().stream().anyMatch(var0 -> var0.message().contains("BIG_INTEGER_SUPPORTED_RANGE_NOT_PROVED")));
-      InvocationTargetException var3 = (InvocationTargetException)Assertions.assertThrows(InvocationTargetException.class, () -> this.invoke(var1, 4));
+      InvocationTargetException var3 = Assertions.assertThrows(InvocationTargetException.class, () -> this.invoke(var1, 4));
       Assertions.assertInstanceOf(ArithmeticException.class, var3.getCause());
    }
 

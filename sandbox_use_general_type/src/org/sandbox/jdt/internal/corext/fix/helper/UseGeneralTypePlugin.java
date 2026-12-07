@@ -13,13 +13,16 @@
  *******************************************************************************/
 package org.sandbox.jdt.internal.corext.fix.helper;
 
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
 import org.eclipse.jdt.core.ICompilationUnit;
+import org.eclipse.jdt.core.IJavaElement;
 import org.eclipse.jdt.core.IType;
+import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTNode;
@@ -32,7 +35,10 @@ import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
 import org.eclipse.jdt.core.dom.VariableDeclarationStatement;
 import org.eclipse.jdt.core.dom.rewrite.ASTRewrite;
 import org.eclipse.jdt.core.dom.rewrite.ImportRewrite.ImportRewriteContext;
+import org.eclipse.jdt.internal.compiler.util.CtSym;
+import org.eclipse.jdt.internal.compiler.util.JRTUtil;
 import org.eclipse.jdt.internal.core.JavaProject;
+import org.eclipse.jdt.internal.core.JrtPackageFragmentRoot;
 import org.eclipse.jdt.internal.core.SearchableEnvironment;
 import org.eclipse.jdt.internal.corext.codemanipulation.ContextSensitiveImportRewriteContext;
 import org.eclipse.jdt.internal.corext.fix.CompilationUnitRewriteOperationsFixCore.CompilationUnitRewriteOperationWithSourceRange;
@@ -172,11 +178,42 @@ public class UseGeneralTypePlugin {
 	/** Queries the same combined classpath access rules that JDT applies to a new source reference. */
 	private static final class ProjectTypeAccess extends SearchableEnvironment {
 		private final Map<String, Boolean> unrestricted = new HashMap<>();
+		private final String targetRelease;
 
 		ProjectTypeAccess(JavaProject project, ICompilationUnit unit) throws JavaModelException {
 			super(project, unit.getOwner(), false, JavaProject.NO_RELEASE);
+			targetRelease = JavaCore.ENABLED.equals(project.getOption(JavaCore.COMPILER_RELEASE, true))
+					? project.getOption(JavaCore.COMPILER_COMPLIANCE, true) : null;
 			// Check both discouraged and forbidden references without changing compiler preferences.
 			checkAccessRestrictions = true;
+		}
+
+		// A binding from the running JDK may name an interface introduced after the
+		// requested --release. Check the owning runtime's historical symbol archive
+		// as well as the existing project classpath access rules.
+		private boolean availableInTargetRelease(IType type) {
+			if (targetRelease == null || !(type.getAncestor(IJavaElement.PACKAGE_FRAGMENT_ROOT)
+					instanceof JrtPackageFragmentRoot root)) {
+				return true;
+			}
+			String release = targetRelease.startsWith("1.") ? targetRelease.substring(2) : targetRelease; //$NON-NLS-1$
+			try {
+				var image = root.getPath().toFile();
+				String version = JRTUtil.getJdkRelease(image);
+				if (version == null) {
+					return false;
+				}
+				int target = Integer.parseInt(release);
+				int actual = Runtime.Version.parse(version).feature();
+				if (target >= actual) {
+					return target == actual;
+				}
+				var symbols = JRTUtil.getCtSym(image.toPath().getParent().getParent());
+				String binary = type.getFullyQualifiedName('$').replace('.', '/') + ".sig"; //$NON-NLS-1$
+				return symbols.getFullPath(CtSym.getReleaseCode(release), binary, root.getElementName()) != null;
+			} catch (IOException | IllegalArgumentException exception) {
+				return false;
+			}
 		}
 
 		boolean permits(ITypeBinding binding, Set<ITypeBinding> visited) {
@@ -198,7 +235,7 @@ public class UseGeneralTypePlugin {
 			if (!(binding.getTypeDeclaration().getJavaElement() instanceof IType type)
 					|| !unrestricted.computeIfAbsent(type.getHandleIdentifier(), key -> {
 						var answer = find(type.getTypeQualifiedName('.'), type.getPackageFragment().getElementName(), null);
-						return answer != null && answer.getAccessRestriction() == null;
+						return answer != null && answer.getAccessRestriction() == null && availableInTargetRelease(type);
 					})) {
 				return false;
 			}

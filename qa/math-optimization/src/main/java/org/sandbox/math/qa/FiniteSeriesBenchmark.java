@@ -2,9 +2,11 @@
 package org.sandbox.math.qa;
 
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -109,7 +111,7 @@ public class FiniteSeriesBenchmark {
             return (IntBinaryOperator) loader.loadClass("Invocation").getConstructor().newInstance();
         }
 
-        @TearDown(Level.Trial) @Override public void close() throws Exception {
+        @TearDown(Level.Trial) @Override public void close() throws IOException, URISyntaxException, NoSuchAlgorithmException {
             try {
                 if (compiled != null) { requireCurrent(); MathCorpusRunner.requireUnchangedImplementation(implementation); }
             } finally { cleanup(); }

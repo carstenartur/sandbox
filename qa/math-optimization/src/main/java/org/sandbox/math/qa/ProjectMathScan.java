@@ -2,10 +2,12 @@
 package org.sandbox.math.qa;
 
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -37,6 +39,7 @@ import de.regelsuche.sdk.optimization.ComputationOptimizer;
 public final class ProjectMathScan {
     private static final int MAX_SOURCE_BYTES = 8_000_000;
     private static final long MAX_CONTEXT_BYTES = 512_000_000L;
+    private static final String BC_1852_SOURCES_SHA256 = "b37ac84b1d5435ab7b8d166c16ab9f75e09f68f8ec50479bae433939b241b03f";
     private ProjectMathScan() { }
 
     public static void main(String[] args) throws Exception {
@@ -47,6 +50,7 @@ public final class ProjectMathScan {
         var options = profile(profile, Integer.parseInt(args[5]));
         var compilerOptions = Map.copyOf(StrictCompilerOptions.options(options.targetJava()));
         CorpusFiles.requireHash(archive, args[4]);
+        boolean bcJava17SourceTarget = BC_1852_SOURCES_SHA256.equals(args[4]);
         String binaryHash = CorpusFiles.sha256(binary), profileHash = CorpusFiles.sha256(profile);
         var runtime = runtimeInputs();
         var mapper = new ObjectMapper();
@@ -73,6 +77,12 @@ public final class ProjectMathScan {
                 writeSource(sourceRoot, path, text);
                 contextHashes.put(sourceRoot.resolve(CorpusFiles.relative(path)).toString(), hash(bytes));
             }
+            var views = new ArchiveSourceViews(output.resolve("versioned-context"), sourceRoot, binary,
+                    contextEntries, selected, contextHashes);
+            var releaseOptions = new HashMap<Integer, MathCleanUpOptions>();
+            var releaseCompilers = new HashMap<Integer, Map<String, String>>();
+            releaseOptions.put(options.targetJava(), options);
+            releaseCompilers.put(options.targetJava(), compilerOptions);
             Map<String, Object> receipt = new TreeMap<>();
             receipt.put("schema", "sandbox.project-math-scan/v1");
             receipt.put("startedAt", Instant.now().toString());
@@ -82,7 +92,10 @@ public final class ProjectMathScan {
             receipt.put("exportComputationTasks", exportTasks);
             receipt.put("javaRuntime", System.getProperty("java.runtime.version")); receipt.put("runtimeInputs", runtime);
             receipt.put("sourceContextFiles", contextHashes.size());
-            receipt.put("sourceContext", "shared archive sources; consulted definitions are rechecked before Apply");
+            receipt.put("sourceContext", "exact base sources and version-specific archive views; consulted definitions are rechecked before Apply");
+            receipt.put("sourceLanguage", "targetJava for base sources; the entry release for versioned sources");
+            receipt.put("platformApi", "running JDK for JDT bindings; javac --release also checks overlay APIs and named module descriptors");
+            receipt.put("bcJava17UsesRuntimeApi", bcJava17SourceTarget);
             receipt.put("reviewOnlyWarning", "review-only/ omits automatic contract documentation for manual upstream review. "
                     + "It is not the ordinary Apply output; the numerical contract, source premises and timing limitations remain in this report.");
             receipt.put("scope", "Source analysis and exact Apply/Undo only; no whole-library behavior, timing or constant-time qualification.");
@@ -101,26 +114,58 @@ public final class ProjectMathScan {
                 try (var input = jar.getInputStream(jar.getJarEntry(entry))) { bytes = input.readNBytes(MAX_SOURCE_BYTES + 1); }
                 if (bytes.length > MAX_SOURCE_BYTES) throw new IOException("Source entry exceeds explicit size bound: " + entry);
                 String source = StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString();
-                var ast = parse(source, entry, binary, sourceRoot, compilerOptions);
-                var problems = Arrays.stream(ast.getProblems()).filter(p -> p.isError())
-                        .map(p -> p.getSourceLineNumber() + ": " + p.getMessage()).toList();
+                var location = CorpusFiles.LayerEntry.of(entry);
+                var view = views.at(location.release());
+                int target = location.release() == 0 ? options.targetJava() : location.release();
+                var entryOptions = releaseOptions.computeIfAbsent(target, release -> MathCleanUpOptions.parse(options.toMap(), release));
+                var environment = view.environment(location.unitName(),
+                        releaseCompilers.computeIfAbsent(target, release -> Map.copyOf(StrictCompilerOptions.options(release))));
+                boolean moduleDescriptor = location.unitName().equals("module-info.java");
+                // BC's Java 17 overlay uses source/target 17 with the newer JDK's KEM API.
+                boolean checkRelease = location.release() > 0 && !(bcJava17SourceTarget && location.release() == 17) && !moduleDescriptor;
+                var ast = parse(source, environment, !moduleDescriptor);
+                var problems = new ArrayList<>(Arrays.stream(ast.getProblems()).filter(p -> p.isError())
+                        .map(p -> p.getSourceLineNumber() + ": " + p.getMessage()).toList());
+                var originalWarnings = new ArrayList<>(warnings(ast));
                 Map<String, Object> row = new TreeMap<>();
-                row.put("path", entry); row.put("sourceSha256", hash(bytes)); row.put("parseErrors", problems);
-                row.put("originalWarnings", warnings(ast));
+                row.put("path", entry); row.put("sourceSha256", hash(bytes));
+                row.put("targetJava", target);
+                row.put("compiler", "JDT");
+                row.put("platformApi", checkRelease || moduleDescriptor ? "javac --release " + target : "running JDK");
+                List<Map<String, Object>> releaseWarnings = List.of();
+                if (moduleDescriptor && problems.isEmpty()) {
+                    // Standalone JDT classpath bindings cannot assign the archive packages to this module.
+                    if (ast.getModule() == null) {
+                        problems.add("1: module-info.java must declare a module");
+                    } else {
+                        var module = ArchiveCompilerCheck.module(view.sourceRoot(), binary, ast.getModule().getName().getFullyQualifiedName(), target);
+                        row.put("compiler", "JDT syntax + javac module analysis");
+                        problems.addAll(module.errors());
+                        originalWarnings.addAll(module.warnings());
+                    }
+                }
+                if (checkRelease) {
+                    var release = ArchiveCompilerCheck.source(view, location.unitName(), source, target);
+                    row.put("compiler", "JDT + javac release analysis");
+                    problems.addAll(release.errors());
+                    releaseWarnings = release.warnings();
+                    originalWarnings.addAll(releaseWarnings);
+                }
+                row.put("parseErrors", problems);
+                row.put("originalWarnings", originalWarnings);
                 if (!problems.isEmpty()) {
                     errors++; row.put("status", "PARSE_ERROR"); rows.add(row); continue;
                 }
                 parsed++;
-                int extracted = new JavaComputationExtractor().extractRuntime(ast, source, options).regions().size();
+                int extracted = new JavaComputationExtractor().extractRuntime(ast, source, entryOptions).regions().size();
                 regions += extracted; row.put("extractedRegions", extracted);
                 if (exportTasks) {
-                    var tasks = new JavaComputationExtractor().extractTasks(ast, source, options);
+                    var tasks = new JavaComputationExtractor().extractTasks(ast, source, entryOptions);
                     row.put("computationTasks", tasks.tasks().stream().map(ProjectMathScan::taskSummary).toList());
                     row.put("computationTaskDiagnostics", tasks.diagnostics());
                 }
-                var environment = new MathematicalAnalysis.SourceEnvironment(entry, List.of(binary.toString()), List.of(sourceRoot.toString()), List.of("UTF-8"), compilerOptions);
                 long analysisStarted = System.nanoTime();
-                var analysis = MathematicalAnalysis.analyze(ast, source, options, new NullProgressMonitor(), -1, 0, environment);
+                var analysis = MathematicalAnalysis.analyze(ast, source, entryOptions, new NullProgressMonitor(), -1, 0, environment);
                 if (analysis.diagnostics().stream().anyMatch(d -> d.code().equals("CANCELLED"))) {
                     long elapsedMillis = (System.nanoTime() - analysisStarted) / 1_000_000L;
                     throw new InterruptedException("Analysis cancelled for " + entry + " after " + elapsedMillis
@@ -128,7 +173,7 @@ public final class ProjectMathScan {
                             + ", maxStates=" + options.maxStates() + ", parsedFiles=" + parsed + ")");
                 }
                 for (var dependency : analysis.sourceDependencies().receipts()) {
-                    if (!dependency.sha256().equals(contextHashes.get(dependency.identity())))
+                    if (!dependency.sha256().equals(views.sourceHash(dependency.identity(), contextHashes)))
                         throw new IOException("Definition differs from the supplied archive: " + dependency.identity());
                 }
                 row.put("sourceDependencies", analysis.sourceDependencies().receipts());
@@ -148,18 +193,22 @@ public final class ProjectMathScan {
                     var undo = analysis.newEdit().apply(document, TextEdit.CREATE_UNDO);
                     String generated = document.get(); undo.apply(document);
                     if (!source.equals(document.get())) throw new AssertionError("Exact Undo failed: " + entry);
-                    var generatedAst = parse(generated, entry, binary, sourceRoot, compilerOptions);
+                    var generatedAst = parse(generated, environment, true);
                     if (Arrays.stream(generatedAst.getProblems()).anyMatch(p -> p.isError()))
                         throw new AssertionError("Generated Java failed to parse: " + entry);
-                    row.put("generatedWarnings", warnings(generatedAst));
+                    var generatedWarnings = new ArrayList<>(warnings(generatedAst));
+                    if (checkRelease)
+                        generatedWarnings.addAll(checkReleaseOutput(view, location, generated, releaseWarnings));
+                    row.put("generatedWarnings", generatedWarnings);
                     row.put("afterSha256", hash(generated.getBytes(StandardCharsets.UTF_8)));
-                    row.put("reviewCandidates", MathReviewReport.ranked(analysis.evidence(), options));
+                    row.put("reviewCandidates", MathReviewReport.ranked(analysis.evidence(), entryOptions));
                     writeSource(output.resolve("original"), entry, source); writeSource(output.resolve("generated"), entry, generated);
                     benchmark.setProperty("original." + entry, hash(bytes));
                     benchmark.setProperty("generated." + entry, hash(generated.getBytes(StandardCharsets.UTF_8)));
                     String reviewOnly = calculationReviewSource(source, analysis);
-                    if (Arrays.stream(parse(reviewOnly, entry, binary, sourceRoot, compilerOptions).getProblems()).anyMatch(p -> p.isError()))
+                    if (Arrays.stream(parse(reviewOnly, environment, true).getProblems()).anyMatch(p -> p.isError()))
                         throw new AssertionError("Review Java failed to parse: " + entry);
+                    if (checkRelease) checkReleaseOutput(view, location, reviewOnly, releaseWarnings);
                     writeSource(output.resolve("review-only"), entry, reviewOnly);
                     row.put("reviewOnlySourceSha256", hash(reviewOnly.getBytes(StandardCharsets.UTF_8)));
                     row.put("omittedReviewDocumentation", analysis.documentation());
@@ -171,21 +220,45 @@ public final class ProjectMathScan {
                 if (parsed % 50 == 0) System.out.println("parsed=" + parsed + " acceptedRegions=" + accepted);
             }
             verifySourceSnapshot(sourceRoot, contextHashes);
+            views.verify();
             CorpusFiles.requireHash(archive, args[4]);
             if (!binaryHash.equals(CorpusFiles.sha256(binary)) || !profileHash.equals(CorpusFiles.sha256(profile)) || !runtime.equals(runtimeInputs()))
                 throw new IOException("Inputs or runtime changed during scan");
             receipt.put("finishedAt", Instant.now().toString()); receipt.put("parsedFiles", parsed); receipt.put("parseErrorFiles", errors);
             receipt.put("extractedRegions", regions); receipt.put("acceptedRegions", accepted); receipt.put("textEdits", textEdits); receipt.put("files", rows);
-            String status = errors == 0 ? "COMPLETED" : "COMPLETED_WITH_PARSE_ERRORS";
+            String status = errors == 0 ? "COMPLETED" : "FAILED_WITH_PARSE_ERRORS";
             receipt.put("status", status);
             mapper.writerWithDefaultPrettyPrinter().writeValue(output.resolve("review.json").toFile(), receipt);
+            String summary = status + " parsed=" + parsed + " parseErrorFiles=" + errors + " acceptedRegions=" + accepted;
+            if (errors != 0) {
+                System.out.println(summary);
+                throw new IOException("Selected sources failed to parse. See " + output.resolve("review.json"));
+            }
             benchmark.setProperty("reviewSha256", CorpusFiles.sha256(output.resolve("review.json")));
             try (var writer = Files.newBufferedWriter(output.resolve("benchmark.properties"))) {
                 benchmark.store(writer, "Exact ordinary Apply sources; performance and timing behavior remain unmeasured");
             }
             Files.writeString(output.resolve("COMPLETED"), status + "\nInputs unchanged. Counts are not measured program speedups.\n");
-            System.out.println(status + " parsed=" + parsed + " parseErrorFiles=" + errors + " acceptedRegions=" + accepted);
+            System.out.println(summary);
         }
+    }
+
+    private static List<Map<String, Object>> checkReleaseOutput(ArchiveSourceViews.View view, CorpusFiles.LayerEntry entry,
+            String source, List<Map<String, Object>> originalWarnings) throws IOException {
+        var result = ArchiveCompilerCheck.source(view, entry.unitName(), source, entry.release());
+        if (!result.errors().isEmpty())
+            throw new IOException("Generated Java failed --release " + entry.release() + " for "
+                    + entry.unitName() + ": " + result.errors());
+        var previous = new ArrayList<>(originalWarnings.stream().map(ProjectMathScan::warningKey).toList());
+        for (var warning : result.warnings()) {
+            if (!previous.remove(warningKey(warning)))
+                throw new IOException("New --release " + entry.release() + " warning in " + entry.unitName() + ": " + warning);
+        }
+        return result.warnings();
+    }
+
+    private static List<Object> warningKey(Map<String, Object> warning) {
+        return List.of(warning.get("id"), warning.get("message"));
     }
 
     /** Bounded inspection receipt, not a serialized CAS protocol or an editable region. */
@@ -253,10 +326,17 @@ public final class ProjectMathScan {
         return options;
     }
 
-    private static CompilationUnit parse(String source, String entry, Path binary, Path sourceRoot, Map<String,String> compilerOptions) {
-        var parser = ASTParser.newParser(AST.getJLSLatest()); parser.setUnitName(entry); parser.setSource(source.toCharArray());
-        parser.setEnvironment(new String[] {binary.toString()}, new String[] {sourceRoot.toString()}, new String[] {"UTF-8"}, true); parser.setResolveBindings(true);
-        parser.setCompilerOptions(compilerOptions); return (CompilationUnit) parser.createAST(null);
+    private static CompilationUnit parse(String source, MathematicalAnalysis.SourceEnvironment environment, boolean resolveBindings) {
+        var parser = ASTParser.newParser(AST.getJLSLatest());
+        parser.setUnitName(environment.unitName());
+        parser.setSource(source.toCharArray());
+        if (resolveBindings) {
+            parser.setEnvironment(environment.classpath().toArray(String[]::new), environment.sourcepath().toArray(String[]::new),
+                    environment.encodings().toArray(String[]::new), true);
+            parser.setResolveBindings(true);
+        }
+        parser.setCompilerOptions(environment.compilerOptions());
+        return (CompilationUnit) parser.createAST(null);
     }
     private static List<Map<String,Object>> warnings(CompilationUnit ast) {
         return Arrays.stream(ast.getProblems()).filter(problem -> problem.isWarning()).map(problem -> {
@@ -270,10 +350,14 @@ public final class ProjectMathScan {
     private static void writeSource(Path root, String entry, String source) throws IOException {
         Path file = root.resolve(CorpusFiles.relative(entry)); Files.createDirectories(file.getParent()); Files.writeString(file, source);
     }
-    private static String hash(byte[] bytes) throws Exception {
-        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+    static String hash(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException unavailable) {
+            throw new IllegalStateException(unavailable);
+        }
     }
-    static Map<String, String> runtimeInputs() throws Exception {
+    static Map<String, String> runtimeInputs() throws IOException, URISyntaxException {
         Map<String, String> hashes = new TreeMap<>();
         // Standalone execution: retain every jar and compiled class, not just the two anchor classes.
         for (String entry : System.getProperty("java.class.path").split(java.io.File.pathSeparator)) {

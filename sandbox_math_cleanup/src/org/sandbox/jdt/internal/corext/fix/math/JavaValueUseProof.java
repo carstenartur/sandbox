@@ -94,8 +94,13 @@ final class JavaValueUseProof {
                 @Override public boolean visit(ClassInstanceCreation creation) {
                     if(creation.resolveTypeBinding()!=null && creation.resolveTypeBinding().isEqualTo(shape.type())) {
                         if(!shape.constructor().resolveBinding().isEqualTo(creation.resolveConstructorBinding()))throw JavaValueSourceSummary.unavailable("VALUE_IDENTITY_CONSTRUCTOR"); //$NON-NLS-1$
-                    } else if(!(creation.getParent() instanceof ThrowStatement) || creation.arguments().stream().anyMatch(argument->!(argument instanceof StringLiteral)))
-                        throw JavaValueSourceSummary.unavailable("VALUE_IDENTITY_ALLOCATION");return true; //$NON-NLS-1$
+                    } else {
+                        List<?> arguments = creation.arguments();
+                        if (!(creation.getParent() instanceof ThrowStatement)
+                                || arguments.stream().anyMatch(argument -> !(argument instanceof StringLiteral)))
+                            throw JavaValueSourceSummary.unavailable("VALUE_IDENTITY_ALLOCATION"); //$NON-NLS-1$
+                    }
+                    return true;
                 }
                 @Override public boolean visit(ReturnStatement returned) {
                     if(fresh) {

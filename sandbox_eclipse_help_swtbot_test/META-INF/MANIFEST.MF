@@ -15,6 +15,7 @@ Import-Package: com.google.gson,
  org.junit.jupiter.api.io;version="5.7.1",
  org.slf4j
 Require-Bundle: sandbox_test_commons,
+ org.eclipse.compare,
  org.eclipse.core.expressions,
  org.eclipse.core.resources,
  org.eclipse.core.runtime,

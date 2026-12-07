@@ -43,6 +43,7 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.core.runtime.Path;
+import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.jobs.IJobManager;
 import org.eclipse.core.runtime.jobs.ISchedulingRule;
 import org.eclipse.core.runtime.jobs.Job;
@@ -236,7 +237,28 @@ public class CodeCleanupApplicationWrapper implements IApplication {
 			throw noClassError;
 		}
 
-		return request.projectDirectory() == null ? startCleanup(context, request) : startOnDisplay(context, request);
+		Object result= request.projectDirectory() == null ? startCleanup(context, request) : startOnDisplay(context, request);
+		if (Boolean.getBoolean("sandbox.cleanup.awaitWorkspaceJobs")) { //$NON-NLS-1$
+			awaitWorkspaceJobs();
+		}
+		return result;
+	}
+
+	private static void awaitWorkspaceJobs() throws CoreException, InterruptedException {
+		// Headless runs that hand this workspace to a second product must finish classpath updates
+		// before Equinox stops their services. The completed cleanup has released its workspace rule.
+		var jobs= Job.getJobManager();
+		if (jobs.currentRule() != null || Display.getCurrent() != null) {
+			throw new IllegalStateException("Cannot wait for workspace jobs while owning a rule or the display thread."); //$NON-NLS-1$
+		}
+		var monitor= new NullProgressMonitor();
+		var status= JavaModelManager.getIndexManager().waitForIndex(true, monitor);
+		if (!status.isOK()) throw new CoreException(status);
+		jobs.join(ResourcesPlugin.FAMILY_AUTO_BUILD, monitor);
+		var pde= Platform.getBundle("org.eclipse.pde.core"); //$NON-NLS-1$
+		if (pde != null && pde.getState() == Bundle.ACTIVE) {
+			jobs.join(org.eclipse.pde.internal.core.ClasspathComputer.class, monitor);
+		}
 	}
 
 	private Object startOnDisplay(IApplicationContext context, ImportRequest request) throws Exception {
