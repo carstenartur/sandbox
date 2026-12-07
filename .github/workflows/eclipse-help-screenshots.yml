@@ -4,6 +4,7 @@ on:
   pull_request:
     branches: [ main ]
     paths:
+      - '.github/actions/cache-maven-verification/**'
       - 'pom.xml'
       - 'mvnw'
       - 'mvnw.cmd'
@@ -98,7 +99,8 @@ jobs:
         with:
           java-version: '25.0.5+8'
           distribution: temurin
-          cache: maven
+
+      - uses: ./.github/actions/cache-maven-verification
 
       - name: Provision the pinned mathematics SDK
         uses: ./.github/actions/provision-regelsuche

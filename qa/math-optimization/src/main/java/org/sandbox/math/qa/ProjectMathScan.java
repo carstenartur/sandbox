@@ -119,8 +119,14 @@ public final class ProjectMathScan {
                     row.put("computationTaskDiagnostics", tasks.diagnostics());
                 }
                 var environment = new MathematicalAnalysis.SourceEnvironment(entry, List.of(binary.toString()), List.of(sourceRoot.toString()), List.of("UTF-8"), compilerOptions);
+                long analysisStarted = System.nanoTime();
                 var analysis = MathematicalAnalysis.analyze(ast, source, options, new NullProgressMonitor(), -1, 0, environment);
-                if (analysis.diagnostics().stream().anyMatch(d -> d.code().equals("CANCELLED"))) throw new InterruptedException("Analysis cancelled");
+                if (analysis.diagnostics().stream().anyMatch(d -> d.code().equals("CANCELLED"))) {
+                    long elapsedMillis = (System.nanoTime() - analysisStarted) / 1_000_000L;
+                    throw new InterruptedException("Analysis cancelled for " + entry + " after " + elapsedMillis
+                            + " ms (timeoutSeconds=" + options.timeoutSeconds() + ", workBudget=" + options.workBudget()
+                            + ", maxStates=" + options.maxStates() + ", parsedFiles=" + parsed + ")");
+                }
                 for (var dependency : analysis.sourceDependencies().receipts()) {
                     if (!dependency.sha256().equals(contextHashes.get(dependency.identity())))
                         throw new IOException("Definition differs from the supplied archive: " + dependency.identity());
