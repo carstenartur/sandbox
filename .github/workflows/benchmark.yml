@@ -669,6 +669,7 @@ jobs:
       matrix: ${{ fromJSON(needs.bc-matrix.outputs.deltas_1) }}
     permissions:
       contents: read
+      actions: read
     steps: &bc-native-steps
       - uses: actions/checkout@v7
         with:
@@ -692,6 +693,7 @@ jobs:
       matrix: ${{ fromJSON(needs.bc-matrix.outputs.deltas_2) }}
     permissions:
       contents: read
+      actions: read
     steps: *bc-native-steps
 
   bc-native-3:
@@ -706,6 +708,7 @@ jobs:
       matrix: ${{ fromJSON(needs.bc-matrix.outputs.deltas_3) }}
     permissions:
       contents: read
+      actions: read
     steps: *bc-native-steps
 
   bc-native-4:
@@ -720,6 +723,7 @@ jobs:
       matrix: ${{ fromJSON(needs.bc-matrix.outputs.deltas_4) }}
     permissions:
       contents: read
+      actions: read
     steps: *bc-native-steps
 
   bc-native-5:
@@ -734,6 +738,7 @@ jobs:
       matrix: ${{ fromJSON(needs.bc-matrix.outputs.deltas_5) }}
     permissions:
       contents: read
+      actions: read
     steps: *bc-native-steps
 
   bc-aggregate:

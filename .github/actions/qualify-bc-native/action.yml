@@ -89,12 +89,32 @@ runs:
         [[ "$RAW_ID" =~ ^[1-9][0-9]*$ && "$sha" =~ ^[a-f0-9]{64}$ ]]
         printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
     - name: Retrieve this attempt's immutable archive for replay
-      uses: actions/download-artifact@v8
-      with:
-        artifact-ids: ${{ steps.raw.outputs.artifact-id }}
-        path: ${{ github.workspace }}/bc-replay-input/bc-native-result-${{ inputs.delta }}
-        merge-multiple: true
-        digest-mismatch: error
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RAW_ID: ${{ steps.raw.outputs.artifact-id }}
+        RAW_SHA: ${{ steps.archive.outputs.sha }}
+        DELTA: ${{ inputs.delta }}
+      run: |
+        set -euo pipefail
+        [[ "$RAW_ID" =~ ^[1-9][0-9]*$ && "$RAW_SHA" =~ ^[a-f0-9]{64}$ && "$DELTA" =~ ^[a-f0-9]{64}$ ]]
+        destination="$GITHUB_WORKSPACE/bc-replay-input/bc-native-result-$DELTA"
+        [[ ! -e "$destination" && ! -L "$destination" ]]
+        archive=$(mktemp "$RUNNER_TEMP/bc-native-replay.XXXXXX.zip")
+        trap 'rm -f -- "$archive"' EXIT
+        # A newly finalized upload may not yet be visible in the artifact list.
+        # Address the exact ID directly and bound retries of the download only.
+        curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+          --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 60 --max-time 60 \
+          --header "Authorization: Bearer $GH_TOKEN" --header 'Accept: application/vnd.github+json' \
+          --output "$archive" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$RAW_ID/zip"
+        printf '%s  %s\n' "$RAW_SHA" "$archive" | sha256sum --check --status || {
+          echo 'Native archive SHA-256 mismatch' >&2; exit 1;
+        }
+        unzip -tq "$archive"
+        mkdir -p "$(dirname "$destination")"
+        mkdir "$destination"
+        unzip -q "$archive" -d "$destination"
     - name: Replay the downloaded result against the sealed checkpoint
       shell: bash
       working-directory: sandbox
