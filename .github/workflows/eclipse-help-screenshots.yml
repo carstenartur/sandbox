@@ -4,6 +4,7 @@ on:
   pull_request:
     branches: [ main ]
     paths:
+      - '.github/actions/cache-maven-verification/**'
       - 'pom.xml'
       - 'mvnw'
       - 'mvnw.cmd'
@@ -99,11 +100,7 @@ jobs:
           java-version: '25.0.5+8'
           distribution: temurin
 
-      - name: Cache pinned Maven Wrapper
-        uses: actions/cache@v6
-        with:
-          path: ~/.m2/wrapper/dists
-          key: maven-wrapper-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+      - uses: ./.github/actions/cache-maven-verification
 
       - name: Cache Help Maven dependencies
         uses: actions/cache@v6

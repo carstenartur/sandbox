@@ -7,12 +7,16 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -113,6 +117,103 @@ class VerificationMavenWrapperContractTest {
         }
         assertTrue(scanner.indexOf(restore) < scanner.indexOf(step(scanner, "Provision the pinned mathematics SDK")),
                 "Restore the dependency archive before the SDK bootstrap needs its Maven plugins");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "benchmark.yml", "deploy-snapshot.yml", "distribution-smoke.yml",
+            "eclipse-help-screenshots.yml", "jdt-ui-junit4-strict-qa.yml", "pinned-platform-status-preview.yml" })
+    void restorePrecedesEverySdkBootstrapInTheSameJob(String file) throws IOException {
+        int consumers = 0;
+        for (String job : workflow(file).split("(?m)^  [a-zA-Z0-9_-]+:\\s*$")) {
+            int provision = job.indexOf("/.github/actions/provision-regelsuche\n");
+            if (provision < 0) continue;
+            String setup = job.substring(0, provision);
+            assertTrue(setup.contains("/.github/actions/cache-maven-verification\n"), file);
+            assertFalse(setup.contains("cache: maven"), file);
+            if (job.contains("uses: ./sandbox/.github/actions/provision-regelsuche")) {
+                assertTrue(setup.contains("uses: ./sandbox/.github/actions/cache-maven-verification\n"
+                        + "        with:\n          sandbox-directory: sandbox"), file);
+            }
+            consumers++;
+        }
+        assertTrue(consumers > 0, file);
+    }
+
+    @Test
+    @EnabledOnOs(OS.LINUX)
+    void jobContainerRestoresTheHostedArchiveIntoItsMavenRepository(@TempDir Path temp) throws Exception {
+        String preview = workflow("pinned-platform-status-preview.yml");
+        String setup = step(preview, "Align the container and hosted Maven cache paths");
+        assertTrue(preview.indexOf(setup) < preview.indexOf("uses: ./.github/actions/cache-maven-verification"));
+        String script = setup.substring(setup.indexOf("run: |") + "run: |".length()).stripIndent();
+        Path producer = Files.createDirectories(temp.resolve("host/home/runner/work/sandbox/sandbox"));
+        Path repository = Files.createDirectories(temp.resolve("host/home/runner/.m2/repository"));
+        Files.writeString(repository.resolve("fixture.jar"), "cached bytes", StandardCharsets.UTF_8);
+        Path archive = temp.resolve("maven.tar");
+        String entry = producer.relativize(repository).toString();
+        assertEquals(0, new ProcessBuilder("tar", "-Pcf", archive.toString(), "-C", producer.toString(), entry)
+                .inheritIO().start().waitFor());
+
+        Path checkout = Files.createDirectories(temp.resolve("container/__w/sandbox/sandbox"));
+        Path home = Files.createDirectories(temp.resolve("container/github/home"));
+        Path environment = Files.createFile(temp.resolve("environment"));
+        var align = new ProcessBuilder("bash", "-eu", "-c", script).inheritIO();
+        align.environment().put("GITHUB_WORKSPACE", checkout.toString());
+        align.environment().put("GITHUB_ENV", environment.toString());
+        align.environment().put("HOME", home.toString());
+        assertEquals(0, align.start().waitFor());
+        assertEquals(0, align.start().waitFor());
+        assertEquals(0, new ProcessBuilder("tar", "-Pxf", archive.toString(), "-C", checkout.toString())
+                .inheritIO().start().waitFor());
+        Path restored = home.resolve(".m2/repository");
+        assertEquals("cached bytes", Files.readString(restored.resolve("fixture.jar"), StandardCharsets.UTF_8));
+        assertTrue(Files.readString(environment, StandardCharsets.UTF_8).contains("-Dmaven.repo.local=" + restored));
+    }
+
+    @Test
+    void linuxConsumersReadTheBuildArchiveAndWindowsReusesItsOwnDistributionCache() throws IOException {
+        String action = repositoryFile(".github/actions/cache-maven-verification/action.yml");
+        String linux = step(action, "Restore the verified Linux Maven repository");
+        String producer = repositoryCache(workflow("maven.yml"));
+        String buildKey = producer.lines().map(String::strip).filter(line -> line.startsWith("key: "))
+                .findFirst().orElseThrow().replace("${{ github.job }}", "build");
+        assertTrue(linux.contains(buildKey));
+        assertTrue(linux.contains("uses: actions/cache/restore@"));
+        assertTrue(linux.contains("path: ~/.m2/repository"));
+        for (String job : new String[] { "build", "oomph", "quality-coverage" }) {
+            assertTrue(linux.contains("maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-" + job + "-\n"));
+        }
+        String windows = step(action, "Cache the Windows distribution Maven repository");
+        assertTrue(windows.contains("if: runner.os == 'Windows'"));
+        assertTrue(windows.contains("uses: actions/cache@"));
+        assertTrue(windows.contains("path: ${{ steps.windows.outputs.repository }}"));
+        assertTrue(windows.contains("setup-java-${{ runner.os }}-${{ steps.windows.outputs.arch }}-maven-"));
+        assertTrue(windows.contains("maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-distribution-\n"));
+    }
+
+    @Test
+    void pinnedSwtUsesOnlyTheExactHistoricalCacheForAnOfflineBaseline() throws IOException {
+        String benchmark = workflow("benchmark.yml");
+        String restore = step(benchmark, "Restore historical verified SWT dependencies");
+        assertTrue(restore.contains("uses: actions/cache/restore@"));
+        assertTrue(restore.contains("path: ${{ steps.swt-cache-location.outputs.repository }}"));
+        assertTrue(restore.contains("key: setup-java-Linux-x64-maven-dddf6f24d71b860b9075193840a12bedc52eb160720ee6ead87db05b7e4053ee"));
+        assertFalse(restore.contains("restore-keys:"), "A partial cache match cannot select offline baseline mode");
+        int swt = benchmark.indexOf("  swt-before-after:");
+        assertTrue(swt >= 0);
+        String swtJob = benchmark.substring(swt, benchmark.indexOf("  jdt-product:", swt));
+        assertTrue(swtJob.indexOf(restore) < swtJob.indexOf("Provision the pinned mathematics SDK"));
+        String execution = step(benchmark, "Run complete upstream Linux GTK tests before and after");
+        assertTrue(execution.contains("steps.swt-native-cache.outputs.cache-hit == 'true' && 'true' || 'false'"));
+        String script = repositoryFile("qa/math-optimization/run-swt-before-after.sh");
+        assertTrue(script.contains("if [[ \"$phase\" == generated || \"${SANDBOX_SWT_BASELINE_OFFLINE:-false}\" == true ]]; then"));
+        assertTrue(script.contains("command+=(--offline)"));
+        assertTrue(script.contains("-DskipNativeTests=false"));
+        assertTrue(script.contains("run_upstream baseline"));
+        assertTrue(script.contains("run_upstream generated"));
+        assertTrue(script.contains("[[ \"$(cat \"$OUTPUT/baseline-exit-code.txt\")\" == 0 ]]"));
+        assertTrue(script.contains("[[ \"$(cat \"$OUTPUT/generated-exit-code.txt\")\" == 0 ]]"));
+        assertTrue(script.contains("[[ \"$comparison_status\" == 0 ]]"));
     }
 
     @Test
@@ -241,10 +342,14 @@ class VerificationMavenWrapperContractTest {
     }
 
     private static String workflow(String file) throws IOException {
+        return repositoryFile(".github/workflows/" + file);
+    }
+
+    private static String repositoryFile(String file) throws IOException {
         for (Path root = Path.of("").toAbsolutePath(); root != null; root = root.getParent()) {
-            Path path = root.resolve(".github/workflows").resolve(file);
-            if (Files.isRegularFile(path)) return Files.readString(path);
+            Path path = root.resolve(file);
+            if (Files.isRegularFile(path)) return Files.readString(path, StandardCharsets.UTF_8);
         }
-        throw new IOException("Repository workflow not found: " + file);
+        throw new IOException("Repository file not found: " + file);
     }
 }

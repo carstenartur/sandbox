@@ -164,8 +164,14 @@ public final class ProjectMathScan {
                     row.put("computationTasks", tasks.tasks().stream().map(ProjectMathScan::taskSummary).toList());
                     row.put("computationTaskDiagnostics", tasks.diagnostics());
                 }
+                long analysisStarted = System.nanoTime();
                 var analysis = MathematicalAnalysis.analyze(ast, source, entryOptions, new NullProgressMonitor(), -1, 0, environment);
-                if (analysis.diagnostics().stream().anyMatch(d -> d.code().equals("CANCELLED"))) throw new InterruptedException("Analysis cancelled");
+                if (analysis.diagnostics().stream().anyMatch(d -> d.code().equals("CANCELLED"))) {
+                    long elapsedMillis = (System.nanoTime() - analysisStarted) / 1_000_000L;
+                    throw new InterruptedException("Analysis cancelled for " + entry + " after " + elapsedMillis
+                            + " ms (timeoutSeconds=" + options.timeoutSeconds() + ", workBudget=" + options.workBudget()
+                            + ", maxStates=" + options.maxStates() + ", parsedFiles=" + parsed + ")");
+                }
                 for (var dependency : analysis.sourceDependencies().receipts()) {
                     if (!dependency.sha256().equals(views.sourceHash(dependency.identity(), contextHashes)))
                         throw new IOException("Definition differs from the supplied archive: " + dependency.identity());
