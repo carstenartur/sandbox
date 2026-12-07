@@ -1,22 +1,22 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-07T08:06:12.774494+00:00",
+  "generated_at": "2026-12-07T11:24:03.587736+00:00",
   "repository": "carstenartur/sandbox",
-  "commit_sha": "08966e388bfc600d49517f8f941210126cf366d5",
-  "commit_url": "https://github.com/carstenartur/sandbox/commit/08966e388bfc600d49517f8f941210126cf366d5",
+  "commit_sha": "4050dbc4e6bb2d15fa2335e821d536446f31efbb",
+  "commit_url": "https://github.com/carstenartur/sandbox/commit/4050dbc4e6bb2d15fa2335e821d536446f31efbb",
   "ref": "refs/heads/main",
   "event_name": "workflow_run",
   "provenance_workflow": {
     "name": "Deploy Snapshot to GitHub Pages",
-    "run_id": "47770478812",
-    "run_number": "1075",
+    "run_id": "47801568740",
+    "run_number": "1076",
     "run_attempt": "1",
-    "run_url": "https://github.com/carstenartur/sandbox/actions/runs/47770478812",
-    "source_java_ci_run_id": "47766570713",
-    "source_java_ci_run_url": "https://github.com/carstenartur/sandbox/actions/runs/47766570713"
+    "run_url": "https://github.com/carstenartur/sandbox/actions/runs/47801568740",
+    "source_java_ci_run_id": "47796991691",
+    "source_java_ci_run_url": "https://github.com/carstenartur/sandbox/actions/runs/47796991691"
   },
   "toolchain": {
-    "project_version": "1.3.11-SNAPSHOT",
+    "project_version": "1.3.12-SNAPSHOT",
     "java_version": "25",
     "java_execution_environment": "JavaSE-25",
     "tycho_version": "5.0.4",
@@ -252,42 +252,42 @@
       },
       {
         "path": "sandbox_product/target/products/sandbox.bundle.producteclipse-linux.gtk.x86_64.tar.gz",
-        "size_bytes": 332950137,
-        "sha256": "f08a51ba0a8bda27c47f78a27367227e2a4acb9634d8f076e77392e248c39af7"
+        "size_bytes": 332944371,
+        "sha256": "8944ab044cdb7a58ad7e912d7649dbb8a9e7f0e2ecf4d701633c6184e85f49f9"
       },
       {
         "path": "sandbox_product/target/products/sandbox.bundle.producteclipse-macosx.cocoa.x86_64.tar.gz",
-        "size_bytes": 278813331,
-        "sha256": "f03ffbd0595964797057da1596dd368631cda876bf758279752d40fa8f8fbdc0"
+        "size_bytes": 278803594,
+        "sha256": "322110f0d10171150094c89034182a3e267257d18415640329a68065c21eb0ef"
       },
       {
         "path": "sandbox_product/target/products/sandbox.bundle.producteclipse-win32.win32.x86_64.zip",
-        "size_bytes": 330722238,
-        "sha256": "665f4c45f186208fd6bd4362a5176eb435c201c0bd4e2564f5c24ef8bb7c320e"
+        "size_bytes": 330722340,
+        "sha256": "42381453a95b01b094a7272db3737da51812b79cb1ac4afe4d7af0e4f5390a15"
       }
     ],
     "product_tree": {
       "path": "sandbox_product/target/products",
       "file_count": 4812,
-      "total_bytes": 2122750272,
-      "sha256_tree": "00e75de8e7aa5491b6849bfb95ef2a94a2ebf9e5e3eafa91aa99bda339dfeead"
+      "total_bytes": 2122733713,
+      "sha256_tree": "80642bda68fc1b4ab6ab54c26a6e86420c989fb5716a30825e9f5fe7804e75bd"
     },
     "product_status": "built",
     "update_site": {
       "path": "sandbox_updatesite/target/repository",
       "file_count": 60,
-      "total_bytes": 17154692,
-      "sha256_tree": "b5e21285bfb99532d2191bef49b486ee619ffc289ba6a3cc781d81a4935c7946",
+      "total_bytes": 17158762,
+      "sha256_tree": "fab08f8be4748deae3102c0517dd57c695c414c2323bd753cf3ee53be7c7f3ee",
       "metadata": [
         {
           "path": "sandbox_updatesite/target/repository/artifacts.jar",
-          "size_bytes": 9406,
-          "sha256": "56de979b84e8e2d438e9a30aca6e36df401bb086ea7a8c4710d224fc65d79409"
+          "size_bytes": 9418,
+          "sha256": "c9c215094049f3ae6968f39c0a57dbf2768d92ef00391757a6f51927790c0374"
         },
         {
           "path": "sandbox_updatesite/target/repository/content.jar",
-          "size_bytes": 34639,
-          "sha256": "31d8808ff4f6909a7718d74ccb6a7cc4cfea776abd44d0f9e786f7d3fc5c5ac0"
+          "size_bytes": 38724,
+          "sha256": "cd230312c39e567736c454bdbda47093f5c0b58320311fb3fc2aad5b9599ea5a"
         }
       ]
     },
