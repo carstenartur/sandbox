@@ -7,7 +7,7 @@
 	<parent>
 		<groupId>org.sandbox</groupId>
 		<artifactId>central</artifactId>
-		<version>1.3.11-SNAPSHOT</version>
+		<version>1.3.12-SNAPSHOT</version>
 		<relativePath>../pom.xml</relativePath>
 	</parent>
 
@@ -20,7 +20,7 @@
 	<properties>
 		<tycho.mode>maven</tycho.mode>
 		<!-- The executable server owns the qualified ORM/Search mapper stack. -->
-		<jgit.hibernate-orm.version>7.4.14.Final</jgit.hibernate-orm.version>
+		<jgit.hibernate-orm.version>7.4.17.Final</jgit.hibernate-orm.version>
 		<jgit.hibernate-search.version>8.4.1.Final</jgit.hibernate-search.version>
 		<jgit-storage-hibernate.version>0.12.2</jgit-storage-hibernate.version>
 		<jackson-core.version>2.21.8</jackson-core.version>

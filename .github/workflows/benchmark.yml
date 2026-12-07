@@ -5,6 +5,7 @@ on:
     branches:
       - main
     paths:
+      - '.github/actions/cache-maven-verification/**'
       - 'pom.xml'
       - 'sandbox-benchmarks/**'
       - 'qa/math-optimization/**'
@@ -51,7 +52,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '25.0.5+8'
-          cache: maven
+
+      - uses: ./.github/actions/cache-maven-verification
+
       - uses: ./.github/actions/provision-regelsuche
       - name: Qualify original upstream source and generated Java
         run: >-
@@ -111,7 +114,7 @@ jobs:
             --jq '.[] | (.filename, (.previous_filename // empty))')
           benchmark_paths='^(sandbox-benchmarks|qa/math-optimization|qa/upstream-cleanups|sandbox_math_cleanup|sandbox_math_cleanup_test|sandbox-functional-converter-core|sandbox-ast-api)/'
           policy_paths='^sandbox_common_test/src/org/sandbox/jdt/triggerpattern/test/policy/(JUnitXmlInventoryComparator|PinnedGitRepository)[^/]*\.java$'
-          if grep -Eq -e '^pom\.xml$' -e '^\.github/actions/provision-regelsuche/' \
+          if grep -Eq -e '^pom\.xml$' -e '^\.github/actions/(provision-regelsuche|cache-maven-verification)/' \
             -e "$benchmark_paths" -e "$policy_paths" -e '^\.github/workflows/benchmark\.yml$' <<< "$files"; then
             printf 'run=true\n' >> "$GITHUB_OUTPUT"
           fi
@@ -155,8 +158,27 @@ jobs:
         with:
           java-version: '25.0.5+8'
           distribution: temurin
-          cache: maven
-          cache-dependency-path: sandbox/qa/math-optimization/pom.xml
+
+      - uses: ./sandbox/.github/actions/cache-maven-verification
+        with:
+          sandbox-directory: sandbox
+
+      # The pinned platform target references an Orbit milestone no longer served.
+      # This exact archive was saved after the complete successful SWT before/after
+      # job 146059290013 on 2026-12-05. setup-java uses an absolute repository path
+      # in its cache version; do not substitute a prefix or the generic cache.
+      - name: Locate historical SWT Maven repository
+        id: swt-cache-location
+        shell: bash
+        run: printf 'repository=%s/.m2/repository\n' "$HOME" >> "$GITHUB_OUTPUT"
+
+      - name: Restore historical verified SWT dependencies
+        id: swt-native-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.swt-cache-location.outputs.repository }}
+          key: setup-java-Linux-x64-maven-dddf6f24d71b860b9075193840a12bedc52eb160720ee6ead87db05b7e4053ee
+
       - name: Provision the pinned mathematics SDK
         uses: ./sandbox/.github/actions/provision-regelsuche
         with:
@@ -176,7 +198,7 @@ jobs:
         run: >-
           ./mvnw --batch-mode --no-transfer-progress
           -f qa/math-optimization/pom.xml
-          -Dtest=SwtCurrentSourceRefinementTest
+          -Dtest=SwtCurrentSourceRefinementTest,SwtOrbitRecoveryTest
           -Dsandbox.math.swt.current=true test
       - name: Execute changed JPEG, TIFF and native renderer methods
         working-directory: sandbox
@@ -190,6 +212,8 @@ jobs:
           -Dsandbox.math.swt.methods.sources=${{ github.workspace }}/sandbox/qa/math-optimization/target/org.eclipse.swt.gtk.linux.x86_64.source_3.136.0.v20261029-1803.jar
           test
       - name: Run complete upstream Linux GTK tests before and after
+        env:
+          SANDBOX_SWT_BASELINE_OFFLINE: ${{ steps.swt-native-cache.outputs.cache-hit == 'true' && 'true' || 'false' }}
         run: >-
           bash sandbox/qa/math-optimization/run-swt-before-after.sh
           upstream/swt swt-evidence "${{ github.workspace }}/sandbox/mvnw"
@@ -235,12 +259,9 @@ jobs:
         with:
           java-version: '25.0.5+8'
           distribution: temurin
-      - name: Restore shared reactor dependencies
-        uses: actions/cache/restore@v6
+      - uses: ./sandbox/.github/actions/cache-maven-verification
         with:
-          path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('sandbox/**/pom.xml', 'sandbox/sandbox_target/*.target') }}
-          restore-keys: ${{ runner.os }}-maven-
+          sandbox-directory: sandbox
       - name: Provision the pinned mathematics SDK
         uses: ./sandbox/.github/actions/provision-regelsuche
         with:
@@ -325,8 +346,11 @@ jobs:
             JavaSE-17
             JavaSE-21
             JavaSE-25
-          cache: maven
-          cache-dependency-path: sandbox/qa/math-optimization/pom.xml
+
+      - uses: ./sandbox/.github/actions/cache-maven-verification
+        with:
+          sandbox-directory: sandbox
+
       - name: Provision the pinned mathematics SDK
         uses: ./sandbox/.github/actions/provision-regelsuche
         with:
@@ -400,12 +424,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '25.0.5+8'
-      - name: Restore shared reactor dependencies
-        uses: actions/cache/restore@v6
+      - uses: ./sandbox/.github/actions/cache-maven-verification
         with:
-          path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('sandbox/**/pom.xml', 'sandbox/sandbox_target/*.target') }}
-          restore-keys: ${{ runner.os }}-maven-
+          sandbox-directory: sandbox
       - name: Install native display dependencies
         run: |
           sudo apt-get update
@@ -748,8 +769,9 @@ jobs:
         with:
           java-version: '25.0.5+8'
           distribution: 'temurin'
-          cache: maven
-          
+
+      - uses: ./.github/actions/cache-maven-verification
+
       - name: Provision the pinned mathematics SDK
         uses: ./.github/actions/provision-regelsuche
 

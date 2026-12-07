@@ -4,6 +4,7 @@ on:
   pull_request:
     branches: [ main ]
     paths:
+      - '.github/actions/cache-maven-verification/**'
       - '.github/workflows/pinned-platform-status-preview.yml'
       - '.mvn/**'
       - 'mvnw'
@@ -60,6 +61,17 @@ jobs:
       GTK_A11Y: none
       NO_AT_BRIDGE: '1'
     steps:
+      - name: Align the container and hosted Maven cache paths
+        run: |
+          # Hosted tar entries are relative to the checkout, e.g. ../../../.m2/repository.
+          # In this container that path and the action's $HOME/.m2 otherwise differ.
+          hosted_cache=$(realpath -m "$GITHUB_WORKSPACE/../../../.m2")
+          mkdir -p "$HOME/.m2"
+          if [[ ! "$hosted_cache" -ef "$HOME/.m2" ]]; then
+            ln -sT "$HOME/.m2" "$hosted_cache"
+          fi
+          echo "MAVEN_OPTS=${MAVEN_OPTS:+$MAVEN_OPTS }-Dmaven.repo.local=$HOME/.m2/repository" >> "$GITHUB_ENV"
+
       - name: Install the Debian 13 Eclipse and Xvfb runtime
         run: |
           echo "SANDBOX_STATUS_RUNTIME=$RUNNER_TEMP/pinned-status" >> "$GITHUB_ENV"
@@ -86,7 +98,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '25.0.5+8'
-          cache: maven
+
+      - uses: ./.github/actions/cache-maven-verification
 
       - name: Provision the pinned mathematics SDK
         uses: ./.github/actions/provision-regelsuche

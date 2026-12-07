@@ -8,7 +8,7 @@ Core only. Existing production databases still require explicit operator adoptio
 
 ## Upgrade from 0.12.0
 
-The selected runtime uses JGit `7.8.1.202611041320-r`, Hibernate ORM `7.4.14.Final`
+The selected runtime uses JGit `7.8.1.202611041320-r`, Hibernate ORM `7.4.17.Final`
 and Hibernate Search `8.4.1.Final`. The 0.12.1 upgrade adds no schema migration and
 does not require rebuilding an existing default Lucene index when its mapping and
 indexing profile are unchanged. Repository routing remains opt-in; enabling it or

@@ -12,4 +12,4 @@ runs:
       env:
         REGELSUCHE_REFRESH_SOURCE_SNAPSHOT: 'true'
       working-directory: ${{ inputs.sandbox-directory }}
-      run: ./mvnw --batch-mode --no-transfer-progress -f qa/regelsuche-sdk-bootstrap/pom.xml compile exec:java
+      run: ./mvnw --batch-mode --no-transfer-progress -f qa/regelsuche-sdk-bootstrap/pom.xml compile org.codehaus.mojo:exec-maven-plugin:java
