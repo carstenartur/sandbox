@@ -130,41 +130,19 @@ jobs:
           xvfb-run -a "$product" --launcher.suppressErrors -nosplash -consoleLog -application org.eclipse.equinox.p2.director \
             -repository https://download.eclipse.org/releases/2026-09/ \
             -installIU org.eclipse.oomph.targlets.feature.group
-          source_file="$SANDBOX_STATUS_RUNTIME/eclipse.jdt.ui/org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/text/java/ProposalSorterHandle.java"
-          result=0
-          xvfb-run -a "$product" --launcher.suppressErrors -nosplash -consoleLog -data "$SANDBOX_STATUS_WORKSPACE" \
-            -application org.sandbox.jdt.core.JavaCleanup --mode check \
-            --config "$GITHUB_WORKSPACE/qa/upstream-jdt/platform-status.properties" \
-            --report "$SANDBOX_STATUS_EVIDENCE/cleanup-check-report.json" \
-            --patch "$SANDBOX_STATUS_EVIDENCE/cleanup-check.patch" "$source_file" || result=$?
-          if [[ $result != 2 ]]; then
-            echo "::error::The pinned check expected changes (exit 2), got $result"
-            exit 1
-          fi
+          xvfb-run -a ./mvnw --batch-mode --no-transfer-progress -f sandbox_oomph/pom.xml \
+            '-Dtest=OomphSetupTest#installedStatusCheckReturnsChangesAndReleasesThePinnedWorkspace' \
+            -Dsandbox.oomph.pinned.cleanup=true -Dsandbox.oomph.pinned.runtime="$SANDBOX_STATUS_RUNTIME" \
+            -Dsandbox.oomph.pinned.product="$product" test
 
       - name: Inventory both encoding policies in the retained project
         if: inputs.junit-artifact == ''
         run: |
           product="$GITHUB_WORKSPACE/sandbox_product/target/products/sandbox.bundle.producteclipse/linux/gtk/x86_64/eclipse"
-          project="$SANDBOX_STATUS_RUNTIME/eclipse.jdt.ui/org.eclipse.jdt.ui"
-          for policy in encoding-keep encoding-utf8; do
-            dir="$SANDBOX_STATUS_EVIDENCE/$policy"
-            mkdir -p "$dir"
-            config="$GITHUB_WORKSPACE/qa/upstream-jdt/$policy.properties"
-            check=(xvfb-run -a "$product" --launcher.suppressErrors -nosplash -consoleLog
-              -data "$SANDBOX_STATUS_WORKSPACE" -application org.sandbox.jdt.core.JavaCleanup --mode check --config "$config")
-            rc=0
-            "${check[@]}" --report "$dir/cleanup-check-report.json" --patch "$dir/cleanup-check.patch" \
-              "$project/ui/org/eclipse/jdt/internal/ui/compare/JavaCompareUtilities.java" || rc=$?
-            test "$rc" -eq 2
-            rc=0
-            "${check[@]}" --report "$dir/reader.json" --patch "$dir/reader.patch" \
-              "$project/ui/org/eclipse/jdt/internal/ui/preferences/formatter/FormatterProfileStore.java" || rc=$?
-            test "$rc" -eq 2
-            "${check[@]}" --report "$dir/controls.json" --patch "$dir/controls.patch" \
-              "$project/core extension/org/eclipse/jdt/internal/corext/util/History.java" \
-              "$project/ui/org/eclipse/jdt/internal/ui/text/spelling/engine/AbstractSpellDictionary.java"
-          done
+          xvfb-run -a ./mvnw --batch-mode --no-transfer-progress -f sandbox_oomph/pom.xml \
+            '-Dtest=OomphSetupTest#installedEncodingChecksReleaseThePinnedWorkspace' \
+            -Dsandbox.oomph.pinned.cleanup=true -Dsandbox.oomph.pinned.runtime="$SANDBOX_STATUS_RUNTIME" \
+            -Dsandbox.oomph.pinned.product="$product" test
 
       - name: Compare the native preview, apply, undo and Help provenance
         if: inputs.junit-artifact == ''
@@ -195,20 +173,16 @@ jobs:
         if: inputs.junit-artifact != ''
         run: |
           export SANDBOX_JUNIT_CORPUS_EVIDENCE="$RUNNER_TEMP/strict-artifact/jdt-ui-strict-evidence"
-          dir="$SANDBOX_STATUS_EVIDENCE/junit"
-          mkdir -p "$dir"
           product="$GITHUB_WORKSPACE/sandbox_product/target/products/sandbox.bundle.producteclipse/linux/gtk/x86_64/eclipse"
-          source_file="$SANDBOX_STATUS_RUNTIME/eclipse.jdt.ui/org.eclipse.jdt.ui.tests/ui/org/eclipse/jdt/ui/tests/core/StringsTest.java"
-          rc=0
-          xvfb-run -a "$product" --launcher.suppressErrors -nosplash -consoleLog -data "$SANDBOX_STATUS_WORKSPACE" \
-            -application org.sandbox.jdt.core.JavaCleanup --mode check --config "$GITHUB_WORKSPACE/qa/upstream-jdt/junit4-to-jupiter.properties" \
-            --report "$dir/cleanup-check-report.json" --patch "$dir/cleanup-check.patch" "$source_file" || rc=$?
-          test "$rc" -eq 2
+          xvfb-run -a ./mvnw --batch-mode --no-transfer-progress -f sandbox_oomph/pom.xml \
+            '-Dtest=OomphSetupTest#installedJUnitCheckReleasesThePinnedWorkspace' \
+            -Dsandbox.oomph.pinned.cleanup=true -Dsandbox.oomph.pinned.runtime="$SANDBOX_STATUS_RUNTIME" \
+            -Dsandbox.oomph.pinned.product="$product" test
           xvfb-run -a --server-args='-screen 0 1920x1200x24' ./mvnw --batch-mode --no-transfer-progress \
             -f sandbox_help_build/pom.xml -Phelp-screenshots,pinned-status-preview \
             -Dhelp.screenshot.testClass=org.sandbox.jdt.ui.helper.views.PinnedJUnitPreviewSWTBotTest \
             -DfailIfNoTests=false -Dsandbox.tycho.linux-only=true -Dspotbugs.skip=true verify
-          test -s "$dir/junit-strings-pinned.png"
+          test -s "$SANDBOX_STATUS_EVIDENCE/junit/junit-strings-pinned.png"
 
       - name: Download the patched JDT UI and LTK used in the same workflow
         id: patched-host

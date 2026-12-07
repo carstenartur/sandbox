@@ -147,6 +147,57 @@ class OomphSetupTest {
         assertEquals(expectedPins, actual);
     }
 
+    @Test
+    @EnabledIfSystemProperty(named = "sandbox.oomph.pinned.cleanup", matches = "true")
+    void installedStatusCheckReturnsChangesAndReleasesThePinnedWorkspace() throws Exception {
+        runInstalledCleanup("platform-status", "", "cleanup-check", 2,
+                "org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/text/java/ProposalSorterHandle.java");
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "sandbox.oomph.pinned.cleanup", matches = "true")
+    void installedEncodingChecksReleaseThePinnedWorkspace() throws Exception {
+        for (String policy : List.of("encoding-keep", "encoding-utf8")) {
+            runInstalledCleanup(policy, policy, "cleanup-check", 2,
+                    "org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/compare/JavaCompareUtilities.java");
+            runInstalledCleanup(policy, policy, "reader", 2,
+                    "org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/preferences/formatter/FormatterProfileStore.java");
+            runInstalledCleanup(policy, policy, "controls", 0,
+                    "org.eclipse.jdt.ui/core extension/org/eclipse/jdt/internal/corext/util/History.java",
+                    "org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/text/spelling/engine/AbstractSpellDictionary.java");
+        }
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "sandbox.oomph.pinned.cleanup", matches = "true")
+    void installedJUnitCheckReleasesThePinnedWorkspace() throws Exception {
+        runInstalledCleanup("junit4-to-jupiter", "junit", "cleanup-check", 2,
+                "org.eclipse.jdt.ui.tests/ui/org/eclipse/jdt/ui/tests/core/StringsTest.java");
+    }
+
+    private void runInstalledCleanup(String config, String outputDirectory, String stem, int expectedExit,
+            String... sources) throws Exception {
+        Path run = Path.of(System.getProperty("sandbox.oomph.pinned.runtime")).toRealPath();
+        Path product = Path.of(System.getProperty("sandbox.oomph.pinned.product")).toRealPath();
+        Path evidence = Files.createDirectories(root.resolve("target/pinned-status-evidence").resolve(outputDirectory));
+        Path report = evidence.resolve(stem.equals("cleanup-check") ? "cleanup-check-report.json" : stem + ".json");
+        Path patch = evidence.resolve(stem + ".patch");
+        Path log = evidence.resolve(stem + ".log");
+        Files.deleteIfExists(report);
+        Files.deleteIfExists(patch);
+        var command = new ArrayList<>(List.of(product.toString(), "--launcher.suppressErrors", "--launcher.appendVmargs", "-nosplash", "-consoleLog",
+                "-data", run.resolve("workspace").toString(), "-application", "org.sandbox.jdt.core.JavaCleanup",
+                "--mode", "check", "--config", root.resolve("qa/upstream-jdt/" + config + ".properties").toString(),
+                "--report", report.toString(), "--patch", patch.toString()));
+        for (String source : sources) command.add(run.resolve("eclipse.jdt.ui").resolve(source).toRealPath().toString());
+        command.addAll(List.of("-vmargs", "-Dsandbox.cleanup.awaitWorkspaceJobs=true"));
+        // A completed report precedes framework shutdown. The next launch requires an actual process exit.
+        process(log, root, command, expectedExit, Duration.ofMinutes(5));
+        verifyWorkbenchLog(log);
+        assertTrue(Files.size(report) > 0);
+        assertEquals(expectedExit == 2, Files.size(patch) > 0, () -> "Unexpected patch size at " + patch);
+    }
+
     private void installPinnedProbe(Path eclipse, Path run) throws Exception {
         Path classes = Files.createDirectories(run.resolve("pinned-probe-classes"));
         compileProbe(eclipse, classes, "PinnedWorkspaceProbe.java");
@@ -614,15 +665,19 @@ class OomphSetupTest {
     }
 
     private static void process(Path log, Path directory, List<String> command) throws Exception {
+        process(log, directory, command, 0, Duration.ofMinutes(35));
+    }
+
+    private static void process(Path log, Path directory, List<String> command, int expectedExit, Duration timeout) throws Exception {
         System.out.println("Executing " + command);
         Process process = new ProcessBuilder(command).directory(directory.toFile()).redirectErrorStream(true)
                 .redirectOutput(log.toFile()).start();
         try {
-            if (!process.waitFor(35, TimeUnit.MINUTES)) {
+            if (!process.waitFor(timeout)) {
                 dumpThreads(process, log);
                 fail("Timed out: " + log + "\n" + tail(log));
             }
-            assertEquals(0, process.exitValue(), () -> "Process failed: " + log + "\n" + tail(log));
+            assertEquals(expectedExit, process.exitValue(), () -> "Unexpected process exit: " + log + "\n" + tail(log));
         } finally {
             if (process.isAlive()) {
                 process.descendants().forEach(ProcessHandle::destroyForcibly);
@@ -632,10 +687,11 @@ class OomphSetupTest {
     }
 
     private static void dumpThreads(Process process, Path log) throws Exception {
-        for (var child : process.descendants().toList()) {
-            if (!child.info().command().map(c -> Path.of(c).getFileName().toString().equals("java")).orElse(false)) {
-                continue;
-            }
+        // Equinox can load the JVM into its native launcher or start a separate java process.
+        var jvms = process.descendants()
+                .filter(child -> child.info().command().map(c -> Path.of(c).getFileName().toString().equals("java")).orElse(false))
+                .toList();
+        for (var child : jvms.isEmpty() ? List.of(process.toHandle()) : jvms) {
             Path output = log.resolveSibling(log.getFileName() + "-" + child.pid() + "-threads.log");
             Process diagnostic = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin/jcmd").toString(),
                     Long.toString(child.pid()), "Thread.print", "-l")
