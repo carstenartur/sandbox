@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 3: The import org.eclipse.jface.text.AbstractInformationControl cannot be resolved",
-    "verifiedAt": "2026-12-06T02:16:24.815441691Z",
+    "verifiedAt": "2026-12-07T02:16:44.847553259Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

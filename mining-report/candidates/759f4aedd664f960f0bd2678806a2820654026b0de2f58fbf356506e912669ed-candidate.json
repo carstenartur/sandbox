@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "AFTER_PARSE",
     "message": "Java compile error at line 11: Collections cannot be resolved",
-    "verifiedAt": "2026-12-06T02:16:22.218210069Z",
+    "verifiedAt": "2026-12-07T02:16:42.920219622Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
