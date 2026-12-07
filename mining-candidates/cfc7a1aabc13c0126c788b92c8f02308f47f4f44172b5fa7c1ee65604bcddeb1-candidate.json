@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "BEFORE_PARSE",
     "message": "Java compile error at line 4: The method installCodeMinigProviders() is undefined for the type MyEditor",
-    "verifiedAt": "2026-12-06T02:16:15.120055106Z",
+    "verifiedAt": "2026-12-07T02:16:37.605461457Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
