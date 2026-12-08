@@ -205,6 +205,7 @@ class BouncyCastleCheckpointTest {
     void actualGradleApiExportsChildBuildscriptAndControlledTestInputs(@TempDir Path root) throws Exception {
         Path project = Files.createDirectory(root.resolve("project"));
         Path core = Files.createDirectory(project.resolve("core"));
+        Files.writeString(project.resolve("gradle.properties"), "org.gradle.jvmargs=-Xmx256m\n");
         Files.writeString(project.resolve("settings.gradle"), "rootProject.name = 'native-context-probe'\ninclude 'core', 'test'\n");
         var testLibraries = new java.util.TreeSet<>(List.of(System.getProperty("surefire.test.class.path")
                 .split(java.util.regex.Pattern.quote(java.io.File.pathSeparator))));
@@ -237,6 +238,8 @@ class BouncyCastleCheckpointTest {
                 class InputTest {
                     @org.junit.jupiter.api.Test void executes() {
                         if (!"present".equals(System.getProperty("probe.provider"))) throw new AssertionError("missing JVM provider");
+                        if (java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments()
+                                .contains("-XX:+ExitOnOutOfMemoryError")) throw new AssertionError("daemon options leaked to test worker");
                         System.out.println("Complete native test output");
                     }
                 }
@@ -291,7 +294,7 @@ class BouncyCastleCheckpointTest {
         Path fixtures = Path.of(System.getProperty("sandbox.cleanup.repo")).resolve("qa/upstream-cleanups/src/testFixtures");
         var command = List.of(System.getProperty("sandbox.cleanup.gradleModelProbe"), "--offline", "--no-daemon",
                 "--no-parallel", "--no-configuration-cache", "--no-build-cache", "--console=plain", "--stacktrace",
-                "--max-workers=1", "-Dorg.gradle.jvmargs=-Xmx256m", "--init-script", fixtures.resolve("bc-native.init.gradle").toString(),
+                "--max-workers=1", NativeBouncyCastle.daemonJvmArguments(project), "--init-script", fixtures.resolve("bc-native.init.gradle").toString(),
                 "-Dsandbox.bc.model=" + model, "-Dsandbox.bc.outcomes=" + root.resolve("tasks.json"),
                 "-Dsandbox.bc.results=" + root.resolve("tests"), "-Dsandbox.bc.temporary=" + temporary,
                 "sandboxModel", ":core:test", ":test:test");
@@ -304,6 +307,9 @@ class BouncyCastleCheckpointTest {
             assertEquals(0, process.exitValue(), Files.readString(log));
             var exported = JSON.fromJson(Files.readString(model), JsonObject.class);
             assertEquals("9.1.0", exported.get("gradleVersion").getAsString());
+            var daemonArguments = exported.getAsJsonArray("gradleJvmArgs").asList().stream()
+                    .map(value -> value.getAsString()).toList();
+            assertTrue(daemonArguments.containsAll(List.of("-Xmx256m", "-XX:+ExitOnOutOfMemoryError")));
             var projects = exported.getAsJsonArray("buildClasspaths");
             var child = projects.asList().stream().map(value -> value.getAsJsonObject())
                     .filter(value -> value.get("project").getAsString().equals(":core")).findFirst().orElseThrow();

@@ -17,6 +17,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.TreeMap;
 import java.util.Set;
 import java.util.TreeSet;
@@ -318,7 +319,7 @@ final class NativeBouncyCastle {
         command.addAll(List.of("--no-daemon", "--no-parallel", "--no-configuration-cache", "--no-build-cache",
                 "--console=plain", "--stacktrace", "--rerun-tasks", "--max-workers="
                 + Integer.getInteger("sandbox.cleanup.workers", Runtime.getRuntime().availableProcessors()),
-                "--init-script", initScript.toString(), "-Dsandbox.bc.results=" + results,
+                daemonJvmArguments(checkout), "--init-script", initScript.toString(), "-Dsandbox.bc.results=" + results,
                 "-Dsandbox.bc.outcomes=" + evidence.resolve("tasks.json"),
                 "-Dsandbox.bc.model=" + output.resolve("bc-model.json")));
         Path overlay = plan == null ? null : plan.writeOverlay(evidence);
@@ -339,7 +340,15 @@ final class NativeBouncyCastle {
         try {
             assertTrue(process.waitFor(180, TimeUnit.MINUTES), "Native qualification timed out: " + evidence);
             Files.writeString(evidence.resolve("exit-code.txt"), Integer.toString(process.exitValue()));
-            assertEquals(0, process.exitValue(), "Native build or tests failed: " + evidence.resolve("gradle.log"));
+            if (process.exitValue() != 0) {
+                Path log = evidence.resolve("gradle.log");
+                try (var lines = Files.lines(log, StandardCharsets.UTF_8)) {
+                    String diagnostic = lines.dropWhile(line -> !line.contains(": error: ")).limit(5)
+                            .collect(java.util.stream.Collectors.joining("\n"));
+                    fail("Native build or tests failed (exit " + process.exitValue() + "): " + log
+                            + (diagnostic.isEmpty() ? "" : "\n" + diagnostic));
+                }
+            }
         } finally {
             if (process.isAlive()) {
                 process.descendants().forEach(ProcessHandle::destroyForcibly);
@@ -373,6 +382,18 @@ final class NativeBouncyCastle {
                 assertFalse(state.get("noSource").getAsBoolean() || state.get("skipped").getAsBoolean()
                         || state.get("upToDate").getAsBoolean(), "Native test task was skipped: " + state);
         }
+    }
+
+    static String daemonJvmArguments(Path checkout) throws IOException {
+        // An exhausted Gradle IPC thread can leave the daemon alive until the three-hour timeout.
+        // Apply HotSpot's exit policy to the daemon alone, preserving the pinned compiler/test JVMs.
+        var properties = new Properties();
+        try (var in = Files.newInputStream(checkout.resolve("gradle.properties"))) {
+            properties.load(in);
+        }
+        String arguments = properties.getProperty("org.gradle.jvmargs");
+        assertNotNull(arguments, "Expected the pinned native Gradle daemon configuration");
+        return "-Dorg.gradle.jvmargs=" + arguments + " -XX:+ExitOnOutOfMemoryError";
     }
 
     static void configureDiagnosticLocale(Map<String, String> environment) {
