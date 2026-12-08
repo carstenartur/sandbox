@@ -55,6 +55,9 @@ import org.eclipse.jdt.core.search.SearchMatch;
 import org.eclipse.jdt.core.search.SearchParticipant;
 import org.eclipse.jdt.core.search.SearchPattern;
 import org.eclipse.jdt.core.search.SearchRequestor;
+import org.eclipse.jdt.internal.core.manipulation.StubUtility;
+import org.eclipse.jdt.internal.corext.dom.Selection;
+import org.eclipse.jdt.internal.corext.refactoring.code.ExtractMethodAnalyzer;
 import org.eclipse.jdt.internal.corext.refactoring.code.ExtractMethodRefactoring;
 import org.eclipse.jdt.internal.corext.refactoring.code.SnippetFinder;
 import org.eclipse.jdt.ui.cleanup.ICleanUpFix;
@@ -188,7 +191,7 @@ public final class RepeatedCodeSequenceExtractor {
 					continue;
 				}
 				PreparedExtraction prepared= prepare(root, candidate);
-				if (isBetter(prepared, best)) {
+				if (isBetter(prepared, best) && hasSuitableSignature(root, candidate, prepared.refactoring())) {
 					best= prepared;
 				}
 				// A coarse group may still contain several semantically distinct
@@ -430,6 +433,49 @@ public final class RepeatedCodeSequenceExtractor {
 
 	private static boolean hasError(RefactoringStatus status) {
 		return status != null && status.getSeverity() >= RefactoringStatus.ERROR;
+	}
+
+	private static boolean hasSuitableSignature(CompilationUnit root, Candidate candidate,
+			ExtractMethodRefactoring refactoring) throws CoreException {
+		ITypeBinding owner= candidate.enclosingType().resolveBinding();
+		if (owner == null || owner.isRecovered()) {
+			return false;
+		}
+		if (owner.isRecord()) {
+			return true; // NonApiType explicitly exempts declarations in records.
+		}
+		for (var parameter : refactoring.getParameterInfos()) {
+			var variable= parameter.getOldBinding();
+			if (variable == null || variable.isRecovered() || !isSuitableSignatureType(variable.getType())) {
+				return false;
+			}
+		}
+		// Extract Method exposes its argument bindings but keeps its result binding private.
+		// Use the same flow analysis on the existing AST, only for candidates that can win.
+		var selection= Selection.createFromStartLength(candidate.start(), candidate.length());
+		var analyzer= new ExtractMethodAnalyzer(refactoring.getCompilationUnit(), selection);
+		var imports= StubUtility.createImportRewrite(root, true);
+		root.accept(analyzer);
+		var status= analyzer.checkInitialConditions(imports);
+		if (!hasError(status) && analyzer.isSelectionChanged()) {
+			root.accept(analyzer);
+			status= analyzer.checkInitialConditions(imports);
+		}
+		return !hasError(status) && isSuitableSignatureType(analyzer.getReturnTypeBinding());
+	}
+
+	// NonApiType also diagnoses private helpers. Widening these parameter or return types
+	// can change overload selection inside an extracted sequence or at its call sites.
+	private static boolean isSuitableSignatureType(ITypeBinding type) {
+		if (type == null || type.isRecovered() || type.getErasure() == null || type.getErasure().isRecovered()) {
+			return false;
+		}
+		return switch (type.getErasure().getQualifiedName()) {
+			case "java.util.ArrayList", "java.util.LinkedList", //$NON-NLS-1$ //$NON-NLS-2$
+					"java.util.HashSet", "java.util.LinkedHashSet", "java.util.TreeSet", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+					"java.util.HashMap", "java.util.LinkedHashMap", "java.util.TreeMap" -> false; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			default -> Arrays.stream(type.getTypeArguments()).allMatch(RepeatedCodeSequenceExtractor::isSuitableSignatureType);
+		};
 	}
 
 	private static boolean isBetter(PreparedExtraction candidate, PreparedExtraction current) {

@@ -1,0 +1,233 @@
+/* Copyright (c) 2026 Carsten Hammer. SPDX-License-Identifier: EPL-2.0 */
+import groovy.json.JsonOutput
+import org.gradle.api.tasks.SourceSetContainer
+import org.gradle.api.tasks.bundling.Jar
+import org.gradle.api.tasks.compile.JavaCompile
+import org.gradle.api.tasks.testing.Test
+
+// Captured diagnostic text has a fixed language in both the daemon and workers.
+Locale.setDefault(Locale.US)
+
+def writeJson = { File output, Object data ->
+    output.parentFile.mkdirs()
+    output.setText(JsonOutput.prettyPrint(JsonOutput.toJson(data)) + '\n', 'UTF-8')
+}
+
+// BC's pinned :test implementation uses fileTree('libs') with no ordering
+// guarantee. Stabilize the actual compiler and worker classpaths, not just
+// the exported model. Only the positions occupied by those JARs are sorted;
+// all other entries and the original producer task dependencies are retained.
+def orderTestLibraryClasspath = { task ->
+    def original = task.classpath
+    def libraryDirectory = task.project.file('libs').toPath().toAbsolutePath().normalize()
+    def isTestLibrary = { File file ->
+        file.toPath().toAbsolutePath().normalize().parent == libraryDirectory && file.name.endsWith('.jar')
+    }
+    def ordered = task.project.files(task.project.provider {
+        def files = original.files.toList()
+        def libraries = files.findAll(isTestLibrary).sort { it.name }
+        int index = 0
+        files.collect { file -> isTestLibrary(file) ? libraries[index++] : file }
+    })
+    ordered.builtBy(original.buildDependencies)
+    task.classpath = ordered
+}
+
+// Apply explicit edits only after the actual pinned generator has materialized its output.
+def configureGeneratedOverlay = { root ->
+    def manifestPath = System.getProperty('sandbox.bc.overlay')
+    if (manifestPath == null) return
+    def manifest = new File(manifestPath).toPath()
+    def checkout = root.projectDir.toPath().toAbsolutePath().normalize()
+    def payloadRoot = manifest.parent.resolve('payload')
+    def receipt = manifest.parent.parent.resolve('generated-overlay-applied.tsv')
+    def digest = { path ->
+        java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance('SHA-256')
+                .digest(java.nio.file.Files.readAllBytes(path)))
+    }
+    def rows = java.nio.file.Files.readAllLines(manifest).collect { line ->
+        def fields = line.split('\\t', -1)
+        if (fields.length != 4 || !(fields[2] ==~ /[0-9a-f]{64}/) || !(fields[3] ==~ /[0-9a-f]{64}/))
+            throw new GradleException("Invalid generated overlay manifest row: ${line}")
+        def relative = java.nio.file.Path.of(fields[1])
+        def allowed = fields[0] == ':jmail:copyTask' && relative.startsWith('jmail/build/src/main/java') ||
+                fields[0] == ':mls:generateProto' && (relative.startsWith('mls/build/generated/source/proto/main/java') ||
+                        relative.startsWith('mls/build/generated/source/proto/main/grpc'))
+        if (!allowed || relative.isAbsolute() || relative.normalize() != relative || !fields[1].endsWith('.java'))
+            throw new GradleException("Unexpected generated overlay target: ${line}")
+        [task: fields[0], target: relative, before: fields[2], after: fields[3], line: line]
+    }
+    if (rows.isEmpty() || rows.collect { it.target }.toSet().size() != rows.size() || java.nio.file.Files.exists(receipt))
+        throw new GradleException('Empty, duplicate or stale generated overlay manifest')
+    rows.groupBy { it.task }.each { taskPath, entries ->
+        def split = taskPath.lastIndexOf(':')
+        root.project(taskPath.substring(0, split)).tasks.named(taskPath.substring(split + 1)).configure {
+            doLast {
+                entries.each { row ->
+                    def target = checkout.resolve(row.target)
+                    def payload = payloadRoot.resolve(row.target)
+                    if (!java.nio.file.Files.isRegularFile(target, java.nio.file.LinkOption.NOFOLLOW_LINKS) ||
+                            !java.nio.file.Files.isRegularFile(payload, java.nio.file.LinkOption.NOFOLLOW_LINKS) ||
+                            digest(target) != row.before || digest(payload) != row.after)
+                        throw new GradleException("Generated overlay preimage or payload mismatch: ${row.target}")
+                    java.nio.file.Files.copy(payload, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                    if (digest(target) != row.after) throw new GradleException("Generated overlay write mismatch: ${row.target}")
+                    java.nio.file.Files.writeString(receipt, row.line + '\n', java.nio.file.StandardOpenOption.CREATE,
+                            java.nio.file.StandardOpenOption.APPEND)
+                }
+            }
+        }
+    }
+}
+
+gradle.projectsEvaluated {
+    def root = gradle.rootProject
+    configureGeneratedOverlay(root)
+    def sourceProjects = root.allprojects.findAll { it.pluginManager.hasPlugin('java') }
+    sourceProjects.each { project ->
+        if (project.path == ':test') {
+            project.tasks.withType(Test).configureEach { task -> orderTestLibraryClasspath(task) }
+        }
+        project.tasks.withType(JavaCompile).configureEach { task ->
+            if (project.path == ':test') orderTestLibraryClasspath(task)
+            // Compare complete caller diagnostics; retain upstream warnings as the baseline.
+            options.compilerArgs.addAll(['-Xlint:all', '-Xmaxwarns', '1000000'])
+            options.forkOptions.jvmArgs = (options.forkOptions.jvmArgs ?: []) + ['-Duser.language=en', '-Duser.country=US']
+            doFirst {
+                def stale = project.fileTree(destinationDirectory).matching { include '**/*.class' }.files
+                if (!stale.isEmpty()) throw new GradleException("Stale compiler output before ${path}: ${stale.first()}")
+                logger.lifecycle("SANDBOX_JAVAC_BEGIN\t${path}")
+            }
+            doLast { logger.lifecycle("SANDBOX_JAVAC_END\t${path}") }
+        }
+    }
+    def selectedTestPaths = [
+        ':core:test', ':util:test', ':pg:test', ':pkix:test', ':prov:test', ':tls:test',
+        ':test:test', ':mls:test', ':mail:test', ':prov:test25', ':tls:test25'
+    ] as Set
+    def tests = root.subprojects.collectMany { project ->
+        project.tasks.withType(Test).findAll { it.path in selectedTestPaths }
+    }.sort { it.path }
+    def resultsPath = System.getProperty('sandbox.bc.results')
+    if (resultsPath != null) {
+        def results = root.file(resultsPath)
+        tests.each { test ->
+            test.reports.junitXml.outputLocation.set(new File(results, test.path.substring(1).replace(':', '-')))
+        }
+    }
+    def temporaryPath = System.getProperty('sandbox.bc.temporary')
+    if (temporaryPath != null) {
+        def temporary = root.file(temporaryPath)
+        tests.each { test ->
+            test.binaryResultsDirectory.set(new File(temporary, test.path.substring(1).replace(':', '-')))
+            test.reports.html.required.set(false)
+        }
+    }
+
+    def outcomesPath = System.getProperty('sandbox.bc.outcomes')
+    if (outcomesPath != null) {
+        def output = root.file(outcomesPath)
+        def outcomes = []
+        gradle.taskGraph.afterTask { task, state ->
+            if (task instanceof JavaCompile || task instanceof Jar || task instanceof Test) {
+                synchronized (outcomes) {
+                    outcomes.add([
+                        task: task.path,
+                        kind: task instanceof JavaCompile ? 'compile' : task instanceof Jar ? 'jar' : 'test',
+                        didWork: state.didWork,
+                        noSource: state.noSource,
+                        upToDate: state.upToDate,
+                        skipped: state.skipped,
+                        skipMessage: state.skipMessage,
+                        failure: state.failure?.message
+                    ])
+                    writeJson(output, outcomes)
+                }
+            }
+        }
+    }
+
+    def compile = root.tasks.register('sandboxCompile') {
+        dependsOn sourceProjects.collect { it.tasks.withType(JavaCompile) }
+        // Materialize the unchanged runtime resources before sealing a portable baseline.
+        dependsOn sourceProjects.collectMany { project ->
+            project.extensions.getByType(SourceSetContainer).collect { project.tasks.named(it.classesTaskName) }
+        }
+        dependsOn sourceProjects.findAll { it != root }.collect { it.tasks.named('jar') }
+    }
+    root.tasks.register('sandboxModel') {
+        dependsOn compile
+        doLast {
+            def absolutePath = { File file -> file.toPath().toAbsolutePath().normalize().toString() }
+            def views = []
+            def empty = []
+            sourceProjects.each { project ->
+                def buildDirectory = project.layout.buildDirectory.get().asFile.toPath().toAbsolutePath().normalize()
+                project.extensions.getByType(SourceSetContainer).each { sourceSet ->
+                    def task = project.tasks.named(sourceSet.compileJavaTaskName, JavaCompile).get()
+                    def name = ('bc' + project.path + ':' + sourceSet.name).replace(':', '-')
+                    def files = task.source.files.collect(absolutePath).sort()
+                    if (files.isEmpty()) {
+                        empty.add([name: name, task: task.path])
+                    } else {
+                        def roots = sourceSet.java.srcDirs.collect(absolutePath)
+                        views.add([
+                            name: name,
+                            task: task.path,
+                            source: task.sourceCompatibility,
+                            target: task.targetCompatibility,
+                            release: task.options.release.orNull,
+                            encoding: task.options.encoding ?: 'UTF-8',
+                            javaHome: absolutePath(task.javaCompiler.get().metadata.installationPath.asFile),
+                            roots: roots,
+                            generatedRoots: roots.findAll { new File(it).toPath().startsWith(buildDirectory) },
+                            files: files,
+                            classpath: task.classpath.files.collect(absolutePath),
+                            sourcepath: task.options.sourcepath?.files?.collect(absolutePath) ?: [],
+                            compilerArgs: task.options.allCompilerArgs,
+                            annotationProcessorPath: task.options.annotationProcessorPath?.files?.collect(absolutePath) ?: [],
+                            compilerJvmArgs: task.options.forkOptions.allJvmArgs,
+                            destination: absolutePath(task.destinationDirectory.get().asFile)
+                        ])
+                    }
+                }
+            }
+            def model = [
+                gradleVersion: gradle.gradleVersion,
+                gradleHome: absolutePath(gradle.gradleHomeDir),
+                gradleUserHome: absolutePath(gradle.gradleUserHomeDir),
+                nativeHome: System.getProperty('user.home'),
+                javaHome: System.getProperty('java.home'),
+                javaVersion: System.getProperty('java.version'),
+                gradleJvmArgs: java.lang.management.ManagementFactory.runtimeMXBean.inputArguments,
+                buildClasspaths: root.allprojects.sort { it.path }.collect { project ->
+                    [project: project.path, classpath: project.buildscript.configurations.classpath.files.collect(absolutePath)]
+                },
+                outputs: sourceProjects.collectMany { project ->
+                    def paths = project.extensions.getByType(SourceSetContainer).collectMany { it.output.files.collect(absolutePath) }
+                    if (project != root) paths.add(absolutePath(project.tasks.named('jar').get().archiveFile.get().asFile))
+                    paths
+                }.unique().sort(),
+                maxWorkers: gradle.startParameter.maxWorkerCount,
+                views: views.sort { it.name },
+                empty: empty.sort { it.name },
+                tests: tests.collect { test ->
+                    [task: test.path, xmlDirectory: absolutePath(test.reports.junitXml.outputLocation.get().asFile),
+                     binaryDirectory: absolutePath(test.binaryResultsDirectory.get().asFile), htmlReport: test.reports.html.required.get(),
+                     javaHome: absolutePath(test.javaLauncher.get().metadata.installationPath.asFile),
+                     classpath: test.classpath.files.collect(absolutePath),
+                     classes: test.testClassesDirs.files.collect(absolutePath),
+                     jvmArgs: test.allJvmArgs,
+                     systemProperties: test.systemProperties,
+                     environment: test.environment, workingDir: absolutePath(test.workingDir),
+                     includes: test.includes.sort(), excludes: test.excludes.sort(),
+                     filterIncludes: test.filter.includePatterns.sort(), filterExcludes: test.filter.excludePatterns.sort(),
+                     minHeapSize: test.minHeapSize, maxHeapSize: test.maxHeapSize,
+                     maxParallelForks: test.maxParallelForks, forkEvery: test.forkEvery,
+                     enableAssertions: test.enableAssertions, framework: test.options.class.name]
+                }
+            ]
+            writeJson(root.file(System.getProperty('sandbox.bc.model')), model)
+        }
+    }
+}

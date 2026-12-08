@@ -343,7 +343,17 @@ public final class CompilerDiagnosticAssertions {
 	private static Map<CompilerProblemKey, Long> compilerDiagnostics(ICompilationUnit unit) {
 		ASTParser parser= ASTParser.newParser(IASTSharedValues.SHARED_AST_LEVEL);
 		parser.setSource(unit);
-		var options= unit.getJavaProject().getOptions(true);
+		parser.setCompilerOptions(withOptionalWarnings(unit.getJavaProject().getOptions(true)));
+		parser.setResolveBindings(true);
+		CompilationUnit root= (CompilationUnit) parser.createAST(null);
+		return Arrays.stream(root.getProblems())
+				.filter(problem -> problem.isError() || problem.isWarning())
+				.collect(Collectors.groupingBy(problem -> CompilerProblemKey.of(problem, root), LinkedHashMap::new, Collectors.counting()));
+	}
+
+	/** Returns a copy with complete optional diagnostics, retaining language settings and errors. */
+	public static Map<String, String> withOptionalWarnings(Map<String, String> effectiveOptions) {
+		var options= new LinkedHashMap<>(effectiveOptions);
 		// Test diagnostics include optional compiler warnings even when the cleanup
 		// fixture itself uses a lenient workspace profile. Keep project errors and its language level.
 		options.replaceAll((key, severity) -> key.startsWith(JavaCore.PLUGIN_ID + ".compiler.problem.") //$NON-NLS-1$
@@ -351,12 +361,7 @@ public final class CompilerDiagnosticAssertions {
 		// Compare the complete multiset: truncation can hide regressions or expose
 		// previously omitted warnings after a cleanup removes an earlier problem.
 		options.put(JavaCore.COMPILER_PB_MAX_PER_UNIT, "0"); //$NON-NLS-1$
-		parser.setCompilerOptions(options);
-		parser.setResolveBindings(true);
-		CompilationUnit root= (CompilationUnit) parser.createAST(null);
-		return Arrays.stream(root.getProblems())
-				.filter(problem -> problem.isError() || problem.isWarning())
-				.collect(Collectors.groupingBy(problem -> CompilerProblemKey.of(problem, root), LinkedHashMap::new, Collectors.counting()));
+		return options;
 	}
 
 	static void assertNoNewCompilerDiagnostics(ICompilationUnit[] units,

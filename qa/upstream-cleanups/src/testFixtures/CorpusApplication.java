@@ -25,6 +25,11 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+import javax.tools.ToolProvider;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonParser;
+
 import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IMarker;
@@ -49,6 +54,7 @@ import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.IPackageFragment;
 import org.eclipse.jdt.core.IPackageFragmentRoot;
 import org.eclipse.jdt.core.JavaCore;
+import org.eclipse.jdt.core.compiler.IProblem;
 import org.eclipse.jdt.launching.JavaRuntime;
 import org.eclipse.jdt.internal.ui.fix.MapCleanUpOptions;
 import org.eclipse.jdt.ui.cleanup.ICleanUp;
@@ -100,11 +106,20 @@ public final class CorpusApplication implements IApplication {
             Files.write(output.resolve("activated-cleanups.tsv"), activated, StandardCharsets.UTF_8);
             verifyCallerDiagnostics();
             receipt.setProperty("diagnostic.scope.regression", "PASS");
-            if (args[3].equals("inventory")) {
+            boolean inventory = args[3].equals("inventory");
+            boolean applyScope = args[3].equals("bc") || args[3].equals("bc-baseline")
+                    || (inventory && Boolean.getBoolean("sandbox.cleanup.bc.apply.scope"));
+            if (!inventory || applyScope) display = new Display();
+            if (applyScope) {
+                verifyBouncyCastleApplyScope(context, profiles.resolve("encoding-insert_utf8.properties"));
+                receipt.setProperty("bc.apply.scope.regression", "PASS");
+                verifySm4MethodWarning(context, profiles.resolve("math-preserve.properties"));
+                receipt.setProperty("bc.sm4.warning.regression", "PASS");
+            }
+            if (inventory) {
                 receipt.setProperty("status", "PASS");
                 return IApplication.EXIT_OK;
             }
-            display = new Display();
             List<Path> configs;
             try (var files = Files.list(profiles)) {
                 configs = files.filter(p -> p.toString().endsWith(".properties")
@@ -121,16 +136,22 @@ public final class CorpusApplication implements IApplication {
             ensureJre();
             List<IJavaProject> projects = importProjects(checkout, args[3]);
             int expectedProjects = switch (args[3]) { case "core" -> 17; case "ui" -> 18; case "swt" -> 12;
+                case "bc", "bc-baseline" -> BouncyCastleModel.read(checkout, output.getParent().resolve("bc-model.json")).views().size();
                 default -> throw new IllegalArgumentException(args[3]); };
             assertEquals(expectedProjects, projects.size(), "Pinned upstream project inventory changed");
             receipt.setProperty("projects", Integer.toString(projects.size()));
             receipt.setProperty("project.names", String.join(",", projects.stream().map(IJavaProject::getElementName).sorted().toList()));
             JavaCore.initializeAfterLoad(monitor);
+            if (args[3].startsWith("bc")) {
+                BouncyCastleProjects.awaitIndexes(projects);
+                BouncyCastleProjects.verifySecondaryType(projects);
+            }
             var dependencies = projectDependencies(projects);
             Files.write(output.resolve("diagnostic-project-edges.tsv"), dependencies.entrySet().stream()
                     .flatMap(entry -> entry.getValue().stream().map(required -> required.getElementName()
                             + "\t" + entry.getKey().getElementName())).sorted().toList(), StandardCharsets.UTF_8);
-            receipt.setProperty("diagnostic.scope", "target-and-transitive-source-callers");
+            receipt.setProperty("diagnostic.scope", args[3].startsWith("bc")
+                    ? "JDT-target-and-native-Gradle-all-contexts" : "target-and-transitive-source-callers");
             long sourceCount = 0, executions = 0, changedFiles = 0;
             for (IJavaProject project : projects) {
                 ICompilationUnit[] units = units(project);
@@ -155,6 +176,7 @@ public final class CorpusApplication implements IApplication {
                             + " compiler errors; resolve the upstream classpath before qualifying cleanups");
                     continue;
                 }
+                if (args[3].equals("bc-baseline")) continue;
                 for (Path config : configs) {
                     String name = config.getFileName().toString().replace(".properties", "");
                     Path evidence = Files.createDirectories(projectOutput.resolve(name));
@@ -223,6 +245,7 @@ public final class CorpusApplication implements IApplication {
                 }
             }
             assertTrue(sourceCount > 0, "No source compilation units were executed");
+            receipt.setProperty("source.units", Long.toString(sourceCount));
             receipt.setProperty("projects", Integer.toString(projects.size()));
             receipt.setProperty("status", failures.isEmpty() ? "PASS" : "FAIL");
         } catch (Exception | AssertionError problem) {
@@ -239,6 +262,7 @@ public final class CorpusApplication implements IApplication {
     }
 
     private List<IJavaProject> importProjects(Path checkout, String family) throws Exception {
+        if (family.equals("bc") || family.equals("bc-baseline")) return BouncyCastleProjects.importProjects(checkout, output);
         List<Path> directories = new ArrayList<>();
         if (family.equals("swt")) {
             for (String group : List.of("bundles", "examples", "tests")) {
@@ -348,6 +372,122 @@ public final class CorpusApplication implements IApplication {
         var result = new ArrayList<ICompilationUnit>();
         for (IJavaProject project : projects) result.addAll(Arrays.asList(units(project)));
         return result.toArray(ICompilationUnit[]::new);
+    }
+
+    private void verifyBouncyCastleApplyScope(IApplicationContext context, Path profile) throws Exception {
+        var compiler = ToolProvider.getSystemJavaCompiler();
+        assertNotNull(compiler, "The scope fixture requires a JDK to compile its base dependency");
+        for (boolean bothExplicit : List.of(true, false)) {
+            String name = bothExplicit ? "explicit-control" : "implicit-binding";
+            Path evidence = output.resolve("bc-apply-scope").resolve(name);
+            Path checkout = evidence.resolve("checkout");
+            Path base = Files.createDirectories(checkout.resolve("base/probe")).getParent();
+            Path overlay = Files.createDirectories(checkout.resolve("overlay/probe")).getParent();
+            Path baseFile = base.resolve("probe/ImplicitOwner.java");
+            Path overlayFile = overlay.resolve("probe/ExplicitOverlay.java");
+            Files.writeString(baseFile, """
+                    package probe;
+                    public final class ImplicitOwner {
+                        public static String decode(byte[] bytes) {
+                            return new String(bytes);
+                        }
+                    }
+                    """);
+            Files.writeString(overlayFile, """
+                    package probe;
+                    public final class ExplicitOverlay {
+                        public String decode(byte[] bytes) {
+                            return ImplicitOwner.decode(bytes) + new String(bytes);
+                        }
+                    }
+                    """);
+            byte[] originalBase = Files.readAllBytes(baseFile);
+            byte[] originalOverlay = Files.readAllBytes(overlayFile);
+            Path classes = Files.createDirectories(checkout.resolve("base-classes"));
+            Path compileLog = evidence.resolve("compile.log");
+            try (var log = Files.newOutputStream(compileLog)) {
+                assertEquals(0, compiler.run(null, log, log, "--release", "11", "-d", classes.toString(), baseFile.toString()),
+                        "Native base compilation failed, see " + compileLog);
+            }
+            List<String> roots = bothExplicit ? List.of(overlay.toString(), base.toString()) : List.of(overlay.toString());
+            List<String> files = bothExplicit ? List.of(overlayFile.toString(), baseFile.toString()) : List.of(overlayFile.toString());
+            var view = new BouncyCastleModel.View("bc-" + name, ":scope:compileJava11Java", "11", "11", 11, "UTF-8",
+                    System.getProperty("java.home"), roots, files, List.of(classes.toString()),
+                    List.of(base.toString(), overlay.toString()), List.of(), checkout.resolve("overlay-classes").toString());
+            Files.writeString(evidence.resolve("bc-model.json"), new Gson().toJson(new BouncyCastleModel(List.of(view), List.of())));
+            var projects = BouncyCastleProjects.importProjects(checkout, Files.createDirectories(evidence.resolve("model")));
+            var project = projects.getFirst();
+            try {
+                BouncyCastleProjects.awaitIndexes(projects);
+                var dependency = project.findType("probe.ImplicitOwner", monitor);
+                assertNotNull(dependency, "The overlay must resolve its base dependency");
+                assertEquals(!bothExplicit, dependency.isBinary(), "Implicit bindings must use the native class output");
+
+                Path report = evidence.resolve("apply.json");
+                Object exit = new ProjectWideCodeCleanupApplication().start(new ArgumentsContext(context, new String[] {
+                        "--project", view.name(), "--config", profile.toString(), "--mode", "apply",
+                        "--report", report.toString(), "--patch", evidence.resolve("changes.patch").toString() }));
+                assertEquals(IApplication.EXIT_OK, exit, "Scope regression Apply failed, see " + report);
+                var apply = JsonParser.parseString(Files.readString(report)).getAsJsonObject();
+                int expected = bothExplicit ? 2 : 1;
+                assertEquals(expected, apply.get("filesProcessed").getAsInt(), report.toString());
+                assertEquals(expected, apply.get("filesChanged").getAsInt(), report.toString());
+                assertTrue(apply.getAsJsonArray("errors").isEmpty(), report.toString());
+                assertFalse(Arrays.equals(originalOverlay, Files.readAllBytes(overlayFile)), "Apply must change the selected overlay");
+                byte[] actualBase = Files.readAllBytes(baseFile);
+                if (bothExplicit) assertFalse(Arrays.equals(originalBase, actualBase), "The explicit control must change the base source");
+                else assertArrayEquals(originalBase, actualBase, "Apply must preserve implicit-only source bytes");
+            } finally {
+                project.getProject().delete(false, true, monitor);
+            }
+        }
+    }
+
+    private void verifySm4MethodWarning(IApplicationContext context, Path profile) throws Exception {
+        for (boolean strict : List.of(false, true)) {
+            var project = fixtureProject(strict ? "sm4-strict" : "sm4-control", JavaCore.VERSION_1_8);
+            try {
+                var options = project.getOptions(true);
+                options.put(JavaCore.COMPILER_PB_MISSING_STATIC_ON_METHOD, JavaCore.IGNORE);
+                project.setOptions(strict ? CompilerDiagnosticAssertions.withOptionalWarnings(options) : options);
+                var pkg = project.getPackageFragmentRoot(project.getProject().getFolder("src"))
+                        .createPackageFragment("probe", true, monitor);
+                var unit = pkg.createCompilationUnit("SM4Warning.java", """
+                        package probe;
+                        public class SM4Warning {
+                            private int marker;
+                            private int rotateLeft(int x, int n) { return (x << n) | (x >>> -n); }
+                            private int L_ap(int x) { return x ^ rotateLeft(x, 13) ^ rotateLeft(x, 23); }
+                            public int entry(int x) { return L_ap(x) + rotateLeft(x, 7) + marker; }
+                        }
+                        """, true, monitor);
+                Path file = Path.of(unit.getResource().getLocationURI());
+                byte[] before = Files.readAllBytes(file);
+                var diagnostics = CompilerDiagnosticAssertions.capture(unit);
+                assertEquals(0, diagnostics.baselineErrors());
+                Path report = output.resolve(project.getElementName() + "-apply.json");
+                assertEquals(IApplication.EXIT_OK, new ProjectWideCodeCleanupApplication().start(new ArgumentsContext(context,
+                        new String[] { "--project", project.getElementName(), "--config", profile.toString(),
+                                "--mode", "apply", "--report", report.toString() })), report.toString());
+                var apply = JsonParser.parseString(Files.readString(report)).getAsJsonObject();
+                assertEquals(1, apply.get("filesProcessed").getAsInt(), report.toString());
+                byte[] after = Files.readAllBytes(file);
+                if (strict) {
+                    assertArrayEquals(before, after, "Active optional warnings must preserve the SM4-style expression");
+                    diagnostics.assertRestored();
+                } else {
+                    assertFalse(Arrays.equals(before, after), "The ignore control must actually apply the rewrite");
+                    var warning = assertThrows(AssertionError.class, diagnostics::assertNoNewDiagnostics);
+                    assertTrue(warning.getMessage().contains("WARNING id=" + IProblem.MethodCanBeStatic
+                            + " arguments=[probe.SM4Warning, L_ap] before=0 after=1"), warning.getMessage());
+                    var current = CompilerDiagnosticAssertions.capture(unit);
+                    assertEquals(0, current.baselineErrors());
+                    assertEquals(diagnostics.baselineWarnings() + 1, current.baselineWarnings());
+                }
+            } finally {
+                project.getProject().delete(true, true, monitor);
+            }
+        }
     }
 
     private void verifyCallerDiagnostics() throws Exception {
@@ -1083,6 +1223,8 @@ public final class CorpusApplication implements IApplication {
     private static void refreshAndAwaitClasspath(List<ProjectState> scope) throws Exception {
         for (ProjectState state : scope) state.project().getProject().refreshLocal(IResource.DEPTH_INFINITE, new NullProgressMonitor());
         awaitClasspath();
+        if (scope.stream().anyMatch(state -> state.project().getElementName().startsWith("bc-")))
+            BouncyCastleProjects.awaitIndexes(scope.stream().map(ProjectState::project).toList());
     }
 
     private static List<Path> changed(List<ProjectState> scope) throws Exception {

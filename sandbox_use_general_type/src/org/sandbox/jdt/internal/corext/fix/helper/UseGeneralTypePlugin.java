@@ -19,7 +19,6 @@ import java.util.Map;
 import java.util.Set;
 
 import org.eclipse.jdt.core.ICompilationUnit;
-import org.eclipse.jdt.core.IType;
 import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTNode;
@@ -108,8 +107,8 @@ public class UseGeneralTypePlugin {
 			try {
 				// Keep restricted references: removing the only one can make an
 				// existing @SuppressWarnings("restriction") unnecessary.
-				analysisResults.values().removeIf(result -> !access.permits(result.getCurrentType(), new HashSet<>())
-						|| !access.permits(result.getWidestType(), new HashSet<>()));
+				analysisResults.values().removeIf(result -> !access.permits(result.getCurrentType())
+						|| !access.permits(result.getWidestType()));
 			} finally {
 				access.cleanup();
 			}
@@ -179,35 +178,12 @@ public class UseGeneralTypePlugin {
 			checkAccessRestrictions = true;
 		}
 
-		boolean permits(ITypeBinding binding, Set<ITypeBinding> visited) {
-			if (binding == null || binding.isRecovered()) {
-				return false;
-			}
-			if (!visited.add(binding) || binding.isPrimitive() || binding.isTypeVariable()) {
-				return true;
-			}
-			if (binding.isArray()) {
-				return permits(binding.getComponentType(), visited);
-			}
-			if (binding.isWildcardType()) {
-				return binding.getBound() == null || permits(binding.getBound(), visited);
-			}
-			if (binding.isCapture()) {
-				return permits(binding.getWildcard(), visited);
-			}
-			if (!(binding.getTypeDeclaration().getJavaElement() instanceof IType type)
-					|| !unrestricted.computeIfAbsent(type.getHandleIdentifier(), key -> {
+		boolean permits(ITypeBinding binding) {
+			return TypeWideningAnalyzer.allReferencedTypesMatch(binding, type ->
+					unrestricted.computeIfAbsent(type.getHandleIdentifier(), key -> {
 						var answer = find(type.getTypeQualifiedName('.'), type.getPackageFragment().getElementName(), null);
 						return answer != null && answer.getAccessRestriction() == null;
-					})) {
-				return false;
-			}
-			for (ITypeBinding argument : binding.getTypeArguments()) {
-				if (!permits(argument, visited)) {
-					return false;
-				}
-			}
-			return binding.getDeclaringClass() == null || permits(binding.getDeclaringClass(), visited);
+					}));
 		}
 	}
 

@@ -490,6 +490,103 @@ class RepeatedSequenceDiagnosticsTest {
 		performCleanup(source, MYCleanUpConstants.METHOD_REUSE_CLEANUP, false);
 	}
 
+	@ParameterizedTest
+	@CsvSource({ "LinkedHashMap,class Sample,false", "Map,class Sample,true", "LinkedHashMap,record Sample(),true" })
+	void extractedParametersPreserveCollectionAbstractions(String type, String owner, boolean extract) throws Exception {
+		String source= """
+				package test1;
+				import java.util.LinkedHashMap;
+				import java.util.Map;
+				public OWNER {
+					public static void first(String key) {
+						TYPE<String, String> values = new LinkedHashMap<>();
+						values.put(key, "first");
+						System.out.println(values.get(key));
+						consume(values);
+						values.clear();
+					}
+					public static void second(String key) {
+						TYPE<String, String> values = new LinkedHashMap<>();
+						values.put(key, "second");
+						System.out.println(values.get(key));
+						consume(values);
+						values.clear();
+					}
+					private static void consume(Map<String, String> values) { System.out.println("map"); }
+					private static void consume(LinkedHashMap<String, String> values) { System.out.println("ordered"); }
+				}
+				""".replace("TYPE", type).replace("OWNER", owner);
+		String transformed= performCleanup(source, MYCleanUpConstants.METHOD_REUSE_CLEANUP, extract);
+		if (extract) assertTrue(transformed.contains("extractedSequence("), transformed);
+		else assertEquals(source, transformed);
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "ArrayList,false", "List,true" })
+	void extractedResultsPreserveCollectionAbstractions(String type, boolean extract) throws Exception {
+		String source= """
+				package test1;
+				import java.util.ArrayList;
+				import java.util.List;
+				public class Sample {
+					public static int first(String input) {
+						TYPE<String> values = new ArrayList<>();
+						values.add(input);
+						values.add(input.trim());
+						return consume(values);
+					}
+					public static int second(String input) {
+						TYPE<String> values = new ArrayList<>();
+						values.add(input);
+						values.add(input.trim());
+						return values.size() + 1;
+					}
+					private static int consume(ArrayList<String> values) { return values.size() * 2; }
+					private static int consume(List<String> values) { return values.size(); }
+				}
+				""".replace("TYPE", type);
+		String transformed= performCleanup(source, MYCleanUpConstants.METHOD_REUSE_CLEANUP, extract);
+		if (extract) assertTrue(transformed.contains("extractedSequence("), transformed);
+		else assertEquals(source, transformed);
+	}
+
+	@Test
+	void skipsHigherRankedConcreteResultAndExtractsIndependentSequence() throws Exception {
+		String source= """
+				package test1;
+				import java.util.ArrayList;
+				public class Sample {
+					public static int first(String input) {
+						ArrayList<String> values = new ArrayList<>();
+						values.add(input);
+						values.add(input.trim());
+						values.add(input.toLowerCase());
+						return values.size();
+					}
+					public static boolean second(String input) {
+						ArrayList<String> values = new ArrayList<>();
+						values.add(input);
+						values.add(input.trim());
+						values.add(input.toLowerCase());
+						return values.contains(input);
+					}
+					public static void logFirst(String value) {
+						String text = value.trim();
+						text = text.toLowerCase();
+						System.out.println(text);
+					}
+					public static void logSecond(String value) {
+						String text = value.trim();
+						text = text.toLowerCase();
+						System.out.println(text);
+					}
+				}
+				""";
+		String transformed= performCleanup(source, MYCleanUpConstants.METHOD_REUSE_CLEANUP, true);
+		assertTrue(transformed.contains("void extractedSequence(String value)"), transformed);
+		assertFalse(transformed.contains("ArrayList<String> extractedSequence"), transformed);
+	}
+
 	private String performCleanup(String source, String option, boolean requireChange) throws Exception {
 		var unit= project.getPackageFragmentRoot(resource.getFolder("src"))
 				.createPackageFragment("test1", false, null).createCompilationUnit("Sample.java", source, false, null);
