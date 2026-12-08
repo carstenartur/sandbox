@@ -1,19 +1,19 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-07T20:29:18.055925+00:00",
+  "generated_at": "2026-12-08T17:55:11.085367+00:00",
   "repository": "carstenartur/sandbox",
-  "commit_sha": "985a3beab90212169fdc969c9d695db0f3f68175",
-  "commit_url": "https://github.com/carstenartur/sandbox/commit/985a3beab90212169fdc969c9d695db0f3f68175",
+  "commit_sha": "fa2da831e6595b5c93a0d4575199286337f28403",
+  "commit_url": "https://github.com/carstenartur/sandbox/commit/fa2da831e6595b5c93a0d4575199286337f28403",
   "ref": "refs/heads/main",
   "event_name": "workflow_run",
   "provenance_workflow": {
     "name": "Post-merge Build Provenance",
-    "run_id": "47910042896",
-    "run_number": "3442",
+    "run_id": "48123218420",
+    "run_number": "3443",
     "run_attempt": "1",
-    "run_url": "https://github.com/carstenartur/sandbox/actions/runs/47910042896",
-    "source_java_ci_run_id": "47904835419",
-    "source_java_ci_run_url": "https://github.com/carstenartur/sandbox/actions/runs/47904835419"
+    "run_url": "https://github.com/carstenartur/sandbox/actions/runs/48123218420",
+    "source_java_ci_run_id": "48116848834",
+    "source_java_ci_run_url": "https://github.com/carstenartur/sandbox/actions/runs/48116848834"
   },
   "toolchain": {
     "project_version": "1.3.12-SNAPSHOT",
@@ -46,12 +46,12 @@
   "tests": {
     "inventory": {
       "total_modules": 20,
-      "total_tests": 4414,
-      "enabled_tests": 4384,
+      "total_tests": 4425,
+      "enabled_tests": 4395,
       "disabled_tests": 30
     },
     "executed": {
-      "tests": 8630,
+      "tests": 8649,
       "failures": 0,
       "errors": 0,
       "skipped": 11,
@@ -67,69 +67,69 @@
   },
   "related_workflows": [
     {
-      "id": 47904835419,
+      "id": 48116848834,
       "name": "Java CI with Maven",
       "event": "push",
-      "head_sha": "985a3beab90212169fdc969c9d695db0f3f68175",
+      "head_sha": "fa2da831e6595b5c93a0d4575199286337f28403",
       "status": "completed",
       "conclusion": "success",
-      "run_number": 9848,
+      "run_number": 9853,
       "run_attempt": 1,
-      "created_at": "2026-12-07T19:53:38Z",
-      "updated_at": "2026-12-07T20:19:25Z",
-      "html_url": "https://github.com/carstenartur/sandbox/actions/runs/47904835419"
+      "created_at": "2026-12-08T17:19:22Z",
+      "updated_at": "2026-12-08T17:51:09Z",
+      "html_url": "https://github.com/carstenartur/sandbox/actions/runs/48116848834"
     },
     {
-      "id": 47904835520,
+      "id": 48116848927,
       "name": "Core Module Build",
       "event": "push",
-      "head_sha": "985a3beab90212169fdc969c9d695db0f3f68175",
+      "head_sha": "fa2da831e6595b5c93a0d4575199286337f28403",
       "status": "completed",
       "conclusion": "success",
-      "run_number": 3261,
+      "run_number": 3262,
       "run_attempt": 1,
-      "created_at": "2026-12-07T19:53:38Z",
-      "updated_at": "2026-12-07T19:55:35Z",
-      "html_url": "https://github.com/carstenartur/sandbox/actions/runs/47904835520"
+      "created_at": "2026-12-08T17:19:22Z",
+      "updated_at": "2026-12-08T17:23:28Z",
+      "html_url": "https://github.com/carstenartur/sandbox/actions/runs/48116848927"
     },
     {
-      "id": 47904835628,
+      "id": 48116848794,
       "name": "CodeQL",
       "event": "push",
-      "head_sha": "985a3beab90212169fdc969c9d695db0f3f68175",
+      "head_sha": "fa2da831e6595b5c93a0d4575199286337f28403",
       "status": "completed",
       "conclusion": "success",
-      "run_number": 9641,
+      "run_number": 9646,
       "run_attempt": 1,
-      "created_at": "2026-12-07T19:53:38Z",
-      "updated_at": "2026-12-07T20:13:46Z",
-      "html_url": "https://github.com/carstenartur/sandbox/actions/runs/47904835628"
+      "created_at": "2026-12-08T17:19:22Z",
+      "updated_at": "2026-12-08T17:39:46Z",
+      "html_url": "https://github.com/carstenartur/sandbox/actions/runs/48116848794"
     },
     {
-      "id": 47904835581,
+      "id": 48116848976,
       "name": "Codacy Security Scan",
       "event": "push",
-      "head_sha": "985a3beab90212169fdc969c9d695db0f3f68175",
+      "head_sha": "fa2da831e6595b5c93a0d4575199286337f28403",
       "status": "completed",
       "conclusion": "success",
-      "run_number": 9497,
-      "run_attempt": 2,
-      "created_at": "2026-12-07T19:53:38Z",
-      "updated_at": "2026-12-07T20:28:59Z",
-      "html_url": "https://github.com/carstenartur/sandbox/actions/runs/47904835581"
+      "run_number": 9502,
+      "run_attempt": 1,
+      "created_at": "2026-12-08T17:19:22Z",
+      "updated_at": "2026-12-08T17:34:41Z",
+      "html_url": "https://github.com/carstenartur/sandbox/actions/runs/48116848976"
     },
     {
-      "id": 47904835434,
+      "id": 48116848858,
       "name": "Test Source Inventory",
       "event": "push",
-      "head_sha": "985a3beab90212169fdc969c9d695db0f3f68175",
+      "head_sha": "fa2da831e6595b5c93a0d4575199286337f28403",
       "status": "completed",
       "conclusion": "success",
-      "run_number": 8134,
+      "run_number": 8140,
       "run_attempt": 1,
-      "created_at": "2026-12-07T19:53:38Z",
-      "updated_at": "2026-12-07T19:53:55Z",
-      "html_url": "https://github.com/carstenartur/sandbox/actions/runs/47904835434"
+      "created_at": "2026-12-08T17:19:22Z",
+      "updated_at": "2026-12-08T17:22:07Z",
+      "html_url": "https://github.com/carstenartur/sandbox/actions/runs/48116848858"
     }
   ],
   "patched_jdt_ui": {
