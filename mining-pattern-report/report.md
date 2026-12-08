@@ -1,4 +1,4 @@
-# Refactoring Mining Report — 2026-12-07
+# Refactoring Mining Report — 2026-12-08
 
 ## Summary
 | Eclipse Project | Files | Matches | Rules |
@@ -9,7 +9,7 @@
 | eclipse.platform | 311 | 71 | 4 |
 | eclipse.platform.text | 0 | 0 | 0 |
 | eclipse.platform.debug | 0 | 0 | 0 |
-| sandbox | 2203 | 197 | 10 |
+| sandbox | 2209 | 197 | 10 |
 
 ## Details
 ### eclipse.jdt.core
@@ -251,7 +251,7 @@
 
 ### eclipse.platform
 #### Rule: `stream-performance` → `stream-performance.sorted-before-collect.review`
-- `resources/bundles/org.eclipse.core.resources/src/org/eclipse/core/internal/resources/ContentDescriptionManager.java:505` — `Arrays.stream(bundleContext.getBundles()).map(bundle -> String.format("%d %s ...`
+- `resources/bundles/org.eclipse.core.resources/src/org/eclipse/core/internal/resources/ContentDescriptionManager.java:505` — `Arrays.stream(bundleContext.getBundles()).map(ContentDescriptionManager::toSt...`
 
 #### Rule: `arrays` → `arrays.clone.review`
 - `resources/bundles/org.eclipse.core.resources/src/org/eclipse/core/internal/resources/ResourceInfo.java:199` — `markers.clone()`
@@ -408,10 +408,10 @@
 - `sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/ProjectSnapshot.java:38` — `content.clone()`
 - `sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/ProjectSnapshot.java:44` — `content.clone()`
 - `sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/MigrationBatchDependencies.java:87` — `cleanups.clone()`
-- `sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/CodeCleanupApplicationWrapper.java:65` — `applicationArguments.clone()`
-- `sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/CodeCleanupApplicationWrapper.java:70` — `applicationArguments.clone()`
-- `sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/CodeCleanupApplicationWrapper.java:81` — `applicationArguments.clone()`
-- `sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/CodeCleanupApplicationWrapper.java:89` — `applicationArguments.clone()`
+- `sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/CodeCleanupApplicationWrapper.java:66` — `applicationArguments.clone()`
+- `sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/CodeCleanupApplicationWrapper.java:71` — `applicationArguments.clone()`
+- `sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/CodeCleanupApplicationWrapper.java:82` — `applicationArguments.clone()`
+- `sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/CodeCleanupApplicationWrapper.java:90` — `applicationArguments.clone()`
 - `sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/ScopeFilteringCodeCleanupApplicationWrapper.java:51` — `arguments.clone()`
 - `sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/ScopeFilteringCodeCleanupApplicationWrapper.java:56` — `arguments.clone()`
 - `sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/ScopeFilteringCodeCleanupApplicationWrapper.java:66` — `applicationArguments.clone()`

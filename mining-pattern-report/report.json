@@ -33,7 +33,7 @@
         "rules": 0
       },
       "sandbox": {
-        "files": 2203,
+        "files": 2209,
         "matches": 197,
         "rules": 10
       }
@@ -1648,7 +1648,7 @@
       "rule": "stream-performance.sorted-before-collect.review",
       "file": "resources/bundles/org.eclipse.core.resources/src/org/eclipse/core/internal/resources/ContentDescriptionManager.java",
       "line": 505,
-      "matchedCode": "Arrays.stream(bundleContext.getBundles()).map(bundle -> String.format(\"%d %s %s\",bundle.getBundleId(),bundle.getSymbolicName(),bundle.getVersion())).sorted().collect(Collectors.joining(System.lineSeparator()))"
+      "matchedCode": "Arrays.stream(bundleContext.getBundles()).map(ContentDescriptionManager::toStateEntry).sorted().collect(Collectors.joining(System.lineSeparator()))"
     },
     {
       "repository": "eclipse.platform",
@@ -2886,7 +2886,7 @@
       "hintFile": "arrays",
       "rule": "arrays.clone.review",
       "file": "sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/CodeCleanupApplicationWrapper.java",
-      "line": 65,
+      "line": 66,
       "matchedCode": "applicationArguments.clone()"
     },
     {
@@ -2894,7 +2894,7 @@
       "hintFile": "arrays",
       "rule": "arrays.clone.review",
       "file": "sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/CodeCleanupApplicationWrapper.java",
-      "line": 70,
+      "line": 71,
       "matchedCode": "applicationArguments.clone()"
     },
     {
@@ -2902,7 +2902,7 @@
       "hintFile": "arrays",
       "rule": "arrays.clone.review",
       "file": "sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/CodeCleanupApplicationWrapper.java",
-      "line": 81,
+      "line": 82,
       "matchedCode": "applicationArguments.clone()"
     },
     {
@@ -2910,7 +2910,7 @@
       "hintFile": "arrays",
       "rule": "arrays.clone.review",
       "file": "sandbox_cleanup_application/src/org/sandbox/jdt/core/cleanupapp/CodeCleanupApplicationWrapper.java",
-      "line": 89,
+      "line": 90,
       "matchedCode": "applicationArguments.clone()"
     },
     {
