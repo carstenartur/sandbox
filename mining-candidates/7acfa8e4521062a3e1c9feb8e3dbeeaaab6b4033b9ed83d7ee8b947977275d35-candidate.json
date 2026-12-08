@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "AFTER_PARSE",
     "message": "Java compile error at line 14: The method addPreferenceChangeListener(IEclipsePreferences.IPreferenceChangeListener) in the type IEclipsePreferences is not applicable for the arguments (MyClass)",
-    "verifiedAt": "2026-12-07T02:16:43.078732391Z",
+    "verifiedAt": "2026-12-08T02:14:57.887412473Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
