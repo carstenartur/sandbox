@@ -23,7 +23,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
+import java.util.function.Predicate;
 
+import org.eclipse.jdt.core.IType;
 import org.eclipse.jdt.core.dom.ASTVisitor;
 import org.eclipse.jdt.core.dom.Assignment;
 import org.eclipse.jdt.core.dom.CastExpression;
@@ -79,27 +81,27 @@ public final class TypeWideningAnalyzer {
 		private final ITypeBinding widestType;
 		private final List&lt;ITypeBinding&gt; intermediateTypes;
 
-<span class="fc" id="L82">		TypeWideningResult(IVariableBinding variableBinding, ITypeBinding currentType, ITypeBinding widestType,</span>
+<span class="fc" id="L84">		TypeWideningResult(IVariableBinding variableBinding, ITypeBinding currentType, ITypeBinding widestType,</span>
 				List&lt;ITypeBinding&gt; intermediateTypes) {
-<span class="fc" id="L84">			this.variableBinding = variableBinding;</span>
-<span class="fc" id="L85">			this.currentType = currentType;</span>
-<span class="fc" id="L86">			this.widestType = widestType;</span>
-<span class="fc" id="L87">			this.intermediateTypes = intermediateTypes;</span>
-<span class="fc" id="L88">		}</span>
+<span class="fc" id="L86">			this.variableBinding = variableBinding;</span>
+<span class="fc" id="L87">			this.currentType = currentType;</span>
+<span class="fc" id="L88">			this.widestType = widestType;</span>
+<span class="fc" id="L89">			this.intermediateTypes = intermediateTypes;</span>
+<span class="fc" id="L90">		}</span>
 
 		/** The variable binding that was analyzed */
 		public IVariableBinding getVariableBinding() {
-<span class="fc" id="L92">			return variableBinding;</span>
+<span class="fc" id="L94">			return variableBinding;</span>
 		}
 
 		/** The current declared type of the variable */
 		public ITypeBinding getCurrentType() {
-<span class="fc" id="L97">			return currentType;</span>
+<span class="fc" id="L99">			return currentType;</span>
 		}
 
 		/** The widest type the variable can be downgraded to, or null if no widening is possible */
 		public ITypeBinding getWidestType() {
-<span class="fc" id="L102">			return widestType;</span>
+<span class="fc" id="L104">			return widestType;</span>
 		}
 
 		/**
@@ -108,23 +110,23 @@ public final class TypeWideningAnalyzer {
 		 * general (widestType). The widestType is included as the last element.
 		 */
 		public List&lt;ITypeBinding&gt; getIntermediateTypes() {
-<span class="fc" id="L111">			return Collections.unmodifiableList(intermediateTypes);</span>
+<span class="fc" id="L113">			return Collections.unmodifiableList(intermediateTypes);</span>
 		}
 
 		/** Whether the variable can be widened to a more general type */
 		public boolean canWiden() {
-<span class="pc bpc" id="L116" title="2 of 4 branches missed.">			return widestType != null &amp;&amp; !widestType.getQualifiedName().equals(currentType.getQualifiedName());</span>
+<span class="pc bpc" id="L118" title="2 of 4 branches missed.">			return widestType != null &amp;&amp; !widestType.getQualifiedName().equals(currentType.getQualifiedName());</span>
 		}
 	}
 
 	/**
 	 * Helper class to store variable usage information during AST traversal.
 	 */
-<span class="fc" id="L123">	private static class VariableInfo {</span>
-<span class="fc" id="L124">		Set&lt;IMethodBinding&gt; usedMethods = new HashSet&lt;&gt;();</span>
-<span class="fc" id="L125">		Set&lt;IVariableBinding&gt; usedFields = new HashSet&lt;&gt;();</span>
-<span class="fc" id="L126">		Set&lt;ITypeBinding&gt; equalsArguments = new HashSet&lt;&gt;();</span>
-<span class="fc" id="L127">		List&lt;Expression&gt; assignedValues = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L125">	private static class VariableInfo {</span>
+<span class="fc" id="L126">		Set&lt;IMethodBinding&gt; usedMethods = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L127">		Set&lt;IVariableBinding&gt; usedFields = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L128">		Set&lt;ITypeBinding&gt; equalsArguments = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L129">		List&lt;Expression&gt; assignedValues = new ArrayList&lt;&gt;();</span>
 		boolean needsIterable;
 		boolean hasUnsafeUsage;
 	}
@@ -136,10 +138,10 @@ public final class TypeWideningAnalyzer {
 		final ITypeBinding typeBinding;
 		final Expression initializer;
 
-<span class="fc" id="L139">		VariableDeclarationInfo(ITypeBinding typeBinding, Expression initializer) {</span>
-<span class="fc" id="L140">			this.typeBinding = typeBinding;</span>
-<span class="fc" id="L141">			this.initializer = initializer;</span>
-<span class="fc" id="L142">		}</span>
+<span class="fc" id="L141">		VariableDeclarationInfo(ITypeBinding typeBinding, Expression initializer) {</span>
+<span class="fc" id="L142">			this.typeBinding = typeBinding;</span>
+<span class="fc" id="L143">			this.initializer = initializer;</span>
+<span class="fc" id="L144">		}</span>
 	}
 
 	/**
@@ -150,212 +152,247 @@ public final class TypeWideningAnalyzer {
 	 * @return a map from variable binding key to type widening result
 	 */
 	public static Map&lt;String, TypeWideningResult&gt; analyzeCompilationUnit(CompilationUnit compilationUnit) {
-<span class="fc" id="L153">		Map&lt;IVariableBinding, VariableInfo&gt; variableUsages = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L154">		Map&lt;IVariableBinding, VariableDeclarationInfo&gt; variableDeclarations = new HashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L155" title="All 2 branches covered.">		String sourcePackage = compilationUnit.getPackage() == null ? &quot;&quot; //$NON-NLS-1$</span>
-<span class="fc" id="L156">				: compilationUnit.getPackage().getName().getFullyQualifiedName();</span>
+<span class="fc" id="L155">		var release = new TypeWideningRelease(compilationUnit.getJavaElement());</span>
+<span class="fc" id="L156">		Map&lt;IVariableBinding, VariableInfo&gt; variableUsages = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L157">		Map&lt;IVariableBinding, VariableDeclarationInfo&gt; variableDeclarations = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">		String sourcePackage = compilationUnit.getPackage() == null ? &quot;&quot; //$NON-NLS-1$</span>
+<span class="fc" id="L159">				: compilationUnit.getPackage().getName().getFullyQualifiedName();</span>
 
-<span class="fc" id="L158">		compilationUnit.accept(new ASTVisitor() {</span>
+<span class="fc" id="L161">		compilationUnit.accept(new ASTVisitor() {</span>
 			@Override
 			public boolean visit(VariableDeclarationStatement node) {
-<span class="pc bpc" id="L161" title="1 of 2 branches missed.">				if (node.fragments().size() &gt; 1) {</span>
-<span class="nc" id="L162">					return true;</span>
+<span class="pc bpc" id="L164" title="1 of 2 branches missed.">				if (node.fragments().size() &gt; 1) {</span>
+<span class="nc" id="L165">					return true;</span>
 				}
 
-<span class="fc" id="L165">				Type type = node.getType();</span>
-<span class="pc bpc" id="L166" title="2 of 4 branches missed.">				if (type == null || type.isVar()) {</span>
-<span class="nc" id="L167">					return true;</span>
+<span class="fc" id="L168">				Type type = node.getType();</span>
+<span class="pc bpc" id="L169" title="2 of 4 branches missed.">				if (type == null || type.isVar()) {</span>
+<span class="nc" id="L170">					return true;</span>
 				}
 
-<span class="fc" id="L170">				ITypeBinding typeBinding = type.resolveBinding();</span>
-<span class="pc bpc" id="L171" title="2 of 8 branches missed.">				if (typeBinding == null || typeBinding.isRecovered() || typeBinding.isPrimitive() || typeBinding.isArray()</span>
-<span class="fc bfc" id="L172" title="All 2 branches covered.">						|| typeBinding.isRawType()</span>
-<span class="fc bfc" id="L173" title="All 2 branches covered.">						|| hasTypeAnnotations(typeBinding)) {</span>
-<span class="fc" id="L174">					return true;</span>
+<span class="fc" id="L173">				ITypeBinding typeBinding = type.resolveBinding();</span>
+<span class="pc bpc" id="L174" title="2 of 8 branches missed.">				if (typeBinding == null || typeBinding.isRecovered() || typeBinding.isPrimitive() || typeBinding.isArray()</span>
+<span class="fc bfc" id="L175" title="All 2 branches covered.">						|| typeBinding.isRawType()</span>
+<span class="fc bfc" id="L176" title="All 2 branches covered.">						|| hasTypeAnnotations(typeBinding)) {</span>
+<span class="fc" id="L177">					return true;</span>
 				}
 
-<span class="fc bfc" id="L177" title="All 2 branches covered.">				for (Object fragObj : node.fragments()) {</span>
-<span class="fc" id="L178">					VariableDeclarationFragment fragment = (VariableDeclarationFragment) fragObj;</span>
-<span class="fc" id="L179">					IVariableBinding varBinding = fragment.resolveBinding();</span>
-<span class="pc bpc" id="L180" title="4 of 8 branches missed.">					if (varBinding == null || varBinding.isRecovered() || varBinding.isField() || varBinding.isParameter()) {</span>
-<span class="nc" id="L181">						continue;</span>
-					}
-<span class="pc bpc" id="L183" title="1 of 2 branches missed.">					if (hasTypeAnnotations(varBinding.getType())) {</span>
+<span class="fc bfc" id="L180" title="All 2 branches covered.">				for (Object fragObj : node.fragments()) {</span>
+<span class="fc" id="L181">					VariableDeclarationFragment fragment = (VariableDeclarationFragment) fragObj;</span>
+<span class="fc" id="L182">					IVariableBinding varBinding = fragment.resolveBinding();</span>
+<span class="pc bpc" id="L183" title="4 of 8 branches missed.">					if (varBinding == null || varBinding.isRecovered() || varBinding.isField() || varBinding.isParameter()) {</span>
 <span class="nc" id="L184">						continue;</span>
 					}
+<span class="pc bpc" id="L186" title="1 of 2 branches missed.">					if (hasTypeAnnotations(varBinding.getType())) {</span>
+<span class="nc" id="L187">						continue;</span>
+					}
 
-<span class="fc" id="L187">					variableDeclarations.put(varBinding, new VariableDeclarationInfo(typeBinding, fragment.getInitializer()));</span>
-<span class="fc" id="L188">					variableUsages.put(varBinding, new VariableInfo());</span>
+<span class="fc" id="L190">					variableDeclarations.put(varBinding, new VariableDeclarationInfo(typeBinding, fragment.getInitializer()));</span>
+<span class="fc" id="L191">					variableUsages.put(varBinding, new VariableInfo());</span>
 				}
 
-<span class="fc" id="L191">				return true;</span>
+<span class="fc" id="L194">				return true;</span>
 			}
 
 			@Override
 			public boolean visit(SimpleName node) {
-<span class="fc" id="L196">				IBinding binding = node.resolveBinding();</span>
-<span class="fc bfc" id="L197" title="All 2 branches covered.">				if (!(binding instanceof IVariableBinding varBinding)) {</span>
-<span class="fc" id="L198">					return true;</span>
+<span class="fc" id="L199">				IBinding binding = node.resolveBinding();</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">				if (!(binding instanceof IVariableBinding varBinding)) {</span>
+<span class="fc" id="L201">					return true;</span>
 				}
 
-<span class="fc" id="L201">				VariableInfo info = variableUsages.get(varBinding);</span>
-<span class="fc bfc" id="L202" title="All 2 branches covered.">				if (info == null) {</span>
-<span class="fc" id="L203">					return true;</span>
+<span class="fc" id="L204">				VariableInfo info = variableUsages.get(varBinding);</span>
+<span class="fc bfc" id="L205" title="All 2 branches covered.">				if (info == null) {</span>
+<span class="fc" id="L206">					return true;</span>
 				}
 
-<span class="fc" id="L206">				collectUsageInfo(node, info);</span>
-<span class="fc" id="L207">				return true;</span>
+<span class="fc" id="L209">				collectUsageInfo(node, info);</span>
+<span class="fc" id="L210">				return true;</span>
 			}
 		});
 
-<span class="fc" id="L211">		Map&lt;String, TypeWideningResult&gt; results = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L214">		Map&lt;String, TypeWideningResult&gt; results = new HashMap&lt;&gt;();</span>
 
-<span class="fc bfc" id="L213" title="All 2 branches covered.">		for (Map.Entry&lt;IVariableBinding, VariableDeclarationInfo&gt; entry : variableDeclarations.entrySet()) {</span>
-<span class="fc" id="L214">			IVariableBinding varBinding = entry.getKey();</span>
-<span class="fc" id="L215">			VariableDeclarationInfo declInfo = entry.getValue();</span>
-<span class="fc" id="L216">			VariableInfo usageInfo = variableUsages.get(varBinding);</span>
+<span class="fc bfc" id="L216" title="All 2 branches covered.">		for (Map.Entry&lt;IVariableBinding, VariableDeclarationInfo&gt; entry : variableDeclarations.entrySet()) {</span>
+<span class="fc" id="L217">			IVariableBinding varBinding = entry.getKey();</span>
+<span class="fc" id="L218">			VariableDeclarationInfo declInfo = entry.getValue();</span>
+<span class="fc" id="L219">			VariableInfo usageInfo = variableUsages.get(varBinding);</span>
 
-<span class="pc bpc" id="L218" title="1 of 2 branches missed.">			if (usageInfo == null) {</span>
-<span class="nc" id="L219">				continue;</span>
+<span class="pc bpc" id="L221" title="1 of 2 branches missed.">			if (usageInfo == null) {</span>
+<span class="nc" id="L222">				continue;</span>
 			}
 
-<span class="fc bfc" id="L222" title="All 2 branches covered.">			if (usageInfo.hasUnsafeUsage) {</span>
-<span class="fc" id="L223">				continue;</span>
+<span class="pc bpc" id="L225" title="1 of 4 branches missed.">			if (usageInfo.hasUnsafeUsage || !release.includesType(declInfo.typeBinding)) {</span>
+<span class="nc" id="L226">				continue;</span>
 			}
 
 			// Don't widen if the variable has no actual usage (no method calls, no field access)
-<span class="fc bfc" id="L227" title="All 4 branches covered.">			if (usageInfo.usedMethods.isEmpty() &amp;&amp; usageInfo.usedFields.isEmpty()) {</span>
-<span class="fc" id="L228">				continue;</span>
+<span class="fc bfc" id="L230" title="All 4 branches covered.">			if (usageInfo.usedMethods.isEmpty() &amp;&amp; usageInfo.usedFields.isEmpty()) {</span>
+<span class="fc" id="L231">				continue;</span>
 			}
 
-<span class="fc" id="L231">			ITypeBinding widenedType = findMostGeneralType(declInfo.typeBinding,</span>
-<span class="fc" id="L232">					usageInfo.usedMethods, usageInfo.usedFields, sourcePackage);</span>
+<span class="fc" id="L234">			ITypeBinding widenedType = findMostGeneralType(declInfo.typeBinding,</span>
+<span class="fc" id="L235">					usageInfo.usedMethods, usageInfo.usedFields, sourcePackage, release);</span>
 
-<span class="pc bpc" id="L234" title="1 of 4 branches missed.">			if (widenedType != null &amp;&amp; !widenedType.getQualifiedName().equals(declInfo.typeBinding.getQualifiedName())) {</span>
-<span class="pc bpc" id="L235" title="1 of 4 branches missed.">				if ((usageInfo.needsIterable &amp;&amp; !isSubtypeOf(widenedType, &quot;java.lang.Iterable&quot;)) //$NON-NLS-1$</span>
-<span class="fc bfc" id="L236" title="All 2 branches covered.">						|| usageInfo.equalsArguments.stream().anyMatch(argument -&gt; !argument.isAssignmentCompatible(widenedType)</span>
-<span class="pc bpc" id="L237" title="1 of 4 branches missed.">								&amp;&amp; !widenedType.isAssignmentCompatible(argument))</span>
-<span class="fc bfc" id="L238" title="All 2 branches covered.">						|| makesCastRedundant(declInfo.initializer, widenedType)</span>
-<span class="pc bpc" id="L239" title="1 of 2 branches missed.">						|| usageInfo.assignedValues.stream().anyMatch(value -&gt; makesCastRedundant(value, widenedType))) {</span>
-<span class="nc" id="L240">					continue;</span>
+<span class="pc bpc" id="L237" title="1 of 4 branches missed.">			if (widenedType != null &amp;&amp; !widenedType.getQualifiedName().equals(declInfo.typeBinding.getQualifiedName())) {</span>
+<span class="pc bpc" id="L238" title="1 of 4 branches missed.">				if ((usageInfo.needsIterable &amp;&amp; !isSubtypeOf(widenedType, &quot;java.lang.Iterable&quot;)) //$NON-NLS-1$</span>
+<span class="fc bfc" id="L239" title="All 2 branches covered.">						|| usageInfo.equalsArguments.stream().anyMatch(argument -&gt; !argument.isAssignmentCompatible(widenedType)</span>
+<span class="pc bpc" id="L240" title="1 of 4 branches missed.">								&amp;&amp; !widenedType.isAssignmentCompatible(argument))</span>
+<span class="fc bfc" id="L241" title="All 2 branches covered.">						|| makesCastRedundant(declInfo.initializer, widenedType)</span>
+<span class="pc bpc" id="L242" title="1 of 2 branches missed.">						|| usageInfo.assignedValues.stream().anyMatch(value -&gt; makesCastRedundant(value, widenedType))) {</span>
+<span class="nc" id="L243">					continue;</span>
 				}
-<span class="fc" id="L242">				List&lt;ITypeBinding&gt; intermediateTypes = collectIntermediateTypes(declInfo.typeBinding, widenedType,</span>
-<span class="fc" id="L243">						usageInfo.usedMethods, usageInfo.usedFields, sourcePackage);</span>
-<span class="fc" id="L244">				results.put(varBinding.getKey(),</span>
-<span class="fc" id="L245">						new TypeWideningResult(varBinding, declInfo.typeBinding, widenedType, intermediateTypes));</span>
+<span class="fc" id="L245">				List&lt;ITypeBinding&gt; intermediateTypes = collectIntermediateTypes(declInfo.typeBinding, widenedType,</span>
+<span class="fc" id="L246">						usageInfo.usedMethods, usageInfo.usedFields, sourcePackage, release);</span>
+<span class="fc" id="L247">				results.put(varBinding.getKey(),</span>
+<span class="fc" id="L248">						new TypeWideningResult(varBinding, declInfo.typeBinding, widenedType, intermediateTypes));</span>
 			}
 		}
 
-<span class="fc" id="L249">		return results;</span>
+<span class="fc" id="L252">		return results;</span>
 	}
 
 	/**
 	 * Collects usage information from a SimpleName node into the given VariableInfo.
 	 */
 	private static void collectUsageInfo(SimpleName node, VariableInfo info) {
-<span class="fc bfc" id="L256" title="All 4 branches covered.">		if (node.getParent() instanceof VariableDeclarationFragment fragment &amp;&amp; fragment.getName() == node) {</span>
-<span class="fc" id="L257">			return;</span>
+<span class="fc bfc" id="L259" title="All 4 branches covered.">		if (node.getParent() instanceof VariableDeclarationFragment fragment &amp;&amp; fragment.getName() == node) {</span>
+<span class="fc" id="L260">			return;</span>
 		}
-<span class="fc" id="L259">		Expression expression = node;</span>
-<span class="fc bfc" id="L260" title="All 2 branches covered.">		while (expression.getParent() instanceof ParenthesizedExpression parentheses) {</span>
-<span class="fc" id="L261">			expression = parentheses;</span>
+<span class="fc" id="L262">		Expression expression = node;</span>
+<span class="fc bfc" id="L263" title="All 2 branches covered.">		while (expression.getParent() instanceof ParenthesizedExpression parentheses) {</span>
+<span class="fc" id="L264">			expression = parentheses;</span>
 		}
-<span class="fc" id="L263">		var parent = expression.getParent();</span>
-<span class="fc bfc" id="L264" title="All 4 branches covered.">		if (parent instanceof MethodInvocation invocation &amp;&amp; invocation.getExpression() == expression) {</span>
-<span class="fc" id="L265">			IMethodBinding method = invocation.resolveMethodBinding();</span>
-<span class="pc bpc" id="L266" title="2 of 4 branches missed.">			if (method != null &amp;&amp; !method.isRecovered()) {</span>
-<span class="pc bpc" id="L267" title="1 of 4 branches missed.">				if (&quot;equals&quot;.equals(method.getName()) &amp;&amp; method.getParameterTypes().length == 1 //$NON-NLS-1$</span>
-<span class="pc bpc" id="L268" title="1 of 2 branches missed.">						&amp;&amp; &quot;java.lang.Object&quot;.equals(method.getParameterTypes()[0].getQualifiedName()) //$NON-NLS-1$</span>
-<span class="pc bpc" id="L269" title="1 of 2 branches missed.">						&amp;&amp; invocation.arguments().size() == 1) {</span>
-<span class="fc" id="L270">					ITypeBinding argument = ((Expression) invocation.arguments().getFirst()).resolveTypeBinding();</span>
-<span class="pc bpc" id="L271" title="2 of 4 branches missed.">					if (argument == null || argument.isRecovered()) {</span>
-<span class="nc" id="L272">						info.hasUnsafeUsage = true;</span>
-<span class="nc" id="L273">						return;</span>
+<span class="fc" id="L266">		var parent = expression.getParent();</span>
+<span class="fc bfc" id="L267" title="All 4 branches covered.">		if (parent instanceof MethodInvocation invocation &amp;&amp; invocation.getExpression() == expression) {</span>
+<span class="fc" id="L268">			IMethodBinding method = invocation.resolveMethodBinding();</span>
+<span class="pc bpc" id="L269" title="2 of 4 branches missed.">			if (method != null &amp;&amp; !method.isRecovered()) {</span>
+<span class="pc bpc" id="L270" title="1 of 4 branches missed.">				if (&quot;equals&quot;.equals(method.getName()) &amp;&amp; method.getParameterTypes().length == 1 //$NON-NLS-1$</span>
+<span class="pc bpc" id="L271" title="1 of 2 branches missed.">						&amp;&amp; &quot;java.lang.Object&quot;.equals(method.getParameterTypes()[0].getQualifiedName()) //$NON-NLS-1$</span>
+<span class="pc bpc" id="L272" title="1 of 2 branches missed.">						&amp;&amp; invocation.arguments().size() == 1) {</span>
+<span class="fc" id="L273">					ITypeBinding argument = ((Expression) invocation.arguments().getFirst()).resolveTypeBinding();</span>
+<span class="pc bpc" id="L274" title="2 of 4 branches missed.">					if (argument == null || argument.isRecovered()) {</span>
+<span class="nc" id="L275">						info.hasUnsafeUsage = true;</span>
+<span class="nc" id="L276">						return;</span>
 					}
-<span class="fc" id="L275">					info.equalsArguments.add(argument);</span>
+<span class="fc" id="L278">					info.equalsArguments.add(argument);</span>
 				}
-<span class="fc" id="L277">				info.usedMethods.add(method);</span>
-<span class="fc" id="L278">				return;</span>
+<span class="fc" id="L280">				info.usedMethods.add(method);</span>
+<span class="fc" id="L281">				return;</span>
 			}
-<span class="pc bpc" id="L280" title="3 of 4 branches missed.">		} else if (parent instanceof FieldAccess access &amp;&amp; access.getExpression() == expression</span>
-<span class="nc bnc" id="L281" title="All 4 branches missed.">				&amp;&amp; access.resolveFieldBinding() != null &amp;&amp; !access.resolveFieldBinding().isRecovered()) {</span>
-<span class="nc" id="L282">			info.usedFields.add(access.resolveFieldBinding());</span>
-<span class="nc" id="L283">			return;</span>
-<span class="pc bpc" id="L284" title="1 of 4 branches missed.">		} else if (parent instanceof QualifiedName name &amp;&amp; name.getQualifier() == expression</span>
-<span class="pc bpc" id="L285" title="3 of 6 branches missed.">				&amp;&amp; name.resolveBinding() instanceof IVariableBinding field &amp;&amp; field.isField() &amp;&amp; !field.isRecovered()) {</span>
-<span class="fc" id="L286">			info.usedFields.add(field);</span>
-<span class="fc" id="L287">			return;</span>
-<span class="fc bfc" id="L288" title="All 4 branches covered.">		} else if (parent instanceof Assignment assignment &amp;&amp; assignment.getLeftHandSide() == expression</span>
-<span class="fc bfc" id="L289" title="All 2 branches covered.">				&amp;&amp; assignment.getOperator() == Assignment.Operator.ASSIGN</span>
-<span class="pc bpc" id="L290" title="1 of 2 branches missed.">				&amp;&amp; assignment.getParent() instanceof ExpressionStatement) {</span>
-<span class="fc" id="L291">			info.assignedValues.add(assignment.getRightHandSide());</span>
-<span class="fc" id="L292">			return;</span>
-<span class="pc bpc" id="L293" title="1 of 4 branches missed.">		} else if (parent instanceof EnhancedForStatement loop &amp;&amp; loop.getExpression() == expression) {</span>
-<span class="fc" id="L294">			info.needsIterable = true;</span>
+<span class="pc bpc" id="L283" title="3 of 4 branches missed.">		} else if (parent instanceof FieldAccess access &amp;&amp; access.getExpression() == expression</span>
+<span class="nc bnc" id="L284" title="All 4 branches missed.">				&amp;&amp; access.resolveFieldBinding() != null &amp;&amp; !access.resolveFieldBinding().isRecovered()) {</span>
+<span class="nc" id="L285">			info.usedFields.add(access.resolveFieldBinding());</span>
+<span class="nc" id="L286">			return;</span>
+<span class="pc bpc" id="L287" title="1 of 4 branches missed.">		} else if (parent instanceof QualifiedName name &amp;&amp; name.getQualifier() == expression</span>
+<span class="pc bpc" id="L288" title="3 of 6 branches missed.">				&amp;&amp; name.resolveBinding() instanceof IVariableBinding field &amp;&amp; field.isField() &amp;&amp; !field.isRecovered()) {</span>
+<span class="fc" id="L289">			info.usedFields.add(field);</span>
+<span class="fc" id="L290">			return;</span>
+<span class="fc bfc" id="L291" title="All 4 branches covered.">		} else if (parent instanceof Assignment assignment &amp;&amp; assignment.getLeftHandSide() == expression</span>
+<span class="fc bfc" id="L292" title="All 2 branches covered.">				&amp;&amp; assignment.getOperator() == Assignment.Operator.ASSIGN</span>
+<span class="pc bpc" id="L293" title="1 of 2 branches missed.">				&amp;&amp; assignment.getParent() instanceof ExpressionStatement) {</span>
+<span class="fc" id="L294">			info.assignedValues.add(assignment.getRightHandSide());</span>
 <span class="fc" id="L295">			return;</span>
-<span class="pc bpc" id="L296" title="1 of 4 branches missed.">		} else if (parent instanceof InfixExpression comparison &amp;&amp; comparison.extendedOperands().isEmpty()</span>
-<span class="pc bpc" id="L297" title="1 of 2 branches missed.">				&amp;&amp; (comparison.getOperator() == InfixExpression.Operator.EQUALS</span>
-<span class="pc bpc" id="L298" title="1 of 2 branches missed.">						|| comparison.getOperator() == InfixExpression.Operator.NOT_EQUALS)</span>
-<span class="pc bpc" id="L299" title="1 of 2 branches missed.">				&amp;&amp; (unparenthesize(comparison.getLeftOperand()) instanceof NullLiteral</span>
-<span class="pc bpc" id="L300" title="1 of 2 branches missed.">						|| unparenthesize(comparison.getRightOperand()) instanceof NullLiteral)) {</span>
-<span class="fc" id="L301">			return;</span>
+<span class="pc bpc" id="L296" title="1 of 4 branches missed.">		} else if (parent instanceof EnhancedForStatement loop &amp;&amp; loop.getExpression() == expression) {</span>
+<span class="fc" id="L297">			info.needsIterable = true;</span>
+<span class="fc" id="L298">			return;</span>
+<span class="pc bpc" id="L299" title="1 of 4 branches missed.">		} else if (parent instanceof InfixExpression comparison &amp;&amp; comparison.extendedOperands().isEmpty()</span>
+<span class="pc bpc" id="L300" title="1 of 2 branches missed.">				&amp;&amp; (comparison.getOperator() == InfixExpression.Operator.EQUALS</span>
+<span class="pc bpc" id="L301" title="1 of 2 branches missed.">						|| comparison.getOperator() == InfixExpression.Operator.NOT_EQUALS)</span>
+<span class="pc bpc" id="L302" title="1 of 2 branches missed.">				&amp;&amp; (unparenthesize(comparison.getLeftOperand()) instanceof NullLiteral</span>
+<span class="pc bpc" id="L303" title="1 of 2 branches missed.">						|| unparenthesize(comparison.getRightOperand()) instanceof NullLiteral)) {</span>
+<span class="fc" id="L304">			return;</span>
 		}
 		// Every other role can constrain the static type: constructor arguments,
 		// method references, patterns, switch selectors, throws, aliases and results.
-<span class="fc" id="L305">		info.hasUnsafeUsage = true;</span>
-<span class="fc" id="L306">	}</span>
+<span class="fc" id="L308">		info.hasUnsafeUsage = true;</span>
+<span class="fc" id="L309">	}</span>
 
 	private static Expression unparenthesize(Expression expression) {
-<span class="pc bpc" id="L309" title="1 of 2 branches missed.">		while (expression instanceof ParenthesizedExpression parentheses) {</span>
-<span class="nc" id="L310">			expression = parentheses.getExpression();</span>
+<span class="pc bpc" id="L312" title="1 of 2 branches missed.">		while (expression instanceof ParenthesizedExpression parentheses) {</span>
+<span class="nc" id="L313">			expression = parentheses.getExpression();</span>
 		}
-<span class="fc" id="L312">		return expression;</span>
+<span class="fc" id="L315">		return expression;</span>
 	}
 
 	private static boolean makesCastRedundant(Expression value, ITypeBinding widenedType) {
-<span class="fc bfc" id="L316" title="All 2 branches covered.">		if (unparenthesize(value) instanceof CastExpression cast) {</span>
-<span class="fc" id="L317">			ITypeBinding operand = cast.getExpression().resolveTypeBinding();</span>
-<span class="pc bpc" id="L318" title="1 of 4 branches missed.">			return operand == null || operand.isAssignmentCompatible(widenedType);</span>
+<span class="fc bfc" id="L319" title="All 2 branches covered.">		if (unparenthesize(value) instanceof CastExpression cast) {</span>
+<span class="fc" id="L320">			ITypeBinding operand = cast.getExpression().resolveTypeBinding();</span>
+<span class="pc bpc" id="L321" title="1 of 4 branches missed.">			return operand == null || operand.isAssignmentCompatible(widenedType);</span>
 		}
-<span class="fc" id="L320">		return false;</span>
+<span class="fc" id="L323">		return false;</span>
 	}
 
 	private static boolean isSubtypeOf(ITypeBinding type, String name) {
-<span class="fc bfc" id="L324" title="All 2 branches covered.">		if (type == null) {</span>
-<span class="fc" id="L325">			return false;</span>
+<span class="fc bfc" id="L327" title="All 2 branches covered.">		if (type == null) {</span>
+<span class="fc" id="L328">			return false;</span>
 		}
-<span class="pc bpc" id="L327" title="1 of 4 branches missed.">		if (name.equals(type.getErasure().getQualifiedName()) || isSubtypeOf(type.getSuperclass(), name)) {</span>
-<span class="fc" id="L328">			return true;</span>
+<span class="pc bpc" id="L330" title="1 of 4 branches missed.">		if (name.equals(type.getErasure().getQualifiedName()) || isSubtypeOf(type.getSuperclass(), name)) {</span>
+<span class="fc" id="L331">			return true;</span>
 		}
-<span class="fc bfc" id="L330" title="All 2 branches covered.">		for (ITypeBinding iface : type.getInterfaces()) {</span>
-<span class="fc bfc" id="L331" title="All 2 branches covered.">			if (isSubtypeOf(iface, name)) {</span>
-<span class="fc" id="L332">				return true;</span>
+<span class="fc bfc" id="L333" title="All 2 branches covered.">		for (ITypeBinding iface : type.getInterfaces()) {</span>
+<span class="fc bfc" id="L334" title="All 2 branches covered.">			if (isSubtypeOf(iface, name)) {</span>
+<span class="fc" id="L335">				return true;</span>
 			}
 		}
-<span class="fc" id="L335">		return false;</span>
+<span class="fc" id="L338">		return false;</span>
 	}
 
 	private static boolean hasTypeAnnotations(ITypeBinding type) {
-<span class="fc" id="L339">		return hasTypeAnnotations(type, Collections.newSetFromMap(new IdentityHashMap&lt;&gt;()));</span>
+<span class="fc" id="L342">		return hasTypeAnnotations(type, Collections.newSetFromMap(new IdentityHashMap&lt;&gt;()));</span>
 	}
 
 	private static boolean hasTypeAnnotations(ITypeBinding type, Set&lt;ITypeBinding&gt; seen) {
-<span class="pc bpc" id="L343" title="1 of 4 branches missed.">		if (type == null || !seen.add(type)) {</span>
-<span class="fc" id="L344">			return false;</span>
+<span class="pc bpc" id="L346" title="1 of 4 branches missed.">		if (type == null || !seen.add(type)) {</span>
+<span class="fc" id="L347">			return false;</span>
 		}
 		// ImportRewrite reproduces annotations embedded in a supertype binding,
 		// including private/library-internal annotations absent from the local declaration.
-<span class="pc bpc" id="L348" title="1 of 4 branches missed.">		if (type.getTypeAnnotations().length != 0 || hasTypeAnnotations(type.getComponentType(), seen)</span>
-<span class="pc bpc" id="L349" title="2 of 4 branches missed.">				|| hasTypeAnnotations(type.getBound(), seen) || hasTypeAnnotations(type.getWildcard(), seen)</span>
-<span class="pc bpc" id="L350" title="1 of 2 branches missed.">				|| hasTypeAnnotations(type.getDeclaringClass(), seen)) {</span>
-<span class="fc" id="L351">			return true;</span>
+<span class="pc bpc" id="L351" title="1 of 4 branches missed.">		if (type.getTypeAnnotations().length != 0 || hasTypeAnnotations(type.getComponentType(), seen)</span>
+<span class="pc bpc" id="L352" title="2 of 4 branches missed.">				|| hasTypeAnnotations(type.getBound(), seen) || hasTypeAnnotations(type.getWildcard(), seen)</span>
+<span class="pc bpc" id="L353" title="1 of 2 branches missed.">				|| hasTypeAnnotations(type.getDeclaringClass(), seen)) {</span>
+<span class="fc" id="L354">			return true;</span>
 		}
-<span class="fc bfc" id="L353" title="All 2 branches covered.">		for (ITypeBinding argument : type.getTypeArguments()) {</span>
-<span class="fc bfc" id="L354" title="All 2 branches covered.">			if (hasTypeAnnotations(argument, seen)) {</span>
-<span class="fc" id="L355">				return true;</span>
+<span class="fc bfc" id="L356" title="All 2 branches covered.">		for (ITypeBinding argument : type.getTypeArguments()) {</span>
+<span class="fc bfc" id="L357" title="All 2 branches covered.">			if (hasTypeAnnotations(argument, seen)) {</span>
+<span class="fc" id="L358">				return true;</span>
 			}
 		}
-<span class="fc" id="L358">		return false;</span>
+<span class="fc" id="L361">		return false;</span>
+	}
+
+	/** Checks every named type that a rewritten declaration would reference, including nested type arguments. */
+	public static boolean allReferencedTypesMatch(ITypeBinding binding, Predicate&lt;IType&gt; permitted) {
+<span class="fc" id="L366">		return allReferencedTypesMatch(binding, permitted, new HashSet&lt;&gt;());</span>
+	}
+
+	private static boolean allReferencedTypesMatch(ITypeBinding binding, Predicate&lt;IType&gt; permitted,
+			Set&lt;ITypeBinding&gt; visited) {
+<span class="pc bpc" id="L371" title="2 of 4 branches missed.">		if (binding == null || binding.isRecovered()) {</span>
+<span class="nc" id="L372">			return false;</span>
+		}
+<span class="pc bpc" id="L374" title="3 of 6 branches missed.">		if (!visited.add(binding) || binding.isPrimitive() || binding.isTypeVariable()) {</span>
+<span class="nc" id="L375">			return true;</span>
+		}
+<span class="pc bpc" id="L377" title="1 of 2 branches missed.">		if (binding.isArray()) {</span>
+<span class="nc" id="L378">			return allReferencedTypesMatch(binding.getComponentType(), permitted, visited);</span>
+		}
+<span class="pc bpc" id="L380" title="1 of 2 branches missed.">		if (binding.isWildcardType()) {</span>
+<span class="nc bnc" id="L381" title="All 4 branches missed.">			return binding.getBound() == null || allReferencedTypesMatch(binding.getBound(), permitted, visited);</span>
+		}
+<span class="pc bpc" id="L383" title="1 of 2 branches missed.">		if (binding.isCapture()) {</span>
+<span class="nc" id="L384">			return allReferencedTypesMatch(binding.getWildcard(), permitted, visited);</span>
+		}
+<span class="pc bpc" id="L386" title="1 of 2 branches missed.">		if (!(binding.getTypeDeclaration().getJavaElement() instanceof IType type)</span>
+<span class="fc bfc" id="L387" title="All 2 branches covered.">				|| !permitted.test(type)) {</span>
+<span class="fc" id="L388">			return false;</span>
+		}
+<span class="fc bfc" id="L390" title="All 2 branches covered.">		for (ITypeBinding argument : binding.getTypeArguments()) {</span>
+<span class="fc bfc" id="L391" title="All 2 branches covered.">			if (!allReferencedTypesMatch(argument, permitted, visited)) {</span>
+<span class="fc" id="L392">				return false;</span>
+			}
+		}
+<span class="pc bpc" id="L395" title="1 of 4 branches missed.">		return binding.getDeclaringClass() == null || allReferencedTypesMatch(binding.getDeclaringClass(), permitted, visited);</span>
 	}
 
 	/**
@@ -363,25 +400,25 @@ public final class TypeWideningAnalyzer {
 	 * Format: methodName(param1Type,param2Type):returnType
 	 */
 	static String createMethodSignature(IMethodBinding methodBinding) {
-<span class="fc" id="L366">		StringBuilder signature = new StringBuilder();</span>
-<span class="fc" id="L367">		signature.append(methodBinding.getName()).append('(');</span>
-<span class="fc" id="L368">		ITypeBinding[] parameterTypes = methodBinding.getParameterTypes();</span>
-<span class="fc bfc" id="L369" title="All 2 branches covered.">		for (int i = 0; i &lt; parameterTypes.length; i++) {</span>
-<span class="fc bfc" id="L370" title="All 2 branches covered.">			if (i &gt; 0) {</span>
-<span class="fc" id="L371">				signature.append(',');</span>
+<span class="fc" id="L403">		StringBuilder signature = new StringBuilder();</span>
+<span class="fc" id="L404">		signature.append(methodBinding.getName()).append('(');</span>
+<span class="fc" id="L405">		ITypeBinding[] parameterTypes = methodBinding.getParameterTypes();</span>
+<span class="fc bfc" id="L406" title="All 2 branches covered.">		for (int i = 0; i &lt; parameterTypes.length; i++) {</span>
+<span class="fc bfc" id="L407" title="All 2 branches covered.">			if (i &gt; 0) {</span>
+<span class="fc" id="L408">				signature.append(',');</span>
 			}
-<span class="fc" id="L373">			ITypeBinding paramType = parameterTypes[i];</span>
-<span class="pc bpc" id="L374" title="1 of 2 branches missed.">			if (paramType != null) {</span>
-<span class="fc" id="L375">				ITypeBinding erasure = paramType.getErasure();</span>
-<span class="pc bpc" id="L376" title="1 of 2 branches missed.">				signature.append(erasure != null ? erasure.getQualifiedName() : &quot;java.lang.Object&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L410">			ITypeBinding paramType = parameterTypes[i];</span>
+<span class="pc bpc" id="L411" title="1 of 2 branches missed.">			if (paramType != null) {</span>
+<span class="fc" id="L412">				ITypeBinding erasure = paramType.getErasure();</span>
+<span class="pc bpc" id="L413" title="1 of 2 branches missed.">				signature.append(erasure != null ? erasure.getQualifiedName() : &quot;java.lang.Object&quot;); //$NON-NLS-1$</span>
 			}
 		}
-<span class="fc" id="L379">		signature.append(')');</span>
-<span class="fc" id="L380">		ITypeBinding returnType = methodBinding.getReturnType();</span>
-<span class="pc bpc" id="L381" title="1 of 2 branches missed.">		if (returnType != null) {</span>
-<span class="fc" id="L382">			signature.append(':').append(returnType.getQualifiedName());</span>
+<span class="fc" id="L416">		signature.append(')');</span>
+<span class="fc" id="L417">		ITypeBinding returnType = methodBinding.getReturnType();</span>
+<span class="pc bpc" id="L418" title="1 of 2 branches missed.">		if (returnType != null) {</span>
+<span class="fc" id="L419">			signature.append(':').append(returnType.getQualifiedName());</span>
 		}
-<span class="fc" id="L384">		return signature.toString();</span>
+<span class="fc" id="L421">		return signature.toString();</span>
 	}
 
 	/**
@@ -399,65 +436,67 @@ public final class TypeWideningAnalyzer {
 	 */
 	public static List&lt;ITypeBinding&gt; collectIntermediateTypes(ITypeBinding currentType, ITypeBinding widestType,
 			Set&lt;String&gt; usedMethodSignatures, Set&lt;String&gt; usedFields) {
-<span class="nc" id="L402">		VariableInfo members = resolveMembers(currentType, usedMethodSignatures, usedFields);</span>
-<span class="nc" id="L403">		return collectIntermediateTypes(currentType, widestType, members.usedMethods, members.usedFields, null);</span>
+<span class="nc" id="L439">		VariableInfo members = resolveMembers(currentType, usedMethodSignatures, usedFields);</span>
+<span class="nc" id="L440">		return collectIntermediateTypes(currentType, widestType, members.usedMethods, members.usedFields, null,</span>
+<span class="nc bnc" id="L441" title="All 2 branches missed.">				new TypeWideningRelease(currentType == null ? null : currentType.getJavaElement()));</span>
 	}
 
 	private static List&lt;ITypeBinding&gt; collectIntermediateTypes(ITypeBinding currentType, ITypeBinding widestType,
-			Set&lt;IMethodBinding&gt; usedMethods, Set&lt;IVariableBinding&gt; usedFields, String sourcePackage) {
-<span class="pc bpc" id="L408" title="1 of 2 branches missed.">		if (widestType == null) {</span>
-<span class="nc" id="L409">			return new ArrayList&lt;&gt;();</span>
+			Set&lt;IMethodBinding&gt; usedMethods, Set&lt;IVariableBinding&gt; usedFields, String sourcePackage,
+			TypeWideningRelease release) {
+<span class="pc bpc" id="L447" title="1 of 2 branches missed.">		if (widestType == null) {</span>
+<span class="nc" id="L448">			return new ArrayList&lt;&gt;();</span>
 		}
-<span class="fc" id="L411">		String widestErasureName = widestType.getErasure().getQualifiedName();</span>
+<span class="fc" id="L450">		String widestErasureName = widestType.getErasure().getQualifiedName();</span>
 
-<span class="fc" id="L413">		List&lt;ITypeBinding&gt; result = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L414">		Set&lt;String&gt; seen = new HashSet&lt;&gt;();</span>
-<span class="fc" id="L415">		seen.add(currentType.getErasure().getQualifiedName());</span>
+<span class="fc" id="L452">		List&lt;ITypeBinding&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L453">		Set&lt;String&gt; seen = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L454">		seen.add(currentType.getErasure().getQualifiedName());</span>
 
-<span class="fc" id="L417">		Queue&lt;ITypeBinding&gt; queue = new LinkedList&lt;&gt;();</span>
-<span class="fc" id="L418">		enqueueSupertypes(currentType, queue);</span>
+<span class="fc" id="L456">		Queue&lt;ITypeBinding&gt; queue = new LinkedList&lt;&gt;();</span>
+<span class="fc" id="L457">		enqueueSupertypes(currentType, queue);</span>
 
-<span class="fc bfc" id="L420" title="All 2 branches covered.">		while (!queue.isEmpty()) {</span>
-<span class="fc" id="L421">			ITypeBinding type = queue.poll();</span>
-<span class="pc bpc" id="L422" title="2 of 4 branches missed.">			if (type == null || isJavaLangObject(type)) {</span>
-<span class="nc" id="L423">				continue;</span>
+<span class="fc bfc" id="L459" title="All 2 branches covered.">		while (!queue.isEmpty()) {</span>
+<span class="fc" id="L460">			ITypeBinding type = queue.poll();</span>
+<span class="pc bpc" id="L461" title="2 of 4 branches missed.">			if (type == null || isJavaLangObject(type)) {</span>
+<span class="nc" id="L462">				continue;</span>
 			}
-<span class="fc" id="L425">			String erasureName = type.getErasure().getQualifiedName();</span>
-<span class="pc bpc" id="L426" title="1 of 2 branches missed.">			if (!seen.add(erasureName)) {</span>
-<span class="nc" id="L427">				continue;</span>
+<span class="fc" id="L464">			String erasureName = type.getErasure().getQualifiedName();</span>
+<span class="pc bpc" id="L465" title="1 of 2 branches missed.">			if (!seen.add(erasureName)) {</span>
+<span class="nc" id="L466">				continue;</span>
 			}
 			// Only include types that are supertypes of currentType and subtypes
 			// of (or equal to) widestType, and declare all used members.
-<span class="fc bfc" id="L431" title="All 2 branches covered.">			if (!isTaggingInterface(type)</span>
-<span class="fc bfc" id="L432" title="All 2 branches covered.">					&amp;&amp; declaresAllMembers(currentType, type, usedMethods, usedFields, sourcePackage)</span>
-<span class="fc bfc" id="L433" title="All 2 branches covered.">					&amp;&amp; widestType.isSubTypeCompatible(type)) {</span>
+<span class="fc bfc" id="L470" title="All 2 branches covered.">			if (!isTaggingInterface(type)</span>
+<span class="fc bfc" id="L471" title="All 2 branches covered.">					&amp;&amp; declaresAllMembers(currentType, type, usedMethods, usedFields, sourcePackage, release)</span>
+<span class="fc bfc" id="L472" title="All 2 branches covered.">					&amp;&amp; widestType.isSubTypeCompatible(type)) {</span>
 				// Don't add widestType yet — it will be appended last
-<span class="fc bfc" id="L435" title="All 2 branches covered.">				if (!erasureName.equals(widestErasureName)) {</span>
-<span class="fc" id="L436">					result.add(type);</span>
+<span class="fc bfc" id="L474" title="All 2 branches covered.">				if (!erasureName.equals(widestErasureName)) {</span>
+<span class="fc" id="L475">					result.add(type);</span>
 				}
-<span class="fc" id="L438">				enqueueSupertypes(type, queue);</span>
+<span class="fc" id="L477">				enqueueSupertypes(type, queue);</span>
 			}
 		}
 
 		// Always append widestType as the last element if it passed the member check
-<span class="pc bpc" id="L443" title="1 of 2 branches missed.">		if (declaresAllMembers(currentType, widestType, usedMethods, usedFields, sourcePackage)) {</span>
-<span class="fc" id="L444">			result.add(widestType);</span>
+<span class="pc bpc" id="L482" title="1 of 2 branches missed.">		if (declaresAllMembers(currentType, widestType, usedMethods, usedFields, sourcePackage, release)) {</span>
+<span class="fc" id="L483">			result.add(widestType);</span>
 		}
-<span class="fc" id="L446">		return result;</span>
+<span class="fc" id="L485">		return result;</span>
 	}
 
 	/**
 	 * Enqueues all direct supertypes (superclass and interfaces) of the given type.
 	 */
 	private static void enqueueSupertypes(ITypeBinding type, Queue&lt;ITypeBinding&gt; queue) {
-<span class="fc" id="L453">		ITypeBinding superclass = type.getSuperclass();</span>
-<span class="fc bfc" id="L454" title="All 4 branches covered.">		if (superclass != null &amp;&amp; !isJavaLangObject(superclass)) {</span>
-<span class="fc" id="L455">			queue.add(superclass);</span>
+<span class="fc" id="L492">		ITypeBinding superclass = type.getSuperclass();</span>
+<span class="fc bfc" id="L493" title="All 4 branches covered.">		if (superclass != null &amp;&amp; !isJavaLangObject(superclass)) {</span>
+<span class="fc" id="L494">			queue.add(superclass);</span>
 		}
-<span class="fc bfc" id="L457" title="All 2 branches covered.">		for (ITypeBinding iface : type.getInterfaces()) {</span>
-<span class="fc" id="L458">			queue.add(iface);</span>
+<span class="fc bfc" id="L496" title="All 2 branches covered.">		for (ITypeBinding iface : type.getInterfaces()) {</span>
+<span class="fc" id="L497">			queue.add(iface);</span>
 		}
-<span class="fc" id="L460">	}</span>
+<span class="fc" id="L499">	}</span>
 
 	/**
 	 * Walks the type hierarchy to find the most general type that declares
@@ -465,160 +504,165 @@ public final class TypeWideningAnalyzer {
 	 */
 	static ITypeBinding findMostGeneralType(ITypeBinding currentType, Set&lt;String&gt; usedMethodSignatures,
 			Set&lt;String&gt; usedFields) {
-<span class="nc" id="L468">		VariableInfo members = resolveMembers(currentType, usedMethodSignatures, usedFields);</span>
-<span class="nc" id="L469">		return findMostGeneralType(currentType, members.usedMethods, members.usedFields, null);</span>
+<span class="nc" id="L507">		VariableInfo members = resolveMembers(currentType, usedMethodSignatures, usedFields);</span>
+<span class="nc" id="L508">		return findMostGeneralType(currentType, members.usedMethods, members.usedFields, null,</span>
+<span class="nc bnc" id="L509" title="All 2 branches missed.">				new TypeWideningRelease(currentType == null ? null : currentType.getJavaElement()));</span>
 	}
 
 	private static ITypeBinding findMostGeneralType(ITypeBinding currentType, Set&lt;IMethodBinding&gt; usedMethods,
-			Set&lt;IVariableBinding&gt; usedFields, String sourcePackage) {
-<span class="pc bpc" id="L474" title="1 of 2 branches missed.">		if (currentType == null) {</span>
-<span class="nc" id="L475">			return null;</span>
+			Set&lt;IVariableBinding&gt; usedFields, String sourcePackage,
+			TypeWideningRelease release) {
+<span class="pc bpc" id="L515" title="1 of 2 branches missed.">		if (currentType == null) {</span>
+<span class="nc" id="L516">			return null;</span>
 		}
 
-<span class="fc" id="L478">		ITypeBinding mostGeneral = currentType;</span>
+<span class="fc" id="L519">		ITypeBinding mostGeneral = currentType;</span>
 
-<span class="fc" id="L480">		ITypeBinding superclass = currentType.getSuperclass();</span>
-<span class="fc bfc" id="L481" title="All 4 branches covered.">		if (superclass != null &amp;&amp; !isJavaLangObject(superclass)</span>
-<span class="fc bfc" id="L482" title="All 2 branches covered.">				&amp;&amp; declaresAllMembers(currentType, superclass, usedMethods, usedFields, sourcePackage)) {</span>
-<span class="fc" id="L483">			ITypeBinding candidate = findMostGeneralType(superclass, usedMethods, usedFields, sourcePackage);</span>
-<span class="pc bpc" id="L484" title="1 of 2 branches missed.">			if (candidate != null) {</span>
-<span class="fc" id="L485">				mostGeneral = candidate;</span>
+<span class="fc" id="L521">		ITypeBinding superclass = currentType.getSuperclass();</span>
+<span class="fc bfc" id="L522" title="All 4 branches covered.">		if (superclass != null &amp;&amp; !isJavaLangObject(superclass)</span>
+<span class="fc bfc" id="L523" title="All 2 branches covered.">				&amp;&amp; declaresAllMembers(currentType, superclass, usedMethods, usedFields, sourcePackage, release)) {</span>
+<span class="fc" id="L524">			ITypeBinding candidate = findMostGeneralType(superclass, usedMethods, usedFields, sourcePackage, release);</span>
+<span class="pc bpc" id="L525" title="1 of 2 branches missed.">			if (candidate != null) {</span>
+<span class="fc" id="L526">				mostGeneral = candidate;</span>
 			}
 		}
 
-<span class="fc bfc" id="L489" title="All 2 branches covered.">		for (ITypeBinding iface : currentType.getInterfaces()) {</span>
+<span class="fc bfc" id="L530" title="All 2 branches covered.">		for (ITypeBinding iface : currentType.getInterfaces()) {</span>
 			// Skip tagging/marker interfaces (e.g., Serializable, Cloneable, RandomAccess)
-<span class="fc bfc" id="L491" title="All 2 branches covered.">			if (isTaggingInterface(iface)) {</span>
-<span class="fc" id="L492">				continue;</span>
+<span class="fc bfc" id="L532" title="All 2 branches covered.">			if (isTaggingInterface(iface)) {</span>
+<span class="fc" id="L533">				continue;</span>
 			}
-<span class="fc bfc" id="L494" title="All 2 branches covered.">			if (declaresAllMembers(currentType, iface, usedMethods, usedFields, sourcePackage)) {</span>
-<span class="fc" id="L495">				mostGeneral = iface;</span>
+<span class="fc bfc" id="L535" title="All 2 branches covered.">			if (declaresAllMembers(currentType, iface, usedMethods, usedFields, sourcePackage, release)) {</span>
+<span class="fc" id="L536">				mostGeneral = iface;</span>
 			}
 		}
 
-<span class="fc" id="L499">		return mostGeneral;</span>
+<span class="fc" id="L540">		return mostGeneral;</span>
 	}
 
 	/**
 	 * Checks if a type is a tagging/marker interface (has no declared methods).
 	 */
 	private static boolean isTaggingInterface(ITypeBinding type) {
-<span class="pc bpc" id="L506" title="1 of 4 branches missed.">		if (type == null || !type.isInterface()) {</span>
-<span class="fc" id="L507">			return false;</span>
+<span class="pc bpc" id="L547" title="1 of 4 branches missed.">		if (type == null || !type.isInterface()) {</span>
+<span class="fc" id="L548">			return false;</span>
 		}
-<span class="fc bfc" id="L509" title="All 2 branches covered.">		return type.getDeclaredMethods().length == 0;</span>
+<span class="fc bfc" id="L550" title="All 2 branches covered.">		return type.getDeclaredMethods().length == 0;</span>
 	}
 
 	/**
 	 * Checks if a type is java.lang.Object.
 	 */
 	private static boolean isJavaLangObject(ITypeBinding type) {
-<span class="pc bpc" id="L516" title="1 of 4 branches missed.">		return type != null &amp;&amp; &quot;java.lang.Object&quot;.equals(type.getQualifiedName()); //$NON-NLS-1$</span>
+<span class="pc bpc" id="L557" title="1 of 4 branches missed.">		return type != null &amp;&amp; &quot;java.lang.Object&quot;.equals(type.getQualifiedName()); //$NON-NLS-1$</span>
 	}
 
 	/**
 	 * Checks if a candidate type declares all the required method signatures and fields.
 	 */
 	private static boolean declaresAllMembers(ITypeBinding originalType, ITypeBinding candidateType,
-			Set&lt;IMethodBinding&gt; usedMethods, Set&lt;IVariableBinding&gt; usedFields, String sourcePackage) {
-<span class="pc bpc" id="L524" title="3 of 8 branches missed.">		if (originalType == null || candidateType == null || candidateType.isRecovered() || candidateType.isRawType()</span>
-<span class="fc bfc" id="L525" title="All 2 branches covered.">				|| hasTypeAnnotations(candidateType)</span>
-<span class="pc bpc" id="L526" title="1 of 2 branches missed.">				|| !isTypeAccessible(candidateType, sourcePackage)</span>
-<span class="pc bpc" id="L527" title="3 of 4 branches missed.">				|| (candidateType.isDeprecated() &amp;&amp; !originalType.isDeprecated())) {</span>
-<span class="fc" id="L528">			return false;</span>
+			Set&lt;IMethodBinding&gt; usedMethods, Set&lt;IVariableBinding&gt; usedFields, String sourcePackage,
+			TypeWideningRelease release) {
+<span class="pc bpc" id="L566" title="3 of 8 branches missed.">		if (originalType == null || candidateType == null || candidateType.isRecovered() || candidateType.isRawType()</span>
+<span class="fc bfc" id="L567" title="All 2 branches covered.">				|| !release.includesType(candidateType)</span>
+<span class="fc bfc" id="L568" title="All 2 branches covered.">				|| hasTypeAnnotations(candidateType)</span>
+<span class="pc bpc" id="L569" title="1 of 2 branches missed.">				|| !isTypeAccessible(candidateType, sourcePackage)</span>
+<span class="pc bpc" id="L570" title="3 of 4 branches missed.">				|| (candidateType.isDeprecated() &amp;&amp; !originalType.isDeprecated())) {</span>
+<span class="fc" id="L571">			return false;</span>
 		}
 
-<span class="fc" id="L531">		Map&lt;String, IMethodBinding&gt; candidateMethods = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L532">		collectMethods(candidateType, new HashSet&lt;&gt;(), candidateMethods);</span>
+<span class="fc" id="L574">		Map&lt;String, IMethodBinding&gt; candidateMethods = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L575">		collectMethods(candidateType, new HashSet&lt;&gt;(), candidateMethods);</span>
 
-<span class="fc bfc" id="L534" title="All 2 branches covered.">		for (IMethodBinding original : usedMethods) {</span>
-<span class="pc bpc" id="L535" title="1 of 2 branches missed.">			if (original == null) {</span>
-<span class="nc" id="L536">				return false;</span>
+<span class="fc bfc" id="L577" title="All 2 branches covered.">		for (IMethodBinding original : usedMethods) {</span>
+<span class="pc bpc" id="L578" title="1 of 2 branches missed.">			if (original == null) {</span>
+<span class="nc" id="L579">				return false;</span>
 			}
-<span class="fc" id="L538">			IMethodBinding candidate = candidateMethods.get(createMethodSignature(original));</span>
-<span class="pc bpc" id="L539" title="1 of 4 branches missed.">			if (candidate == null || candidate.isRecovered()</span>
-<span class="fc bfc" id="L540" title="All 2 branches covered.">					|| !isAccessible(candidate.getModifiers(), candidate.getDeclaringClass(), sourcePackage)</span>
-<span class="pc bpc" id="L541" title="3 of 4 branches missed.">					|| (candidate.isDeprecated() &amp;&amp; !original.isDeprecated())</span>
-<span class="pc bpc" id="L542" title="1 of 2 branches missed.">					|| (Modifier.isStatic(candidate.getModifiers())</span>
-<span class="nc bnc" id="L543" title="All 2 branches missed.">							&amp;&amp; !candidate.getMethodDeclaration().isEqualTo(original.getMethodDeclaration()))</span>
-<span class="fc bfc" id="L544" title="All 2 branches covered.">					|| !hasSameParameterTypes(original, candidate)</span>
-<span class="fc bfc" id="L545" title="All 2 branches covered.">					|| introducesCheckedException(original, candidate)) {</span>
-<span class="fc" id="L546">				return false;</span>
+<span class="fc" id="L581">			IMethodBinding candidate = candidateMethods.get(createMethodSignature(original));</span>
+<span class="pc bpc" id="L582" title="1 of 4 branches missed.">			if (candidate == null || candidate.isRecovered()</span>
+<span class="fc bfc" id="L583" title="All 2 branches covered.">					|| !isAccessible(candidate.getModifiers(), candidate.getDeclaringClass(), sourcePackage)</span>
+<span class="pc bpc" id="L584" title="3 of 4 branches missed.">					|| (candidate.isDeprecated() &amp;&amp; !original.isDeprecated())</span>
+<span class="pc bpc" id="L585" title="1 of 2 branches missed.">					|| (Modifier.isStatic(candidate.getModifiers())</span>
+<span class="nc bnc" id="L586" title="All 2 branches missed.">							&amp;&amp; !candidate.getMethodDeclaration().isEqualTo(original.getMethodDeclaration()))</span>
+<span class="fc bfc" id="L587" title="All 2 branches covered.">					|| !release.includesMethod(candidate)</span>
+<span class="fc bfc" id="L588" title="All 2 branches covered.">					|| !hasSameParameterTypes(original, candidate)</span>
+<span class="fc bfc" id="L589" title="All 2 branches covered.">					|| introducesCheckedException(original, candidate)) {</span>
+<span class="fc" id="L590">				return false;</span>
 			}
 		}
 
-<span class="fc" id="L550">		Map&lt;String, IVariableBinding&gt; candidateFields = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L551">		collectFields(candidateType, new HashSet&lt;&gt;(), candidateFields);</span>
-<span class="fc bfc" id="L552" title="All 2 branches covered.">		for (IVariableBinding original : usedFields) {</span>
-<span class="pc bpc" id="L553" title="1 of 2 branches missed.">			if (original == null) {</span>
-<span class="nc" id="L554">				return false;</span>
+<span class="fc" id="L594">		Map&lt;String, IVariableBinding&gt; candidateFields = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L595">		collectFields(candidateType, new HashSet&lt;&gt;(), candidateFields);</span>
+<span class="fc bfc" id="L596" title="All 2 branches covered.">		for (IVariableBinding original : usedFields) {</span>
+<span class="pc bpc" id="L597" title="1 of 2 branches missed.">			if (original == null) {</span>
+<span class="nc" id="L598">				return false;</span>
 			}
-<span class="fc" id="L556">			IVariableBinding candidate = candidateFields.get(original.getName());</span>
-<span class="pc bpc" id="L557" title="2 of 4 branches missed.">			if (candidate == null || candidate.isRecovered()</span>
-<span class="pc bpc" id="L558" title="1 of 2 branches missed.">					|| !original.getVariableDeclaration().isEqualTo(candidate.getVariableDeclaration())</span>
-<span class="nc bnc" id="L559" title="All 2 branches missed.">					|| !original.getType().isEqualTo(candidate.getType())</span>
-<span class="nc bnc" id="L560" title="All 2 branches missed.">					|| !isAccessible(candidate.getModifiers(), candidate.getDeclaringClass(), sourcePackage)) {</span>
-<span class="fc" id="L561">				return false;</span>
+<span class="fc" id="L600">			IVariableBinding candidate = candidateFields.get(original.getName());</span>
+<span class="pc bpc" id="L601" title="2 of 4 branches missed.">			if (candidate == null || candidate.isRecovered()</span>
+<span class="pc bpc" id="L602" title="1 of 2 branches missed.">					|| !original.getVariableDeclaration().isEqualTo(candidate.getVariableDeclaration())</span>
+<span class="nc bnc" id="L603" title="All 2 branches missed.">					|| !original.getType().isEqualTo(candidate.getType())</span>
+<span class="nc bnc" id="L604" title="All 2 branches missed.">					|| !isAccessible(candidate.getModifiers(), candidate.getDeclaringClass(), sourcePackage)) {</span>
+<span class="fc" id="L605">				return false;</span>
 			}
 		}
-<span class="fc" id="L564">		return true;</span>
+<span class="fc" id="L608">		return true;</span>
 	}
 
 	/** Erasure identifies overrides, but cannot preserve an invocation's generic contract. */
 	private static boolean hasSameParameterTypes(IMethodBinding original, IMethodBinding candidate) {
-<span class="fc" id="L569">		ITypeBinding[] before = original.getParameterTypes();</span>
-<span class="fc" id="L570">		ITypeBinding[] after = candidate.getParameterTypes();</span>
-<span class="pc bpc" id="L571" title="1 of 2 branches missed.">		if (before.length != after.length) {</span>
-<span class="nc" id="L572">			return false;</span>
+<span class="fc" id="L613">		ITypeBinding[] before = original.getParameterTypes();</span>
+<span class="fc" id="L614">		ITypeBinding[] after = candidate.getParameterTypes();</span>
+<span class="pc bpc" id="L615" title="1 of 2 branches missed.">		if (before.length != after.length) {</span>
+<span class="nc" id="L616">			return false;</span>
 		}
-<span class="fc bfc" id="L574" title="All 2 branches covered.">		for (int i = 0; i &lt; before.length; i++) {</span>
-<span class="fc bfc" id="L575" title="All 2 branches covered.">			if (!before[i].isEqualTo(after[i])) {</span>
-<span class="fc" id="L576">				return false;</span>
+<span class="fc bfc" id="L618" title="All 2 branches covered.">		for (int i = 0; i &lt; before.length; i++) {</span>
+<span class="fc bfc" id="L619" title="All 2 branches covered.">			if (!before[i].isEqualTo(after[i])) {</span>
+<span class="fc" id="L620">				return false;</span>
 			}
 		}
-<span class="fc" id="L579">		return true;</span>
+<span class="fc" id="L623">		return true;</span>
 	}
 
 	/** Compatibility adapter for clients supplying member names rather than use-site bindings. */
 	private static VariableInfo resolveMembers(ITypeBinding type, Set&lt;String&gt; signatures, Set&lt;String&gt; fieldNames) {
-<span class="nc" id="L584">		var result = new VariableInfo();</span>
-<span class="nc" id="L585">		Map&lt;String, IMethodBinding&gt; methods = new HashMap&lt;&gt;();</span>
-<span class="nc" id="L586">		Map&lt;String, IVariableBinding&gt; fields = new HashMap&lt;&gt;();</span>
-<span class="nc" id="L587">		collectMethods(type, new HashSet&lt;&gt;(), methods);</span>
-<span class="nc" id="L588">		collectFields(type, new HashSet&lt;&gt;(), fields);</span>
-<span class="nc bnc" id="L589" title="All 2 branches missed.">		for (String signature : signatures) {</span>
-<span class="nc" id="L590">			result.usedMethods.add(methods.get(signature));</span>
+<span class="nc" id="L628">		var result = new VariableInfo();</span>
+<span class="nc" id="L629">		Map&lt;String, IMethodBinding&gt; methods = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L630">		Map&lt;String, IVariableBinding&gt; fields = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L631">		collectMethods(type, new HashSet&lt;&gt;(), methods);</span>
+<span class="nc" id="L632">		collectFields(type, new HashSet&lt;&gt;(), fields);</span>
+<span class="nc bnc" id="L633" title="All 2 branches missed.">		for (String signature : signatures) {</span>
+<span class="nc" id="L634">			result.usedMethods.add(methods.get(signature));</span>
 		}
-<span class="nc bnc" id="L592" title="All 2 branches missed.">		for (String field : fieldNames) {</span>
-<span class="nc" id="L593">			result.usedFields.add(fields.get(field));</span>
+<span class="nc bnc" id="L636" title="All 2 branches missed.">		for (String field : fieldNames) {</span>
+<span class="nc" id="L637">			result.usedFields.add(fields.get(field));</span>
 		}
-<span class="nc" id="L595">		return result;</span>
+<span class="nc" id="L639">		return result;</span>
 	}
 
 	private static boolean isTypeAccessible(ITypeBinding type, String sourcePackage) {
-<span class="pc bpc" id="L599" title="1 of 2 branches missed.">		return isAccessible(type.getModifiers(), type, sourcePackage)</span>
-<span class="pc bpc" id="L600" title="1 of 4 branches missed.">				&amp;&amp; (type.getDeclaringClass() == null || isTypeAccessible(type.getDeclaringClass(), sourcePackage));</span>
+<span class="pc bpc" id="L643" title="1 of 2 branches missed.">		return isAccessible(type.getModifiers(), type, sourcePackage)</span>
+<span class="pc bpc" id="L644" title="1 of 4 branches missed.">				&amp;&amp; (type.getDeclaringClass() == null || isTypeAccessible(type.getDeclaringClass(), sourcePackage));</span>
 	}
 
 	private static boolean isAccessible(int modifiers, ITypeBinding declaringType, String sourcePackage) {
-<span class="pc bpc" id="L604" title="2 of 6 branches missed.">		return Modifier.isPublic(modifiers) || (!Modifier.isPrivate(modifiers) &amp;&amp; declaringType.getPackage() != null</span>
-<span class="fc bfc" id="L605" title="All 2 branches covered.">				&amp;&amp; declaringType.getPackage().getName().equals(sourcePackage));</span>
+<span class="pc bpc" id="L648" title="2 of 6 branches missed.">		return Modifier.isPublic(modifiers) || (!Modifier.isPrivate(modifiers) &amp;&amp; declaringType.getPackage() != null</span>
+<span class="fc bfc" id="L649" title="All 2 branches covered.">				&amp;&amp; declaringType.getPackage().getName().equals(sourcePackage));</span>
 	}
 
 	private static boolean introducesCheckedException(IMethodBinding original, IMethodBinding candidate) {
-<span class="pc bfc" id="L609" title="All 2 branches covered.">		for (ITypeBinding exception : candidate.getExceptionTypes()) {</span>
-<span class="pc bpc" id="L610" title="2 of 4 branches missed.">			if (isSubtypeOf(exception, &quot;java.lang.RuntimeException&quot;) || isSubtypeOf(exception, &quot;java.lang.Error&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
-<span class="nc" id="L611">				continue;</span>
+<span class="pc bfc" id="L653" title="All 2 branches covered.">		for (ITypeBinding exception : candidate.getExceptionTypes()) {</span>
+<span class="pc bpc" id="L654" title="2 of 4 branches missed.">			if (isSubtypeOf(exception, &quot;java.lang.RuntimeException&quot;) || isSubtypeOf(exception, &quot;java.lang.Error&quot;)) { //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L655">				continue;</span>
 			}
-<span class="fc" id="L613">			boolean covered = false;</span>
-<span class="pc bpc" id="L614" title="1 of 2 branches missed.">			for (ITypeBinding originalException : original.getExceptionTypes()) {</span>
-<span class="nc" id="L615">				covered |= exception.isAssignmentCompatible(originalException);</span>
+<span class="fc" id="L657">			boolean covered = false;</span>
+<span class="pc bpc" id="L658" title="1 of 2 branches missed.">			for (ITypeBinding originalException : original.getExceptionTypes()) {</span>
+<span class="nc" id="L659">				covered |= exception.isAssignmentCompatible(originalException);</span>
 			}
-<span class="pc bpc" id="L617" title="1 of 2 branches missed.">			if (!covered) {</span>
-<span class="fc" id="L618">				return true;</span>
+<span class="pc bpc" id="L661" title="1 of 2 branches missed.">			if (!covered) {</span>
+<span class="fc" id="L662">				return true;</span>
 			}
 		}
-<span class="fc" id="L621">		return false;</span>
+<span class="fc" id="L665">		return false;</span>
 	}
 
 	/**
@@ -626,36 +670,36 @@ public final class TypeWideningAnalyzer {
 	 */
 	private static void collectMethods(ITypeBinding type, Set&lt;ITypeBinding&gt; visited,
 			Map&lt;String, IMethodBinding&gt; methods) {
-<span class="fc bfc" id="L629" title="All 4 branches covered.">		if (type == null || !visited.add(type)) {</span>
-<span class="fc" id="L630">			return;</span>
+<span class="fc bfc" id="L673" title="All 4 branches covered.">		if (type == null || !visited.add(type)) {</span>
+<span class="fc" id="L674">			return;</span>
 		}
 
-<span class="fc bfc" id="L633" title="All 2 branches covered.">		for (IMethodBinding method : type.getDeclaredMethods()) {</span>
-<span class="fc" id="L634">			methods.putIfAbsent(createMethodSignature(method), method);</span>
+<span class="fc bfc" id="L677" title="All 2 branches covered.">		for (IMethodBinding method : type.getDeclaredMethods()) {</span>
+<span class="fc" id="L678">			methods.putIfAbsent(createMethodSignature(method), method);</span>
 		}
 
-<span class="fc" id="L637">		collectMethods(type.getSuperclass(), visited, methods);</span>
-<span class="fc bfc" id="L638" title="All 2 branches covered.">		for (ITypeBinding iface : type.getInterfaces()) {</span>
-<span class="fc" id="L639">			collectMethods(iface, visited, methods);</span>
+<span class="fc" id="L681">		collectMethods(type.getSuperclass(), visited, methods);</span>
+<span class="fc bfc" id="L682" title="All 2 branches covered.">		for (ITypeBinding iface : type.getInterfaces()) {</span>
+<span class="fc" id="L683">			collectMethods(iface, visited, methods);</span>
 		}
-<span class="fc" id="L641">	}</span>
+<span class="fc" id="L685">	}</span>
 
 	/**
 	 * Recursively collects field names for a type and its supertypes.
 	 */
 	private static void collectFields(ITypeBinding type, Set&lt;ITypeBinding&gt; visited, Map&lt;String, IVariableBinding&gt; fields) {
-<span class="fc bfc" id="L647" title="All 4 branches covered.">		if (type == null || !visited.add(type)) {</span>
-<span class="fc" id="L648">			return;</span>
+<span class="fc bfc" id="L691" title="All 4 branches covered.">		if (type == null || !visited.add(type)) {</span>
+<span class="fc" id="L692">			return;</span>
 		}
 
-<span class="fc bfc" id="L651" title="All 2 branches covered.">		for (IVariableBinding field : type.getDeclaredFields()) {</span>
-<span class="fc" id="L652">			fields.putIfAbsent(field.getName(), field);</span>
+<span class="fc bfc" id="L695" title="All 2 branches covered.">		for (IVariableBinding field : type.getDeclaredFields()) {</span>
+<span class="fc" id="L696">			fields.putIfAbsent(field.getName(), field);</span>
 		}
 
-<span class="fc" id="L655">		collectFields(type.getSuperclass(), visited, fields);</span>
-<span class="fc bfc" id="L656" title="All 2 branches covered.">		for (ITypeBinding iface : type.getInterfaces()) {</span>
-<span class="fc" id="L657">			collectFields(iface, visited, fields);</span>
+<span class="fc" id="L699">		collectFields(type.getSuperclass(), visited, fields);</span>
+<span class="fc bfc" id="L700" title="All 2 branches covered.">		for (ITypeBinding iface : type.getInterfaces()) {</span>
+<span class="fc" id="L701">			collectFields(iface, visited, fields);</span>
 		}
-<span class="fc" id="L659">	}</span>
+<span class="fc" id="L703">	}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

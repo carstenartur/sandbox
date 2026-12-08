@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>TypeWideningRelease.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">sandbox_coverage</a> &gt; <a href="../index.html" class="el_bundle">sandbox_common</a> &gt; <a href="index.source.html" class="el_package">org.sandbox.jdt.internal.corext.util</a> &gt; <span class="el_source">TypeWideningRelease.java</span></div><h1>TypeWideningRelease.java</h1><pre class="source lang-java linenums"><span class="fc" id="L1">/*******************************************************************************</span>
+ * Copyright (c) 2026 Carsten Hammer.
+ *
+ * This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
+ * Contributors:
+ *     Carsten Hammer
+ *******************************************************************************/
+package org.sandbox.jdt.internal.corext.util;
+
+import java.io.IOException;
+import java.lang.classfile.ClassFile;
+import java.lang.reflect.Modifier;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+
+import org.eclipse.jdt.core.IJavaElement;
+import org.eclipse.jdt.core.IMethod;
+import org.eclipse.jdt.core.IType;
+import org.eclipse.jdt.core.JavaCore;
+import org.eclipse.jdt.core.JavaModelException;
+import org.eclipse.jdt.core.dom.IMethodBinding;
+import org.eclipse.jdt.core.dom.ITypeBinding;
+import org.eclipse.jdt.internal.compiler.util.CtSym;
+import org.eclipse.jdt.internal.compiler.util.JRTUtil;
+import org.eclipse.jdt.internal.core.JrtPackageFragmentRoot;
+
+/** The platform types and receiver methods exposed by the project's compiler release. */
+final class TypeWideningRelease {
+	private static final int ACCESS_FLAGS = Modifier.PUBLIC | Modifier.PROTECTED | Modifier.PRIVATE | Modifier.STATIC;
+<span class="fc" id="L37">	private final Map&lt;IType, ReleaseType&gt; types = new HashMap&lt;&gt;();</span>
+	private final String targetRelease;
+
+	// CURRENT uses the original JDT binding, MISSING rejects the candidate.
+	private record ReleaseType(boolean available, Map&lt;String, Integer&gt; methods) {
+<span class="fc" id="L42">		static final ReleaseType CURRENT = new ReleaseType(true, Map.of());</span>
+<span class="fc" id="L43">		static final ReleaseType MISSING = new ReleaseType(false, Map.of());</span>
+	}
+
+<span class="fc" id="L46">	TypeWideningRelease(IJavaElement element) {</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">		var project = element == null ? null : element.getJavaProject();</span>
+<span class="fc bfc" id="L48" title="All 4 branches covered.">		targetRelease = project != null &amp;&amp; JavaCore.ENABLED.equals(project.getOption(JavaCore.COMPILER_RELEASE, true))</span>
+<span class="fc" id="L49">				? project.getOption(JavaCore.COMPILER_COMPLIANCE, true) : null;</span>
+<span class="fc" id="L50">	}</span>
+
+	boolean includesType(ITypeBinding binding) {
+<span class="fc bfc" id="L53" title="All 2 branches covered.">		return targetRelease == null || TypeWideningAnalyzer.allReferencedTypesMatch(binding,</span>
+<span class="fc bfc" id="L54" title="All 2 branches covered.">				type -&gt; types.computeIfAbsent(type, this::readType).available());</span>
+	}
+
+	boolean includesMethod(IMethodBinding binding) {
+<span class="fc bfc" id="L58" title="All 2 branches covered.">		if (targetRelease == null) {</span>
+<span class="fc" id="L59">			return true;</span>
+		}
+<span class="fc" id="L61">		var declaration = binding.getMethodDeclaration();</span>
+<span class="fc" id="L62">		var owner = declaration.getDeclaringClass();</span>
+<span class="pc bpc" id="L63" title="2 of 4 branches missed.">		if (owner == null || !(owner.getTypeDeclaration().getJavaElement() instanceof IType type)) {</span>
+<span class="nc" id="L64">			return false;</span>
+		}
+<span class="fc" id="L66">		ReleaseType target = types.computeIfAbsent(type, this::readType);</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">		if (target == ReleaseType.CURRENT) {</span>
+<span class="fc" id="L68">			return true;</span>
+		}
+<span class="pc bpc" id="L70" title="2 of 4 branches missed.">		if (!target.available() || !(declaration.getJavaElement() instanceof IMethod method)) {</span>
+<span class="nc" id="L71">			return false;</span>
+		}
+		try {
+			// Binary IMethod supplies the JVM descriptor, including erased bounds and return type.
+<span class="fc" id="L75">			Integer flags = target.methods().get(method.getElementName() + method.getSignature());</span>
+<span class="pc bpc" id="L76" title="1 of 4 branches missed.">			return flags != null &amp;&amp; (flags &amp; ACCESS_FLAGS) == (declaration.getModifiers() &amp; ACCESS_FLAGS);</span>
+<span class="nc" id="L77">		} catch (JavaModelException exception) {</span>
+<span class="nc" id="L78">			return false;</span>
+		}
+	}
+
+	private ReleaseType readType(IType type) {
+<span class="fc bfc" id="L83" title="All 2 branches covered.">		if (!(type.getAncestor(IJavaElement.PACKAGE_FRAGMENT_ROOT) instanceof JrtPackageFragmentRoot root)) {</span>
+<span class="fc" id="L84">			return ReleaseType.CURRENT;</span>
+		}
+<span class="fc bfc" id="L86" title="All 2 branches covered.">		String release = targetRelease.startsWith(&quot;1.&quot;) ? targetRelease.substring(2) : targetRelease; //$NON-NLS-1$</span>
+		try {
+<span class="fc" id="L88">			var image = root.getPath().toFile();</span>
+<span class="fc" id="L89">			String version = JRTUtil.getJdkRelease(image);</span>
+<span class="pc bpc" id="L90" title="1 of 2 branches missed.">			if (version == null) {</span>
+<span class="nc" id="L91">				return ReleaseType.MISSING;</span>
+			}
+<span class="fc" id="L93">			int target = Integer.parseInt(release);</span>
+<span class="fc" id="L94">			int actual = Runtime.Version.parse(version).feature();</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">			if (target &gt;= actual) {</span>
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">				return target == actual ? ReleaseType.CURRENT : ReleaseType.MISSING;</span>
+			}
+<span class="fc" id="L98">			var libraryDirectory = image.toPath().getParent();</span>
+<span class="pc bpc" id="L99" title="2 of 4 branches missed.">			if (libraryDirectory == null || libraryDirectory.getParent() == null) {</span>
+<span class="nc" id="L100">				return ReleaseType.MISSING;</span>
+			}
+<span class="fc" id="L102">			var symbols = JRTUtil.getCtSym(libraryDirectory.getParent());</span>
+<span class="fc" id="L103">			String binary = type.getFullyQualifiedName('$').replace('.', '/') + &quot;.sig&quot;; //$NON-NLS-1$</span>
+<span class="fc" id="L104">			Path signature = symbols.getFullPath(CtSym.getReleaseCode(release), binary, root.getElementName());</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">			if (signature == null) {</span>
+<span class="fc" id="L106">				return ReleaseType.MISSING;</span>
+			}
+<span class="fc" id="L108">			Map&lt;String, Integer&gt; methods = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">			for (var method : ClassFile.of().parse(signature).methods()) {</span>
+<span class="fc" id="L110">				methods.put(method.methodName().stringValue() + method.methodType().stringValue(), method.flags().flagsMask());</span>
+			}
+<span class="fc" id="L112">			return new ReleaseType(true, methods);</span>
+<span class="nc" id="L113">		} catch (IOException | IllegalArgumentException exception) {</span>
+<span class="nc" id="L114">			return ReleaseType.MISSING;</span>
+		}
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

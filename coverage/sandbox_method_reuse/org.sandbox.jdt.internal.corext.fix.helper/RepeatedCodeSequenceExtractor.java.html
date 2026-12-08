@@ -55,6 +55,9 @@ import org.eclipse.jdt.core.search.SearchMatch;
 import org.eclipse.jdt.core.search.SearchParticipant;
 import org.eclipse.jdt.core.search.SearchPattern;
 import org.eclipse.jdt.core.search.SearchRequestor;
+import org.eclipse.jdt.internal.core.manipulation.StubUtility;
+import org.eclipse.jdt.internal.corext.dom.Selection;
+import org.eclipse.jdt.internal.corext.refactoring.code.ExtractMethodAnalyzer;
 import org.eclipse.jdt.internal.corext.refactoring.code.ExtractMethodRefactoring;
 import org.eclipse.jdt.internal.corext.refactoring.code.SnippetFinder;
 import org.eclipse.jdt.ui.cleanup.ICleanUpFix;
@@ -86,59 +89,59 @@ public final class RepeatedCodeSequenceExtractor {
 			int score, int statementCount, int duplicateCount, int sourceOffset) {
 
 		ICleanUpFix toCleanUpFix(String source) {
-<span class="fc" id="L89">			return monitor -&gt; {</span>
-<span class="fc" id="L90">				SubMonitor progress= SubMonitor.convert(monitor, 3);</span>
-<span class="fc" id="L91">				CompilationUnitChange change= extract(refactoring, progress.split(1));</span>
-<span class="pc bpc" id="L92" title="1 of 2 branches missed.">				if (ownerName != null &amp;&amp; canMakeGeneratedMethodStatic(change, ownerName,</span>
-<span class="fc bfc" id="L93" title="All 2 branches covered.">						refactoring.getMethodName(), source, progress.split(1))) {</span>
+<span class="fc" id="L92">			return monitor -&gt; {</span>
+<span class="fc" id="L93">				SubMonitor progress= SubMonitor.convert(monitor, 3);</span>
+<span class="fc" id="L94">				CompilationUnitChange change= extract(refactoring, progress.split(1));</span>
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">				if (ownerName != null &amp;&amp; canMakeGeneratedMethodStatic(change, ownerName,</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">						refactoring.getMethodName(), source, progress.split(1))) {</span>
 					// Extract Method uses this modifier mask to build the declaration and calculate type parameters.
-<span class="fc" id="L95">					refactoring.setVisibility(Modifier.PRIVATE | Modifier.STATIC);</span>
+<span class="fc" id="L98">					refactoring.setVisibility(Modifier.PRIVATE | Modifier.STATIC);</span>
 					try {
-<span class="fc" id="L97">						return extract(refactoring, progress.split(1));</span>
+<span class="fc" id="L100">						return extract(refactoring, progress.split(1));</span>
 					} finally {
-<span class="fc" id="L99">						refactoring.setVisibility(Modifier.PRIVATE);</span>
-<span class="fc" id="L100">						change.dispose();</span>
+<span class="fc" id="L102">						refactoring.setVisibility(Modifier.PRIVATE);</span>
+<span class="fc" id="L103">						change.dispose();</span>
 					}
 				}
-<span class="fc" id="L103">				return change;</span>
+<span class="fc" id="L106">				return change;</span>
 			};
 		}
 	}
 
 	private static CompilationUnitChange extract(ExtractMethodRefactoring refactoring, IProgressMonitor monitor) throws CoreException {
-<span class="fc" id="L109">		Change change= refactoring.createChange(monitor);</span>
-<span class="pc bpc" id="L110" title="1 of 2 branches missed.">		if (change instanceof CompilationUnitChange compilationUnitChange) {</span>
-<span class="fc" id="L111">			return compilationUnitChange;</span>
+<span class="fc" id="L112">		Change change= refactoring.createChange(monitor);</span>
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">		if (change instanceof CompilationUnitChange compilationUnitChange) {</span>
+<span class="fc" id="L114">			return compilationUnitChange;</span>
 		}
-<span class="nc" id="L113">		throw new CoreException(Status.error(&quot;Extract Method did not produce a compilation-unit change.&quot;)); //$NON-NLS-1$</span>
+<span class="nc" id="L116">		throw new CoreException(Status.error(&quot;Extract Method did not produce a compilation-unit change.&quot;)); //$NON-NLS-1$</span>
 	}
 
 	private static boolean canMakeGeneratedMethodStatic(CompilationUnitChange change, String ownerName,
 			String methodName, String source, IProgressMonitor monitor) throws CoreException {
-<span class="fc" id="L118">		ICompilationUnit unit= change.getCompilationUnit();</span>
-<span class="fc" id="L119">		ASTParser parser= ASTParser.newParser(AST.getJLSLatest());</span>
-<span class="fc" id="L120">		parser.setProject(unit.getJavaProject());</span>
-<span class="fc" id="L121">		parser.setUnitName(unit.getPath().toPortableString());</span>
-<span class="fc" id="L122">		parser.setSource(previewSource(change, source).toCharArray());</span>
-<span class="fc" id="L123">		parser.setWorkingCopyOwner(unit.getOwner());</span>
-<span class="fc" id="L124">		var options= unit.getOptions(true);</span>
-<span class="fc" id="L125">		options.put(JavaCore.COMPILER_PB_MISSING_STATIC_ON_METHOD, JavaCore.WARNING);</span>
-<span class="fc" id="L126">		options.put(JavaCore.COMPILER_PB_POTENTIALLY_MISSING_STATIC_ON_METHOD, JavaCore.WARNING);</span>
-<span class="fc" id="L127">		parser.setCompilerOptions(options);</span>
-<span class="fc" id="L128">		parser.setResolveBindings(true);</span>
-<span class="fc" id="L129">		CompilationUnit preview= (CompilationUnit) parser.createAST(monitor);</span>
-<span class="fc bfc" id="L130" title="All 2 branches covered.">		for (IProblem problem : preview.getProblems()) {</span>
-<span class="fc bfc" id="L131" title="All 2 branches covered.">			if (problem.getID() != IProblem.MethodCanBeStatic) {</span>
-<span class="fc" id="L132">				continue;</span>
+<span class="fc" id="L121">		ICompilationUnit unit= change.getCompilationUnit();</span>
+<span class="fc" id="L122">		ASTParser parser= ASTParser.newParser(AST.getJLSLatest());</span>
+<span class="fc" id="L123">		parser.setProject(unit.getJavaProject());</span>
+<span class="fc" id="L124">		parser.setUnitName(unit.getPath().toPortableString());</span>
+<span class="fc" id="L125">		parser.setSource(previewSource(change, source).toCharArray());</span>
+<span class="fc" id="L126">		parser.setWorkingCopyOwner(unit.getOwner());</span>
+<span class="fc" id="L127">		var options= unit.getOptions(true);</span>
+<span class="fc" id="L128">		options.put(JavaCore.COMPILER_PB_MISSING_STATIC_ON_METHOD, JavaCore.WARNING);</span>
+<span class="fc" id="L129">		options.put(JavaCore.COMPILER_PB_POTENTIALLY_MISSING_STATIC_ON_METHOD, JavaCore.WARNING);</span>
+<span class="fc" id="L130">		parser.setCompilerOptions(options);</span>
+<span class="fc" id="L131">		parser.setResolveBindings(true);</span>
+<span class="fc" id="L132">		CompilationUnit preview= (CompilationUnit) parser.createAST(monitor);</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">		for (IProblem problem : preview.getProblems()) {</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">			if (problem.getID() != IProblem.MethodCanBeStatic) {</span>
+<span class="fc" id="L135">				continue;</span>
 			}
 			// The diagnostic arguments
 			// identify the declaration; the allocator guarantees a fresh name in this type.
-<span class="fc" id="L136">			String[] arguments= problem.getArguments();</span>
-<span class="pc bpc" id="L137" title="3 of 6 branches missed.">			if (arguments.length &gt;= 2 &amp;&amp; ownerName.equals(arguments[0]) &amp;&amp; methodName.equals(arguments[1])) {</span>
-<span class="fc" id="L138">				return true;</span>
+<span class="fc" id="L139">			String[] arguments= problem.getArguments();</span>
+<span class="pc bpc" id="L140" title="3 of 6 branches missed.">			if (arguments.length &gt;= 2 &amp;&amp; ownerName.equals(arguments[0]) &amp;&amp; methodName.equals(arguments[1])) {</span>
+<span class="fc" id="L141">				return true;</span>
 			}
 		}
-<span class="fc" id="L141">		return false;</span>
+<span class="fc" id="L144">		return false;</span>
 	}
 
 	private RepeatedCodeSequenceExtractor() {
@@ -161,71 +164,71 @@ public final class RepeatedCodeSequenceExtractor {
 	 */
 	public static ICleanUpFix createFix(ICompilationUnit unit, CompilationUnit root,
 			int configuredMinimum) throws CoreException {
-<span class="pc bpc" id="L164" title="2 of 4 branches missed.">		if (unit == null || root == null) {</span>
-<span class="nc" id="L165">			return null;</span>
+<span class="pc bpc" id="L167" title="2 of 4 branches missed.">		if (unit == null || root == null) {</span>
+<span class="nc" id="L168">			return null;</span>
 		}
-<span class="fc" id="L167">		String source= unit.getSource();</span>
-<span class="fc" id="L168">		int minimumStatements= normalizeMinimum(configuredMinimum);</span>
-<span class="fc" id="L169">		List&lt;List&lt;Candidate&gt;&gt; groups= candidateGroups(root, minimumStatements);</span>
-<span class="fc" id="L170">		Map&lt;AbstractTypeDeclaration, Boolean&gt; inspectableTypes= new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L171">		PreparedExtraction best= null;</span>
-<span class="fc" id="L172">		int checks= 0;</span>
-<span class="fc bfc" id="L173" title="All 2 branches covered.">		for (List&lt;Candidate&gt; group : groups) {</span>
-<span class="fc bfc" id="L174" title="All 2 branches covered.">			for (Candidate candidate : group) {</span>
-<span class="fc bfc" id="L175" title="All 2 branches covered.">				if (Boolean.FALSE.equals(inspectableTypes.get(candidate.enclosingType()))) {</span>
-<span class="fc" id="L176">					continue;</span>
+<span class="fc" id="L170">		String source= unit.getSource();</span>
+<span class="fc" id="L171">		int minimumStatements= normalizeMinimum(configuredMinimum);</span>
+<span class="fc" id="L172">		List&lt;List&lt;Candidate&gt;&gt; groups= candidateGroups(root, minimumStatements);</span>
+<span class="fc" id="L173">		Map&lt;AbstractTypeDeclaration, Boolean&gt; inspectableTypes= new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L174">		PreparedExtraction best= null;</span>
+<span class="fc" id="L175">		int checks= 0;</span>
+<span class="fc bfc" id="L176" title="All 2 branches covered.">		for (List&lt;Candidate&gt; group : groups) {</span>
+<span class="fc bfc" id="L177" title="All 2 branches covered.">			for (Candidate candidate : group) {</span>
+<span class="fc bfc" id="L178" title="All 2 branches covered.">				if (Boolean.FALSE.equals(inspectableTypes.get(candidate.enclosingType()))) {</span>
+<span class="fc" id="L179">					continue;</span>
 				}
-<span class="pc bpc" id="L178" title="1 of 2 branches missed.">				if (checks++ &gt;= MAX_REFACTORING_CHECKS) {</span>
-<span class="nc" id="L179">					return validatedFix(best, unit, source);</span>
+<span class="pc bpc" id="L181" title="1 of 2 branches missed.">				if (checks++ &gt;= MAX_REFACTORING_CHECKS) {</span>
+<span class="nc" id="L182">					return validatedFix(best, unit, source);</span>
 				}
-<span class="fc bfc" id="L181" title="All 2 branches covered.">				if (!hasJdtDuplicate(candidate)) {</span>
-<span class="fc" id="L182">					continue;</span>
+<span class="fc bfc" id="L184" title="All 2 branches covered.">				if (!hasJdtDuplicate(candidate)) {</span>
+<span class="fc" id="L185">					continue;</span>
 				}
-<span class="fc bfc" id="L184" title="All 2 branches covered.">				if (!inspectableTypes.containsKey(candidate.enclosingType())) {</span>
-<span class="fc" id="L185">					inspectableTypes.put(candidate.enclosingType(), hasSourceForNestedImplementors(candidate.enclosingType()));</span>
+<span class="fc bfc" id="L187" title="All 2 branches covered.">				if (!inspectableTypes.containsKey(candidate.enclosingType())) {</span>
+<span class="fc" id="L188">					inspectableTypes.put(candidate.enclosingType(), hasSourceForNestedImplementors(candidate.enclosingType()));</span>
 				}
-<span class="fc bfc" id="L187" title="All 2 branches covered.">				if (!inspectableTypes.get(candidate.enclosingType())) {</span>
-<span class="fc" id="L188">					continue;</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">				if (!inspectableTypes.get(candidate.enclosingType())) {</span>
+<span class="fc" id="L191">					continue;</span>
 				}
-<span class="fc" id="L190">				PreparedExtraction prepared= prepare(root, candidate);</span>
-<span class="fc bfc" id="L191" title="All 2 branches covered.">				if (isBetter(prepared, best)) {</span>
-<span class="fc" id="L192">					best= prepared;</span>
+<span class="fc" id="L193">				PreparedExtraction prepared= prepare(root, candidate);</span>
+<span class="fc bfc" id="L194" title="All 4 branches covered.">				if (isBetter(prepared, best) &amp;&amp; hasSuitableSignature(root, candidate, prepared.refactoring())) {</span>
+<span class="fc" id="L195">					best= prepared;</span>
 				}
 				// A coarse group may still contain several semantically distinct
 				// sequences. Inspect every representative within the bounded budget;
 				// JDT determines each candidate's actual duplicate set.
 			}
 		}
-<span class="fc" id="L199">		return validatedFix(best, unit, source);</span>
+<span class="fc" id="L202">		return validatedFix(best, unit, source);</span>
 	}
 
 	private static boolean hasSourceForNestedImplementors(AbstractTypeDeclaration enclosingType) throws CoreException {
-<span class="fc" id="L203">		ITypeBinding binding= enclosingType.resolveBinding();</span>
-<span class="pc bpc" id="L204" title="3 of 6 branches missed.">		if (binding == null || binding.isRecovered() || binding.getJavaElement() == null) {</span>
-<span class="nc" id="L205">			return false;</span>
+<span class="fc" id="L206">		ITypeBinding binding= enclosingType.resolveBinding();</span>
+<span class="pc bpc" id="L207" title="3 of 6 branches missed.">		if (binding == null || binding.isRecovered() || binding.getJavaElement() == null) {</span>
+<span class="nc" id="L208">			return false;</span>
 		}
-<span class="fc" id="L207">		SearchPattern pattern= SearchPattern.createPattern(binding.getQualifiedName(), IJavaSearchConstants.TYPE,</span>
-<span class="fc" id="L208">				IJavaSearchConstants.IMPLEMENTORS, SearchPattern.R_EXACT_MATCH | SearchPattern.R_CASE_SENSITIVE);</span>
-<span class="pc bpc" id="L209" title="1 of 2 branches missed.">		if (pattern == null) {</span>
-<span class="nc" id="L210">			return true;</span>
+<span class="fc" id="L210">		SearchPattern pattern= SearchPattern.createPattern(binding.getQualifiedName(), IJavaSearchConstants.TYPE,</span>
+<span class="fc" id="L211">				IJavaSearchConstants.IMPLEMENTORS, SearchPattern.R_EXACT_MATCH | SearchPattern.R_CASE_SENSITIVE);</span>
+<span class="pc bpc" id="L212" title="1 of 2 branches missed.">		if (pattern == null) {</span>
+<span class="nc" id="L213">			return true;</span>
 		}
 		// Mirror Extract Method's override search once per enclosing type. JDT needs
 		// a compilation unit for nested matches and cannot inspect a binary subtype.
 		// Do not let its null-source AST abort unrelated extraction candidates.
-<span class="fc" id="L215">		boolean[] inspectable= { true };</span>
-<span class="fc" id="L216">		new SearchEngine().search(pattern, new SearchParticipant[] { SearchEngine.getDefaultSearchParticipant() },</span>
-<span class="fc" id="L217">				SearchEngine.createJavaSearchScope(new IJavaElement[] { binding.getJavaElement().getJavaProject() }),</span>
-<span class="fc" id="L218">				new SearchRequestor() {</span>
+<span class="fc" id="L218">		boolean[] inspectable= { true };</span>
+<span class="fc" id="L219">		new SearchEngine().search(pattern, new SearchParticipant[] { SearchEngine.getDefaultSearchParticipant() },</span>
+<span class="fc" id="L220">				SearchEngine.createJavaSearchScope(new IJavaElement[] { binding.getJavaElement().getJavaProject() }),</span>
+<span class="fc" id="L221">				new SearchRequestor() {</span>
 					@Override
 					public void acceptSearchMatch(SearchMatch match) throws CoreException {
-<span class="pc bpc" id="L221" title="2 of 4 branches missed.">						if (match.getAccuracy() == SearchMatch.A_ACCURATE &amp;&amp; match.getElement() instanceof IType type</span>
-<span class="pc bpc" id="L222" title="1 of 2 branches missed.">								&amp;&amp; type.getCompilationUnit() == null</span>
-<span class="fc bfc" id="L223" title="All 6 branches covered.">								&amp;&amp; (type.isLocal() || type.isAnonymous() || type.isMember())) {</span>
-<span class="fc" id="L224">							inspectable[0]= false;</span>
+<span class="pc bpc" id="L224" title="2 of 4 branches missed.">						if (match.getAccuracy() == SearchMatch.A_ACCURATE &amp;&amp; match.getElement() instanceof IType type</span>
+<span class="pc bpc" id="L225" title="1 of 2 branches missed.">								&amp;&amp; type.getCompilationUnit() == null</span>
+<span class="fc bfc" id="L226" title="All 6 branches covered.">								&amp;&amp; (type.isLocal() || type.isAnonymous() || type.isMember())) {</span>
+<span class="fc" id="L227">							inspectable[0]= false;</span>
 						}
-<span class="fc" id="L226">					}</span>
-<span class="fc" id="L227">				}, null);</span>
-<span class="fc" id="L228">		return inspectable[0];</span>
+<span class="fc" id="L229">					}</span>
+<span class="fc" id="L230">				}, null);</span>
+<span class="fc" id="L231">		return inspectable[0];</span>
 	}
 
 
@@ -234,265 +237,308 @@ public final class RepeatedCodeSequenceExtractor {
 
 	private static ICleanUpFix validatedFix(PreparedExtraction extraction, ICompilationUnit unit,
 			String source) throws CoreException {
-<span class="fc bfc" id="L237" title="All 2 branches covered.">		if (extraction == null) {</span>
-<span class="fc" id="L238">			return null;</span>
+<span class="fc bfc" id="L240" title="All 2 branches covered.">		if (extraction == null) {</span>
+<span class="fc" id="L241">			return null;</span>
 		}
-<span class="fc" id="L240">		return validateFix(extraction.toCleanUpFix(source), unit, source);</span>
+<span class="fc" id="L243">		return validateFix(extraction.toCleanUpFix(source), unit, source);</span>
 	}
 
 	/** Checks both extraction and existing-method delegation against the complete source unit. */
 	public static ICleanUpFix validateFix(ICleanUpFix fix, ICompilationUnit unit, String source) throws CoreException {
-<span class="fc" id="L245">		CompilationUnitChange change= fix.createChange(new NullProgressMonitor());</span>
+<span class="fc" id="L248">		CompilationUnitChange change= fix.createChange(new NullProgressMonitor());</span>
 		try {
-<span class="fc" id="L247">			Map&lt;ProblemKey, Integer&gt; before= compilerProblems(unit, source);</span>
-<span class="fc" id="L248">			Map&lt;ProblemKey, Integer&gt; after= compilerProblems(unit, previewSource(change, source));</span>
-<span class="fc bfc" id="L249" title="All 2 branches covered.">			for (var problem : after.entrySet()) {</span>
-<span class="fc bfc" id="L250" title="All 2 branches covered.">				if (problem.getValue() &gt; before.getOrDefault(problem.getKey(), 0)) {</span>
+<span class="fc" id="L250">			Map&lt;ProblemKey, Integer&gt; before= compilerProblems(unit, source);</span>
+<span class="fc" id="L251">			Map&lt;ProblemKey, Integer&gt; after= compilerProblems(unit, previewSource(change, source));</span>
+<span class="fc bfc" id="L252" title="All 2 branches covered.">			for (var problem : after.entrySet()) {</span>
+<span class="fc bfc" id="L253" title="All 2 branches covered.">				if (problem.getValue() &gt; before.getOrDefault(problem.getKey(), 0)) {</span>
 					// JDT's semantic checks can accept duplicate replacements which fail
 					// compilation or introduce diagnostics in the complete generated unit.
-<span class="fc" id="L253">					return null;</span>
+<span class="fc" id="L256">					return null;</span>
 				}
 			}
-<span class="fc" id="L256">			return fix;</span>
+<span class="fc" id="L259">			return fix;</span>
 		} finally {
-<span class="fc" id="L258">			change.dispose();</span>
+<span class="fc" id="L261">			change.dispose();</span>
 		}
 	}
 
 	private static String previewSource(CompilationUnitChange change, String source) throws CoreException {
 		// Cleanup fixpoint rounds use private working copies. TextChange's resource
 		// preview can read an older file-buffer document instead of that exact source.
-<span class="fc" id="L265">		Document document= new Document(source);</span>
+<span class="fc" id="L268">		Document document= new Document(source);</span>
 		try {
-<span class="fc" id="L267">			change.getEdit().copy().apply(document);</span>
-<span class="pc" id="L268">		} catch (BadLocationException exception) {</span>
-<span class="nc" id="L269">			throw new CoreException(Status.error(&quot;Cannot preview repeated sequence extraction&quot;, exception)); //$NON-NLS-1$</span>
+<span class="fc" id="L270">			change.getEdit().copy().apply(document);</span>
+<span class="pc" id="L271">		} catch (BadLocationException exception) {</span>
+<span class="nc" id="L272">			throw new CoreException(Status.error(&quot;Cannot preview repeated sequence extraction&quot;, exception)); //$NON-NLS-1$</span>
 		}
-<span class="fc" id="L271">		return document.get();</span>
+<span class="fc" id="L274">		return document.get();</span>
 	}
 
 	private static Map&lt;ProblemKey, Integer&gt; compilerProblems(ICompilationUnit unit, String source) {
-<span class="fc" id="L275">		ASTParser parser= ASTParser.newParser(AST.getJLSLatest());</span>
-<span class="fc" id="L276">		parser.setProject(unit.getJavaProject());</span>
-<span class="fc" id="L277">		parser.setUnitName(unit.getPath().toPortableString());</span>
-<span class="fc" id="L278">		parser.setSource(source.toCharArray());</span>
-<span class="fc" id="L279">		parser.setWorkingCopyOwner(unit.getOwner());</span>
-<span class="fc" id="L280">		var options= unit.getOptions(true);</span>
+<span class="fc" id="L278">		ASTParser parser= ASTParser.newParser(AST.getJLSLatest());</span>
+<span class="fc" id="L279">		parser.setProject(unit.getJavaProject());</span>
+<span class="fc" id="L280">		parser.setUnitName(unit.getPath().toPortableString());</span>
+<span class="fc" id="L281">		parser.setSource(source.toCharArray());</span>
+<span class="fc" id="L282">		parser.setWorkingCopyOwner(unit.getOwner());</span>
+<span class="fc" id="L283">		var options= unit.getOptions(true);</span>
 		// Check optional warnings in the preview without changing project preferences.
 		// A later warning-profile change must not expose diagnostics introduced here.
-<span class="fc bfc" id="L283" title="All 2 branches covered.">		options.replaceAll((key, severity) -&gt; key.startsWith(JavaCore.PLUGIN_ID + &quot;.compiler.problem.&quot;) //$NON-NLS-1$</span>
-<span class="fc bfc" id="L284" title="All 4 branches covered.">				&amp;&amp; (JavaCore.IGNORE.equals(severity) || JavaCore.INFO.equals(severity)) ? JavaCore.WARNING : severity);</span>
-<span class="fc" id="L285">		options.put(JavaCore.COMPILER_PB_MAX_PER_UNIT, &quot;0&quot;); //$NON-NLS-1$</span>
-<span class="fc" id="L286">		parser.setCompilerOptions(options);</span>
-<span class="fc" id="L287">		parser.setResolveBindings(true);</span>
-<span class="fc" id="L288">		CompilationUnit root= (CompilationUnit) parser.createAST(null);</span>
-<span class="fc" id="L289">		Map&lt;ProblemKey, Integer&gt; problems= new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L290" title="All 2 branches covered.">		for (IProblem problem : root.getProblems()) {</span>
-<span class="pc bpc" id="L291" title="1 of 4 branches missed.">			if (problem.isError() || problem.isWarning()) {</span>
-<span class="fc" id="L292">				ProblemKey key= new ProblemKey(problem.isError(), problem.getID(), problemArguments(problem, root));</span>
-<span class="fc" id="L293">				problems.merge(key, 1, Integer::sum);</span>
+<span class="fc bfc" id="L286" title="All 2 branches covered.">		options.replaceAll((key, severity) -&gt; key.startsWith(JavaCore.PLUGIN_ID + &quot;.compiler.problem.&quot;) //$NON-NLS-1$</span>
+<span class="fc bfc" id="L287" title="All 4 branches covered.">				&amp;&amp; (JavaCore.IGNORE.equals(severity) || JavaCore.INFO.equals(severity)) ? JavaCore.WARNING : severity);</span>
+<span class="fc" id="L288">		options.put(JavaCore.COMPILER_PB_MAX_PER_UNIT, &quot;0&quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L289">		parser.setCompilerOptions(options);</span>
+<span class="fc" id="L290">		parser.setResolveBindings(true);</span>
+<span class="fc" id="L291">		CompilationUnit root= (CompilationUnit) parser.createAST(null);</span>
+<span class="fc" id="L292">		Map&lt;ProblemKey, Integer&gt; problems= new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L293" title="All 2 branches covered.">		for (IProblem problem : root.getProblems()) {</span>
+<span class="pc bpc" id="L294" title="1 of 4 branches missed.">			if (problem.isError() || problem.isWarning()) {</span>
+<span class="fc" id="L295">				ProblemKey key= new ProblemKey(problem.isError(), problem.getID(), problemArguments(problem, root));</span>
+<span class="fc" id="L296">				problems.merge(key, 1, Integer::sum);</span>
 			}
 		}
-<span class="fc" id="L296">		return problems;</span>
+<span class="fc" id="L299">		return problems;</span>
 	}
 
 	private static List&lt;String&gt; problemArguments(IProblem problem, CompilationUnit root) {
-<span class="fc" id="L300">		String[] arguments= problem.getArguments();</span>
-<span class="pc bpc" id="L301" title="1 of 4 branches missed.">		if (problem.getID() == IProblem.PotentiallyUnclosedCloseable &amp;&amp; arguments.length == 1</span>
-<span class="pc bpc" id="L302" title="1 of 2 branches missed.">				&amp;&amp; (&quot;&lt;unassigned Closeable value&gt;&quot;.equals(arguments[0]) //$NON-NLS-1$</span>
-<span class="nc bnc" id="L303" title="All 2 branches missed.">						|| arguments[0].matches(&quot;&lt;unassigned Closeable value from line [1-9][0-9]*&gt;&quot;))) { //$NON-NLS-1$</span>
-<span class="fc" id="L304">			int start= problem.getSourceStart();</span>
-<span class="fc" id="L305">			int length= problem.getSourceEnd() - start + 1;</span>
-<span class="pc bpc" id="L306" title="2 of 4 branches missed.">			if (start &gt;= 0 &amp;&amp; length &gt; 0</span>
-<span class="pc bpc" id="L307" title="1 of 2 branches missed.">					&amp;&amp; NodeFinder.perform(root, start, length) instanceof Expression expression</span>
-<span class="pc bpc" id="L308" title="2 of 4 branches missed.">					&amp;&amp; expression.getStartPosition() == start &amp;&amp; expression.getLength() == length) {</span>
-<span class="fc" id="L309">				ASTNode owner= expression;</span>
-<span class="pc bpc" id="L310" title="1 of 4 branches missed.">				while (owner != null &amp;&amp; !(owner instanceof MethodDeclaration)) owner= owner.getParent();</span>
-<span class="pc bpc" id="L311" title="1 of 2 branches missed.">				if (owner != null) {</span>
-<span class="fc" id="L312">					var method= ((MethodDeclaration) owner).resolveBinding();</span>
-<span class="pc bpc" id="L313" title="3 of 6 branches missed.">					if (method != null &amp;&amp; !method.isRecovered() &amp;&amp; method.getDeclaringClass() != null</span>
-<span class="pc bpc" id="L314" title="2 of 4 branches missed.">							&amp;&amp; !method.getDeclaringClass().isRecovered() &amp;&amp; !method.getDeclaringClass().isLocal()</span>
-<span class="pc bpc" id="L315" title="1 of 2 branches missed.">							&amp;&amp; !method.getDeclaringClass().isAnonymous()) {</span>
-<span class="fc" id="L316">						String key= method.getMethodDeclaration().getKey();</span>
-<span class="pc bpc" id="L317" title="2 of 4 branches missed.">						if (key != null &amp;&amp; !key.isBlank()) {</span>
+<span class="fc" id="L303">		String[] arguments= problem.getArguments();</span>
+<span class="pc bpc" id="L304" title="1 of 4 branches missed.">		if (problem.getID() == IProblem.PotentiallyUnclosedCloseable &amp;&amp; arguments.length == 1</span>
+<span class="pc bpc" id="L305" title="1 of 2 branches missed.">				&amp;&amp; (&quot;&lt;unassigned Closeable value&gt;&quot;.equals(arguments[0]) //$NON-NLS-1$</span>
+<span class="nc bnc" id="L306" title="All 2 branches missed.">						|| arguments[0].matches(&quot;&lt;unassigned Closeable value from line [1-9][0-9]*&gt;&quot;))) { //$NON-NLS-1$</span>
+<span class="fc" id="L307">			int start= problem.getSourceStart();</span>
+<span class="fc" id="L308">			int length= problem.getSourceEnd() - start + 1;</span>
+<span class="pc bpc" id="L309" title="2 of 4 branches missed.">			if (start &gt;= 0 &amp;&amp; length &gt; 0</span>
+<span class="pc bpc" id="L310" title="1 of 2 branches missed.">					&amp;&amp; NodeFinder.perform(root, start, length) instanceof Expression expression</span>
+<span class="pc bpc" id="L311" title="2 of 4 branches missed.">					&amp;&amp; expression.getStartPosition() == start &amp;&amp; expression.getLength() == length) {</span>
+<span class="fc" id="L312">				ASTNode owner= expression;</span>
+<span class="pc bpc" id="L313" title="1 of 4 branches missed.">				while (owner != null &amp;&amp; !(owner instanceof MethodDeclaration)) owner= owner.getParent();</span>
+<span class="pc bpc" id="L314" title="1 of 2 branches missed.">				if (owner != null) {</span>
+<span class="fc" id="L315">					var method= ((MethodDeclaration) owner).resolveBinding();</span>
+<span class="pc bpc" id="L316" title="3 of 6 branches missed.">					if (method != null &amp;&amp; !method.isRecovered() &amp;&amp; method.getDeclaringClass() != null</span>
+<span class="pc bpc" id="L317" title="2 of 4 branches missed.">							&amp;&amp; !method.getDeclaringClass().isRecovered() &amp;&amp; !method.getDeclaringClass().isLocal()</span>
+<span class="pc bpc" id="L318" title="1 of 2 branches missed.">							&amp;&amp; !method.getDeclaringClass().isAnonymous()) {</span>
+<span class="fc" id="L319">						String key= method.getMethodDeclaration().getKey();</span>
+<span class="pc bpc" id="L320" title="2 of 4 branches missed.">						if (key != null &amp;&amp; !key.isBlank()) {</span>
 							// Existing leaks in callers cannot credit a new leak in an extracted
 							// helper. Source-line shifts alone do not change resource identity.
-<span class="fc" id="L320">							return List.of(&quot;&lt;unassigned Closeable value&gt;&quot;, key, expression.toString()); //$NON-NLS-1$</span>
+<span class="fc" id="L323">							return List.of(&quot;&lt;unassigned Closeable value&gt;&quot;, key, expression.toString()); //$NON-NLS-1$</span>
 						}
 					}
 				}
 			}
 		}
-<span class="fc" id="L326">		return Arrays.asList(arguments);</span>
+<span class="fc" id="L329">		return Arrays.asList(arguments);</span>
 	}
 
 	/** Normalizes profile values to a conservative supported range. */
 	public static int normalizeMinimum(int configuredMinimum) {
-<span class="pc bpc" id="L331" title="1 of 2 branches missed.">		if (configuredMinimum &lt; MINIMUM_ALLOWED_STATEMENTS</span>
-<span class="pc bpc" id="L332" title="1 of 2 branches missed.">				|| configuredMinimum &gt; MAXIMUM_ALLOWED_STATEMENTS) {</span>
-<span class="nc" id="L333">			return DEFAULT_MINIMUM_STATEMENTS;</span>
+<span class="pc bpc" id="L334" title="1 of 2 branches missed.">		if (configuredMinimum &lt; MINIMUM_ALLOWED_STATEMENTS</span>
+<span class="pc bpc" id="L335" title="1 of 2 branches missed.">				|| configuredMinimum &gt; MAXIMUM_ALLOWED_STATEMENTS) {</span>
+<span class="nc" id="L336">			return DEFAULT_MINIMUM_STATEMENTS;</span>
 		}
-<span class="fc" id="L335">		return configuredMinimum;</span>
+<span class="fc" id="L338">		return configuredMinimum;</span>
 	}
 
 	private static List&lt;List&lt;Candidate&gt;&gt; candidateGroups(CompilationUnit root, int minimumStatements) {
-<span class="fc" id="L339">		Map&lt;String, List&lt;Candidate&gt;&gt; grouped= new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L340">		root.accept(new ASTVisitor() {</span>
+<span class="fc" id="L342">		Map&lt;String, List&lt;Candidate&gt;&gt; grouped= new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L343">		root.accept(new ASTVisitor() {</span>
 			@Override
 			public boolean visit(Block block) {
-<span class="fc" id="L343">				AbstractTypeDeclaration enclosingType= enclosingType(block);</span>
-<span class="pc bpc" id="L344" title="2 of 4 branches missed.">				if (enclosingType == null || enclosingType.resolveBinding() == null</span>
-<span class="pc bpc" id="L345" title="1 of 2 branches missed.">						|| enclosingMethod(block) == null) {</span>
-<span class="nc" id="L346">					return true;</span>
+<span class="fc" id="L346">				AbstractTypeDeclaration enclosingType= enclosingType(block);</span>
+<span class="pc bpc" id="L347" title="2 of 4 branches missed.">				if (enclosingType == null || enclosingType.resolveBinding() == null</span>
+<span class="pc bpc" id="L348" title="1 of 2 branches missed.">						|| enclosingMethod(block) == null) {</span>
+<span class="nc" id="L349">					return true;</span>
 				}
 				@SuppressWarnings(&quot;unchecked&quot;)
-<span class="fc" id="L349">				List&lt;Statement&gt; statements= block.statements();</span>
-<span class="fc" id="L350">				int maximumLength= Math.min(statements.size(), MAXIMUM_ALLOWED_STATEMENTS);</span>
-<span class="fc bfc" id="L351" title="All 2 branches covered.">				for (int length= maximumLength; length &gt;= minimumStatements; length--) {</span>
-<span class="fc bfc" id="L352" title="All 2 branches covered.">					for (int startIndex= 0; startIndex + length &lt;= statements.size(); startIndex++) {</span>
-<span class="fc" id="L353">						Candidate candidate= candidate(enclosingType, statements, startIndex, length);</span>
-<span class="fc" id="L354">						grouped.computeIfAbsent(candidate.coarseShape(), ignored -&gt; new ArrayList&lt;&gt;())</span>
-<span class="fc" id="L355">								.add(candidate);</span>
+<span class="fc" id="L352">				List&lt;Statement&gt; statements= block.statements();</span>
+<span class="fc" id="L353">				int maximumLength= Math.min(statements.size(), MAXIMUM_ALLOWED_STATEMENTS);</span>
+<span class="fc bfc" id="L354" title="All 2 branches covered.">				for (int length= maximumLength; length &gt;= minimumStatements; length--) {</span>
+<span class="fc bfc" id="L355" title="All 2 branches covered.">					for (int startIndex= 0; startIndex + length &lt;= statements.size(); startIndex++) {</span>
+<span class="fc" id="L356">						Candidate candidate= candidate(enclosingType, statements, startIndex, length);</span>
+<span class="fc" id="L357">						grouped.computeIfAbsent(candidate.coarseShape(), ignored -&gt; new ArrayList&lt;&gt;())</span>
+<span class="fc" id="L358">								.add(candidate);</span>
 					}
 				}
-<span class="fc" id="L358">				return true;</span>
+<span class="fc" id="L361">				return true;</span>
 			}
 		});
-<span class="fc" id="L361">		Comparator&lt;Candidate&gt; candidateOrder= Comparator.comparingInt(Candidate::start);</span>
-<span class="fc" id="L362">		return grouped.values().stream()</span>
-<span class="fc bfc" id="L363" title="All 2 branches covered.">				.filter(group -&gt; group.size() &gt;= 2)</span>
-<span class="fc" id="L364">				.peek(group -&gt; group.sort(candidateOrder))</span>
-<span class="fc" id="L365">				.sorted(Comparator</span>
-<span class="fc" id="L366">						.&lt;List&lt;Candidate&gt;&gt;comparingInt(group -&gt; group.get(0).statementCount())</span>
-<span class="fc" id="L367">						.reversed()</span>
-<span class="fc" id="L368">						.thenComparing(Comparator.comparingInt(List&lt;Candidate&gt;::size).reversed())</span>
-<span class="fc" id="L369">						.thenComparingInt(group -&gt; group.get(0).start()))</span>
-<span class="fc" id="L370">				.toList();</span>
+<span class="fc" id="L364">		Comparator&lt;Candidate&gt; candidateOrder= Comparator.comparingInt(Candidate::start);</span>
+<span class="fc" id="L365">		return grouped.values().stream()</span>
+<span class="fc bfc" id="L366" title="All 2 branches covered.">				.filter(group -&gt; group.size() &gt;= 2)</span>
+<span class="fc" id="L367">				.peek(group -&gt; group.sort(candidateOrder))</span>
+<span class="fc" id="L368">				.sorted(Comparator</span>
+<span class="fc" id="L369">						.&lt;List&lt;Candidate&gt;&gt;comparingInt(group -&gt; group.get(0).statementCount())</span>
+<span class="fc" id="L370">						.reversed()</span>
+<span class="fc" id="L371">						.thenComparing(Comparator.comparingInt(List&lt;Candidate&gt;::size).reversed())</span>
+<span class="fc" id="L372">						.thenComparingInt(group -&gt; group.get(0).start()))</span>
+<span class="fc" id="L373">				.toList();</span>
 	}
 
 	private static Candidate candidate(AbstractTypeDeclaration enclosingType,
 			List&lt;Statement&gt; statements, int startIndex, int length) {
-<span class="fc" id="L375">		ASTNode[] nodes= new ASTNode[length];</span>
-<span class="fc" id="L376">		StringBuilder shape= new StringBuilder(typeIdentity(enclosingType))</span>
-<span class="fc" id="L377">				.append(':').append(length);</span>
-<span class="fc bfc" id="L378" title="All 2 branches covered.">		for (int index= 0; index &lt; length; index++) {</span>
-<span class="fc" id="L379">			Statement statement= statements.get(startIndex + index);</span>
-<span class="fc" id="L380">			nodes[index]= statement;</span>
-<span class="fc" id="L381">			shape.append(':').append(statement.getNodeType());</span>
+<span class="fc" id="L378">		ASTNode[] nodes= new ASTNode[length];</span>
+<span class="fc" id="L379">		StringBuilder shape= new StringBuilder(typeIdentity(enclosingType))</span>
+<span class="fc" id="L380">				.append(':').append(length);</span>
+<span class="fc bfc" id="L381" title="All 2 branches covered.">		for (int index= 0; index &lt; length; index++) {</span>
+<span class="fc" id="L382">			Statement statement= statements.get(startIndex + index);</span>
+<span class="fc" id="L383">			nodes[index]= statement;</span>
+<span class="fc" id="L384">			shape.append(':').append(statement.getNodeType());</span>
 		}
-<span class="fc" id="L383">		ASTNode first= nodes[0];</span>
-<span class="fc" id="L384">		ASTNode last= nodes[nodes.length - 1];</span>
-<span class="fc" id="L385">		int start= first.getStartPosition();</span>
-<span class="fc" id="L386">		int end= last.getStartPosition() + last.getLength();</span>
-<span class="fc" id="L387">		return new Candidate(enclosingType, nodes, start, end - start, length, shape.toString());</span>
+<span class="fc" id="L386">		ASTNode first= nodes[0];</span>
+<span class="fc" id="L387">		ASTNode last= nodes[nodes.length - 1];</span>
+<span class="fc" id="L388">		int start= first.getStartPosition();</span>
+<span class="fc" id="L389">		int end= last.getStartPosition() + last.getLength();</span>
+<span class="fc" id="L390">		return new Candidate(enclosingType, nodes, start, end - start, length, shape.toString());</span>
 	}
 
 	private static String typeIdentity(AbstractTypeDeclaration type) {
-<span class="fc" id="L391">		ITypeBinding binding= type.resolveBinding();</span>
-<span class="pc bpc" id="L392" title="1 of 2 branches missed.">		String key= binding == null ? null : binding.getKey();</span>
-<span class="pc bpc" id="L393" title="2 of 4 branches missed.">		return key == null || key.isBlank()</span>
-<span class="nc" id="L394">				? Integer.toString(type.getStartPosition())</span>
-<span class="fc" id="L395">				: key;</span>
+<span class="fc" id="L394">		ITypeBinding binding= type.resolveBinding();</span>
+<span class="pc bpc" id="L395" title="1 of 2 branches missed.">		String key= binding == null ? null : binding.getKey();</span>
+<span class="pc bpc" id="L396" title="2 of 4 branches missed.">		return key == null || key.isBlank()</span>
+<span class="nc" id="L397">				? Integer.toString(type.getStartPosition())</span>
+<span class="fc" id="L398">				: key;</span>
 	}
 
 	private static boolean hasJdtDuplicate(Candidate candidate) {
-<span class="fc bfc" id="L399" title="All 2 branches covered.">		for (SnippetFinder.Match match : SnippetFinder.perform(candidate.enclosingType(), candidate.nodes())) {</span>
-<span class="pc bpc" id="L400" title="2 of 4 branches missed.">			if (match != null &amp;&amp; !match.isInvalidNode()) {</span>
-<span class="fc" id="L401">				return true;</span>
+<span class="fc bfc" id="L402" title="All 2 branches covered.">		for (SnippetFinder.Match match : SnippetFinder.perform(candidate.enclosingType(), candidate.nodes())) {</span>
+<span class="pc bpc" id="L403" title="2 of 4 branches missed.">			if (match != null &amp;&amp; !match.isInvalidNode()) {</span>
+<span class="fc" id="L404">				return true;</span>
 			}
 		}
-<span class="fc" id="L404">		return false;</span>
+<span class="fc" id="L407">		return false;</span>
 	}
 
 	private static PreparedExtraction prepare(CompilationUnit root, Candidate candidate)
 			throws CoreException {
-<span class="fc" id="L409">		ExtractMethodRefactoring refactoring= new ExtractMethodRefactoring(root,</span>
-<span class="fc" id="L410">				candidate.start(), candidate.length());</span>
-<span class="fc" id="L411">		RefactoringStatus initial= refactoring.checkInitialConditions(new NullProgressMonitor());</span>
-<span class="pc bpc" id="L412" title="1 of 4 branches missed.">		if (hasError(initial) || refactoring.getNumberOfDuplicates() == 0) {</span>
-<span class="fc" id="L413">			return null;</span>
+<span class="fc" id="L412">		ExtractMethodRefactoring refactoring= new ExtractMethodRefactoring(root,</span>
+<span class="fc" id="L413">				candidate.start(), candidate.length());</span>
+<span class="fc" id="L414">		RefactoringStatus initial= refactoring.checkInitialConditions(new NullProgressMonitor());</span>
+<span class="pc bpc" id="L415" title="1 of 4 branches missed.">		if (hasError(initial) || refactoring.getNumberOfDuplicates() == 0) {</span>
+<span class="fc" id="L416">			return null;</span>
 		}
-<span class="fc" id="L415">		refactoring.setMethodName(uniqueMethodName(candidate.enclosingType()));</span>
-<span class="fc" id="L416">		refactoring.setVisibility(Modifier.PRIVATE);</span>
-<span class="fc" id="L417">		refactoring.setGenerateJavadoc(false);</span>
-<span class="fc" id="L418">		refactoring.setReplaceDuplicates(true);</span>
-<span class="fc" id="L419">		RefactoringStatus finalStatus= refactoring.checkFinalConditions(new NullProgressMonitor());</span>
-<span class="pc bpc" id="L420" title="1 of 2 branches missed.">		if (hasError(finalStatus)) {</span>
-<span class="nc" id="L421">			return null;</span>
+<span class="fc" id="L418">		refactoring.setMethodName(uniqueMethodName(candidate.enclosingType()));</span>
+<span class="fc" id="L419">		refactoring.setVisibility(Modifier.PRIVATE);</span>
+<span class="fc" id="L420">		refactoring.setGenerateJavadoc(false);</span>
+<span class="fc" id="L421">		refactoring.setReplaceDuplicates(true);</span>
+<span class="fc" id="L422">		RefactoringStatus finalStatus= refactoring.checkFinalConditions(new NullProgressMonitor());</span>
+<span class="pc bpc" id="L423" title="1 of 2 branches missed.">		if (hasError(finalStatus)) {</span>
+<span class="nc" id="L424">			return null;</span>
 		}
-<span class="fc" id="L423">		int duplicateCount= refactoring.getNumberOfDuplicates();</span>
-<span class="fc" id="L424">		int score= Math.multiplyExact(candidate.statementCount(), duplicateCount);</span>
-<span class="fc" id="L425">		ITypeBinding owner= candidate.enclosingType().resolveBinding();</span>
-<span class="pc bpc" id="L426" title="2 of 4 branches missed.">		String ownerName= owner == null || owner.isInterface() ? null : owner.getErasure().getQualifiedName();</span>
-<span class="fc" id="L427">		return new PreparedExtraction(refactoring, ownerName, score, candidate.statementCount(),</span>
-<span class="fc" id="L428">				duplicateCount, candidate.start());</span>
+<span class="fc" id="L426">		int duplicateCount= refactoring.getNumberOfDuplicates();</span>
+<span class="fc" id="L427">		int score= Math.multiplyExact(candidate.statementCount(), duplicateCount);</span>
+<span class="fc" id="L428">		ITypeBinding owner= candidate.enclosingType().resolveBinding();</span>
+<span class="pc bpc" id="L429" title="2 of 4 branches missed.">		String ownerName= owner == null || owner.isInterface() ? null : owner.getErasure().getQualifiedName();</span>
+<span class="fc" id="L430">		return new PreparedExtraction(refactoring, ownerName, score, candidate.statementCount(),</span>
+<span class="fc" id="L431">				duplicateCount, candidate.start());</span>
 	}
 
 	private static boolean hasError(RefactoringStatus status) {
-<span class="pc bpc" id="L432" title="1 of 4 branches missed.">		return status != null &amp;&amp; status.getSeverity() &gt;= RefactoringStatus.ERROR;</span>
+<span class="pc bpc" id="L435" title="1 of 4 branches missed.">		return status != null &amp;&amp; status.getSeverity() &gt;= RefactoringStatus.ERROR;</span>
+	}
+
+	private static boolean hasSuitableSignature(CompilationUnit root, Candidate candidate,
+			ExtractMethodRefactoring refactoring) throws CoreException {
+<span class="fc" id="L440">		ITypeBinding owner= candidate.enclosingType().resolveBinding();</span>
+<span class="pc bpc" id="L441" title="2 of 4 branches missed.">		if (owner == null || owner.isRecovered()) {</span>
+<span class="nc" id="L442">			return false;</span>
+		}
+<span class="fc bfc" id="L444" title="All 2 branches covered.">		if (owner.isRecord()) {</span>
+<span class="fc" id="L445">			return true; // NonApiType explicitly exempts declarations in records.</span>
+		}
+<span class="fc bfc" id="L447" title="All 2 branches covered.">		for (var parameter : refactoring.getParameterInfos()) {</span>
+<span class="fc" id="L448">			var variable= parameter.getOldBinding();</span>
+<span class="pc bpc" id="L449" title="2 of 6 branches missed.">			if (variable == null || variable.isRecovered() || !isSuitableSignatureType(variable.getType())) {</span>
+<span class="fc" id="L450">				return false;</span>
+			}
+		}
+		// Extract Method exposes its argument bindings but keeps its result binding private.
+		// Use the same flow analysis on the existing AST, only for candidates that can win.
+<span class="fc" id="L455">		var selection= Selection.createFromStartLength(candidate.start(), candidate.length());</span>
+<span class="fc" id="L456">		var analyzer= new ExtractMethodAnalyzer(refactoring.getCompilationUnit(), selection);</span>
+<span class="fc" id="L457">		var imports= StubUtility.createImportRewrite(root, true);</span>
+<span class="fc" id="L458">		root.accept(analyzer);</span>
+<span class="fc" id="L459">		var status= analyzer.checkInitialConditions(imports);</span>
+<span class="pc bpc" id="L460" title="2 of 4 branches missed.">		if (!hasError(status) &amp;&amp; analyzer.isSelectionChanged()) {</span>
+<span class="nc" id="L461">			root.accept(analyzer);</span>
+<span class="nc" id="L462">			status= analyzer.checkInitialConditions(imports);</span>
+		}
+<span class="pc bpc" id="L464" title="1 of 4 branches missed.">		return !hasError(status) &amp;&amp; isSuitableSignatureType(analyzer.getReturnTypeBinding());</span>
+	}
+
+	// NonApiType also diagnoses private helpers. Widening these parameter or return types
+	// can change overload selection inside an extracted sequence or at its call sites.
+	private static boolean isSuitableSignatureType(ITypeBinding type) {
+<span class="pc bpc" id="L470" title="4 of 8 branches missed.">		if (type == null || type.isRecovered() || type.getErasure() == null || type.getErasure().isRecovered()) {</span>
+<span class="nc" id="L471">			return false;</span>
+		}
+<span class="fc bfc" id="L473" title="All 2 branches covered.">		return switch (type.getErasure().getQualifiedName()) {</span>
+			case &quot;java.util.ArrayList&quot;, &quot;java.util.LinkedList&quot;, //$NON-NLS-1$ //$NON-NLS-2$
+					&quot;java.util.HashSet&quot;, &quot;java.util.LinkedHashSet&quot;, &quot;java.util.TreeSet&quot;, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+<span class="fc" id="L476">					&quot;java.util.HashMap&quot;, &quot;java.util.LinkedHashMap&quot;, &quot;java.util.TreeMap&quot; -&gt; false; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
+<span class="fc" id="L477">			default -&gt; Arrays.stream(type.getTypeArguments()).allMatch(RepeatedCodeSequenceExtractor::isSuitableSignatureType);</span>
+		};
 	}
 
 	private static boolean isBetter(PreparedExtraction candidate, PreparedExtraction current) {
-<span class="fc bfc" id="L436" title="All 2 branches covered.">		if (candidate == null) {</span>
-<span class="fc" id="L437">			return false;</span>
+<span class="fc bfc" id="L482" title="All 2 branches covered.">		if (candidate == null) {</span>
+<span class="fc" id="L483">			return false;</span>
 		}
-<span class="fc bfc" id="L439" title="All 2 branches covered.">		if (current == null) {</span>
-<span class="fc" id="L440">			return true;</span>
+<span class="fc bfc" id="L485" title="All 2 branches covered.">		if (current == null) {</span>
+<span class="fc" id="L486">			return true;</span>
 		}
-<span class="fc bfc" id="L442" title="All 2 branches covered.">		if (candidate.score() != current.score()) {</span>
-<span class="pc bpc" id="L443" title="1 of 2 branches missed.">			return candidate.score() &gt; current.score();</span>
+<span class="fc bfc" id="L488" title="All 2 branches covered.">		if (candidate.score() != current.score()) {</span>
+<span class="pc bpc" id="L489" title="1 of 2 branches missed.">			return candidate.score() &gt; current.score();</span>
 		}
-<span class="pc bpc" id="L445" title="1 of 2 branches missed.">		if (candidate.statementCount() != current.statementCount()) {</span>
-<span class="nc bnc" id="L446" title="All 2 branches missed.">			return candidate.statementCount() &gt; current.statementCount();</span>
+<span class="pc bpc" id="L491" title="1 of 2 branches missed.">		if (candidate.statementCount() != current.statementCount()) {</span>
+<span class="nc bnc" id="L492" title="All 2 branches missed.">			return candidate.statementCount() &gt; current.statementCount();</span>
 		}
-<span class="pc bpc" id="L448" title="1 of 2 branches missed.">		if (candidate.duplicateCount() != current.duplicateCount()) {</span>
-<span class="nc bnc" id="L449" title="All 2 branches missed.">			return candidate.duplicateCount() &gt; current.duplicateCount();</span>
+<span class="pc bpc" id="L494" title="1 of 2 branches missed.">		if (candidate.duplicateCount() != current.duplicateCount()) {</span>
+<span class="nc bnc" id="L495" title="All 2 branches missed.">			return candidate.duplicateCount() &gt; current.duplicateCount();</span>
 		}
-<span class="pc bpc" id="L451" title="1 of 2 branches missed.">		return candidate.sourceOffset() &lt; current.sourceOffset();</span>
+<span class="fc bfc" id="L497" title="All 2 branches covered.">		return candidate.sourceOffset() &lt; current.sourceOffset();</span>
 	}
 
 	private static String uniqueMethodName(AbstractTypeDeclaration type) {
-<span class="fc" id="L455">		Set&lt;String&gt; names= new LinkedHashSet&lt;&gt;();</span>
-<span class="fc bfc" id="L456" title="All 2 branches covered.">		for (Object declaration : type.bodyDeclarations()) {</span>
-<span class="fc bfc" id="L457" title="All 2 branches covered.">			if (declaration instanceof MethodDeclaration method) {</span>
-<span class="fc" id="L458">				names.add(method.getName().getIdentifier());</span>
+<span class="fc" id="L501">		Set&lt;String&gt; names= new LinkedHashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L502" title="All 2 branches covered.">		for (Object declaration : type.bodyDeclarations()) {</span>
+<span class="fc bfc" id="L503" title="All 2 branches covered.">			if (declaration instanceof MethodDeclaration method) {</span>
+<span class="fc" id="L504">				names.add(method.getName().getIdentifier());</span>
 			}
 		}
-<span class="pc bpc" id="L461" title="1 of 2 branches missed.">		if (!names.contains(BASE_METHOD_NAME)) {</span>
-<span class="fc" id="L462">			return BASE_METHOD_NAME;</span>
+<span class="pc bpc" id="L507" title="1 of 2 branches missed.">		if (!names.contains(BASE_METHOD_NAME)) {</span>
+<span class="fc" id="L508">			return BASE_METHOD_NAME;</span>
 		}
-<span class="nc bnc" id="L464" title="All 2 branches missed.">		for (int suffix= 2; suffix &lt; Integer.MAX_VALUE; suffix++) {</span>
-<span class="nc" id="L465">			String candidate= BASE_METHOD_NAME + suffix;</span>
-<span class="nc bnc" id="L466" title="All 2 branches missed.">			if (!names.contains(candidate)) {</span>
-<span class="nc" id="L467">				return candidate;</span>
+<span class="nc bnc" id="L510" title="All 2 branches missed.">		for (int suffix= 2; suffix &lt; Integer.MAX_VALUE; suffix++) {</span>
+<span class="nc" id="L511">			String candidate= BASE_METHOD_NAME + suffix;</span>
+<span class="nc bnc" id="L512" title="All 2 branches missed.">			if (!names.contains(candidate)) {</span>
+<span class="nc" id="L513">				return candidate;</span>
 			}
 		}
-<span class="nc" id="L470">		throw new IllegalStateException(&quot;Cannot allocate an extracted method name&quot;); //$NON-NLS-1$</span>
+<span class="nc" id="L516">		throw new IllegalStateException(&quot;Cannot allocate an extracted method name&quot;); //$NON-NLS-1$</span>
 	}
 
 	private static AbstractTypeDeclaration enclosingType(ASTNode node) {
-<span class="fc" id="L474">		ASTNode current= node;</span>
-<span class="pc bpc" id="L475" title="1 of 2 branches missed.">		while (current != null) {</span>
-<span class="fc bfc" id="L476" title="All 2 branches covered.">			if (current instanceof AbstractTypeDeclaration type) {</span>
-<span class="fc" id="L477">				return type;</span>
+<span class="fc" id="L520">		ASTNode current= node;</span>
+<span class="pc bpc" id="L521" title="1 of 2 branches missed.">		while (current != null) {</span>
+<span class="fc bfc" id="L522" title="All 2 branches covered.">			if (current instanceof AbstractTypeDeclaration type) {</span>
+<span class="fc" id="L523">				return type;</span>
 			}
-<span class="pc bpc" id="L479" title="1 of 2 branches missed.">			if (current.getNodeType() == ASTNode.ANONYMOUS_CLASS_DECLARATION) {</span>
-<span class="nc" id="L480">				return null;</span>
+<span class="pc bpc" id="L525" title="1 of 2 branches missed.">			if (current.getNodeType() == ASTNode.ANONYMOUS_CLASS_DECLARATION) {</span>
+<span class="nc" id="L526">				return null;</span>
 			}
-<span class="fc" id="L482">			current= current.getParent();</span>
+<span class="fc" id="L528">			current= current.getParent();</span>
 		}
-<span class="nc" id="L484">		return null;</span>
+<span class="nc" id="L530">		return null;</span>
 	}
 
 	private static MethodDeclaration enclosingMethod(ASTNode node) {
-<span class="fc" id="L488">		ASTNode current= node;</span>
-<span class="pc bpc" id="L489" title="2 of 4 branches missed.">		while (current != null &amp;&amp; !(current instanceof AbstractTypeDeclaration)) {</span>
-<span class="fc bfc" id="L490" title="All 2 branches covered.">			if (current instanceof MethodDeclaration method) {</span>
-<span class="fc" id="L491">				return method;</span>
+<span class="fc" id="L534">		ASTNode current= node;</span>
+<span class="pc bpc" id="L535" title="2 of 4 branches missed.">		while (current != null &amp;&amp; !(current instanceof AbstractTypeDeclaration)) {</span>
+<span class="fc bfc" id="L536" title="All 2 branches covered.">			if (current instanceof MethodDeclaration method) {</span>
+<span class="fc" id="L537">				return method;</span>
 			}
-<span class="fc" id="L493">			current= current.getParent();</span>
+<span class="fc" id="L539">			current= current.getParent();</span>
 		}
-<span class="nc" id="L495">		return null;</span>
+<span class="nc" id="L541">		return null;</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
