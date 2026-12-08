@@ -121,8 +121,8 @@ public class UseGeneralTypeBindingSafetyTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { JavaCore.VERSION_1_8, JavaCore.VERSION_11, JavaCore.VERSION_17, JavaCore.VERSION_25 })
-	void releaseTargetMustExposeWidenedPlatformType(String release) throws Exception {
+	@ValueSource(strings = { JavaCore.VERSION_1_8, JavaCore.VERSION_11, JavaCore.VERSION_15, JavaCore.VERSION_17, JavaCore.VERSION_25 })
+	void releaseTargetMustExposeWidenedPlatformTypeAndItsUsedMethods(String release) throws Exception {
 		var project = context.getJavaProject();
 		// Use the running modular JDK, not the Java 8 fixture's historical stubs.
 		project.setRawClasspath(new IClasspathEntry[] {
@@ -141,6 +141,14 @@ public class UseGeneralTypeBindingSafetyTest {
 				        Random random = new Random();
 				        return random.nextInt(10);
 				    }
+				    boolean empty(String header) {
+				        String opaque = header;
+				        return opaque.isEmpty();
+				    }
+				    int length(String header) {
+				        String text = header;
+				        return text.length();
+				    }
 				    int size() {
 				        ArrayList<String> values = new ArrayList<>();
 				        values.add("x");
@@ -152,6 +160,10 @@ public class UseGeneralTypeBindingSafetyTest {
 		boolean available = JavaCore.VERSION_17.equals(release) || JavaCore.VERSION_25.equals(release);
 		assertEquals(available, output.contains("RandomGenerator random"), output); //$NON-NLS-1$
 		assertEquals(!available, output.contains("Random random"), output); //$NON-NLS-1$
+		boolean interfaceHasIsEmpty = available || JavaCore.VERSION_15.equals(release);
+		assertEquals(interfaceHasIsEmpty, output.contains("CharSequence opaque"), output); //$NON-NLS-1$
+		assertEquals(!interfaceHasIsEmpty, output.contains("String opaque"), output); //$NON-NLS-1$
+		assertTrue(output.contains("CharSequence text"), output); //$NON-NLS-1$
 		assertTrue(output.contains("List<String> values"), output); //$NON-NLS-1$
 	}
 

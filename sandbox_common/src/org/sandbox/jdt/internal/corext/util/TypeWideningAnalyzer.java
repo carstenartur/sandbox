@@ -23,7 +23,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
+import java.util.function.Predicate;
 
+import org.eclipse.jdt.core.IType;
 import org.eclipse.jdt.core.dom.ASTVisitor;
 import org.eclipse.jdt.core.dom.Assignment;
 import org.eclipse.jdt.core.dom.CastExpression;
@@ -150,6 +152,7 @@ public final class TypeWideningAnalyzer {
 	 * @return a map from variable binding key to type widening result
 	 */
 	public static Map<String, TypeWideningResult> analyzeCompilationUnit(CompilationUnit compilationUnit) {
+		var release = new TypeWideningRelease(compilationUnit.getJavaElement());
 		Map<IVariableBinding, VariableInfo> variableUsages = new HashMap<>();
 		Map<IVariableBinding, VariableDeclarationInfo> variableDeclarations = new HashMap<>();
 		String sourcePackage = compilationUnit.getPackage() == null ? "" //$NON-NLS-1$
@@ -219,7 +222,7 @@ public final class TypeWideningAnalyzer {
 				continue;
 			}
 
-			if (usageInfo.hasUnsafeUsage) {
+			if (usageInfo.hasUnsafeUsage || !release.includesType(declInfo.typeBinding)) {
 				continue;
 			}
 
@@ -229,7 +232,7 @@ public final class TypeWideningAnalyzer {
 			}
 
 			ITypeBinding widenedType = findMostGeneralType(declInfo.typeBinding,
-					usageInfo.usedMethods, usageInfo.usedFields, sourcePackage);
+					usageInfo.usedMethods, usageInfo.usedFields, sourcePackage, release);
 
 			if (widenedType != null && !widenedType.getQualifiedName().equals(declInfo.typeBinding.getQualifiedName())) {
 				if ((usageInfo.needsIterable && !isSubtypeOf(widenedType, "java.lang.Iterable")) //$NON-NLS-1$
@@ -240,7 +243,7 @@ public final class TypeWideningAnalyzer {
 					continue;
 				}
 				List<ITypeBinding> intermediateTypes = collectIntermediateTypes(declInfo.typeBinding, widenedType,
-						usageInfo.usedMethods, usageInfo.usedFields, sourcePackage);
+						usageInfo.usedMethods, usageInfo.usedFields, sourcePackage, release);
 				results.put(varBinding.getKey(),
 						new TypeWideningResult(varBinding, declInfo.typeBinding, widenedType, intermediateTypes));
 			}
@@ -358,6 +361,40 @@ public final class TypeWideningAnalyzer {
 		return false;
 	}
 
+	/** Checks every named type that a rewritten declaration would reference, including nested type arguments. */
+	public static boolean allReferencedTypesMatch(ITypeBinding binding, Predicate<IType> permitted) {
+		return allReferencedTypesMatch(binding, permitted, new HashSet<>());
+	}
+
+	private static boolean allReferencedTypesMatch(ITypeBinding binding, Predicate<IType> permitted,
+			Set<ITypeBinding> visited) {
+		if (binding == null || binding.isRecovered()) {
+			return false;
+		}
+		if (!visited.add(binding) || binding.isPrimitive() || binding.isTypeVariable()) {
+			return true;
+		}
+		if (binding.isArray()) {
+			return allReferencedTypesMatch(binding.getComponentType(), permitted, visited);
+		}
+		if (binding.isWildcardType()) {
+			return binding.getBound() == null || allReferencedTypesMatch(binding.getBound(), permitted, visited);
+		}
+		if (binding.isCapture()) {
+			return allReferencedTypesMatch(binding.getWildcard(), permitted, visited);
+		}
+		if (!(binding.getTypeDeclaration().getJavaElement() instanceof IType type)
+				|| !permitted.test(type)) {
+			return false;
+		}
+		for (ITypeBinding argument : binding.getTypeArguments()) {
+			if (!allReferencedTypesMatch(argument, permitted, visited)) {
+				return false;
+			}
+		}
+		return binding.getDeclaringClass() == null || allReferencedTypesMatch(binding.getDeclaringClass(), permitted, visited);
+	}
+
 	/**
 	 * Creates a method signature string from a method binding.
 	 * Format: methodName(param1Type,param2Type):returnType
@@ -400,11 +437,13 @@ public final class TypeWideningAnalyzer {
 	public static List<ITypeBinding> collectIntermediateTypes(ITypeBinding currentType, ITypeBinding widestType,
 			Set<String> usedMethodSignatures, Set<String> usedFields) {
 		VariableInfo members = resolveMembers(currentType, usedMethodSignatures, usedFields);
-		return collectIntermediateTypes(currentType, widestType, members.usedMethods, members.usedFields, null);
+		return collectIntermediateTypes(currentType, widestType, members.usedMethods, members.usedFields, null,
+				new TypeWideningRelease(currentType == null ? null : currentType.getJavaElement()));
 	}
 
 	private static List<ITypeBinding> collectIntermediateTypes(ITypeBinding currentType, ITypeBinding widestType,
-			Set<IMethodBinding> usedMethods, Set<IVariableBinding> usedFields, String sourcePackage) {
+			Set<IMethodBinding> usedMethods, Set<IVariableBinding> usedFields, String sourcePackage,
+			TypeWideningRelease release) {
 		if (widestType == null) {
 			return new ArrayList<>();
 		}
@@ -429,7 +468,7 @@ public final class TypeWideningAnalyzer {
 			// Only include types that are supertypes of currentType and subtypes
 			// of (or equal to) widestType, and declare all used members.
 			if (!isTaggingInterface(type)
-					&& declaresAllMembers(currentType, type, usedMethods, usedFields, sourcePackage)
+					&& declaresAllMembers(currentType, type, usedMethods, usedFields, sourcePackage, release)
 					&& widestType.isSubTypeCompatible(type)) {
 				// Don't add widestType yet — it will be appended last
 				if (!erasureName.equals(widestErasureName)) {
@@ -440,7 +479,7 @@ public final class TypeWideningAnalyzer {
 		}
 
 		// Always append widestType as the last element if it passed the member check
-		if (declaresAllMembers(currentType, widestType, usedMethods, usedFields, sourcePackage)) {
+		if (declaresAllMembers(currentType, widestType, usedMethods, usedFields, sourcePackage, release)) {
 			result.add(widestType);
 		}
 		return result;
@@ -466,11 +505,13 @@ public final class TypeWideningAnalyzer {
 	static ITypeBinding findMostGeneralType(ITypeBinding currentType, Set<String> usedMethodSignatures,
 			Set<String> usedFields) {
 		VariableInfo members = resolveMembers(currentType, usedMethodSignatures, usedFields);
-		return findMostGeneralType(currentType, members.usedMethods, members.usedFields, null);
+		return findMostGeneralType(currentType, members.usedMethods, members.usedFields, null,
+				new TypeWideningRelease(currentType == null ? null : currentType.getJavaElement()));
 	}
 
 	private static ITypeBinding findMostGeneralType(ITypeBinding currentType, Set<IMethodBinding> usedMethods,
-			Set<IVariableBinding> usedFields, String sourcePackage) {
+			Set<IVariableBinding> usedFields, String sourcePackage,
+			TypeWideningRelease release) {
 		if (currentType == null) {
 			return null;
 		}
@@ -479,8 +520,8 @@ public final class TypeWideningAnalyzer {
 
 		ITypeBinding superclass = currentType.getSuperclass();
 		if (superclass != null && !isJavaLangObject(superclass)
-				&& declaresAllMembers(currentType, superclass, usedMethods, usedFields, sourcePackage)) {
-			ITypeBinding candidate = findMostGeneralType(superclass, usedMethods, usedFields, sourcePackage);
+				&& declaresAllMembers(currentType, superclass, usedMethods, usedFields, sourcePackage, release)) {
+			ITypeBinding candidate = findMostGeneralType(superclass, usedMethods, usedFields, sourcePackage, release);
 			if (candidate != null) {
 				mostGeneral = candidate;
 			}
@@ -491,7 +532,7 @@ public final class TypeWideningAnalyzer {
 			if (isTaggingInterface(iface)) {
 				continue;
 			}
-			if (declaresAllMembers(currentType, iface, usedMethods, usedFields, sourcePackage)) {
+			if (declaresAllMembers(currentType, iface, usedMethods, usedFields, sourcePackage, release)) {
 				mostGeneral = iface;
 			}
 		}
@@ -520,8 +561,10 @@ public final class TypeWideningAnalyzer {
 	 * Checks if a candidate type declares all the required method signatures and fields.
 	 */
 	private static boolean declaresAllMembers(ITypeBinding originalType, ITypeBinding candidateType,
-			Set<IMethodBinding> usedMethods, Set<IVariableBinding> usedFields, String sourcePackage) {
+			Set<IMethodBinding> usedMethods, Set<IVariableBinding> usedFields, String sourcePackage,
+			TypeWideningRelease release) {
 		if (originalType == null || candidateType == null || candidateType.isRecovered() || candidateType.isRawType()
+				|| !release.includesType(candidateType)
 				|| hasTypeAnnotations(candidateType)
 				|| !isTypeAccessible(candidateType, sourcePackage)
 				|| (candidateType.isDeprecated() && !originalType.isDeprecated())) {
@@ -541,6 +584,7 @@ public final class TypeWideningAnalyzer {
 					|| (candidate.isDeprecated() && !original.isDeprecated())
 					|| (Modifier.isStatic(candidate.getModifiers())
 							&& !candidate.getMethodDeclaration().isEqualTo(original.getMethodDeclaration()))
+					|| !release.includesMethod(candidate)
 					|| !hasSameParameterTypes(original, candidate)
 					|| introducesCheckedException(original, candidate)) {
 				return false;
