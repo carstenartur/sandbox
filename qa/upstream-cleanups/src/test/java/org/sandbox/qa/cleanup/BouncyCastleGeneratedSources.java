@@ -108,8 +108,9 @@ final class BouncyCastleGeneratedSources {
     }
 
     static byte[] translate(byte[] source) throws Exception {
-        // Mirror the pinned Copy.filter substitutions, preserving every other character and newline.
+        // Gradle LineFilter emits the host separator for every CR, LF or CRLF it reads.
         return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(source)).toString()
+                .replace("\r\n", "\n").replace('\r', '\n').replace("\n", System.lineSeparator())
                 .replace("javax.mail", "jakarta.mail").replace("javax.activation", "jakarta.activation")
                 .getBytes(StandardCharsets.UTF_8);
     }

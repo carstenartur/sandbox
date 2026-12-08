@@ -20,17 +20,27 @@ class BouncyCastleGeneratedSourcesTest {
     @Test
     void exactDerivedBytesAndExplicitOverlayAreSeparate() throws Exception {
         byte[] source = bytes("javax.mail javax.activation\r\n// é\n");
-        byte[] generated = bytes("jakarta.mail jakarta.activation\r\n// é\n");
+        String newline = System.lineSeparator();
+        byte[] generated = bytes("jakarta.mail jakarta.activation" + newline + "// é" + newline);
         byte[] modified = bytes("javax.mail javax.activation\r\n// changed é\n");
         byte[] explicit = bytes("explicit");
         var baseline = Map.of(MAIL, NativeBouncyCastle.hash(source), COPIED, NativeBouncyCastle.hash(generated));
         var plan = BouncyCastleGeneratedSources.plan(baseline, Map.of(MAIL, modified));
-        assertArrayEquals(bytes("jakarta.mail jakarta.activation\r\n// changed é\n"), plan.effective().get(COPIED));
+        assertArrayEquals(bytes("jakarta.mail jakarta.activation" + newline + "// changed é" + newline), plan.effective().get(COPIED));
         assertTrue(plan.overlays().isEmpty());
         var combined = BouncyCastleGeneratedSources.plan(baseline, Map.of(MAIL, modified, COPIED, explicit));
         assertEquals(NativeBouncyCastle.hash(plan.effective().get(COPIED)), combined.overlays().get(COPIED).before());
         assertArrayEquals(explicit, combined.effective().get(COPIED));
         assertEquals(NativeBouncyCastle.hash(explicit), combined.expectedInputs(baseline).get(COPIED));
+    }
+
+    @Test
+    void copyFilterNormalizesExistingTerminatorsAndPreservesAnUnterminatedFinalLine() throws Exception {
+        String newline = System.lineSeparator();
+        assertArrayEquals(bytes("jakarta.mail" + newline + newline + "é" + newline + "jakarta.activation"),
+                BouncyCastleGeneratedSources.translate(bytes("javax.mail\r\n\ré\njavax.activation")));
+        assertArrayEquals(bytes(newline), BouncyCastleGeneratedSources.translate(bytes("\r")));
+        assertArrayEquals(bytes(""), BouncyCastleGeneratedSources.translate(bytes("")));
     }
 
     @Test
