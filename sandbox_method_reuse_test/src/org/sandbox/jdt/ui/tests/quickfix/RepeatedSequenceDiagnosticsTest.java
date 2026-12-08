@@ -324,7 +324,7 @@ class RepeatedSequenceDiagnosticsTest {
 	}
 
 	private void addBinarySubtype(Path directory, String baseSource, String kind) throws Exception {
-		Path base= Files.writeString(directory.resolve("Sample.java"), baseSource);
+		Path base= Files.writeString(directory.resolve("Sample.java"), baseSource, StandardCharsets.UTF_8);
 		String declaration= switch (kind) {
 			case "member" -> "public class BinaryOwner { public static class Child extends Sample {} }";
 			case "local" -> "public class BinaryOwner { public Object child() { class Child extends Sample {} return new Child(); } }";
@@ -332,7 +332,8 @@ class RepeatedSequenceDiagnosticsTest {
 			case "topLevel" -> "public class BinaryOwner extends Sample {}";
 			default -> throw new IllegalArgumentException(kind);
 		};
-		Path subclass= Files.writeString(directory.resolve("BinaryOwner.java"), "package test1; " + declaration);
+		Path subclass= Files.writeString(directory.resolve("BinaryOwner.java"), ("package test1; " + declaration),
+				StandardCharsets.UTF_8);
 		Path classes= Files.createDirectory(directory.resolve("classes"));
 		var output= new ByteArrayOutputStream();
 		var compiler= ToolProvider.getSystemJavaCompiler();
