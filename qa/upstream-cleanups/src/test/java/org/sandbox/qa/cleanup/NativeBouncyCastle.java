@@ -226,7 +226,6 @@ final class NativeBouncyCastle {
                 assertEquals(originalInputs, inputFingerprints(), "Every candidate and reused receipt must start with identical native inputs");
                 assertEquals("PASS", Files.readString(result).strip(), result.toString());
                 Path evidence = result.getParent();
-                Map<Path, byte[]> original = new LinkedHashMap<>();
                 Map<Path, byte[]> delta = new TreeMap<>();
                 for (String changed : Files.readAllLines(evidence.resolve("changed-files.txt"))) {
                     Path path = Path.of(changed).toAbsolutePath().normalize();
@@ -237,43 +236,19 @@ final class NativeBouncyCastle {
                     byte[] bytes = Files.exists(generated) ? Files.readAllBytes(generated) : null;
                     byte[] prior = Files.exists(path) ? Files.readAllBytes(path) : null;
                     assertFalse(Arrays.equals(prior, bytes), "Changed-file receipt contains an unchanged file");
-                    original.put(path, prior);
                     delta.put(relative, bytes);
                 }
                 String digest = deltaDigest(delta);
                 Path verified = delta.isEmpty() ? baseline : validated.get(digest);
                 String mode = delta.isEmpty() ? "IDENTICAL_TO_BASELINE" : verified == null ? "EXECUTED" : "IDENTICAL_TO_VALIDATED_DELTA";
-                try {
-                    if (verified == null) {
-                        data.verifyCurrent("Pinned vectors changed before native execution");
-                        for (var entry : delta.entrySet()) writeOrDelete(checkout.resolve(entry.getKey()), entry.getValue());
-                        verified = run("delta-" + digest, data.directory(), true, false);
-                        data.verifyCurrent("Native tests changed pinned vectors");
-                        compareTests(baseline, verified);
-                        assertNoNewWarnings(baseline.resolve("gradle.log"), verified.resolve("gradle.log"), checkout);
-                        var expectedInputs = new TreeMap<>(originalInputs);
-                        for (var entry : delta.entrySet()) {
-                            if (entry.getValue() == null) expectedInputs.remove(entry.getKey());
-                            else expectedInputs.put(entry.getKey(), hash(entry.getValue()));
-                        }
-                        assertEquals(expectedInputs, inputFingerprints(), "Native build changed source inputs beyond the exact cleanup delta");
-                        for (var entry : delta.entrySet()) {
-                            Path path = checkout.resolve(entry.getKey());
-                            assertArrayEquals(entry.getValue(), Files.exists(path) ? Files.readAllBytes(path) : null,
-                                    "The native build overwrote a cleanup change (including generated sources): " + entry.getKey());
-                        }
-                        validated.put(digest, verified);
-                    }
-                    receipts.add(output.resolve("corpus").relativize(evidence) + "\t" + mode + "\t" + digest
-                            + "\t" + output.relativize(verified));
-                } finally {
-                    for (var entry : original.entrySet()) writeOrDelete(entry.getKey(), entry.getValue());
-                    for (var entry : original.entrySet())
-                        assertArrayEquals(entry.getValue(), Files.exists(entry.getKey()) ? Files.readAllBytes(entry.getKey()) : null,
-                                "Native qualification failed to restore source: " + entry.getKey());
-                    assertEquals(originalInputs, inputFingerprints(), "Native input inventory was not restored");
-                    Files.write(output.resolve("native-qualification.tsv"), receipts);
+                if (verified == null) {
+                    verified = verifyDelta(data, delta, baseline, checkout);
+                    validated.put(digest, verified);
                 }
+                receipts.add(output.resolve("corpus").relativize(evidence) + "\t" + mode + "\t" + digest
+                        + "\t" + output.relativize(verified));
+                assertEquals(originalInputs, inputFingerprints(), "Native input inventory was not restored");
+                Files.write(output.resolve("native-qualification.tsv"), receipts);
                 if (mode.equals("EXECUTED")) BouncyCastleTemporaryOutputs.release(verified);
             }
             assertEquals(executions.size(), receipts.size(), "Incomplete native qualification");
@@ -285,49 +260,55 @@ final class NativeBouncyCastle {
     Path verifyDelta(VectorData data, Map<Path, byte[]> delta, Path verifiedBaseline, Path baselineCheckout) throws Exception {
         assertFalse(delta.isEmpty(), "Unchanged mappings reuse the full baseline and are not native jobs");
         assertPreparedInputs();
-        var original = new TreeMap<Path, byte[]>();
-        for (var entry : delta.entrySet()) {
-            Path path = checkout.resolve(entry.getKey()).normalize();
-            assertTrue(path.startsWith(checkout) && !entry.getKey().isAbsolute(), "Delta escapes native checkout");
-            byte[] bytes = Files.exists(path) ? Files.readAllBytes(path) : null;
-            assertFalse(Arrays.equals(bytes, entry.getValue()), "Native delta contains unchanged bytes");
-            original.put(path, bytes);
-        }
+        var plan = BouncyCastleGeneratedSources.plan(preparedInputs, delta);
+        var original = BouncyCastleGeneratedSources.saveOriginals(checkout, preparedInputs, delta, plan);
         Path verified;
+        Throwable failure = null;
         try {
-            for (var entry : delta.entrySet()) writeOrDelete(checkout.resolve(entry.getKey()), entry.getValue());
+            for (var entry : delta.entrySet())
+                if (BouncyCastleGeneratedSources.generator(entry.getKey()) == null)
+                    writeOrDelete(checkout.resolve(entry.getKey()), entry.getValue());
             data.verifyCurrent("Vectors changed before native execution");
             // Export the compiler/test model of THIS execution, not the preparation model.
-            verified = run("delta-" + deltaDigest(delta), data.directory(), true, true);
+            verified = run("delta-" + deltaDigest(delta), data.directory(), true, true, plan);
             data.verifyCurrent("Native tests changed pinned vectors");
             compareTests(verifiedBaseline, verified);
             assertNoNewWarnings(verifiedBaseline.resolve("gradle.log"), verified.resolve("gradle.log"), baselineCheckout, checkout);
-            var expected = new TreeMap<>(preparedInputs);
-            for (var entry : delta.entrySet()) {
-                if (entry.getValue() == null) expected.remove(entry.getKey());
-                else expected.put(entry.getKey(), hash(entry.getValue()));
-            }
+            var expected = plan.expectedInputs(preparedInputs);
             var actual = inputFingerprints();
-            assertEquals(expected, actual, "Native build changed inputs beyond the exact cleanup delta");
+            assertEquals(expected, actual, "Native build changed inputs beyond the exact cleanup delta and its pinned generated consequences");
+            plan.verifyReceipt(verified);
             var portable = new TreeMap<String, String>();
-            actual.forEach((path, hash) -> portable.put(path.toString().replace('\\', '/'), hash));
+            actual.forEach((path, hash) -> portable.put(BouncyCastleGeneratedSources.portable(path), hash));
             Files.writeString(verified.resolve("inputs-after-native.json"), new com.google.gson.Gson().toJson(portable));
-            for (var entry : delta.entrySet()) {
+            for (var entry : plan.effective().entrySet()) {
                 Path path = checkout.resolve(entry.getKey());
                 assertArrayEquals(entry.getValue(), Files.exists(path) ? Files.readAllBytes(path) : null,
-                        "Native build overwrote a cleanup change: " + entry.getKey());
+                        "Native build overwrote a cleanup change or its generated consequence: " + entry.getKey());
             }
+        } catch (Exception | Error thrown) {
+            failure = thrown;
+            throw thrown;
         } finally {
-            for (var entry : original.entrySet()) writeOrDelete(entry.getKey(), entry.getValue());
-            assertPreparedInputs();
-            for (var entry : original.entrySet()) assertArrayEquals(entry.getValue(),
-                    Files.exists(entry.getKey()) ? Files.readAllBytes(entry.getKey()) : null, "Delta was not restored");
+            try {
+                for (var entry : original.entrySet()) writeOrDelete(entry.getKey(), entry.getValue());
+                assertPreparedInputs();
+                for (var entry : original.entrySet()) assertArrayEquals(entry.getValue(),
+                        Files.exists(entry.getKey()) ? Files.readAllBytes(entry.getKey()) : null, "Delta was not restored");
+            } catch (Exception | Error restorationFailure) {
+                if (failure != null) failure.addSuppressed(restorationFailure);
+                else throw restorationFailure;
+            }
         }
         // The caller rechecks the restored portable context, including live vectors, before sealing this result.
         return verified;
     }
 
     private Path run(String name, Path data, boolean tests, boolean model) throws Exception {
+        return run(name, data, tests, model, null);
+    }
+
+    private Path run(String name, Path data, boolean tests, boolean model, BouncyCastleGeneratedSources.Plan plan) throws Exception {
         Path evidence = Files.createDirectories(output.resolve("native").resolve(name));
         Path results = evidence.resolve("tests");
         assertFalse(Files.exists(results), "Refuse stale native test results: " + results);
@@ -340,6 +321,8 @@ final class NativeBouncyCastle {
                 "--init-script", initScript.toString(), "-Dsandbox.bc.results=" + results,
                 "-Dsandbox.bc.outcomes=" + evidence.resolve("tasks.json"),
                 "-Dsandbox.bc.model=" + output.resolve("bc-model.json")));
+        Path overlay = plan == null ? null : plan.writeOverlay(evidence);
+        if (overlay != null) command.add("-Dsandbox.bc.overlay=" + overlay.toAbsolutePath());
         if (tests) command.add("-Dsandbox.bc.temporary=" + Files.createDirectory(evidence.resolve("temporary-test-output")));
         // Recompile against fresh output so stale classes cannot satisfy a removed declaration.
         command.addAll(MODULES.stream().map(module -> ":" + module + ":clean").toList());

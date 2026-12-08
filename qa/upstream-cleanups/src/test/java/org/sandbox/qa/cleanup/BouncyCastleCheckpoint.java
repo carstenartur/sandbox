@@ -193,6 +193,7 @@ final class BouncyCastleCheckpoint {
             Map<String, String> before, Map<String, String> after, Path run) throws Exception {
         assertEquals(checkpoint.matrix().context(), before, "Fresh native context differs from the matrix baseline");
         BouncyCastleContext.assertStableAfterDelta(before, after, checkpoint.matrix().deltas().get(id));
+        verifyGeneratedInputs(checkpoint, id, before, after, run);
         Path root = output.resolve("native-result");
         assertFalse(Files.exists(root), "Refuse a stale native result");
         BouncyCastleTemporaryOutputs.release(run);
@@ -246,13 +247,31 @@ final class BouncyCastleCheckpoint {
         compare(checkpoint.baseline(), run, output.resolve("comparisons/" + result.delta()));
         NativeBouncyCastle.assertNoNewWarnings(checkpoint.baseline().resolve("gradle.log"), run.resolve("gradle.log"),
                 Path.of(checkpoint.matrix().originalCheckout()), actualCheckout);
-        var expectedInputs = new TreeMap<>(checkpoint.matrix().inputs());
-        for (Change change : checkpoint.matrix().deltas().get(result.delta())) {
-            if (change.after() == null) expectedInputs.remove(change.path());
-            else expectedInputs.put(change.path(), change.after());
-        }
-        assertEquals(expectedInputs, readMap(run.resolve("inputs-after-native.json")), "Native inputs differ from the exact delta");
+        verifyGeneratedInputs(checkpoint, result.delta(), before, after, run);
         return new Verified(result.delta(), result.producer(), seal);
+    }
+
+    private static void verifyGeneratedInputs(Loaded checkpoint, String id, Map<String, String> before,
+            Map<String, String> after, Path run) throws Exception {
+        var baseline = new TreeMap<Path, String>();
+        checkpoint.matrix().inputs().forEach((path, hash) -> baseline.put(Path.of(path), hash));
+        var plan = BouncyCastleGeneratedSources.plan(baseline, delta(checkpoint, id));
+        var expectedInputs = new TreeMap<String, String>();
+        plan.expectedInputs(baseline).forEach((path, hash) -> expectedInputs.put(BouncyCastleGeneratedSources.portable(path), hash));
+        assertEquals(expectedInputs, readMap(run.resolve("inputs-after-native.json")),
+                "Native inputs differ from the exact delta and its pinned generated consequences");
+        plan.verifyReceipt(run);
+        for (Path path : plan.effective().keySet()) {
+            String task = BouncyCastleGeneratedSources.generator(path);
+            if (task == null) continue;
+            String context = task.equals(":jmail:copyTask") ? "compile/bc-jmail-main/files" : "compile/bc-mls-main/files";
+            String expected = "@checkout/" + BouncyCastleGeneratedSources.portable(path);
+            for (var inventory : List.of(before, after)) {
+                assertNotNull(inventory.get(context), "Missing generator compiler context");
+                assertTrue(List.of(JSON.fromJson(inventory.get(context), String[].class)).contains(expected),
+                        "Generated source not selected by its native compiler: " + path);
+            }
+        }
     }
 
     static void finish(Loaded checkpoint, Set<String> accepted, List<String> receipts, Path output) throws Exception {

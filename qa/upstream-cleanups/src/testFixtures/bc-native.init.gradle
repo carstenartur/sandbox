@@ -33,8 +33,56 @@ def orderTestLibraryClasspath = { task ->
     task.classpath = ordered
 }
 
+// Apply explicit edits only after the actual pinned generator has materialized its output.
+def configureGeneratedOverlay = { root ->
+    def manifestPath = System.getProperty('sandbox.bc.overlay')
+    if (manifestPath == null) return
+    def manifest = new File(manifestPath).toPath()
+    def checkout = root.projectDir.toPath().toAbsolutePath().normalize()
+    def payloadRoot = manifest.parent.resolve('payload')
+    def receipt = manifest.parent.parent.resolve('generated-overlay-applied.tsv')
+    def digest = { path ->
+        java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance('SHA-256')
+                .digest(java.nio.file.Files.readAllBytes(path)))
+    }
+    def rows = java.nio.file.Files.readAllLines(manifest).collect { line ->
+        def fields = line.split('\\t', -1)
+        if (fields.length != 4 || !(fields[2] ==~ /[0-9a-f]{64}/) || !(fields[3] ==~ /[0-9a-f]{64}/))
+            throw new GradleException("Invalid generated overlay manifest row: ${line}")
+        def relative = java.nio.file.Path.of(fields[1])
+        def allowed = fields[0] == ':jmail:copyTask' && relative.startsWith('jmail/build/src/main/java') ||
+                fields[0] == ':mls:generateProto' && (relative.startsWith('mls/build/generated/source/proto/main/java') ||
+                        relative.startsWith('mls/build/generated/source/proto/main/grpc'))
+        if (!allowed || relative.isAbsolute() || relative.normalize() != relative || !fields[1].endsWith('.java'))
+            throw new GradleException("Unexpected generated overlay target: ${line}")
+        [task: fields[0], target: relative, before: fields[2], after: fields[3], line: line]
+    }
+    if (rows.isEmpty() || rows.collect { it.target }.toSet().size() != rows.size() || java.nio.file.Files.exists(receipt))
+        throw new GradleException('Empty, duplicate or stale generated overlay manifest')
+    rows.groupBy { it.task }.each { taskPath, entries ->
+        def split = taskPath.lastIndexOf(':')
+        root.project(taskPath.substring(0, split)).tasks.named(taskPath.substring(split + 1)).configure {
+            doLast {
+                entries.each { row ->
+                    def target = checkout.resolve(row.target)
+                    def payload = payloadRoot.resolve(row.target)
+                    if (!java.nio.file.Files.isRegularFile(target, java.nio.file.LinkOption.NOFOLLOW_LINKS) ||
+                            !java.nio.file.Files.isRegularFile(payload, java.nio.file.LinkOption.NOFOLLOW_LINKS) ||
+                            digest(target) != row.before || digest(payload) != row.after)
+                        throw new GradleException("Generated overlay preimage or payload mismatch: ${row.target}")
+                    java.nio.file.Files.copy(payload, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                    if (digest(target) != row.after) throw new GradleException("Generated overlay write mismatch: ${row.target}")
+                    java.nio.file.Files.writeString(receipt, row.line + '\n', java.nio.file.StandardOpenOption.CREATE,
+                            java.nio.file.StandardOpenOption.APPEND)
+                }
+            }
+        }
+    }
+}
+
 gradle.projectsEvaluated {
     def root = gradle.rootProject
+    configureGeneratedOverlay(root)
     def sourceProjects = root.allprojects.findAll { it.pluginManager.hasPlugin('java') }
     sourceProjects.each { project ->
         if (project.path == ':test') {
