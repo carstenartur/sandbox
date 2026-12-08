@@ -68,8 +68,10 @@ The BC jobs cache the pinned Maven Wrapper and QA-POM-specific dependencies.
 The matrix may seed this cache from a verified full Java build; native and
 aggregate jobs request only the matrix's exact QA key. Cache misses or cache
 service errors use ordinary Maven resolution; the 12 GB space gates remain.
-The jobs limit Gradle to one worker to bound concurrent test-fork memory and
-retain failure evidence. Maven/JUnit enforces the following phases:
+The jobs limit Gradle to one worker to bound concurrent test-fork memory.
+The native Gradle daemon keeps the heap settings from the pinned checkout and
+exits on heap exhaustion. The failure summary includes the first available
+javac error, and the complete Gradle log is retained. Maven/JUnit enforces the following phases:
 The successful matrix also publishes the Gradle module cache and pinned wrapper
 distribution as one immutable artifact for that run. Each native worker restores
 them into a fresh private Gradle home and resolves dependencies offline. Project
@@ -92,7 +94,9 @@ must succeed. At most twenty native jobs run concurrently, each with its own
 six-hour budget and fresh checkout. Digest position fixes the producing job ID.
 Raw archives and replay receipts include the attempt number. Rerunning failed
 jobs and their previously successful dependants preserves every immutable archive.
-All receipts must match their own raw archive; the newest complete attempt
+Before issuing a receipt the worker downloads its raw archive by the ID returned
+by the upload, verifies the SHA-256 of the ZIP and replays it against the matrix
+checkpoint. All receipts must match their own raw archive; the newest complete attempt
 qualifies each delta. A newer raw archive without its replay receipt fails.
 Use a failed-job rerun for native and aggregate jobs below an unchanged,
 successful matrix checkpoint. If the product or matrix itself must be rebuilt,
@@ -162,15 +166,21 @@ The pinned modern build has 38 nonempty contexts across Core, Provider, Utility,
 PKIX, OpenPGP, TLS, integration tests, MLS, Mail and Jakarta Mail. Declared empty
 contexts are recorded separately. Separate Eclipse projects avoid conflating
 multi-release variants. Explicit inputs and the additional sourcepath binding
-context are recorded independently. Generated protobuf/Jakarta inputs are
-included; a native rebuild that overwrites a cleanup edit fails qualification.
+context are recorded independently. The pinned Jakarta Mail copy and MLS protobuf generator run before compilation.
+For explicit cleanup edits to generated Java, the harness checks the generator
+output against the expected original, applies the sealed edit and verifies the
+bytes seen by the compiler. A cleanup to a Mail source also changes its generated
+Jakarta counterpart. Replay derives those expected changes from the sealed delta.
+After each variant the harness restores the original generated files.
 This scope follows the modern Gradle build, and does not claim historical Ant
 or J2ME source trees.
 The editable Eclipse compilation units must equal Gradle's explicit file set.
 Implicit sourcepath bindings use the native binary outputs, with source overlays
 taking precedence. A real Apply regression checks a transformable implicit-only
-source remains byte-identical. JDT's host JDK does not by itself restrict every
-older platform API; the subsequent native Gradle compiler enforces `--release`.
+source remains byte-identical. Before widening a variable's type, Sandbox checks the target release's JDK
+symbol archive (`ct.sym`) for the type and the exact receiver methods used in
+the source. The native Gradle compiler then checks the transformed callers with
+the pinned `--release` setting.
 The imported project uses the same complete optional-warning policy as the
 before/after verifier, so cleanup planning can reject proposals that add a
 warning. Existing errors and native language settings retain their severities.
