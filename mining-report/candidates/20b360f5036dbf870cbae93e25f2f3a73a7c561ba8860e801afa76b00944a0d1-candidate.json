@@ -20,7 +20,7 @@
     "successful": false,
     "stage": "AFTER_PARSE",
     "message": "Java compile error at line 9: The method getPosition() is undefined for the type Annotation",
-    "verifiedAt": "2026-12-07T02:16:46.304640638Z",
+    "verifiedAt": "2026-12-08T02:15:00.795843251Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
