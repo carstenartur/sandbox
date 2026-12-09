@@ -1,6 +1,6 @@
 {
   "summary": {
-    "totalMatches": 468,
+    "totalMatches": 471,
     "repositories": {
       "eclipse.jdt.core": {
         "files": 227,
@@ -9,7 +9,7 @@
       },
       "eclipse.jdt.ui": {
         "files": 1480,
-        "matches": 84,
+        "matches": 86,
         "rules": 8
       },
       "eclipse.platform.ui": {
@@ -33,8 +33,8 @@
         "rules": 0
       },
       "sandbox": {
-        "files": 2209,
-        "matches": 197,
+        "files": 2226,
+        "matches": 198,
         "rules": 10
       }
     }
@@ -394,6 +394,14 @@
     },
     {
       "repository": "eclipse.jdt.ui",
+      "hintFile": "arrays",
+      "rule": "arrays.clone.review",
+      "file": "org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/dialogs/OpenTypeSelectionDialog.java",
+      "line": 474,
+      "matchedCode": "existing.clone()"
+    },
+    {
+      "repository": "eclipse.jdt.ui",
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
       "file": "org.eclipse.jdt.ui/ui/org/eclipse/jdt/ui/actions/FindStringsToExternalizeAction.java",
@@ -687,6 +695,14 @@
       "file": "org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/packageview/FileTransferDragAdapter.java",
       "line": 136,
       "matchedCode": "elements == null || elements.isEmpty()"
+    },
+    {
+      "repository": "eclipse.jdt.ui",
+      "hintFile": "string-equals",
+      "rule": "string-equals.null-or-empty.review",
+      "file": "org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/dialogs/OpenTypeSelectionDialog.java",
+      "line": 350,
+      "matchedCode": "selection == null || selection.isEmpty()"
     },
     {
       "repository": "eclipse.jdt.ui",
@@ -3124,9 +3140,17 @@
     {
       "repository": "sandbox",
       "hintFile": "arrays",
+      "rule": "arrays.clone.review",
+      "file": "qa/upstream-cleanups/src/test/java/org/sandbox/qa/cleanup/BouncyCastleStorageTest.java",
+      "line": 147,
+      "matchedCode": "original.clone()"
+    },
+    {
+      "repository": "sandbox",
+      "hintFile": "arrays",
       "rule": "arrays.aslist-contains.review",
       "file": "qa/upstream-cleanups/src/testFixtures/CorpusApplication.java",
-      "line": 277,
+      "line": 301,
       "matchedCode": "Arrays.asList(description.getNatureIds()).contains(JavaCore.NATURE_ID)"
     },
     {
@@ -3134,7 +3158,7 @@
       "hintFile": "arrays",
       "rule": "arrays.clone.review",
       "file": "qa/upstream-cleanups/src/testFixtures/CorpusApplication.java",
-      "line": 649,
+      "line": 789,
       "matchedCode": "classpath.clone()"
     },
     {
@@ -3142,7 +3166,7 @@
       "hintFile": "arrays",
       "rule": "arrays.clone.review",
       "file": "qa/upstream-cleanups/src/testFixtures/CorpusApplication.java",
-      "line": 665,
+      "line": 805,
       "matchedCode": "classpath.clone()"
     },
     {
@@ -3150,7 +3174,7 @@
       "hintFile": "arrays",
       "rule": "arrays.clone.review",
       "file": "qa/upstream-cleanups/src/testFixtures/CorpusApplication.java",
-      "line": 1195,
+      "line": 1337,
       "matchedCode": "arguments.clone()"
     },
     {

@@ -1,15 +1,15 @@
-# Refactoring Mining Report — 2026-12-08
+# Refactoring Mining Report — 2026-12-09
 
 ## Summary
 | Eclipse Project | Files | Matches | Rules |
 |----------------|-------|---------|-------|
 | eclipse.jdt.core | 227 | 3 | 1 |
-| eclipse.jdt.ui | 1480 | 84 | 8 |
+| eclipse.jdt.ui | 1480 | 86 | 8 |
 | eclipse.platform.ui | 1140 | 113 | 8 |
 | eclipse.platform | 311 | 71 | 4 |
 | eclipse.platform.text | 0 | 0 | 0 |
 | eclipse.platform.debug | 0 | 0 | 0 |
-| sandbox | 2209 | 197 | 10 |
+| sandbox | 2226 | 198 | 10 |
 
 ## Details
 ### eclipse.jdt.core
@@ -42,6 +42,7 @@
 - `org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/dialogs/GenerateToStringDialog.java:137` — `inheritedFields.clone()`
 - `org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/dialogs/GenerateToStringDialog.java:140` — `methods.clone()`
 - `org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/dialogs/GenerateToStringDialog.java:143` — `inheritedMethods.clone()`
+- `org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/dialogs/OpenTypeSelectionDialog.java:474` — `existing.clone()`
 
 #### Rule: `arrays` → `arrays.arraycopy-full-copy.review`
 - `org.eclipse.jdt.ui/ui/org/eclipse/jdt/ui/actions/AddToClasspathAction.java:136` — `System.arraycopy(entries,0,newEntries,0,entries.length)`
@@ -110,6 +111,7 @@
 - `org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/propertiesfileeditor/OpenAction.java:62` — `selection == null || selection.isEmpty()`
 - `org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/packageview/FileTransferDragAdapter.java:109` — `elements == null || elements.isEmpty()`
 - `org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/packageview/FileTransferDragAdapter.java:136` — `elements == null || elements.isEmpty()`
+- `org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/dialogs/OpenTypeSelectionDialog.java:350` — `selection == null || selection.isEmpty()`
 - `org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/jarpackager/JarFileExportOperation.java:779` — `classFileList == null || classFileList.isEmpty()`
 - `org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/navigator/JavaFileLinkHelper.java:39` — `selection == null || selection.isEmpty()`
 
@@ -433,9 +435,10 @@
 - `qa/math-optimization/src/test/java/org/sandbox/math/qa/SwtCurrentSourceRefinementTest.java:215` — `first.clone()`
 - `qa/math-optimization/src/test/java/org/sandbox/math/qa/SwtCurrentSourceRefinementTest.java:215` — `previous.clone()`
 - `qa/math-optimization/src/test/java/org/sandbox/math/qa/SwtCurrentSourceRefinementTest.java:239` — `first.clone()`
-- `qa/upstream-cleanups/src/testFixtures/CorpusApplication.java:649` — `classpath.clone()`
-- `qa/upstream-cleanups/src/testFixtures/CorpusApplication.java:665` — `classpath.clone()`
-- `qa/upstream-cleanups/src/testFixtures/CorpusApplication.java:1195` — `arguments.clone()`
+- `qa/upstream-cleanups/src/test/java/org/sandbox/qa/cleanup/BouncyCastleStorageTest.java:147` — `original.clone()`
+- `qa/upstream-cleanups/src/testFixtures/CorpusApplication.java:789` — `classpath.clone()`
+- `qa/upstream-cleanups/src/testFixtures/CorpusApplication.java:805` — `classpath.clone()`
+- `qa/upstream-cleanups/src/testFixtures/CorpusApplication.java:1337` — `arguments.clone()`
 - `sandbox_xml_cleanup/src/org/sandbox/jdt/internal/corext/fix/helper/XMLResourceSupport.java:73` — `originalBytes.clone()`
 - `sandbox_xml_cleanup/src/org/sandbox/jdt/internal/corext/fix/helper/XMLResourceSupport.java:74` — `bom.clone()`
 - `sandbox_xml_cleanup/src/org/sandbox/jdt/internal/corext/fix/helper/XMLResourceSupport.java:79` — `originalBytes.clone()`
@@ -458,7 +461,7 @@
 - `sandbox_cleanup_application_test/src/org/sandbox/jdt/core/cleanupapp/ScopeFilteringCodeCleanupApplicationWrapperTest.java:66` — `Arrays.asList(filtered).contains("--source")`
 - `sandbox_cleanup_application_test/src/org/sandbox/jdt/core/cleanupapp/ScopeFilteringCodeCleanupApplicationWrapperTest.java:139` — `Arrays.asList(values).contains(expected.toFile().getPath())`
 - `sandbox_cleanup_application_test/src/org/sandbox/jdt/core/cleanupapp/ScopeFilteringCodeCleanupApplicationWrapperTest.java:144` — `Arrays.asList(values).contains(unexpected.toFile().getPath())`
-- `qa/upstream-cleanups/src/testFixtures/CorpusApplication.java:277` — `Arrays.asList(description.getNatureIds()).contains(JavaCore.NATURE_ID)`
+- `qa/upstream-cleanups/src/testFixtures/CorpusApplication.java:301` — `Arrays.asList(description.getNatureIds()).contains(JavaCore.NATURE_ID)`
 - `sandbox_eclipse_help_swtbot_test/src/org/sandbox/jdt/ui/helper/views/MathematicsHelpScreenshots.java:332` — `Arrays.asList(labels).contains(control.getText().replace("&",""))`
 
 #### Rule: `arrays` → `arrays.arraycopy-full-copy.review`
