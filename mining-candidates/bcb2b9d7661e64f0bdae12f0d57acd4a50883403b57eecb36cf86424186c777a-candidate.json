@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "BEFORE_PARSE",
     "message": "Java compile error at line 14: The method createOrReplace(byte[], boolean, boolean, boolean, IProgressMonitor) is undefined for the type IFile",
-    "verifiedAt": "2026-12-08T02:14:58.174970245Z",
+    "verifiedAt": "2026-12-09T02:15:26.431633780Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 3: The import org.eclipse.ui cannot be resolved",
-    "verifiedAt": "2026-12-08T02:15:02.120239728Z",
+    "verifiedAt": "2026-12-09T02:15:31.134755427Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

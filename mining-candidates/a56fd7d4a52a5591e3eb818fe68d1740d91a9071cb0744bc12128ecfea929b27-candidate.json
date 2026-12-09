@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "BEFORE_PARSE",
     "message": "Java compile error at line 19: The method acceptString(String) in the type TestClass is not applicable for the arguments (StringBuffer)",
-    "verifiedAt": "2026-12-08T02:15:01.825641872Z",
+    "verifiedAt": "2026-12-09T02:15:30.796434684Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
