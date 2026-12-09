@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 4: The import org.eclipse.jface.text.reconciler cannot be resolved",
-    "verifiedAt": "2026-12-08T02:15:00.343750894Z",
+    "verifiedAt": "2026-12-09T02:15:29.079148464Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
