@@ -180,8 +180,18 @@ profile, budget, preview equality, compilation, Apply and byte-exact Undo checks
 are unchanged. A fresh standalone replay matches the expected output byte for
 byte, retains all nine modular boundaries across its three regions, restores the
 original exactly on Undo, and compiles with `--release 17 -Xlint:all -Werror`.
-A complete new native capture is still required before retaining
-fresh screenshot provenance; the partial run is not presented as that evidence.
+The [second native run](https://github.com/carstenartur/sandbox/actions/runs/48667526810)
+at `857a5d28cb9dcf8029cded48187d07815e4455c1` passed the exact complete preview
+comparison, then rejected the long first declaration at the unchanged per-character
+visibility gate. The visible example now focuses the later, shorter `tv3` square
+from that same complete class. The full source, expected output and all native
+assertions remain unchanged. Both partial captures remain failed evidence; a
+complete new native capture is still required before retaining fresh provenance.
+
+The automatic cleanup review also requested explicit UTF-8 on four test-source
+write calls. These retain the existing `Files.writeString` encoding. All four
+edited test sources compile with Java 25 `-Xlint:all -Werror`; no additional full
+test run is claimed for this spelling-only change.
 
 ## Reproduction
 

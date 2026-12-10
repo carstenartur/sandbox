@@ -172,21 +172,23 @@ BigInteger's supported range or constant-time execution is promised.</p>
 <p>A verified real-source example is Bouncy Castle 1.85.2's
 <code>SimplifiedShallueVanDeWoestijneMapToCurve.process</code>:</p>
 <pre>// Before
-BigInteger tv1 = u.modPow(BigInteger.valueOf(2), p);
+tv2 = tv3.modPow(BigInteger.valueOf(2), p);
 // Optimized branch (the emitted code also contains receiver checks and the original fallback)
-tv1 = u.multiply(u).mod(p);</pre>
+tv2 = tv3.multiply(tv3).mod(p);</pre>
 <p>The SDK proposes bounded binary multiplication chains for literal modular
 exponents from 2 through 16 and independently proves modular equivalence.
 The cleanup includes its receiver checks in the cost assessment. This example
 does not imply that every modular power, or every cryptographic use, should be
 rewritten. A fixed allowance for <code>modPow</code> setup is a ranking heuristic,
 not a measurement of the containing method.</p>
-<p>The complete Bouncy Castle scan now finds ten BigInteger changes: four in this
+<p>The retained complete Bouncy Castle scan reported ten BigInteger changes: four in this
 curve map, three in <code>Primes</code>, and one each in
 <code>CramerShoupParametersGenerator</code>, <code>GenericSqrtRatioCalculator</code>
 and SQIsign's <code>Ibz</code>. Final named constants such as <code>TWO</code>,
 unshadowed final <code>this</code> fields and incoming local assignments are supported.
-Identical contract notes appear once per method.
+Identical contract notes appear once per method. The current qualified curve-map
+preview groups its four squares into three regions, preserving every authored
+reduction. That fixture qualification does not update the historical full-scan total.
 <a href="examples.html#modular-square">See the actual BigInteger preview</a>.</p>
 <p><em>Lower estimated runtime</em> rejects candidates that only improve storage
 or ordering. Reports include the weighted estimate as well as operation work;
