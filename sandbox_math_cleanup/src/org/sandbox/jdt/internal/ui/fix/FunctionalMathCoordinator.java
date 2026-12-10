@@ -154,8 +154,7 @@ final class FunctionalMathCoordinator {
    @Override public void preVisit(ASTNode node) {budget.charge(1);}
    @Override public boolean visit(MethodDeclaration method) {
     if(method.getBody()!=null) {
-     int start=method.getStartPosition(),end=method.getBody().getStartPosition();budget.charge(end-start);
-     if(source.substring(start,end).contains("ALLOW_FRAME_ELISION")) {
+     if(JavaTailRecursionRewrite.hasFrameElisionNote(ast,method,source,budget::charge)) {
       var body=method.getBody();ranges.put(body.getStartPosition(),new SourceRange(body.getStartPosition(),body.getLength()));
       return false;
      }

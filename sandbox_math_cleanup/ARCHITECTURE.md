@@ -31,6 +31,14 @@ bindings before selecting the plan. The emitted guard checks the inferred
 modulus and operand types. An original-path fallback preserves other moduli
 and partially initialized classes.
 
+Generated mathematical contract metadata extends an existing Javadoc when one
+is present. An undocumented method instead receives an ordinary leading block
+comment; the cleanup does not invent API tags or introduce missing
+`@param`/`@return`/`@throws` diagnostics. The unchanged strict diagnostic replay
+and nonempty native validation edit still apply. Tail transfer accounts for
+the shifted declaration offset, and repeated native cleanup reads the associated
+leading comment when protecting a previously transferred frame contract.
+
 The quadratic projection uses the same Regelsuche verifier for the two
 components of the audited Bouncy Castle G2 field implementation. It checks the
 source receipts, rebuilds the factor from the emitted literal, and retains
