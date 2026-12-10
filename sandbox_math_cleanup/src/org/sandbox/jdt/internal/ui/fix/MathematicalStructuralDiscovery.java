@@ -10,6 +10,7 @@ import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.dom.CompilationUnit;
+import org.sandbox.jdt.internal.corext.fix.math.JavaScratchWorkspace;
 import org.sandbox.jdt.internal.corext.fix.math.JavaEffectPreservingReuse;
 import org.sandbox.jdt.internal.corext.fix.math.MathCleanUpOptions;
 import de.regelsuche.sdk.optimization.NumericKind;
@@ -23,7 +24,7 @@ final class MathematicalStructuralDiscovery {
         Optional<MathematicalStructuralChange> discover(CompilationUnit ast, String source, ICompilationUnit unit,
             MathCleanUpOptions options, int offset, int length, IProgressMonitor monitor) throws CoreException;
     }
-    private static final List<Provider> PROVIDERS = List.of(MathematicalStructuralDiscovery::effects);
+    private static final List<Provider> PROVIDERS = List.of(MathematicalStructuralDiscovery::scratch, MathematicalStructuralDiscovery::effects);
 
     static Result discover(CompilationUnit ast, String source, ICompilationUnit unit,
             MathCleanUpOptions options, int offset, int length, IProgressMonitor monitor) throws CoreException {
@@ -61,5 +62,19 @@ final class MathematicalStructuralDiscovery {
         if (!options.kinds().containsAll(candidate.numericKinds())) return Optional.empty();
         return Optional.of(MathematicalStructuralChange.preview("Reuse primitive byte computation and retain checks", //$NON-NLS-1$
             Map.of(path, unit), candidate.sources(), monitor, candidate::inspectionWork));
+    }
+
+    private static Optional<MathematicalStructuralChange> scratch(CompilationUnit ast, String source, ICompilationUnit unit,
+            MathCleanUpOptions options, int offset, int length, IProgressMonitor monitor) throws CoreException {
+        var result = JavaScratchWorkspace.discover(ast, source, offset, length, options.optimizationBudget(options.workBudget()), monitor);
+        if (List.of("WORK_LIMIT", "TERM_LIMIT", "TIME_LIMIT", "CANCELLED").contains(result.reason())) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            throw new de.regelsuche.math.algorithms.certificates.CertificateWork.Stop(result.reason());
+        if (result.candidate().isEmpty()) return Optional.empty();
+        if (options.kinds().stream().noneMatch(kind -> kind.name().equalsIgnoreCase(result.candidate().orElseThrow().elementType())))
+            return Optional.empty();
+        String path = unit.getPath().removeFirstSegments(1).toPortableString();
+        var plan = result.candidate().orElseThrow().verifyWorkspace(path, unit, monitor);
+        return Optional.of(MathematicalStructuralChange.preview("Reuse private scratch workspace (sufficient heap)", //$NON-NLS-1$
+            Map.of(path, unit), plan, monitor, result.candidate().orElseThrow()::inspectionWork));
     }
 }

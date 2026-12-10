@@ -4,6 +4,13 @@ This module participates in the explicit mathematics cleanup. Numerical proof an
 
 ## Coordinated changes to internal declarations
 
+`JavaScratchWorkspace` reconstructs a private synchronous borrower graph and
+the real initialization/read traces, then requests the independent Regelsuche
+scratch proof. Its structural proposal can be reached through the existing
+Quick Assist with explicit mathematical consent and one grouped Apply/Undo.
+See [private scratch workspaces](PRIVATE_SCRATCH_WORKSPACES.md) for admission,
+the sufficient-heap contract and the generic source/native controls.
+
 `JavaStructuralRewritePlan` verifies the before and after sources together.
 It checks expected calls, retained bindings across same-name signature changes,
 and the public and protected surface, including inherited members and varargs.
@@ -43,8 +50,8 @@ fallback and detached result copy. The structural transaction binds all source
 text and binary dependencies through Preview, Apply and Undo. Unresolved hash
 implementations do not qualify merely because two argument lists match.
 
-Native Quick Assist registers this effect provider in
-`MathematicalStructuralDiscovery`. It requires mathematical opt-in, the `INT`
+Native Quick Assist registers this effect provider alongside private scratch
+reuse in `MathematicalStructuralDiscovery`. Effect reuse requires mathematical opt-in, the `INT`
 numeric kind and the estimated-runtime goal. Every declared and promoted numeric
 kind in the proved computation must also be selected, including byte reads/casts
 and any wider local arithmetic. Only selections intersecting the proved caller
@@ -54,8 +61,8 @@ candidate. The structural plan then recompiles the real workspace sources and
 checks all current callers before its grouped Preview/Apply/Undo transaction.
 
 The existing background job reserves a quarter of the search allowance for
-structural discovery. This slice registers one provider, which receives that
-reservation. The effect proposal retains its original work/deadline account;
+structural discovery. The scratch and effect providers divide that reservation;
+adding a provider cannot multiply the request budget. The effect proposal retains its original work/deadline account;
 `inspectionWork` can only debit it. Initial workspace rebinding, source reads,
 AST inspection and preview classpath fingerprints all share that account.
 Binary contents are charged in 64-byte chunks and directory entries individually.
@@ -70,7 +77,7 @@ ownership proof, emission and replay, so it cannot hide a later caller. All scan
 still use the same request account and deadline. A zero-length selection denotes
 the cursor and concrete ranges are half-open. The compatible headless overload
 without selection, or the explicit pair `offset=-1, length=0`, requests the first
-verified whole-file opportunity. It does not combine independent changes or
+verified whole-file opportunity, checking scratch before effects. It does not combine independent changes or
 reset budgets to enumerate the file; a subsequent analysis after Apply may find
 the next opportunity.
 
