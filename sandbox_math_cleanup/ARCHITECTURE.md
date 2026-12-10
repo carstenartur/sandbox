@@ -407,6 +407,28 @@ verified original sources and checks the complete generated files again.
 
 ## Source-proved fixed powers
 
+`JavaByteFieldPowerOptimizer` additionally specializes the public byte exponent
+254 in a source-proved, final polynomial-basis field class. It reuses the masked
+multiplication/constructor proof, asks Regelsuche to check the selected reduction
+polynomials, linear square maps and addition chain, and decodes the emitted chain
+again through resolved bindings. Seven table-free squares and four products
+preserve the complete byte-domain result, including zero and signed Java inputs.
+Other exponents retain the original body. Changed reducers, incomplete
+construction, virtual dispatch, effects and modified emitted helpers reject
+the candidate. The existing mathematical opt-in, both `BYTE` and promoted `INT`
+numeric kinds, and estimated-runtime goal control admission; defaults are unchanged.
+Loop bodies and bindings must match the complete admitted source shape, so
+additional writes to control variables or parenthesized alternative lvalues
+do not qualify through a constant-loop approximation.
+
+`JavaByteFieldPowerTest` compiles original and emitted sources with strict Java 8
+warnings, compares every byte base and exponent for two fields, checks renamed
+sources and another irreducible polynomial, and tampers with generated chains,
+square maps, guards and fallback bodies. The
+[historical whole-consumer qualification](https://github.com/carstenartur/sandbox/blob/8422e2ba331755648853ee36e3a68e2d65d9f6ee/qa/math-optimization/BINARY_FIELD_CURRENT.md)
+retains its own source, SDK and measurement identities. This generic adapter
+does not establish a new runtime or allocation measurement.
+
 `JavaFixedPowerSource` recognizes a resolved right-to-left bit loop, including
 its negative-exponent prefix and final unused square. The actual source supplies
 multiplication, square, identity and local bindings. Method names do not supply
