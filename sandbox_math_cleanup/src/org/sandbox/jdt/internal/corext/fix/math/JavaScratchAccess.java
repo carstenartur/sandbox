@@ -56,6 +56,7 @@ final class JavaScratchAccess {
                 expression(variable.getInitializer());
                 Integer value = integer(variable.getInitializer());
                 if (value != null) integers.put(key(variable.resolveBinding()), value);
+                else integers.remove(key(variable.resolveBinding()));
             }
         } else if (statement instanceof ExpressionStatement expression) {
             expression(expression.getExpression());

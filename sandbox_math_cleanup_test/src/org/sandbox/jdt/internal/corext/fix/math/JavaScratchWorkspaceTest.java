@@ -189,6 +189,38 @@ class JavaScratchWorkspaceTest {
         }
     }
 
+    @Test void repeatedLocalDeclarationsDiscardUnknownInitializerValues() throws Exception {
+        String source = SOURCE.substring(0, SOURCE.indexOf("private static void kernel")) + """
+            private static void kernel(long[] table, long value, long[] output) {
+                output[0] += table[2];
+                int next = 1;
+                for (int i = 0; i < 2; i++) {
+                    int index = next;
+                    next += 1;
+                    table[index] = value;
+                }
+            }
+        }
+        """;
+        var stable = Map.of(UNIT, source.replace("next += 1;", ""));
+        var stableCandidate = analyze(stable, UNIT).candidate().orElseThrow();
+        var copied = stableCandidate.verify(stable, UNIT, List.of(), 8, null).apply(stable);
+        assertEquals(run(stable, UNIT), run(copied, UNIT));
+
+        var original = Map.of(UNIT, source);
+        var result = analyze(original, UNIT);
+        String diagnostic = result.reason();
+        if (result.candidate().isPresent()) {
+            var changed = result.candidate().orElseThrow().verify(original, UNIT, List.of(), 8, null).apply(original);
+            var fresh = run(original, UNIT); var shared = run(changed, UNIT);
+            assertNotEquals(fresh, shared, "A declaration reusing its previous value must change the actual Java result");
+            int mismatch = 0;
+            while (fresh.get(mismatch).equals(shared.get(mismatch))) mismatch++;
+            diagnostic = "Stale declaration value admitted: fresh=" + fresh.get(mismatch) + ", shared=" + shared.get(mismatch);
+        }
+        assertTrue(result.candidate().isEmpty(), diagnostic);
+    }
+
     @Test void boundsWorkAndKeepsCancellationWithoutCandidate() {
         var exhausted = JavaScratchWorkspace.analyze(Map.of(UNIT, SOURCE), UNIT, List.of(), 8,
             new OptimizationBudget(1, 2000, 32, 1000), null);
