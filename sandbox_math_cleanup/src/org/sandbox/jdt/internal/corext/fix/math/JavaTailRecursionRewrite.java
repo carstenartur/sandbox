@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.BiFunction;
+import java.util.function.LongConsumer;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.OperationCanceledException;
@@ -118,18 +119,20 @@ public final class JavaTailRecursionRewrite {
         var after=new StringBuilder(source).replace(start,end,body);
         var diagnosticEdits=new ArrayList<GeneratedSourceDiagnostics.Edit>();
         diagnosticEdits.add(new GeneratedSourceDiagnostics.Edit(start,end-start,body.length()));
+        int replacementOffset=methodOffset;
         if(options!=null) {
             var documentation=new MathematicalJavadoc();
             documentation.add(original,start,end-start,"Tail recursion: explicit ALLOW_FRAME_ELISION removes recursive frames and may change stack observation or StackOverflowError. Primitive state and evaluation order were independently replayed."); //$NON-NLS-1$
             for(var edit:documentation.edits(source)) {
                 diagnosticEdits.add(new GeneratedSourceDiagnostics.Edit(edit.offset(),edit.length(),edit.replacement().length()));
                 after.replace(edit.offset(),edit.offset()+edit.length(),edit.replacement());
+                if(edit.offset()<=methodOffset) replacementOffset+=edit.replacement().length()-edit.length();
             }
         }
         if(after.length()>MAX_SOURCE) throw new Stopped("GENERATED_SOURCE_LIMIT"); //$NON-NLS-1$
         work.charge(1L+after.length()/64L);String generated=after.toString();
         CompilationUnit emitted=parser.apply(generated,diagnosticEdits);
-        MethodDeclaration replacement=methodAt(emitted,methodOffset,work);
+        MethodDeclaration replacement=methodAt(emitted,replacementOffset,work);
         if(replacement==null || !JavaTailRecursionReplay.verify(method,replacement,model,work::tick)) throw new Stopped("STATE_TRANSFER_REPLAY_FAILED"); //$NON-NLS-1$
         work.tick();
         return new Result(Optional.of(new Plan(source,generated,replacement.getBody().getStartPosition(),replacement.getBody().getLength())),"VERIFIED_WITH_FRAME_ELISION",work.used); //$NON-NLS-1$
@@ -170,6 +173,36 @@ public final class JavaTailRecursionRewrite {
             }
         });
         return result.size() == 1 ? result.getFirst() : null;
+    }
+
+    /** Conservative repeat-protection from an adjacent note; this never grants frame consent.
+     * JDT's extended node range can omit an ordinary comment after an inline class
+     * header, so inspect the actual intervening text under the caller's account.
+     */
+    public static boolean hasFrameElisionNote(CompilationUnit unit, MethodDeclaration method, String source, LongConsumer charge) {
+        charge.accept(1);
+        if(method.getBody()==null)return false;
+        int start=method.getStartPosition(),end=method.getBody().getStartPosition();
+        var comments=unit.getCommentList();
+        if(comments!=null) {
+            int low=0,high=comments.size();
+            while(low<high) {
+                charge.accept(1);int middle=(low+high)>>>1;var comment=(Comment)comments.get(middle);
+                if(comment.getStartPosition()+comment.getLength()<=start)low=middle+1;else high=middle;
+            }
+            for(int i=low-1;i>=0;i--) {
+                charge.accept(1);var comment=(Comment)comments.get(i);
+                int after=comment.getStartPosition()+comment.getLength();boolean adjacent=true;
+                for(int position=start-1;position>=after;position--) {
+                    charge.accept(1);
+                    if(!Character.isWhitespace(source.charAt(position))) {adjacent=false;break;}
+                }
+                if(!adjacent)break;
+                start=comment.getStartPosition();
+            }
+        }
+        charge.accept(end-start);
+        return source.substring(start,end).contains("ALLOW_FRAME_ELISION"); //$NON-NLS-1$
     }
 
     private static String emit(MethodDeclaration method, StateIteration model, String source, Work work, boolean counted) {

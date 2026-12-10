@@ -14,7 +14,7 @@ class JavaFixedPowerOptimizerTest {
         var analysis=MathematicalAnalysis.analyze(fixture.parse(source),source,JavaValueAlgebraProofTest.options(),null,-1,0,fixture.environment());
         assertFalse(analysis.matches(source.replace("d201000000010000","d201000000010001"),analysis.compilerOptions()));
         String generated=fixture.apply(source,analysis);assertTrue(generated.contains("Mathematics fixed power"),analysis.diagnostics().toString());
-        assertTrue(generated.contains("<strong>Mathematics cleanup:</strong>"),"The enclosing method must document its explicit mathematical contract");
+        assertTrue(generated.contains("Mathematics cleanup:"),"The enclosing method must retain its explicit mathematical contract");
         assertTrue(generated.contains("value.raise(FIXED)"));assertEquals(execute(source),execute(generated));
         assertTrue(MathReviewReport.ranked(analysis.evidence(),JavaValueAlgebraProofTest.options()).getFirst().assessment().cautions().stream().anyMatch(reason->reason.contains("fixed-power schedule")));
         String json=new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(analysis);assertTrue(json.contains("fixedPower"));assertTrue(json.contains("algebraFingerprint"));assertFalse(json.contains("originalTrace"));

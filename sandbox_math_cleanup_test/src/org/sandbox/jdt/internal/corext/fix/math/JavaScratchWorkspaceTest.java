@@ -108,11 +108,38 @@ class JavaScratchWorkspaceTest {
         assertEquals("WORK_LIMIT", exhausted.getMessage());
     }
 
+    @Test void secondIndependentWorkspaceRemainsDiscoverableAtItsCursor() throws Exception {
+        String methods = SOURCE.substring(SOURCE.indexOf("public static long run"), SOURCE.lastIndexOf('}'));
+        String later = methods.replace("run", "runLater").replace("recurse", "walkLater").replace("leaf", "bottomLater")
+            .replace("kernel", "kernelLater").replace("value + 1", "value + 7");
+        String source = SOURCE.substring(0, SOURCE.lastIndexOf('}')) + later + "}\n";
+        var sources = Map.of(UNIT, source); int selected = source.lastIndexOf("long[] table =");
+        var complete = JavaScratchWorkspace.analyze(sources, UNIT, List.of(), 8, selected, 0, BUDGET, null);
+        var candidate = complete.candidate().orElseThrow(() -> new AssertionError(complete.reason()));
+        assertTrue(candidate.selected(selected, 0)); assertFalse(candidate.selected(source.indexOf("long[] table ="), 0));
+        assertTrue(candidate.replacement().contains(methods), "The earlier independent family remains byte-exact");
+        var plan = candidate.verify(sources, UNIT, List.of(), 8, null); var changed = plan.apply(sources);
+        assertEquals(sources, plan.undo(changed));
+        assertEquals(run(sources, UNIT, "runLater"), run(changed, UNIT, "runLater"));
+        assertEquals(run(sources, UNIT), run(changed, UNIT));
+        assertTrue(analyze(sources, UNIT).candidate().orElseThrow().selected(source.indexOf("long[] table ="), 0));
+        assertTrue(JavaScratchWorkspace.analyze(sources, UNIT, List.of(), 8, 0, source.length(), BUDGET, null)
+            .candidate().orElseThrow().selected(source.indexOf("long[] table ="), 0));
+        assertTrue(JavaScratchWorkspace.analyze(sources, UNIT, List.of(), 8, 0, 0, BUDGET, null).candidate().isEmpty());
+        var insufficient = JavaScratchWorkspace.analyze(sources, UNIT, List.of(), 8, selected, 0,
+            new OptimizationBudget(complete.work() - 1, 20_000, 32, 10_000), null);
+        assertTrue(insufficient.candidate().isEmpty()); assertEquals("WORK_LIMIT", insufficient.reason());
+        assertThrows(IllegalArgumentException.class, () -> JavaScratchWorkspace.analyze(sources, UNIT, List.of(), 8, -1, 1, BUDGET, null));
+    }
+
     private static JavaScratchWorkspace.Analysis analyze(Map<String, String> sources, String unit) {
         return JavaScratchWorkspace.analyze(sources, unit, List.of(), 8, BUDGET, null);
     }
 
     private List<Long> run(Map<String, String> sources, String unit) throws Exception {
+        return run(sources, unit, "run");
+    }
+    private List<Long> run(Map<String, String> sources, String unit, String entryMethod) throws Exception {
         Path root = Files.createTempDirectory(temporary, "compiled-");
         var arguments = new ArrayList<>(List.of("--release", "8", "-Xlint:all,-options", "-Werror", "-d", root.toString()));
         for (var entry : sources.entrySet()) {
@@ -122,7 +149,7 @@ class JavaScratchWorkspaceTest {
         }
         assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null, arguments.toArray(String[]::new)));
         try (var loader = new URLClassLoader(new java.net.URL[] { root.toUri().toURL() }, ClassLoader.getPlatformClassLoader())) {
-            var method = loader.loadClass(unit.replace('/', '.').replace(".java", "")).getMethod("run", int.class, long.class);
+            var method = loader.loadClass(unit.replace('/', '.').replace(".java", "")).getMethod(entryMethod, int.class, long.class);
             var values = new ArrayList<Long>();
             for (int n : new int[] {0, 1, 2, 3, 11, 12, 31, 128})
                 for (long value : new long[] {0, 1, 2, 17, -1, Long.MIN_VALUE, Long.MAX_VALUE})

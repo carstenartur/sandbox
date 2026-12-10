@@ -47,12 +47,14 @@ public final class JavaEffectPreservingReuse {
         /** A caller or helper selection may expose the complete, indivisible structural proposal. */
         public boolean selected(int offset, int length) {
             if (offset < 0 || length < 0) return false;
-            return selections.stream().anyMatch(span -> length == 0 ? offset >= span.start() && offset < span.end()
-                : offset < span.end() && (long) offset + length > span.start());
+            return selections.stream().anyMatch(span -> span.selected(offset, length));
         }
     }
     private record Span(int start, int end) {
         static Span of(ASTNode node) { return new Span(node.getStartPosition(), node.getStartPosition() + node.getLength()); }
+        boolean selected(int offset, int length) {
+            return length == 0 ? offset >= start && offset < end : offset < end && (long) offset + length > start;
+        }
     }
     private record Helper(MethodDeclaration method, VariableDeclarationFragment result, List<Statement> effects,
             List<Statement> computation, Set<String> parameters) { }
@@ -64,8 +66,22 @@ public final class JavaEffectPreservingReuse {
      * and binary classpaths are bound by the existing structural Apply/Undo freshness checks. */
     public static Optional<Proposal> analyze(Map<String, String> sources, String unitName,
             List<String> classpath, int targetJava, OptimizationBudget budget, IProgressMonitor monitor) {
+        return analyze(sources, unitName, classpath, targetJava, -1, 0, budget, monitor);
+    }
+
+    /** Return the first source-proved proposal whose caller or helper intersects the
+     * half-open selection (zero length denotes a cursor). Offset {@code -1}, length
+     * {@code 0} keeps whole-file first-candidate behavior. Filtering happens before
+     * input/ownership proof and replay; rejected pairs never receive a fresh budget.
+     */
+    public static Optional<Proposal> analyze(Map<String, String> sources, String unitName,
+            List<String> classpath, int targetJava, int selectionOffset, int selectionLength,
+            OptimizationBudget budget, IProgressMonitor monitor) {
         String source = sources.get(unitName);
         if (source == null) throw new IllegalArgumentException("REUSE_UNIT_MISSING"); //$NON-NLS-1$
+        require(selectionOffset >= -1 && selectionLength >= 0 && (selectionOffset != -1 || selectionLength == 0)
+            && selectionOffset <= source.length() && (selectionOffset < 0 || (long) selectionOffset + selectionLength <= source.length()),
+            "REUSE_SELECTION_RANGE"); //$NON-NLS-1$
         var work = new JavaValueSourceSummary.Work(budget.maximumWork(),
                 java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(budget.timeoutMillis()),
                 () -> monitor != null && monitor.isCanceled(), System::nanoTime);
@@ -104,6 +120,10 @@ public final class JavaEffectPreservingReuse {
                     try {
                         var first = calls.get(i); var later = calls.get(j);
                         require(first.block() == later.block(), "REUSE_CONTROL_FLOW"); //$NON-NLS-1$
+                        var caller = (MethodDeclaration) first.block().getParent();
+                        var selections = List.of(Span.of(caller), Span.of(helper.method()));
+                        work.charge(selections.size());
+                        if (selectionOffset >= 0 && selections.stream().noneMatch(span -> span.selected(selectionOffset, selectionLength))) continue;
                         var firstInputs = inputs(first, helper, later.call().getStartPosition(), work);
                         var secondInputs = inputs(later, helper, later.call().getStartPosition(), work);
                         require(firstInputs.equals(secondInputs), "REUSE_INPUT_VERSION"); //$NON-NLS-1$
@@ -123,7 +143,6 @@ public final class JavaEffectPreservingReuse {
                         work.charge(generated.length());
                         replay(helper, parse(generated, unitName, root, classpath, targetJava, boundedMonitor), ast, work);
                         var replacements = new HashMap<>(sources); replacements.put(unitName, generated);
-                        var caller = (MethodDeclaration) first.block().getParent();
                         String helperName = freshName(ast, helper.method().getName() + "Shared", work); //$NON-NLS-1$
                         var oldTarget = symbol(helper.method().resolveBinding());
                         var parameters = new ArrayList<>(oldTarget.parameters()); parameters.add("byte[]"); //$NON-NLS-1$
@@ -137,7 +156,7 @@ public final class JavaEffectPreservingReuse {
                         var plan = JavaStructuralRewritePlan.verify(sources, replacements, classpath, targetJava,
                                 expected, boundedMonitor, work::charge);
                         work.check();
-                        return Optional.of(new Proposal(plan, proof, work, List.of(Span.of(caller), Span.of(helper.method())),
+                        return Optional.of(new Proposal(plan, proof, work, selections,
                                 numericKinds(helper, work)));
                     } catch (IllegalArgumentException unavailable) { work.check(); }
                 }

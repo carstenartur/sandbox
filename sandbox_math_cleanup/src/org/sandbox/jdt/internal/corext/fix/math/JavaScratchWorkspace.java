@@ -56,8 +56,7 @@ public final class JavaScratchWorkspace {
         public void inspectionWork(long amount) { account.charge(amount); }
         public boolean selected(int offset, int length) {
             if (offset < 0 || length < 0) return false;
-            return selections.stream().anyMatch(span -> length == 0 ? offset >= span.start() && offset < span.end()
-                : offset < span.end() && (long) offset + length > span.start());
+            return selections.stream().anyMatch(span -> span.selected(offset, length));
         }
         public JavaStructuralRewritePlan verify(Map<String, String> sources, String unit, List<String> classpath,
                 int targetJava, IProgressMonitor monitor) {
@@ -88,6 +87,17 @@ public final class JavaScratchWorkspace {
 
     /** Discover against the resolved project AST. All proofs and scans debit one request budget. */
     public static Analysis discover(CompilationUnit ast, String source, OptimizationBudget budget, IProgressMonitor monitor) {
+        return discover(ast, source, -1, 0, budget, monitor);
+    }
+
+    /** Discover the first independently verified workspace intersecting the selection.
+     * Offset {@code -1}, length {@code 0} requests the first whole-file candidate; a
+     * concrete selection is half-open, with a zero length denoting the cursor.
+     * Unselected opportunities are skipped before borrower proof and emission.
+     */
+    public static Analysis discover(CompilationUnit ast, String source, int selectionOffset, int selectionLength,
+            OptimizationBudget budget, IProgressMonitor monitor) {
+        selection(source, selectionOffset, selectionLength);
         long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(budget.timeoutMillis());
         var work = new CertificateWork(new IterationLimits(budget.maximumWork(), budget.maximumStates(), budget.timeoutMillis()),
             () -> monitor != null && monitor.isCanceled());
@@ -121,7 +131,7 @@ public final class JavaScratchWorkspace {
                 for (var allocation : opportunities) {
                     work.charge(1);
                     try {
-                        var candidate = prepare(type, allocation, source, budget, work, deadline, monitor);
+                        var candidate = prepare(type, allocation, source, selectionOffset, selectionLength, budget, work, deadline, monitor);
                         if (candidate != null) return new Analysis(Optional.of(candidate), "VERIFIED", work.used()); //$NON-NLS-1$
                     } catch (IllegalArgumentException unsupported) { /* Another allocation can still be eligible. */ }
                 }
@@ -137,11 +147,18 @@ public final class JavaScratchWorkspace {
     /** Headless discovery uses the same resolved source consumer as the native Quick Assist. */
     public static Analysis analyze(Map<String, String> sources, String unit, List<String> classpath, int targetJava,
             OptimizationBudget budget, IProgressMonitor monitor) {
+        return analyze(sources, unit, classpath, targetJava, -1, 0, budget, monitor);
+    }
+
+    /** Selection-aware headless entry with the same account, deadline and whole-file convention as discovery. */
+    public static Analysis analyze(Map<String, String> sources, String unit, List<String> classpath, int targetJava,
+            int selectionOffset, int selectionLength, OptimizationBudget budget, IProgressMonitor monitor) {
         long start = System.nanoTime(), preparation = 1;
         if (monitor != null && monitor.isCanceled()) throw new org.eclipse.core.runtime.OperationCanceledException();
         if (sources.size() > 24) return new Analysis(Optional.empty(), "SCRATCH_SOURCE_LIMIT", 0); //$NON-NLS-1$
         String selectedSource = sources.get(unit);
         if (selectedSource == null) return new Analysis(Optional.empty(), "SCRATCH_UNIT_NOT_FOUND", 0); //$NON-NLS-1$
+        selection(selectedSource, selectionOffset, selectionLength);
         long characters = 0;
         for (String text : sources.values()) {
             characters += text.length();
@@ -177,7 +194,7 @@ public final class JavaScratchWorkspace {
             if (remainingTime < 1) return new Analysis(Optional.empty(), "TIME_LIMIT", preparation); //$NON-NLS-1$
             var remaining = new OptimizationBudget(budget.maximumWork() - preparation, budget.maximumStates(),
                 budget.maximumCandidates(), remainingTime);
-            var result = discover(ast, selectedSource, remaining, monitor);
+            var result = discover(ast, selectedSource, selectionOffset, selectionLength, remaining, monitor);
             return new Analysis(result.candidate(), result.reason(), preparation + result.work());
         } catch (IOException failure) { throw new UncheckedIOException(failure);
         } finally {
@@ -188,7 +205,7 @@ public final class JavaScratchWorkspace {
     }
 
     private static Candidate prepare(TypeDeclaration type, VariableDeclarationFragment variable, String source,
-            OptimizationBudget budget, CertificateWork work, long deadline, IProgressMonitor monitor) {
+            int selectionOffset, int selectionLength, OptimizationBudget budget, CertificateWork work, long deadline, IProgressMonitor monitor) {
         if (!(variable.getParent() instanceof VariableDeclarationStatement allocation) || allocation.fragments().size() != 1
                 || !(allocation.getParent() instanceof Block body) || !(body.getParent() instanceof MethodDeclaration leaf)
                 || !Modifier.isPrivate(leaf.getModifiers()) || leaf.isConstructor()
@@ -239,6 +256,14 @@ public final class JavaScratchWorkspace {
         }
         if (!repeated) return null;
         MethodDeclaration entry = entries.iterator().next();
+        var selections = new ArrayList<Span>();
+        selections.add(new Span(entry.getStartPosition(), entry.getStartPosition() + entry.getLength()));
+        for (String identity : migrated) {
+            work.charge(1); var method = methods.get(identity);
+            selections.add(new Span(method.getStartPosition(), method.getStartPosition() + method.getLength()));
+        }
+        work.charge(selections.size());
+        if (selectionOffset >= 0 && selections.stream().noneMatch(span -> span.selected(selectionOffset, selectionLength))) return null;
         // A borrower cannot call a migrated method while its workspace is live, even indirectly.
         for (var call : calls) if (enclosing(call) == leaf && migrated.contains(key(call.resolveMethodBinding())))
             throw JavaScratchAccess.unavailable();
@@ -323,16 +348,19 @@ public final class JavaScratchWorkspace {
             generated.replace(edit.start(), edit.start() + edit.length(), edit.text());
             previous = edit.start();
         }
-        var selections = new ArrayList<Span>();
-        selections.add(new Span(entry.getStartPosition(), entry.getStartPosition() + entry.getLength()));
-        for (String identity : migrated) {
-            var method = methods.get(identity);
-            selections.add(new Span(method.getStartPosition(), method.getStartPosition() + method.getLength()));
-        }
         return new Candidate(source, generated.toString(), expected, initialization, selections, element, work, deadline);
     }
 
-    private record Span(int start, int end) {}
+    private record Span(int start, int end) {
+        boolean selected(int offset, int length) {
+            return length == 0 ? offset >= start && offset < end : offset < end && (long) offset + length > start;
+        }
+    }
+    private static void selection(String source, int offset, int length) {
+        if (offset < -1 || length < 0 || offset == -1 && length != 0 || offset > source.length()
+                || offset >= 0 && (long) offset + length > source.length())
+            throw new IllegalArgumentException("SCRATCH_SELECTION_RANGE"); //$NON-NLS-1$
+    }
     private record Edit(int start, int length, String text) {}
     private static void append(List<Edit> edits, List<?> values, int emptyPosition, String value) {
         if (values.isEmpty()) edits.add(new Edit(emptyPosition, 0, value));

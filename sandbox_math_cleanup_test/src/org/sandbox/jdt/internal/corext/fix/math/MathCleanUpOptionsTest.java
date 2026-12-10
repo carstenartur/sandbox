@@ -154,6 +154,13 @@ class MathCleanUpOptionsTest {
   assertThrows(UnsupportedOperationException.class,()->value.kinds().clear());assertThrows(UnsupportedOperationException.class,()->value.exclusions().clear());
   for(String pattern:List.of("[","a;;b","a;","a\nb")) assertThrows(IllegalArgumentException.class,()->MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.EXCLUSIONS,pattern),17));
  }
+ @Test void exclusionsUseTheCompleteProjectPathForEveryProposalKind() {
+  var path=java.nio.file.Path.of("Project","src","example","Computation.java").toAbsolutePath();
+  assertFalse(MathCleanUpOptions.defaults(17).excludes(path));
+  for(String pattern:List.of("**/Computation.java","**/example/**","**/Project/src/**"))
+   assertTrue(MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.EXCLUSIONS,pattern),17).excludes(path),pattern);
+  assertFalse(MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.EXCLUSIONS,"**/other/**"),17).excludes(path));
+ }
  @Test void underflowIsExplicitlyUnsupportedAndOtherCleanupKeysAreAllowed() {
   var failure=assertThrows(IllegalArgumentException.class,()->MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.UNDERFLOW,"true"),17));assertTrue(failure.getMessage().contains("UNSUPPORTED_UNDERFLOW_POLICY"));
   var options=assertDoesNotThrow(()->MathCleanUpOptions.parse(Map.of("cleanup.unrelated","true",MathCleanUpOptions.UNDERFLOW,"false"),17));assertFalse(options.enabled());

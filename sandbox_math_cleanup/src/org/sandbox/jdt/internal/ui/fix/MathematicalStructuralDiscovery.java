@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Carsten Hammer. SPDX-License-Identifier: EPL-2.0 */
 package org.sandbox.jdt.internal.ui.fix;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
@@ -27,6 +28,8 @@ final class MathematicalStructuralDiscovery {
 
     static Result discover(CompilationUnit ast, String source, ICompilationUnit unit,
             MathCleanUpOptions options, int offset, int length, IProgressMonitor monitor) throws CoreException {
+        if (options.excludes(Path.of(unit.getPath().toPortableString())))
+            return new Result(Optional.empty(), "EXCLUDED_FILE: File excluded by mathematics profile"); //$NON-NLS-1$
         if (!options.mathematicalOptIn() || options.workBudget() < PROVIDERS.size()) return new Result(Optional.empty(), ""); //$NON-NLS-1$
         // Providers share the reserved allowance; adding a provider cannot multiply the search budget.
         var values = new HashMap<>(options.toMap());
@@ -53,8 +56,8 @@ final class MathematicalStructuralDiscovery {
         // The current effect API qualifies a closed source unit against the running JDK only. Project
         // dependencies fail closed; this does not scan or borrow an unbudgeted binary classpath.
         var proposal = JavaEffectPreservingReuse.analyze(Map.of(path, source), path, List.of(), options.targetJava(),
-            options.optimizationBudget(options.workBudget()), monitor);
-        if (proposal.isEmpty() || !proposal.orElseThrow().selected(offset, length)) return Optional.empty();
+            offset, length, options.optimizationBudget(options.workBudget()), monitor);
+        if (proposal.isEmpty()) return Optional.empty();
         var candidate = proposal.orElseThrow();
         if (!options.kinds().containsAll(candidate.numericKinds())) return Optional.empty();
         return Optional.of(MathematicalStructuralChange.preview("Reuse primitive byte computation and retain checks", //$NON-NLS-1$
@@ -63,10 +66,10 @@ final class MathematicalStructuralDiscovery {
 
     private static Optional<MathematicalStructuralChange> scratch(CompilationUnit ast, String source, ICompilationUnit unit,
             MathCleanUpOptions options, int offset, int length, IProgressMonitor monitor) throws CoreException {
-        var result = JavaScratchWorkspace.discover(ast, source, options.optimizationBudget(options.workBudget()), monitor);
+        var result = JavaScratchWorkspace.discover(ast, source, offset, length, options.optimizationBudget(options.workBudget()), monitor);
         if (List.of("WORK_LIMIT", "TERM_LIMIT", "TIME_LIMIT", "CANCELLED").contains(result.reason())) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
             throw new de.regelsuche.math.algorithms.certificates.CertificateWork.Stop(result.reason());
-        if (result.candidate().isEmpty() || !result.candidate().orElseThrow().selected(offset, length)) return Optional.empty();
+        if (result.candidate().isEmpty()) return Optional.empty();
         if (options.kinds().stream().noneMatch(kind -> kind.name().equalsIgnoreCase(result.candidate().orElseThrow().elementType())))
             return Optional.empty();
         String path = unit.getPath().removeFirstSegments(1).toPortableString();

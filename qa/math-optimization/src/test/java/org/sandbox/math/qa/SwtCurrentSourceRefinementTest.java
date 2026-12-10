@@ -38,21 +38,30 @@ import de.regelsuche.sdk.optimization.*;
 /** Network corpus gate, explicitly separate from the unchanged SWT 3.135.0 default baseline. */
 @EnabledIfSystemProperty(named="sandbox.math.swt.current",matches="true")
 class SwtCurrentSourceRefinementTest {
-    private static final String COMMIT="221d1de66c33292400c91cbd17e3121f72b04ea3";
+    private static final String COMMIT="16080ee4c2ef7af8d1bb9369a2e0e8062b5145d0";
     private static final String REMOTE="https://github.com/eclipse-platform/eclipse.platform.swt.git";
-    private static final String P2="https://download.eclipse.org/eclipse/updates/4.42-I-builds/I20261029-2300/plugins/";
-    private static final String VERSION="3.136.0.v20261029-1803";
+    private static final String P2="https://download.eclipse.org/eclipse/updates/4.42/R-4.42-202611252300/plugins/";
+    private static final String VERSION="3.136.0.v20261118-0924";
     private static final List<String> CLASSES=List.of("graphics/ImageData", "custom/StyledTextRenderer",
             "internal/image/JPEGDecoder", "internal/image/JPEGFileFormat", "internal/image/PNGFileFormat", "internal/image/TIFFDirectory");
     @TempDir Path temporary;
 
     @Test @Timeout(180) void exactUpstreamSourcesCompileExecuteAndUndoThroughOrdinaryApply() throws Exception {
-        Path binary=acquire("org.eclipse.swt.gtk.linux.x86_64_"+VERSION+".jar","6c2b69d1c2096d9915df958536aeb6a7efec8210901e3b54b322d8423dbf0119");
-        Path sources=acquire("org.eclipse.swt.gtk.linux.x86_64.source_"+VERSION+".jar","7bbb0b52c43152f2b8c1faeee458f1e24fb04f8a9d516c3409cd509e6415dcbc");
-        String ref="refs/heads/master";
+        Path binary=acquire("org.eclipse.swt.gtk.linux.x86_64_"+VERSION+".jar","a73f7cad59709a06e86fe2f3352a341fd7199e7d2f76848c9629999389fb61c9");
+        Path sources=acquire("org.eclipse.swt.gtk.linux.x86_64.source_"+VERSION+".jar","5fd0cf0ade225d3bf8833d221c38fb7a63b9e6c13c84f9f542aab00a797ba065");
+        String ref="refs/tags/R4_42";
+        URI sourceRemote = URI.create(REMOTE);
+        String mirror = System.getProperty("sandbox.math.swt.sourceMirror");
+        if (mirror != null) {
+            Path mirrorPath = Path.of(mirror);
+            try (var git = Git.open(mirrorPath.toFile())) {
+                assertEquals(REMOTE, git.getRepository().getConfig().getString("remote", "origin", "url"));
+            }
+            sourceRemote = mirrorPath.toUri();
+        }
         var originals=new LinkedHashMap<String,String>();
         Path sourceRoot=Files.createDirectories(temporary.resolve("sourcepath"));
-        try(var checkout=PinnedGitRepository.cloneAtCommit(temporary.resolve("checkout"),URI.create(REMOTE),ref,COMMIT);
+        try(var checkout=PinnedGitRepository.cloneAtCompact(temporary.resolve("checkout"),sourceRemote,ref,COMMIT);
                 var archive=new JarFile(sources.toFile())) {
             assertEquals(COMMIT,checkout.headCommit());
             System.out.printf("SWT_CURRENT upstream=%s ref=%s commit=%s%n",REMOTE,ref,COMMIT);
@@ -79,9 +88,12 @@ class SwtCurrentSourceRefinementTest {
             System.out.printf("SWT_CURRENT wholeFile=%s regions=%d accepted=%d parseErrors=0 source=%s generated=%s%n",entry.getKey(),
                     new JavaComputationExtractor().extractRuntime(ast,entry.getValue(),options()).regions().size(),result.replacements().size(),
                     hash(entry.getValue().getBytes(StandardCharsets.UTF_8)),hash(generated.get(entry.getKey()).getBytes(StandardCharsets.UTF_8)));
-            if(!entry.getKey().contains("ImageData") && !entry.getKey().contains("JPEGDecoder"))
+            boolean canonical = entry.getKey().endsWith("JPEGFileFormat.java") || entry.getKey().endsWith("StyledTextRenderer.java");
+            if (canonical) assertFalse(result.changed(), "Release sources already contain the checked canonical forms");
+            else if(!entry.getKey().contains("ImageData") && !entry.getKey().contains("JPEGDecoder"))
                 assertTrue(result.changed(),"Required ordinary whole-file positive: "+entry.getKey());
             scan.add(Map.of("entry",entry.getKey(),"accepted",result.replacements().size(),"evidence",result.evidence(),
+                    "coverage",canonical ? "upstream-canonical" : result.changed() ? "generated-refinement" : "unchanged-control",
                     "sourceSha256",hash(entry.getValue().getBytes(StandardCharsets.UTF_8)),
                     "generatedSha256",hash(generated.get(entry.getKey()).getBytes(StandardCharsets.UTF_8))));
             if (entry.getKey().endsWith("JPEGFileFormat.java")) {
@@ -93,9 +105,7 @@ class SwtCurrentSourceRefinementTest {
                 assertTrue(generated.get(entry.getKey()).contains("int lengthDirectory = 2 + 12 * numberEntries + 4;"));
                 assertFalse(generated.get(entry.getKey()).contains("int startG = _math"),generated.get(entry.getKey()));
             }
-            if(entry.getKey().endsWith("StyledTextRenderer.java"))
-                assertTrue(result.evidence().stream().anyMatch(e->e.sourceNumericBranch()!=null
-                        && e.original().contains("newVerticalScrollOffset")),"Ordinary Apply must replay the redundant renderer assignment branch");
+            if(entry.getKey().endsWith("StyledTextRenderer.java")) assertCanonicalRenderer(ast);
         }
         try(var before=new IsolatedSwt(compile(originals,binary),binary); var after=new IsolatedSwt(compile(generated,binary),binary)) {
             for(String relative:CLASSES) {
@@ -156,7 +166,7 @@ class SwtCurrentSourceRefinementTest {
         assertThrows(IllegalArgumentException.class,selected::newEdit,"Stale SWT.error source must reject Apply");
     }
 
-    private static void assertRightFactoredJpegIndex(CompilationUnit unit, String methodName, String indexName) {
+    static void assertRightFactoredJpegIndex(CompilationUnit unit, String methodName, String indexName) {
         var type = assertInstanceOf(TypeDeclaration.class, unit.types().getFirst());
         var method = Arrays.stream(type.getMethods())
                 .filter(candidate -> candidate.getName().getIdentifier().equals(methodName))
@@ -178,6 +188,35 @@ class SwtCurrentSourceRefinementTest {
         assertFalse(product.hasExtendedOperands(), methodName);
         var factor = assertInstanceOf(SimpleName.class, product.getRightOperand(), methodName);
         assertEquals("DCTSIZE", factor.getIdentifier(), methodName);
+    }
+
+    /** R4_42 already removed the redundant scroll branch; require its exact replacement AST. */
+    static void assertCanonicalRenderer(CompilationUnit unit) {
+        var values = new ArrayList<Expression>();
+        unit.accept(new ASTVisitor() {
+            @Override public boolean visit(MethodDeclaration method) {
+                if (!method.getName().getIdentifier().equals("getTextLayout")) return false;
+                method.accept(new ASTVisitor() {
+                    @Override public boolean visit(VariableDeclarationFragment variable) {
+                        if (variable.getName().getIdentifier().equals("newVerticalScrollOffset")) values.add(variable.getInitializer());
+                        return true;
+                    }
+                    @Override public boolean visit(Assignment assignment) {
+                        if (assignment.getLeftHandSide().toString().equals("newVerticalScrollOffset")) values.add(assignment.getRightHandSide());
+                        return true;
+                    }
+                });
+                return false;
+            }
+        });
+        assertEquals(1, values.size(), "Exactly one unconditional canonical scroll calculation must remain");
+        var difference = assertInstanceOf(InfixExpression.class, values.getFirst());
+        assertEquals(InfixExpression.Operator.MINUS, difference.getOperator()); assertFalse(difference.hasExtendedOperands());
+        assertEquals("topIndexY", assertInstanceOf(SimpleName.class, difference.getRightOperand()).getIdentifier());
+        var product = assertInstanceOf(InfixExpression.class, difference.getLeftOperand());
+        assertEquals(InfixExpression.Operator.TIMES, product.getOperator()); assertFalse(product.hasExtendedOperands());
+        assertEquals("topIndex", assertInstanceOf(SimpleName.class, product.getLeftOperand()).getIdentifier());
+        assertEquals("lineHeight", assertInstanceOf(SimpleName.class, product.getRightOperand()).getIdentifier());
     }
 
     private void pixels(ClassLoader before,ClassLoader after) throws Exception {

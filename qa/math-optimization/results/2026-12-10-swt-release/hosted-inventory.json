@@ -1,0 +1,22 @@
+{
+  "baseline": {
+    "reportFiles": 187,
+    "tests": 5163,
+    "passed": 4578,
+    "skipped": 585,
+    "failures": 0,
+    "errors": 0
+  },
+  "migrated": {
+    "reportFiles": 187,
+    "tests": 5163,
+    "passed": 4578,
+    "skipped": 585,
+    "failures": 0,
+    "errors": 0
+  },
+  "unexpectedMissing": [],
+  "unexpectedAdded": [],
+  "problems": [],
+  "result": "PASS"
+}

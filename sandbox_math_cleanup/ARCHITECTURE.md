@@ -79,6 +79,24 @@ freshness transaction and cancellation monitor. The background cache continues
 to bind selection, source, compiler environment and profile; disabling consent
 after preview blocks Apply and Redo. This provider is not a save action.
 
+Both structural providers receive the actual selection during discovery. An
+earlier independent opportunity outside that selection is skipped before its
+borrower/ownership proof, emission and replay, so it cannot hide a later caller
+or recursive workspace family. All scans still use the same request account
+and deadline. A zero-length selection denotes the cursor and concrete ranges
+are half-open. The compatible headless overloads without selection, or the
+explicit pair `offset=-1, length=0`, request one whole-file candidate. Whole-file
+discovery deliberately keeps the existing provider priority (scratch, then
+effects) and the first verified source opportunity of that provider; it does
+not combine independent changes or reset budgets to enumerate the file. A
+subsequent analysis after Apply may find the next opportunity. The normal
+profile, exclusion and freshness checks still apply to every selected proposal.
+
+Ordinary analysis and structural discovery apply the same configured file globs
+to the complete project path. An excluded file yields no structural proposal,
+and changing those exclusions after preview invalidates Apply and Redo through
+the existing profile check.
+
 ## Public power loops with observable operations
 
 `JavaOrderedPowerOptimizer` specializes the control of a source-recognized binary
@@ -122,12 +140,59 @@ bindings before selecting the plan. The emitted guard checks the inferred
 modulus and operand types. An original-path fallback preserves other moduli
 and partially initialized classes.
 
-The quadratic projection uses the same Regelsuche verifier for the two
-components of the audited Bouncy Castle G2 field implementation. It checks the
-source receipts, rebuilds the factor from the emitted literal, and retains
-one inversion with its original exceptional behavior. Both projections
-recheck their bindings and coefficients after combined Apply. Measured
-allocation and elapsed time are recorded in the integration PR.
+Generated mathematical contract metadata extends an existing Javadoc when one
+is present. An undocumented method instead receives an ordinary leading block
+comment; the cleanup does not invent API tags or introduce missing
+`@param`/`@return`/`@throws` diagnostics. The unchanged strict diagnostic replay
+and nonempty native validation edit still apply. Tail transfer accounts for
+the shifted declaration offset, and repeated native cleanup reads the associated
+leading comment when protecting a previously transferred frame contract.
+
+`JavaValueDenominatorOptimizer` is the general quadratic projection. The normal
+`MathematicalAnalysis` path (Quick Assist, explicit cleanup and CLI analysis)
+admits a closed final value with two private final `BigInteger` components,
+source-proved pure accessors/factory, canonical direct `mod(p)` arithmetic and a
+norm-based inverse. Names, packages and whole-file hashes supply no algebraic
+law. `JavaQuadraticValueSource` reuses the bounded value session, algebra and
+inverse checkers and independently binds multiplication, addition and the
+inverse operand to `(Z/pZ)[u]/(u²+1)`. It currently requires the existing public
+source-proved unit value and a square method forwarding to multiplication.
+
+The first source form is a private two-argument Horner loop over literal,
+unescaped coefficient arrays and a final six-local/two-output rational block.
+Regelsuche infers and verifies `Dx = H²` and `Dy = H³` from those coefficients.
+The generated path checks canonical exact `BigInteger` operands, static facts,
+and the actual coefficient cells: cyclic class initialization must not turn a
+historically captured null into an assumed constant. It evaluates `H` and
+requires `gcd(H.real² + H.imaginary², p) = 1` before replacing two inversions
+with one inverse, its square and its cube. This also handles composite moduli
+without assuming primality. Roots, other non-units, nulls, scalar subclasses
+and out-of-range operands use the byte-exact original block. The prefix stays
+in place; guards and speculative arithmetic are source-proved pure and total
+under their checked conditions. Mathematical mode's existing component
+identity/allocation-failure contract applies; no new caller ownership contract
+is inferred. Fresh outer value wrappers remain observable as before.
+
+Independent replay reconstructs the emitted coefficients and slot schedule,
+rechecks source laws, bindings, guards, numerators, outputs and fallback, and
+invokes the shared denominator verifier again. Discovery, preparation,
+generated-source validation and combined Apply share one work counter and
+deadline. Dependency changes invalidate the ordinary Apply checkpoint.
+`JavaValueDenominatorTest` uses independent renamed value classes, different
+moduli/degrees, direct polynomial evaluation with exhaustive inverse lookup,
+cyclic initialization, source/plan mutation and exceptional fallback cases.
+This general candidate is explicitly labelled **runtime unassessed**; its
+guards and allocations require measurement on the complete intended workload.
+
+The older `JavaQuadraticDenominatorOptimizer` remains a separate **legacy
+fallback** for the previously audited Bouncy Castle G2 source receipts. Its
+existing behavior is retained; its class/source whitelist is not evidence that
+arbitrary field implementations qualify. General Barrett and Montgomery
+implementations still need independent source proofs of reduction ranges,
+correction steps and representation invariants (including limb bounds where
+applicable). Deleting the legacy hashes or recognizing method names would not
+provide those proofs. Both quadratic paths recheck emitted source after
+combined Apply; measurements of the legacy case do not qualify the new path.
 
 ## Native tail and converter transaction
 

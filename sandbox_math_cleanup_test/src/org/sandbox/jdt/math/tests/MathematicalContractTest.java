@@ -45,7 +45,8 @@ class MathematicalContractTest {
         assertTrue(generated.contains("1073741823"), generated);
         assertTrue(generated.contains("-2147483648"), generated);
         assertTrue(generated.contains("2147483647"), generated);
-        assertTrue(generated.contains("/**"), generated);
+        assertTrue(generated.contains("/*"), generated);
+        assertFalse(generated.contains("/**"), "Undocumented methods receive ordinary metadata, not an incomplete API Javadoc");
         assertFalse(analyze(generated, true).changed());
         MathTestSupport.parse(generated);
         undo.apply(document);

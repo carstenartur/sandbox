@@ -25,7 +25,6 @@ import de.regelsuche.sdk.optimization.OptimizationResult.NoImprovement;
 import de.regelsuche.sdk.optimization.RuntimeObligations.GuardKind;
 import de.regelsuche.sdk.optimization.VerificationResult.Verified;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.FileSystems;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -286,11 +285,9 @@ public final class MathematicalAnalysis {
 
          Path path = Path.of(ast.getJavaElement().getPath().toPortableString());
 
-         for (String exclusion : options.exclusions()) {
-            if (FileSystems.getDefault().getPathMatcher("glob:" + exclusion).matches(path)) {
-               diagnostics.add(new MathematicalAnalysis.Diagnostic("EXCLUDED_FILE", "File excluded by mathematics profile", 0, 0));
-               return new MathematicalAnalysis.Analysis(replacements, diagnostics, sourceDigest, compilerOptions);
-            }
+         if (options.excludes(path)) {
+            diagnostics.add(new MathematicalAnalysis.Diagnostic("EXCLUDED_FILE", "File excluded by mathematics profile", 0, 0));
+            return new MathematicalAnalysis.Analysis(replacements, diagnostics, sourceDigest, compilerOptions);
          }
       }
 
@@ -363,6 +360,9 @@ public final class MathematicalAnalysis {
       }
       JavaRationalDenominatorOptimizer.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
             compilerOptions, environment, replacements, evidence, diagnostics, valueWork);
+      JavaValueDenominatorOptimizer.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
+            compilerOptions, environment, replacements, evidence, diagnostics, valueWork, documentation);
+      // Retain the separately qualified legacy projection until its reduction source laws are generic.
       JavaQuadraticDenominatorOptimizer.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
             compilerOptions, environment, replacements, evidence, diagnostics, valueWork);
       JavaGuardedFieldOptimizer.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
@@ -1035,7 +1035,7 @@ public final class MathematicalAnalysis {
                remainingWork -= valueWork.used - before;
             }
             if (evidence.stream().anyMatch(region -> JavaRationalDenominatorOptimizer.isRegion(region)
-                  || JavaQuadraticDenominatorOptimizer.isRegion(region) || JavaByteFieldPowerOptimizer.isRegion(region)
+                  || JavaQuadraticDenominatorOptimizer.isRegion(region) || JavaValueDenominatorOptimizer.isRegion(region) || JavaByteFieldPowerOptimizer.isRegion(region)
                   || JavaComputedBytePacking.isRegion(region))) {
                valueWork.charge(Math.max(0, valueWork.remaining() - Math.max(0, remainingWork)));
                long beforeDenominatorReplay = valueWork.used;
@@ -1050,6 +1050,8 @@ public final class MathematicalAnalysis {
                      JavaRationalDenominatorOptimizer.verifyCombined(combinedAst, combined.get(), region, allEdits, options, valueWork);
                   if (JavaQuadraticDenominatorOptimizer.isRegion(region))
                      JavaQuadraticDenominatorOptimizer.verifyCombined(combinedAst, combined.get(), region, allEdits, valueWork);
+                  if (JavaValueDenominatorOptimizer.isRegion(region))
+                     JavaValueDenominatorOptimizer.verifyCombined(combinedAst, combined.get(), region, allEdits, options, environment, monitor, valueWork);
                }
                remainingWork -= valueWork.used - beforeDenominatorReplay;
             }

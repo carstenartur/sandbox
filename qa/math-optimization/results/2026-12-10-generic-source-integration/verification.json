@@ -1,0 +1,57 @@
+{
+  "sourceLocalCommit": "90123679080e19f082517fd765009ff471851e53",
+  "sourceTree": "2a4ffc7557065645900810176a2cc3ba9ea39362",
+  "sdkQualificationSha256": "36509040f29b3c04a80a3d00dc8110f315c5d0c2ce3bc94b9ad91d4091330f9f",
+  "sdkSourceRevision": "b751986dae5df13e0171964e988319e4030518bd",
+  "sdkJarSha256": "86c567edecd00c18f4b36dfdf747c54aeb569243e41ef85421518d2bd11f470a",
+  "headless": {
+    "reports": 185,
+    "tests": 1588,
+    "executed": 1563,
+    "skipped": 25,
+    "failures": 0,
+    "errors": 0,
+    "seconds": 353
+  },
+  "focused": {
+    "exclusions": 19,
+    "quadraticSourceAndLegacy": 7,
+    "structuralSelection": 14,
+    "metadataAndRelated": 61
+  },
+  "native": {
+    "sourceLocalCommit": "4af77092cb3c1606db02e468c40dcd2bfc29585d",
+    "sourceTree": "6e8e4b050d73a6bfac329cf198468a0c357c5c6a",
+    "modulesPassed": 9,
+    "seconds": 126,
+    "testsSkipped": true,
+    "uiTestsExecuted": false,
+    "compileInputsEqualToCombinedSource": true
+  },
+  "logs": {
+    "combined-headless.log.gz": {
+      "uncompressedSha256": "3018d759eef80b82322a9fe2e2641a76632166b0915bafad8b7e512fb2951bea",
+      "compressedSha256": "870ebd5345722c1a422ca2d25a03b00539bda717a0e618b42547bad6cb52ccbb"
+    },
+    "metadata-focus.log.gz": {
+      "uncompressedSha256": "5ec392645179938521aa6b9ae4377cf72bc90c2ac7c4d98ac4a5461875bb5faa",
+      "compressedSha256": "cc8732cecd55c0612be74adca499a0f26a317aedb325155addcc7dc7c85c3d4a"
+    },
+    "native-compile.log.gz": {
+      "uncompressedSha256": "0fde4b7ecb51b8df482c2675f6bd9f12f5d4ab7bde74cdf06c8ba4e5f0af9d5b",
+      "compressedSha256": "f321a5f259602366bcadde19c7c779c92030680c3f4be820aaae52708bac44dd"
+    },
+    "exclusions.log.gz": {
+      "uncompressedSha256": "bcfc9870eefe467bfa52251a624b58f2f7f04f4be5658f9cd9c8d8a035d24689",
+      "compressedSha256": "487dc8b82e88150f2daba1433a0646131bcd1f8c3455c78c2f4b7dc2746914d7"
+    },
+    "quadratic-source.log.gz": {
+      "uncompressedSha256": "b7378c3613e96637fd1717e5d45616b5d5c128aa6ca8006608fc39721e62c746",
+      "compressedSha256": "834304cc1697320174176c3a986c73660a0abb55087880dbe43218643655a733"
+    },
+    "structural-selection.log.gz": {
+      "uncompressedSha256": "12e9d296dcb96b5dc43843317653055cb441903345f26f7ff9627710610abca7",
+      "compressedSha256": "d8513ec56866fa8d0735d545e235a3e9bdf85a9e83a9d9fa63d7f29a6617e82f"
+    }
+  }
+}

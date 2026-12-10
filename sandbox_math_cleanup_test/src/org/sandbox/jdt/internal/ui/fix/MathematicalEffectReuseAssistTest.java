@@ -65,6 +65,15 @@ class MathematicalEffectReuseAssistTest {
                         first[0] = 99;
                         return (second[0] << 16) ^ before ^ checks;
                     }
+                    public static int runLater(int seed) {
+                        byte[] input = new byte[17];
+                        for (int i = 0; i < input.length; i++) input[i] = (byte)(i ^ seed);
+                        byte[] first = calculate(input);
+                        int before = first[0];
+                        byte[] second = calculate(input);
+                        first[0] = 99;
+                        return (second[0] << 16) ^ before ^ checks;
+                    }
                 }
                 """;
             var unit = pkg.createCompilationUnit("CheckedBytes.java", source, true, monitor);
@@ -74,7 +83,16 @@ class MathematicalEffectReuseAssistTest {
             options.put(MathCleanUpOptions.WORK_BUDGET, "2000000"); options.put(MathCleanUpOptions.MAX_STATES, "20000");
             var parser = ASTParser.newParser(AST.getJLSLatest()); parser.setSource(unit); parser.setResolveBindings(true);
             var ast = (CompilationUnit) parser.createAST(monitor);
-            int selection = source.indexOf("byte[] second");
+            int selection = source.lastIndexOf("byte[] second");
+            String untouched = source.substring(source.indexOf("public static int run"), source.indexOf("public static int runLater"));
+            for (String pattern : List.of("**/CheckedBytes.java", "**/example/**")) {
+                var excluded = new HashMap<>(options); excluded.put(MathCleanUpOptions.EXCLUSIONS, pattern);
+                var result = MathematicalStructuralDiscovery.discover(ast, source, unit,
+                    MathCleanUpOptions.parse(excluded, 17), selection, 1, monitor);
+                assertTrue(result.change().isEmpty()); assertTrue(result.diagnostic().startsWith("EXCLUDED_FILE:"));
+                assertEquals(source, unit.getSource());
+            }
+            options.put(MathCleanUpOptions.EXCLUSIONS, "**/unrelated/**");
             assertTrue(MathematicalStructuralDiscovery.discover(ast, source, unit, MathCleanUpOptions.parse(options, 17),
                 source.indexOf("void policy"), 1, monitor).change().isEmpty());
             for (var entry : Map.of(MathCleanUpOptions.MATHEMATICAL_OPT_IN, "false", MathCleanUpOptions.KINDS, "BIG_INTEGER",
@@ -108,6 +126,12 @@ class MathematicalEffectReuseAssistTest {
             preferences.put(CleanUpConstants.CLEANUP_PROFILE, "_EffectReuseAssist");
             preferences.putInt(CleanUpConstants.CLEANUP_SETTINGS_VERSION_KEY, new CleanUpProfileVersioner().getCurrentVersion());
             preferences.flush();
+            var whole = MathematicalStructuralDiscovery.discover(ast, source, unit, MathCleanUpOptions.parse(options, 17), -1, 0, monitor)
+                .change().orElseThrow();
+            var wholePreview = assertInstanceOf(CompilationUnitChange.class, whole.getChildren()[0]);
+            String wholeSource = wholePreview.getPreviewContent(monitor);
+            assertTrue(wholeSource.indexOf("calculateShared(input, first)") < wholeSource.indexOf("public static int runLater"));
+            whole.dispose();
             var assist = new MathematicalQuickAssist(); var context = new AssistContext(unit, selection, 10);
             var pending = MathematicalQuickAssist.class.getDeclaredField("pending"); pending.setAccessible(true);
             var cache = MathematicalQuickAssist.class.getDeclaredField("cache"); cache.setAccessible(true);
@@ -125,7 +149,11 @@ class MathematicalEffectReuseAssistTest {
             assertEquals(1, structural.getChildren().length);
             var preview = assertInstanceOf(CompilationUnitChange.class, structural.getChildren()[0]);
             assertTrue(preview.getPreviewContent(monitor).contains("calculateShared(input, first)"));
+            assertTrue(preview.getPreviewContent(monitor).contains(untouched));
             change.initializeValidationData(monitor);
+            preferences.put(MathCleanUpOptions.EXCLUSIONS, "**/CheckedBytes.java");
+            assertTrue(change.isValid(monitor).hasFatalError());
+            preferences.put(MathCleanUpOptions.EXCLUSIONS, "**/unrelated/**");
             preferences.put(MathCleanUpOptions.MATHEMATICAL_OPT_IN, "false");
             assertTrue(change.isValid(monitor).hasFatalError());
             preferences.put(MathCleanUpOptions.MATHEMATICAL_OPT_IN, "true");

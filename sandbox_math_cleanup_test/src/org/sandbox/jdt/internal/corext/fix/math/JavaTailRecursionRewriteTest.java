@@ -51,6 +51,26 @@ class JavaTailRecursionRewriteTest {
         }
     }
 
+    @ParameterizedTest @ValueSource(strings={JavaCore.ENABLED,JavaCore.DISABLED})
+    void ordinaryLeadingFrameMetadataKeepsTheMethodAndItsProtectedHeader(String documentation) throws Exception {
+        String before=sum(); var ast=bound(before,documentation); int offset=before.indexOf("public static");
+        var result=JavaTailRecursionRewrite.prepare(ast,before,offset,MathCleanUpOptions.parse(nativeOptions(),17),new NullProgressMonitor());
+        var plan=result.plan().orElseThrow(()->new AssertionError(result.reason()));
+        assertTrue(plan.preview().contains(" * Mathematics cleanup:")); assertFalse(plan.preview().contains("/**"));
+        var after=bound(plan.preview(),documentation); var method=((TypeDeclaration)after.types().getFirst()).getMethods()[0];
+        var inspected=new java.util.concurrent.atomic.AtomicLong();
+        assertTrue(JavaTailRecursionRewrite.hasFrameElisionNote(after,method,plan.preview(),inspected::addAndGet));
+        assertTrue(inspected.get()>0);
+        assertFalse(JavaTailRecursionRewrite.hasFrameElisionNote(ast,((TypeDeclaration)ast.types().getFirst()).getMethods()[0],before,amount->{}));
+        String adjacent=plan.preview().substring(0,plan.preview().lastIndexOf('}'))+" public static int untouched() { return 0; }}";
+        var adjacentAst=bound(adjacent,documentation);var other=((TypeDeclaration)adjacentAst.types().getFirst()).getMethods()[1];
+        assertFalse(JavaTailRecursionRewrite.hasFrameElisionNote(adjacentAst,other,adjacent,amount->{}));
+        assertThrows(IllegalStateException.class,()->JavaTailRecursionRewrite.hasFrameElisionNote(after,method,plan.preview(),
+            amount->{throw new IllegalStateException("inspection stopped");}));
+        assertInstanceOf(Block.class,NodeFinder.perform(after,plan.bodyOffset(),plan.bodyLength()));
+        compare(before,plan.preview(),new Class<?>[]{int.class,long.class},List.<Object[]>of(new Object[]{30,7L}));
+    }
+
     @Test void nativeBridgeRejectsStaleSourceMissingConsentKindsAndExhaustedWork() {
         String before=sum();var ast=bound(before);int offset=before.indexOf("public static");var values=nativeOptions();
         var stale=JavaTailRecursionRewrite.prepare(ast,before.replace("a + n","a - n"),offset,MathCleanUpOptions.parse(values,17),new NullProgressMonitor());

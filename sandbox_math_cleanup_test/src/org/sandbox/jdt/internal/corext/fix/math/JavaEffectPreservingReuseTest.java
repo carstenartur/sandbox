@@ -120,6 +120,31 @@ class JavaEffectPreservingReuseTest {
         assertThrows(IllegalArgumentException.class, () -> cancelled.inspectionWork(0));
     }
 
+    @Test void laterCallerOfTheSamePureHelperHasItsOwnSelectedProposal() throws Exception {
+        String first = SOURCE.substring(SOURCE.indexOf("public static int run"), SOURCE.lastIndexOf('}'));
+        String source = SOURCE.substring(0, SOURCE.lastIndexOf('}')) + first.replace("run(", "runLater(")
+            .replace("new byte[32]", "new byte[17]") + "}\n";
+        var sources = Map.of(UNIT, source); int offset = source.lastIndexOf("byte[] second");
+        var selected = JavaEffectPreservingReuse.analyze(sources, UNIT, List.of(), 17, offset, 0, BUDGET, null).orElseThrow();
+        assertTrue(selected.selected(offset, 0)); assertFalse(selected.selected(source.indexOf("byte[] second"), 0));
+        var changed = selected.sources().apply(sources); assertTrue(changed.get(UNIT).contains(first));
+        assertEquals(sources, selected.sources().undo(changed));
+        assertTrue(analyze(source).orElseThrow().selected(source.indexOf("byte[] second"), 0));
+        assertTrue(JavaEffectPreservingReuse.analyze(sources, UNIT, List.of(), 17, 0, source.length(), BUDGET, null)
+            .orElseThrow().selected(source.indexOf("byte[] second"), 0));
+        assertTrue(JavaEffectPreservingReuse.analyze(sources, UNIT, List.of(), 17, 0, 0, BUDGET, null).isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> JavaEffectPreservingReuse.analyze(sources, UNIT, List.of(), 17, -1, 1, BUDGET, null));
+        assertThrows(IllegalArgumentException.class, () -> selected.inspectionWork(BUDGET.maximumWork()));
+        try (var before = compile(source, "before-selection"); var after = compile(changed.get(UNIT), "after-selection")) {
+            var a = before.loadClass("sample.CheckedBytes"); var b = after.loadClass("sample.CheckedBytes");
+            for (String method : List.of("run", "runLater")) for (int fail = 0; fail <= 3; fail++) for (int seed = -16; seed < 16; seed++) {
+                a.getField("fail").setInt(null, fail); b.getField("fail").setInt(null, fail);
+                assertEquals(run(a, seed, method), run(b, seed, method));
+                assertEquals(a.getField("checks").getInt(null), b.getField("checks").getInt(null));
+            }
+        }
+    }
+
     @Test void retainedNumericKindsIncludeDeclarationsAndPromotedComputations() {
         assertEquals(Set.of(NumericKind.BYTE, NumericKind.INT), analyze(SOURCE).orElseThrow().numericKinds());
         for (var kind : List.of(NumericKind.SHORT, NumericKind.CHAR, NumericKind.LONG, NumericKind.FLOAT, NumericKind.DOUBLE)) {
@@ -161,7 +186,10 @@ class JavaEffectPreservingReuseTest {
         return new URLClassLoader(new java.net.URL[] { root.toUri().toURL() }, ClassLoader.getPlatformClassLoader());
     }
     private static Object run(Class<?> type, int seed) throws Exception {
-        try { return type.getMethod("run", int.class).invoke(null, seed); } //$NON-NLS-1$
+        return run(type, seed, "run"); //$NON-NLS-1$
+    }
+    private static Object run(Class<?> type, int seed, String method) throws Exception {
+        try { return type.getMethod(method, int.class).invoke(null, seed); }
         catch (java.lang.reflect.InvocationTargetException failure) {
             return failure.getCause().getClass().getName() + ":" + failure.getCause().getMessage(); //$NON-NLS-1$
         }
