@@ -20,7 +20,7 @@
     "successful": false,
     "stage": "AFTER_REWRITE",
     "message": "Transformed source is invalid: Java compile error at line 14: $ConstructorType cannot be resolved to a type",
-    "verifiedAt": "2026-12-09T02:15:30.648826768Z",
+    "verifiedAt": "2026-12-10T02:19:09.939530581Z",
     "verifierVersion": "9",
     "matches": 1,
     "replacements": 1

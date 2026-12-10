@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 2: The import org.eclipse.jface.wizard cannot be resolved",
-    "verifiedAt": "2026-12-09T02:15:23.659139925Z",
+    "verifiedAt": "2026-12-10T02:19:01.323700680Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
