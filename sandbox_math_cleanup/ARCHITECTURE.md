@@ -549,3 +549,14 @@ handles negative output lengths and all-null prefixes after the last block.
 The allocation and copy reduction assumes sufficient heap. The source adapter
 recompiles the complete edit and checks the generated call bindings before
 exposing it through the existing Apply and Undo flow.
+
+## Conditional scalar accumulator source API
+
+`JavaScalarAccumulator` consumes the separate Regelsuche ordered-reduction
+certificate. Its default overload refuses a candidate; an explicit stable-input
+and exclusive-output caller contract enables guarded source qualification.
+Runtime class checks bind virtual getters to inspected bodies, and malformed
+or aliased inputs keep the original fallback. See [the source obligations,
+generic tests and historical consumer reference](SCALAR_ACCUMULATORS.md).
+This API does not expand ordinary mathematical mode or automatically activate
+a new cleanup.
