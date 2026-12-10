@@ -69,6 +69,37 @@ public final class MathematicalAnalysis {
    private MathematicalAnalysis() {
    }
 
+   /** Prepares source-proved ordered traces for measurement, including large expansions
+    * rejected by automatic cleanup selection. This is not a performance recommendation.
+    */
+   public static Analysis prepareOrderedPowerCandidates(CompilationUnit ast, String source, MathCleanUpOptions options,
+         IProgressMonitor monitor, SourceEnvironment environment) {
+      Objects.requireNonNull(ast); Objects.requireNonNull(source); Objects.requireNonNull(options);
+      Map<String,String> compiler = compilerOptions(ast, environment);
+      var replacements = new ArrayList<Replacement>(); var evidence = new ArrayList<VerifiedRegion>();
+      var diagnostics = new ArrayList<Diagnostic>();
+      if (!options.enabled()) return new Analysis(replacements, diagnostics, digest(source), compiler, evidence);
+      var work = new JavaValueSourceSummary.Work(options.workBudget(), options, () -> monitor != null && monitor.isCanceled());
+      try (var context = JavaSourceContext.open(ast, source, environment, monitor, options)) {
+         if (!matchesAstSource(ast, source, compiler, options.targetJava(), work::charge, monitor))
+            throw new IllegalArgumentException("STALE_AST_SOURCE"); //$NON-NLS-1$
+         JavaOrderedPowerOptimizer.optimize(ast, source, options, monitor, -1, 0, compiler, environment,
+               replacements, evidence, diagnostics, work, true);
+         var dependencies = context.checkpoint(); dependencies.requireCurrent(); work.check();
+         var result = new Analysis(replacements, diagnostics, digest(source), compiler, evidence, List.of(), dependencies);
+         if (!replacements.isEmpty()) {
+            var document = new Document(source); var edit = result.newEdit();
+            var changes = GeneratedSourceDiagnostics.edits(edit);
+            try { edit.apply(document); } catch (BadLocationException failure) { throw new IllegalArgumentException(failure); }
+            work.charge(4L * source.length() + 4L * document.getLength());
+            var after = checkGeneratedSource(ast, source, document.get(), compiler, options.targetJava(), monitor, environment, changes);
+            for (var region : evidence)
+               JavaOrderedPowerOptimizer.verifyCombined(ast, after, document.get(), region, replacements, options, work);
+         }
+         dependencies.requireCurrent(); work.check(); return result;
+      }
+   }
+
    /**
     * One constrained fresh pass for whole primitive sums exposed by a preceding
     * verified stream fusion. Never revisits scalar expressions or generated loops.
@@ -334,6 +365,8 @@ public final class MathematicalAnalysis {
             compilerOptions, environment, replacements, evidence, diagnostics, valueWork);
       sourceContext.takeWork();
       JavaFixedPowerOptimizer.optimize(ast,source,options,monitor,selectionOffset,selectionLength,compilerOptions,environment,replacements,evidence,diagnostics,valueWork,powerCalls);
+      JavaOrderedPowerOptimizer.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
+            compilerOptions, environment, replacements, evidence, diagnostics, valueWork);
       if (selectionOffset >= 0)
          JavaValueResidueOptimizer.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
                compilerOptions, environment, replacements, evidence, diagnostics, valueWork, documentation, residueCalls);
@@ -978,6 +1011,15 @@ public final class MathematicalAnalysis {
                for (var region : evidence) if(region.fixedPower()!=null)
                   JavaFixedPowerOptimizer.verifyCombined(combinedAst,combined.get(),region,options,valueWork);
                remainingWork-=valueWork.used-beforePowerReplay;
+            }
+            if (evidence.stream().anyMatch(JavaOrderedPowerOptimizer::isRegion)) {
+               valueWork.charge(Math.max(0, valueWork.remaining() - Math.max(0, remainingWork)));
+               long beforeOrderedReplay = valueWork.used;
+               var allEdits = new ArrayList<>(replacements);
+               allEdits.addAll(analysis.documentation());
+               for (var region : evidence) if (JavaOrderedPowerOptimizer.isRegion(region))
+                  JavaOrderedPowerOptimizer.verifyCombined(ast, combinedAst, combined.get(), region, allEdits, options, valueWork);
+               remainingWork -= valueWork.used - beforeOrderedReplay;
             }
             if (evidence.stream().anyMatch(region -> region.fieldRoot() != null)) {
                valueWork.charge(Math.max(0, valueWork.remaining() - Math.max(0, remainingWork)));

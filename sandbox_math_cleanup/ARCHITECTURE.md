@@ -22,6 +22,35 @@ arithmetic. The resulting source plan can use the same native preview.
 The optional Bouncy Castle test applies the audited three-file G2 proposal
 and checks byte-exact undo of the group.
 
+## Public power loops with observable operations
+
+`JavaOrderedPowerOptimizer` specializes the control of a source-recognized binary
+power loop when local callers supply a fixed public exponent. The Regelsuche
+`OrderedPowerTrace` checker confirms the original sequence of multiplications and
+squares, including the final square. No associativity, immutable array contents,
+fresh result or total-operation premise is used. Mutable aliases and a throwing
+operation retain their original order and count. The original negative-exponent
+prefix remains first; an exact-JDK-exponent guard dispatches to the specialized
+loop, and all other arguments retain the complete original loop. Automatic
+selection caps the total generated loop bodies at 16, independently of names or
+source digests. `MathematicalAnalysis.prepareOrderedPowerCandidates` keeps the
+same proof and freshness checks while explicitly preparing larger candidates for
+measurement. Its result is not a performance recommendation.
+
+The generated source is independently decoded into counted operation runs,
+rechecked against the exponent and compared with original bindings and fallback.
+It participates in ordinary Analyze, Apply and byte-exact Undo under mathematical
+opt-in and the estimated-runtime goal. The generic budget bounds source discovery,
+at most four exponents, source emission and both replay passes. No field law or
+runtime speedup is implied. Window reassociation still requires the separate
+value-algebra proof.
+
+`JavaOrderedPowerOptimizerTest` covers mutable nonassociative operations,
+aliasing, exceptional exits, null and negative exponents, BigInteger subclasses,
+arbitrary method renaming, modified emitted calls and guards, and the automatic
+expansion limit. These are generic source controls; no library name or source
+hash grants admission.
+
 ## Common polynomial denominators
 
 The existing mathematics opt-in lets Regelsuche derive one polynomial whose
