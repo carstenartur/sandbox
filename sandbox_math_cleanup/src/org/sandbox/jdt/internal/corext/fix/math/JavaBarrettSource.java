@@ -87,7 +87,8 @@ final class JavaBarrettSource {
         expression = unwrap(expression, work);
         require(expression instanceof MethodInvocation, "BARRETT_SOURCE_CALL"); //$NON-NLS-1$
         var call = (MethodInvocation) expression; var binding = call.resolveMethodBinding();
-        require(binding != null && !binding.isRecovered() && !binding.getDeclaringClass().isFromSource()
+        if (binding == null) throw JavaValueSourceSummary.unavailable("BARRETT_SOURCE_JDK_BINDING"); //$NON-NLS-1$
+        require(!binding.isRecovered() && !binding.getDeclaringClass().isFromSource()
             && JavaValueSourceSummary.big(binding.getDeclaringClass()) && !Modifier.isStatic(binding.getModifiers())
             && binding.getName().equals(operation) && binding.getParameterTypes().length == 1 && call.arguments().size() == 1,
             "BARRETT_SOURCE_JDK_BINDING"); //$NON-NLS-1$

@@ -88,8 +88,7 @@ public final class JavaCandidateRanking implements CandidateRanking {
             if (request.goal() == OptimizationGoal.READABILITY)
                 addedLocals = Math.max(0, locals(emission.statements()) + region.arrayReads().size() - originalLocals);
         }
-        if (!source && relative && sourceEnvelope != null && sourceEnvelope.operationWork() > 0 && envelope.isPresent()
-                && envelope.orElseThrow().operationWork() > sourceEnvelope.operationWork()) {
+        if (!source && relative && sourceEnvelope != null && sourceEnvelope.operationWork() > 0 && envelope.isPresent()) {
             long candidateBoundaries = 0;
             for (var node : prepared.nodes()) {
                 work += 2;
@@ -99,6 +98,9 @@ public final class JavaCandidateRanking implements CandidateRanking {
             // A direct modular-power-to-reduced-square conversion keeps its boundary.
             // Only add this advisory penalty when the candidate also removes authored
             // modular boundaries; equal counts do not prove unchanged boundary placement.
+            // Normalize even when total word work falls: a fixed-power saving elsewhere
+            // can otherwise hide the wider operands caused by a removed reduction.
+            // The ratio may only raise the structural estimate, never grant an improvement.
             if (candidateBoundaries < sourceReductionBoundaries) {
                 work += 8; // Bounded arithmetic on at most two signed-long magnitudes.
                 operations = Math.max(operations, relativeOperationWork(sourceStructuralWork,

@@ -107,5 +107,435 @@
         "compressedLogSha256": "641128eca5436127193038bad59bedb514b1ea08be2f3a1fd930083fcb518dca"
       }
     ]
+  },
+  "sandboxConsumer": {
+    "sourceRepository": "https://github.com/carstenartur/sandbox",
+    "originalSourceLocalCommit": "d16b228d7c7ce6ed5aacc480f07acbbe2685cf5b",
+    "publishedReferenceCommitWithIdenticalOriginalTree": "8422e2ba331755648853ee36e3a68e2d65d9f6ee",
+    "originalSourceTree": "2dfb5ec3ff076aedea98654eb69c91e5d093c497",
+    "barrettNullBindingFixCommit": "0a7972e89aaf0899cc8ea6c81a5d1d99bd272de5",
+    "sourceRelativeRankingFixCommit": "8b3118d5bdd64be04ea77950a2b6bb37bd56e01e",
+    "finalTestedSourceLocalCommit": "8b3118d5bdd64be04ea77950a2b6bb37bd56e01e",
+    "finalTestedSourceTree": "463de8950ea53cfb8cec6f9aa5c814bf94285a36",
+    "sdkSourceRevision": "7fed0cdb499a0cde8b0ef9ad20c61bfde7aa4f13",
+    "sdkSourceTree": "cbdc82f7769253e079336a0ccc0f43b9b68fca5c",
+    "javaCompiler": "Temurin 25.0.5+8",
+    "maven": "3.9.16",
+    "executionAdapter": "/workspace/scratch/946b115cffd4/runtime/mvn-task",
+    "environment": {
+      "BC_M2_REPO": "/workspace/scratch/946b115cffd4/runtime/m2-sdk-general-1",
+      "JAVA_TOOL_OPTIONS": "-Djava.io.tmpdir=/workspace/scratch/946b115cffd4/runtime/generality-tmp"
+    },
+    "scope": "Standalone source-consumer tests, plus native ECJ compile/package and SpotBugs at the Barrett-fix commit. Native SWT tests were not run. No final native success or single successful final full-suite invocation is claimed.",
+    "outcome": "The final full suite has no assertion failures and one analysis timeout during shared-host contention. The entire affected scan test class passed unchanged alone. Both original failed logs and the successful replay are retained.",
+    "phases": [
+      {
+        "phase": "native-before-null-binding-fix",
+        "sourceLocalCommit": "d16b228d7c7ce6ed5aacc480f07acbbe2685cf5b",
+        "mavenArguments": [
+          "-pl",
+          "sandbox_target,sandbox_common_core,sandbox_common,sandbox_test_commons,sandbox_math_cleanup_test",
+          "-am",
+          "-DskipTests",
+          "clean",
+          "package"
+        ],
+        "result": "FAILED",
+        "spotbugsFinding": "NP_NULL_ON_SOME_PATH",
+        "findingLocation": "JavaBarrettSource.call",
+        "spotbugsBugs": 1,
+        "spotbugsAnalysisErrors": 0,
+        "rawLog": "sandbox-native-before-fix.log.gz",
+        "rawLogSha256": "c61ca375790082b17daa3ea3719f772d400707695c1f7b00b989bf3ed500f45c",
+        "compressedLogSha256": "dd49d3f6c8cd616161b22648e967664c8f460c5dcae17d671d95539bdf82d6bb"
+      },
+      {
+        "phase": "barrett-null-binding-focus",
+        "sourceContentCommittedAs": "0a7972e89aaf0899cc8ea6c81a5d1d99bd272de5",
+        "mavenArguments": [
+          "-f",
+          "qa/math-optimization/pom.xml",
+          "-Dtest=JavaBarrettSourceTest,JavaValueDenominatorTest",
+          "test"
+        ],
+        "result": "PASSED",
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "rawLog": "sandbox-null-binding-focus.log.gz",
+        "rawLogSha256": "9ecdbbfc8f3020e184c4894f279e9e631a4ed69eb3806e436b3b85bcc7b8a79b",
+        "compressedLogSha256": "dad77b554b5b2d8a0b1a3d5bd39f633f32ee698d853c2bc2567f3a11da1f592b"
+      },
+      {
+        "phase": "native-after-null-binding-fix",
+        "sourceLocalCommit": "0a7972e89aaf0899cc8ea6c81a5d1d99bd272de5",
+        "mavenArguments": [
+          "-pl",
+          "sandbox_target,sandbox_common_core,sandbox_common,sandbox_test_commons,sandbox_math_cleanup_test",
+          "-am",
+          "-DskipTests",
+          "clean",
+          "package"
+        ],
+        "result": "PASSED",
+        "reactorModules": 9,
+        "spotbugsChecks": 7,
+        "spotbugsBugs": 0,
+        "spotbugsAnalysisErrors": 0,
+        "nativeTestsExecuted": false,
+        "rawLog": "sandbox-native-after-fix.log.gz",
+        "rawLogSha256": "86381d9f71a905106fdc168b4f917d1fe821542ee61650569b49d5ab0d71af1a",
+        "compressedLogSha256": "11cd54ef4025de7c172c4bc42067277ee7159f1bb86d8ef33eeddcca084122f1"
+      },
+      {
+        "phase": "headless-before-ranking-fix",
+        "sourceLocalCommit": "0a7972e89aaf0899cc8ea6c81a5d1d99bd272de5",
+        "mavenArguments": [
+          "-f",
+          "qa/math-optimization/pom.xml",
+          "clean",
+          "test"
+        ],
+        "result": "FAILED",
+        "tests": 1594,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 25,
+        "failingTests": [
+          "BouncyCastleVersionProjectionTest.wholeFileBudgetKeepsReducedSquaresAndPreservesFourCurveProfiles",
+          "BouncyCastleBigIntegerTest.actualCurveMappingHasAVerifiedSquareAndPreservesPoints"
+        ],
+        "rawLog": "sandbox-headless-before-ranking.log.gz",
+        "rawLogSha256": "8c243e3c22334a59ce619d6b7072e74f357f97e4157f13b7d26eb88bb6043786",
+        "compressedLogSha256": "cfee542afc2a56638af5e7c492dc0a8ec6a092eaa8c1c0882b21db58a0581a65"
+      },
+      {
+        "phase": "ranking-regression-red",
+        "productionBaseCommit": "0a7972e89aaf0899cc8ea6c81a5d1d99bd272de5",
+        "sourceState": "Original production ranking with the new regression, positive control and corrected guard helper later committed in 8b3118d5bdd64be04ea77950a2b6bb37bd56e01e",
+        "mavenArguments": [
+          "-f",
+          "qa/math-optimization/pom.xml",
+          "-Dtest=JavaCandidateRankingTest",
+          "test"
+        ],
+        "result": "EXPECTED_REGRESSION_FAILURE",
+        "tests": 8,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "rawLog": "ranking-focus-before.log.gz",
+        "rawLogSha256": "e2b1f40355cc8fd3621737c2ff874758028906dcda6cb33a166c8b2d2c27e0f7",
+        "compressedLogSha256": "0d19c70abfc25e44dc6b911ef95a875b373390b8dc202fc7298ee7af7daf7c38"
+      },
+      {
+        "phase": "ranking-focus-green",
+        "sourceContentCommittedAs": "8b3118d5bdd64be04ea77950a2b6bb37bd56e01e",
+        "mavenArguments": [
+          "-f",
+          "qa/math-optimization/pom.xml",
+          "-Dtest=JavaCandidateRankingTest,BouncyCastleVersionProjectionTest,BouncyCastleBigIntegerTest,BouncyCastleFinalPreparationBudgetTest",
+          "test"
+        ],
+        "result": "PASSED",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "rawLog": "ranking-focus-after.log.gz",
+        "rawLogSha256": "4a0884ac42c05965ae9cdb8de50ea22470da5ebd7abe25dd8ac0574edfea1184",
+        "compressedLogSha256": "be10e1cb513e6d6b3244bd71967cbbf26225969526f28cca689ae2f66ce632c1"
+      },
+      {
+        "phase": "ranking-native-repeat-interrupted",
+        "sourceLocalCommit": "8b3118d5bdd64be04ea77950a2b6bb37bd56e01e",
+        "mavenArguments": [
+          "-pl",
+          "sandbox_target,sandbox_common_core,sandbox_common,sandbox_test_commons,sandbox_math_cleanup_test",
+          "-am",
+          "-DskipTests",
+          "clean",
+          "package"
+        ],
+        "result": "INTERRUPTED",
+        "exitCode": 130,
+        "reason": "Ordered Ctrl-C to relieve shared-host pressure while sandbox_common_core SpotBugs was running. This is not a successful native gate.",
+        "rawLog": "ranking-native-interrupted.log.gz",
+        "rawLogSha256": "1b18604224629d72cd3031ba0f0eb22d9ebde6a15da6ad96340c6d3ee66d49b4",
+        "compressedLogSha256": "daec892523321621f65e025d7152e06910408ee3970370924d85d18e0eaf35db"
+      },
+      {
+        "phase": "headless-after-ranking-fix",
+        "sourceLocalCommit": "8b3118d5bdd64be04ea77950a2b6bb37bd56e01e",
+        "mavenArguments": [
+          "-f",
+          "qa/math-optimization/pom.xml",
+          "clean",
+          "test"
+        ],
+        "result": "FAILED_TIMEOUT",
+        "tests": 1596,
+        "failures": 0,
+        "errors": 1,
+        "skipped": 25,
+        "failingTest": "ProjectMathScanTest.oversizedSearchRegionsRemainLocalToTheirOwnCalculations",
+        "timeoutSeconds": 5,
+        "recordedCancellationAfterMilliseconds": 46395,
+        "workBudget": 1000000,
+        "maxStates": 20000,
+        "parsedFiles": 2,
+        "rawLog": "sandbox-headless-after-ranking-timeout.log.gz",
+        "rawLogSha256": "721ee94d817a361d337e4fe15dd1ab3a0ade3403d07603a96419463a54741676",
+        "compressedLogSha256": "b71f93bbb8caa95b0829e2abca785c7066a35988296159efdd19d622a0f46210"
+      },
+      {
+        "phase": "unchanged-scan-class-replay",
+        "sourceLocalCommit": "8b3118d5bdd64be04ea77950a2b6bb37bd56e01e",
+        "mavenArguments": [
+          "-o",
+          "-f",
+          "qa/math-optimization/pom.xml",
+          "-Dtest=ProjectMathScanTest",
+          "test"
+        ],
+        "result": "PASSED",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "profileAndBudgetsChanged": false,
+        "rawLog": "sandbox-scan-replay.log.gz",
+        "rawLogSha256": "2e620a26a100ad444c4662b0d81fd1ec411007d8e1901260c149b98835a46fbc",
+        "compressedLogSha256": "af6d219d91518d4bf94e9409c4c5df2a7330e371f56119fe6429c769129b21bf"
+      }
+    ],
+    "postRunInstalledReceiptCheck": {
+      "version": "0.5.5-SNAPSHOT",
+      "sourceRevision": "7fed0cdb499a0cde8b0ef9ad20c61bfde7aa4f13",
+      "filesChecked": 15,
+      "allMatch": true,
+      "files": [
+        {
+          "artifactId": "regelsuche-core",
+          "type": "jar",
+          "sha256": "994de2afe0645315e24867bc32ab85597731cdf390b87f806bad7cf020248a29",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-egraph",
+          "type": "jar",
+          "sha256": "114f3577fd87d14a93065b871fc5e7271fa53e36b056c24041806b1407941a00",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-search",
+          "type": "jar",
+          "sha256": "e3e1220f4d68a564ab6c05daa73c5c99c1dedf04a627af0e22ea70337f7b5a0e",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-validation",
+          "type": "jar",
+          "sha256": "eb2bb7a260090829edb10e05ef45eee31c9d7ac0336a2593fcf78f3c2f27e6ad",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-measurement-core",
+          "type": "jar",
+          "sha256": "322303b5f564f80e885f3c963dd2fb92fc4d414aca965f1ce3ed8d47960ae644",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-math-algorithms",
+          "type": "jar",
+          "sha256": "64f2dc6fed0d3cc0fdee05320c9baf46a46aed3749d4ec75da8f9810d63e9fb5",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-optimization-sdk",
+          "type": "jar",
+          "sha256": "62e1b695b768a61a623802553b509825e48dd2b9cfc4b5777ce21358ec94f508",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-parent",
+          "type": "pom",
+          "sha256": "b3c7db2085202c6fcef94ff8418dc1d8ae05ee0bbc66f5f1c76383ddfbdc3076",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-core",
+          "type": "pom",
+          "sha256": "1a3c5f8a7e2db791203d87ad3ca47d656fd88c249144c0d26675507bfaf5b4d7",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-egraph",
+          "type": "pom",
+          "sha256": "8becb89790a9bd7b03b05cb505a44673f326943978d31ebe2681325e910d2b47",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-search",
+          "type": "pom",
+          "sha256": "838077976f68883c36ac2e2846a7932b59090817c39c207709200138671c1b90",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-validation",
+          "type": "pom",
+          "sha256": "76b591e8f9ca0a349e1264d5f8320c913f2295e3b209f792cff109c6a43b4501",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-measurement-core",
+          "type": "pom",
+          "sha256": "ef269c2f00a2af4db7b75a7694f5bad2150966d670785a3a2c8f6c0e83159f3f",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-math-algorithms",
+          "type": "pom",
+          "sha256": "46db604c77dd8c5e60cbaf97f4eecd2b1f4c36d24713243d1f2fc0aad04ece2f",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-optimization-sdk",
+          "type": "pom",
+          "sha256": "e0a2810b82bf64146311e66c39c0ad8db903a97f7d81a87304b313893a4727ed",
+          "matchesReceipt": true
+        }
+      ]
+    }
+  },
+  "independentMainRankingSlice": {
+    "baseCommit": "fa2da831e6595b5c93a0d4575199286337f28403",
+    "sourceLocalCommit": "aed3f977f855211a8f7e6de52d8ce3dd7409f73b",
+    "branch": "fix/source-relative-modular-ranking",
+    "sourceFilesChanged": 3,
+    "addedLines": 33,
+    "deletedLines": 3,
+    "scope": "The same generic ranking fix cherry-picked onto main. The unchanged Maven Central 0.5.4 receipt is sufficient; it does not depend on the checked-plans PR or the 7fed snapshot.",
+    "sdkSourceRevision": "40b391317f441f7b60292b67210e35767d81479c",
+    "sdkVersion": "0.5.4",
+    "distribution": "Maven Central",
+    "bootstrap": {
+      "phase": "unchanged-main-sdk-bootstrap",
+      "result": "PASSED",
+      "contractTests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "installedFilesVerified": 13,
+      "normalEntryPoint": "qa/regelsuche-sdk-bootstrap/pom.xml compile exec:java",
+      "rawLog": "ranking-main-bootstrap.log.gz",
+      "rawLogSha256": "621f13c083a722e0177433e5364c899fc7c5ed2a46341b0b08de5941088639dd",
+      "compressedLogSha256": "2eec6efa7d06d922d456e87b79415bd3670998e738bde119b89af37684ec253a"
+    },
+    "focus": {
+      "phase": "main-ranking-focus",
+      "mavenArguments": [
+        "-o",
+        "-f",
+        "qa/math-optimization/pom.xml",
+        "-Dtest=JavaCandidateRankingTest,BouncyCastleVersionProjectionTest,BouncyCastleBigIntegerTest,BouncyCastleFinalPreparationBudgetTest",
+        "test"
+      ],
+      "result": "PASSED",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "rawLog": "ranking-main-focus.log.gz",
+      "rawLogSha256": "a709b9f86051cdfb7a4fe33a01263782b03072644c8a787c93e9ec670a3b5b23",
+      "compressedLogSha256": "b9409bc944ab784bf7b19bef51186263af67f908640ab8a0ab03577093409bf7"
+    },
+    "postRunInstalledReceiptCheck": {
+      "version": "0.5.4",
+      "sourceRevision": "40b391317f441f7b60292b67210e35767d81479c",
+      "filesChecked": 13,
+      "allMatch": true,
+      "files": [
+        {
+          "artifactId": "regelsuche-core",
+          "type": "jar",
+          "sha256": "02d3290d5cdc006b9a664c326c9327ea97908a3f527e1c9bc60105215af9e5f7",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-egraph",
+          "type": "jar",
+          "sha256": "bf3a4822b81795c0090c3186618e586268b8418872fbd8dc25f3d265bf642752",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-search",
+          "type": "jar",
+          "sha256": "5516dc8bc8a2eda62d0b73ff9a2e5aa71299a660bc78cb2e95d5f4e46c73ca28",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-validation",
+          "type": "jar",
+          "sha256": "0a856ea58a7552167c0b777815240fdcee2af3a510421613a2c3d6857ecf1b8c",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-math-algorithms",
+          "type": "jar",
+          "sha256": "c109f462510c7165ddad8eda9c83d160a0f1080a988f1e46d57998f1744c59e9",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-optimization-sdk",
+          "type": "jar",
+          "sha256": "53ca18c32ee3bbdcfb12a93e9b73c4b123bcbca8c4cf706b492878886da83bd4",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-parent",
+          "type": "pom",
+          "sha256": "263e66904fab93e9f00a87885bda84daec69b9b6ea191adc36d33fe4f8021150",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-core",
+          "type": "pom",
+          "sha256": "91aeceb8ff4f100aa3ca65814cc0f4aa9f909860e9522b0f88fb0e33f401ec76",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-egraph",
+          "type": "pom",
+          "sha256": "bfd19f6c4a05d0478d96b52d56f860ccbc86f95b0002995129ea8cb1e0c8b6b4",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-search",
+          "type": "pom",
+          "sha256": "f8f767f88d6621d22ece5d732951436840b5f337206b059142d535a4488b8258",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-validation",
+          "type": "pom",
+          "sha256": "088a331ca60360bb3074385f5a796fe8e8f47b16ec97b64e9f013a1aaa27b917",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-math-algorithms",
+          "type": "pom",
+          "sha256": "10328780d5f2389773f1e808caf9965deb2670616605a20584a999f7042bcbd1",
+          "matchesReceipt": true
+        },
+        {
+          "artifactId": "regelsuche-optimization-sdk",
+          "type": "pom",
+          "sha256": "aed0b821fb647e090b2624287708dfa270d15e7c54a75729cf65f9a23c9b490d",
+          "matchesReceipt": true
+        }
+      ]
+    }
   }
 }

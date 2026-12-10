@@ -105,17 +105,38 @@ class JavaBarrettSourceTest {
         }
     }
 
+    @Test void unresolvedKernelCallRejectsWithTheSourceBindingReason() throws Exception {
+        String source = source(43).replace(".shiftRight(2 * WIDTH)", ".missingShift(2 * WIDTH)");
+        var ast = parseWithDiagnostics(source); var settings = options();
+        assertTrue(Arrays.stream(ast.getProblems()).anyMatch(problem -> problem.isError()));
+        var declaration = Arrays.stream(((TypeDeclaration) ast.types().getFirst()).getMethods())
+            .filter(method -> method.getName().getIdentifier().equals("fold")).findFirst().orElseThrow();
+        assertNotNull(declaration.resolveBinding());
+        var quotient = (VariableDeclarationStatement) declaration.getBody().statements().getFirst();
+        var call = (MethodInvocation) ((VariableDeclarationFragment) quotient.fragments().getFirst()).getInitializer();
+        assertNull(call.resolveMethodBinding());
+        try (var _ = JavaSourceContext.open(ast, source, environment(), null, settings)) {
+            var work = new JavaValueSourceSummary.Work(settings.workBudget(), settings, () -> false);
+            var session = new JavaValueSourceSummary.Session(ast, settings, work);
+            var rejection = assertThrows(IllegalArgumentException.class, () -> JavaBarrettSource.inspect(declaration, session, work));
+            assertEquals("BARRETT_SOURCE_JDK_BINDING", rejection.getMessage());
+        }
+    }
+
     private static IMethodBinding method(CompilationUnit ast) {
         return Arrays.stream(((TypeDeclaration) ast.types().getFirst()).getMethods())
             .filter(method -> method.getName().getIdentifier().equals("fold")).findFirst().orElseThrow().resolveBinding();
     }
     private CompilationUnit parse(String source) throws Exception {
+        var ast = parseWithDiagnostics(source);
+        assertTrue(Arrays.stream(ast.getProblems()).noneMatch(problem -> problem.isError()), () -> Arrays.toString(ast.getProblems())); return ast;
+    }
+    private CompilationUnit parseWithDiagnostics(String source) throws Exception {
         Files.writeString(directory.resolve("ResidualKernel.java"), source);
         var parser = ASTParser.newParser(AST.getJLSLatest()); parser.setSource(source.toCharArray()); parser.setUnitName(environment().unitName());
         parser.setEnvironment(new String[0], new String[] {directory.toString()}, new String[] {"UTF-8"}, true);
         parser.setCompilerOptions(StrictCompilerOptions.allWarnings(8)); parser.setResolveBindings(true);
-        var ast = (CompilationUnit) parser.createAST(null);
-        assertTrue(Arrays.stream(ast.getProblems()).noneMatch(problem -> problem.isError()), () -> Arrays.toString(ast.getProblems())); return ast;
+        return (CompilationUnit) parser.createAST(null);
     }
     private MathematicalAnalysis.SourceEnvironment environment() {
         return new MathematicalAnalysis.SourceEnvironment(directory.resolve("ResidualKernel.java").toString(), List.of(), List.of(directory.toString()),
