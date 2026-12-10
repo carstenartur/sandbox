@@ -29,6 +29,22 @@ class JavaCandidateRankingTest {
         var scores = scores(original, candidate, Set.of("x", "p"));
         assertTrue(scores[1] < scores[0], "The relative model must retain a cheaper directly reduced square including its receiver guards: " + Arrays.toString(scores));
     }
+    @Test void fixedPowerSavingsCannotHideTheCostOfRemovingAnAuthoredReduction() {
+        var x = new VariableExpr("x"); var p = new VariableExpr("p");
+        var power = big(NumericOperation.MOD_POW, x, JavaExpressions.literal(java.math.BigInteger.TWO), p);
+        var original = big(NumericOperation.MOD, big(NumericOperation.MULTIPLY, x, power), p);
+        var candidate = big(NumericOperation.MOD,
+                big(NumericOperation.MULTIPLY, x, big(NumericOperation.MULTIPLY, x, x)), p);
+        var scores = scores(original, candidate, Set.of("x", "p"));
+        assertTrue(scores[2] < scores[0], "The structural-only score hides the wider multiplication: " + Arrays.toString(scores));
+        assertTrue(scores[1] >= scores[0], "Relative word work and receiver checks must still qualify a removed reduction: " + Arrays.toString(scores));
+    }
+    @Test void eliminatingARedundantReductionCanStillImproveTheRelativeScore() {
+        var x = new VariableExpr("x"); var p = new VariableExpr("p");
+        var candidate = big(NumericOperation.MOD, x, p);
+        var scores = scores(big(NumericOperation.MOD, candidate, p), candidate);
+        assertTrue(scores[1] < scores[0], "The relative envelope is a cost estimate, not a prohibition on removing reductions: " + Arrays.toString(scores));
+    }
     @Test void directlyReducedConstantModulusSquareRetainsItsEstablishedAdmission() {
         var x = new VariableExpr("x"); var p = JavaExpressions.literal(java.math.BigInteger.valueOf(101));
         var original = big(NumericOperation.MOD_POW, x, JavaExpressions.literal(java.math.BigInteger.TWO), p);
@@ -69,7 +85,7 @@ class JavaCandidateRankingTest {
         var request = new OptimizationRequest(sourcePlan, trace, options.kinds(), ComputationOptimizer.SEMANTICS_REVISION,
                 assumptions, options.safety(), options.goal(), options.optimizationBudget(100_000), CheckedPolicy.NONE);
         String source = "BigInteger t = x.multiply(x).mod(p); return t.multiply(t).mod(p);";
-        var region = new JavaComputationRegion(sourcePlan, trace, List.of(), Map.of("x", "x", "p", "p"), assumptions, guards, Set.of(), 0, source.length());
+        var region = new JavaComputationRegion(sourcePlan, trace, List.of(), Map.of("x", "x", "p", "p"), assumptions, Set.of(), guards, 0, source.length());
         var ranking = new JavaCandidateRanking(request, region, options, source);
         var early = ranking.assess(candidatePlan, ComputationOptimizer.prepare(candidatePlan));
         var before = ranking.assessSource(sourcePlan, ComputationOptimizer.prepare(sourcePlan));

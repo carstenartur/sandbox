@@ -118,6 +118,18 @@ bounded by the remaining file allowance without changing the request identity.
 Array search reserves a third of its existing share for source ranking and
 explanation. The overall file limit remains unchanged.
 
+When only the generic safety ceiling is available, a candidate that removes
+authored modular reduction boundaries is also assessed relative to the original
+word-work envelope. The ratio applies even if total word work falls: savings from
+a fixed-power rewrite must not hide wider multiplication operands elsewhere.
+This advisory estimate can only raise the structural operation score; it never
+grants an improvement or treats the ceiling as a typical input size. Receiver
+checks still contribute their full cost. Candidates that remain cheaper, such as
+removing a redundant nested reduction, remain eligible; directly reduced squares
+retain their reduction boundary. Source-specific tighter bounds continue to use
+the existing absolute magnitude model. This is a selection policy, not a timing
+measurement or an additional arithmetic proof.
+
 Sandbox owns JDT semantics and source effects. Regelsuche owns arithmetic
 relationships, candidates and independent proofs. A configurable CAS, including
 a future SymPy option, belongs behind Regelsuche's existing solver/proposal

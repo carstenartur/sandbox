@@ -1,0 +1,17 @@
+2026-12-10T18:16:58.9671941Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +88ff16a9538b8c678d9810249df2d75d86d05bb0:refs/remotes/pull/2065/merge
+2026-12-10T18:17:42.8632940Z  * [new ref]             88ff16a9538b8c678d9810249df2d75d86d05bb0 -> pull/2065/merge
+2026-12-10T18:17:43.1865736Z HEAD is now at 88ff16a95 Merge 071f6711e3b60d9e163baf8c5edb74c224b9eb86 into 301a4c9162235d5d33cbf26f38aae496f42078d7
+2026-12-10T18:17:43.1962441Z 88ff16a9538b8c678d9810249df2d75d86d05bb0
+2026-12-10T18:29:27.3128304Z Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 443.5 s -- in org.sandbox.jdt.ui.helper.views.SandboxHelpScreenshotsMergeGateSWTBotTest
+2026-12-10T18:29:30.1425918Z Regenerated Help screenshots or provenance differ from the checkout:
+2026-12-10T18:29:30.1426415Z  M sandbox_math_cleanup_help/images/01-bouncy-castle-choice.provenance.json
+2026-12-10T18:29:30.1427137Z  M sandbox_math_cleanup_help/images/02-bouncy-castle-majority.provenance.json
+2026-12-10T18:29:30.1427779Z  M sandbox_math_cleanup_help/images/03-bouncy-castle-long.provenance.json
+2026-12-10T18:29:30.1428426Z  M sandbox_math_cleanup_help/images/04-bouncy-castle-swapped-choice.provenance.json
+2026-12-10T18:29:30.1429134Z  M sandbox_math_cleanup_help/images/05-bouncy-castle-modular-square.provenance.json
+2026-12-10T18:29:32.3746719Z Artifact generated-help-screenshots-2302-48614305123 successfully finalized. Artifact ID 16438776735
+2026-12-10T18:29:32.3748019Z Artifact generated-help-screenshots-2302-48614305123 has been successfully uploaded! Final size is 4943277 bytes. Artifact ID is 16438776735
+2026-12-10T18:29:32.3751786Z Artifact download URL: https://github.com/carstenartur/sandbox/actions/runs/48614305123/artifacts/16438776735
+2026-12-10T18:29:35.9325522Z Artifact eclipse-help-swtbot-diagnostics-2302 successfully finalized. Artifact ID 16438887686
+2026-12-10T18:29:35.9326235Z Artifact eclipse-help-swtbot-diagnostics-2302 has been successfully uploaded! Final size is 16329 bytes. Artifact ID is 16438887686
+2026-12-10T18:29:35.9329371Z Artifact download URL: https://github.com/carstenartur/sandbox/actions/runs/48614305123/artifacts/16438887686
