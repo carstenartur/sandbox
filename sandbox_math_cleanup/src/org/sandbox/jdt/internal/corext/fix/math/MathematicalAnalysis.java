@@ -211,22 +211,33 @@ public final class MathematicalAnalysis {
       }
 
       var residueCalls = new ArrayList<MethodInvocation>();
-      Consumer<MethodInvocation> collectResidueCalls = selectionOffset >= 0 && options.mathematicalOptIn() && options.kinds().contains(NumericKind.BIG_INTEGER)
+      var powerCalls = new ArrayList<MethodInvocation>();
+      Consumer<MethodInvocation> collectValueCalls = options.mathematicalOptIn() && options.kinds().contains(NumericKind.BIG_INTEGER)
             ? call -> {
-               try { valueWork.charge(1); }
+               boolean power = JavaFixedPowerOptimizer.possibleCall(call) && powerCalls.size() < options.maxStates();
+               boolean residue = selectionOffset >= 0;
+               if (!power && !residue) return;
+               try { if (residue) valueWork.charge(1); }
                catch (JavaValueSourceSummary.DeadlineExceeded expired) { throw expired; }
                catch (IllegalArgumentException exhausted) { throw new SourceDiscoveryLimit(exhausted); }
-               residueCalls.add(call);
+               if (residue) residueCalls.add(call);
+               if (power) powerCalls.add(call);
             } : null;
       boolean currentSource;
       boolean[] runtimeTemplates = {false};
       var byteTableCandidates = new JavaByteTableAccumulation.Candidates(options);
       try {
-         currentSource = matchesAstSource(ast, source, compilerOptions, options.targetJava(), collectResidueCalls,
+         currentSource = matchesAstSource(ast, source, compilerOptions, options.targetJava(), collectValueCalls,
                declaration -> {
                   if (declaration.getName().getIdentifier().startsWith("$series")) runtimeTemplates[0] = true; //$NON-NLS-1$
                   byteTableCandidates.consider(declaration);
                });
+         // Whole-file candidate retention must not preempt the established stale-source diagnosis.
+         if (currentSource && !powerCalls.isEmpty()) {
+            try { valueWork.charge(powerCalls.size()); }
+            catch (JavaValueSourceSummary.DeadlineExceeded expired) { throw expired; }
+            catch (IllegalArgumentException exhausted) { throw new SourceDiscoveryLimit(exhausted); }
+         }
       } catch (SourceDiscoveryLimit exhausted) {
          diagnostics.add(new Diagnostic("BUDGET_EXCEEDED", "Source call discovery exceeds the analysis budget", 0, source.length(), Stage.BUDGET)); //$NON-NLS-1$ //$NON-NLS-2$
          return new Analysis(List.of(), diagnostics, sourceDigest, compilerOptions);
@@ -322,7 +333,7 @@ public final class MathematicalAnalysis {
       JavaGuardedFieldOptimizer.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
             compilerOptions, environment, replacements, evidence, diagnostics, valueWork);
       sourceContext.takeWork();
-      JavaFixedPowerOptimizer.optimize(ast,source,options,monitor,selectionOffset,selectionLength,compilerOptions,environment,replacements,evidence,diagnostics,valueWork);
+      JavaFixedPowerOptimizer.optimize(ast,source,options,monitor,selectionOffset,selectionLength,compilerOptions,environment,replacements,evidence,diagnostics,valueWork,powerCalls);
       if (selectionOffset >= 0)
          JavaValueResidueOptimizer.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
                compilerOptions, environment, replacements, evidence, diagnostics, valueWork, documentation, residueCalls);
@@ -985,7 +996,7 @@ public final class MathematicalAnalysis {
                allEdits.addAll(analysis.documentation());
                for (var region : evidence) {
                   if (JavaRationalDenominatorOptimizer.isRegion(region))
-                     JavaRationalDenominatorOptimizer.verifyCombined(combinedAst, combined.get(), region, allEdits, valueWork);
+                     JavaRationalDenominatorOptimizer.verifyCombined(combinedAst, combined.get(), region, allEdits, options, valueWork);
                   if (JavaQuadraticDenominatorOptimizer.isRegion(region))
                      JavaQuadraticDenominatorOptimizer.verifyCombined(combinedAst, combined.get(), region, allEdits, valueWork);
                }

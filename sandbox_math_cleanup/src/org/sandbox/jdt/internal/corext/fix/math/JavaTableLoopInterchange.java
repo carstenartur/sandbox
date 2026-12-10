@@ -16,6 +16,7 @@ import org.eclipse.jdt.core.dom.*;
 import de.regelsuche.ast.iteration.TableXorReduction.Axis;
 import de.regelsuche.ast.iteration.TableXorReduction.Storage;
 import de.regelsuche.math.algorithms.iteration.TableXorLoopInterchange.Plan;
+import de.regelsuche.math.algorithms.iteration.TableXorPacking;
 import de.regelsuche.sdk.optimization.iteration.TableXorReductionSdk;
 
 /** Lower a checked change in reduction storage to Java, with an explicit caller contract and guarded original fallback. */
@@ -26,20 +27,39 @@ public final class JavaTableLoopInterchange {
         public Kernel { require(!name.isBlank() && member.length() == 0); }
     }
 
-    public record Evidence(JavaByteTableAccumulation source, Plan plan, Kernel kernel) {
+    public record Evidence(JavaByteTableAccumulation source, Plan plan, Kernel kernel, TableXorPacking.Plan packing) {
         public Evidence(JavaByteTableAccumulation source, Plan plan) { this(source, plan, null); }
+        public Evidence(JavaByteTableAccumulation source, Plan plan, Kernel kernel) { this(source, plan, kernel, null); }
         public Evidence {
             require(!source.transposedLookup());
-            require(TableXorReductionSdk.verifyLoopInterchange(TableXorReductionSdk.describe(source.loopOrder(), source.storage()), plan));
-            require(plan.target().order().equals(List.of(Axis.INPUT, Axis.OUTPUT, Axis.POSITION)));
+            if (plan == null) {
+                // Packing also applies when the source already has the desired contiguous order.
+                // The absent interchange certificate is allowed only for this exact identity case.
+                require(packing != null && canonical(source));
+            } else {
+                require(TableXorReductionSdk.verifyLoopInterchange(TableXorReductionSdk.describe(source.loopOrder(), source.storage()), plan));
+                require(plan.target().order().equals(List.of(Axis.INPUT, Axis.OUTPUT, Axis.POSITION)));
+            }
+            if (packing != null) {
+                require(TableXorReductionSdk.verifyPackedOutput(TableXorReductionSdk.describe(source.loopOrder(), source.storage()), packing));
+                require(packing.shifts().equals(List.of(0, 8, 16, 24)));
+            }
         }
 
-        @com.fasterxml.jackson.annotation.JsonProperty public String callerContract() { return MathCleanUpOptions.TABLE_LOOP_CONTRACT; }
+        @com.fasterxml.jackson.annotation.JsonProperty public String callerContract() {
+            return MathCleanUpOptions.TABLE_LOOP_CONTRACT + (packing == null ? "" : " " + MathCleanUpOptions.PACKED_TABLE_CONTRACT); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+    }
+
+    private static boolean canonical(JavaByteTableAccumulation source) {
+        return source.storage() == Storage.FIRST_STORE_THEN_XOR
+                && source.loopOrder().equals(List.of(Axis.INPUT, Axis.OUTPUT, Axis.POSITION));
     }
 
     // Typed holes denote the four source matrix bindings and side-effect-free int bounds. All other
     // identifiers beginning with '$' are fresh locals. The fallback hole is the original statement.
-    // The guarded path never allocates, catches exceptions, or modifies a byte before the guard finishes.
+    // Neither path modifies a byte before the guard finishes. Only the separately selected packed
+    // path allocates temporary arrays; it never caches mutable lookup data across calls.
     private static final String KERNEL = """
             byte[] $initialRow = $input[0];
             for (int $tableO = 0; $tableO < $outs; ++$tableO) {
@@ -60,6 +80,42 @@ public final class JavaTableLoopInterchange {
                 }
             }
             """.stripTrailing(); //$NON-NLS-1$
+    private static final String PACKED_KERNEL = """
+            if ($outs >= 2 && $outs <= 4 && $ins <= 256 && $tableEnd - $from >= 4096) {
+                int[][] $packed = new int[$ins][256];
+                for (int $packI = 0; $packI < $ins; ++$packI) {
+                    for (int $packO = 0; $packO < $outs; ++$packO) {
+                        byte[] $packRow = $table[$coeff[$packO][$packI] & 255];
+                        for (int $packV = 0; $packV < 256; ++$packV) {
+                            $packed[$packI][$packV] |= ($packRow[$packV] & 255) << (8 * $packO);
+                        }
+                    }
+                }
+                int[] $packedBlock = new int[512];
+                for (int $blockFrom = $from; $blockFrom < $tableEnd;) {
+                    int $blockSize = $tableEnd - $blockFrom < 512 ? $tableEnd - $blockFrom : 512;
+                    for (int $blockP = 0; $blockP < $blockSize; ++$blockP) {
+                        $packedBlock[$blockP] = $packed[0][$input[0][$blockFrom + $blockP] & 255];
+                    }
+                    for (int $packI = 1; $packI < $ins; ++$packI) {
+                        byte[] $packInput = $input[$packI];
+                        int[] $packLookup = $packed[$packI];
+                        for (int $blockP = 0; $blockP < $blockSize; ++$blockP) {
+                            $packedBlock[$blockP] ^= $packLookup[$packInput[$blockFrom + $blockP] & 255];
+                        }
+                    }
+                    for (int $packO = 0; $packO < $outs; ++$packO) {
+                        byte[] $packOutput = $output[$packO];
+                        for (int $blockP = 0; $blockP < $blockSize; ++$blockP) {
+                            $packOutput[$blockFrom + $blockP] = (byte) ($packedBlock[$blockP] >>> (8 * $packO));
+                        }
+                    }
+                    $blockFrom += $blockSize;
+                }
+            } else {
+                $contiguous
+            }
+            """.stripTrailing().replace("$contiguous", KERNEL.replace("\n", "\n    ")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
     private static final String GUARD = """
             {
                 // Input, coefficient and lookup arrays must stay stable; the output matrix and rows require exclusive access.
@@ -92,6 +148,7 @@ public final class JavaTableLoopInterchange {
             }"""; //$NON-NLS-1$
 
     private static final String TEMPLATE = GUARD.replace("$kernel", KERNEL.replace("\n", "\n        ")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    private static final String PACKED_TEMPLATE = GUARD.replace("$kernel", PACKED_KERNEL.replace("\n", "\n        ")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
     private static final List<String> PARAMETERS = List.of("$table", "$coeff", "$input", "$ins", "$output", "$outs", "$from", "$tableEnd"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$
     private static final List<String> FORMALS = List.of("table", "matrixRows", "inputs", "inputCount", "outputs", "outputCount", "offset", "tableEnd"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$
     private static final String CALLER = GUARD.replace("$kernel", "$helper(" + String.join(", ", PARAMETERS) + ");"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
@@ -113,16 +170,18 @@ public final class JavaTableLoopInterchange {
                 if (region.transposedLookup()) continue;
                 var model = TableXorReductionSdk.describe(region.loopOrder(), region.storage());
                 var plan = TableXorReductionSdk.contiguousPositionPlan(model);
-                if (plan.isEmpty()) continue;
-                work.charge(2L * source.length() + unit.getCommentList().size() + TEMPLATE.length());
+                boolean packed = options.packedTableOutputs();
+                if (plan.isEmpty() && (!packed || !canonical(region))) continue;
+                var packing = packed ? TableXorReductionSdk.packedOutputPlan(model, 4).orElseThrow(JavaTableLoopInterchange::invalid) : null;
+                work.charge(2L * source.length() + unit.getCommentList().size() + (packed ? PACKED_TEMPLATE : TEMPLATE).length());
                 if (containsComment(unit, start, length)) continue;
                 Source context = source(unit, region, work);
                 if (isVerifiedFallback(context, work)) continue;
-                var host = eligibleKernel(source, context, claimedHosts, selection, selectionLength, edits, work);
+                var host = eligibleKernel(source, context, claimedHosts, selection, selectionLength, edits, packed, work);
                 Kernel kernel = host == null ? null : host.kernel();
-                var evidence = new Evidence(region, plan.get(), kernel);
+                var evidence = new Evidence(region, plan.orElse(null), kernel, packing);
                 String original = source.substring(start, start + length);
-                String replacement = render(unit, source, context, original, kernel);
+                String replacement = render(unit, source, context, original, kernel, packed);
                 var sourcePlan = JavaSourceRewritePlan.replaceStatementRange(unit, source, context.statements(), replacement);
                 var generated = new StringBuilder(source);
                 var diagnosticEdits = new ArrayList<>(GeneratedSourceDiagnostics.edits(sourcePlan));
@@ -135,7 +194,8 @@ public final class JavaTableLoopInterchange {
                 var after = MathematicalAnalysis.checkGeneratedSource(unit, source, generated.toString(), compiler, options.targetJava(), monitor, env, diagnosticEdits);
                 replay(unit, after, evidence, start, replacement.length(), work);
                 edits.add(new MathematicalAnalysis.Replacement(start, length, replacement,
-                        "Traverse byte positions contiguously after checking row bounds and disjointness")); //$NON-NLS-1$
+                        packed ? "Pack independent table outputs after checking row bounds and disjointness" //$NON-NLS-1$
+                                : "Traverse byte positions contiguously after checking row bounds and disjointness")); //$NON-NLS-1$
                 if (kernel != null) { edits.add(kernel.member()); claimedHosts.add(host.owner()); }
                 verified.add(new MathematicalAnalysis.VerifiedRegion(start, length, null, null, original, replacement,
                         null, sourcePlan, null, null, null, null, null, null, null, null, null, null, evidence));
@@ -210,25 +270,25 @@ public final class JavaTableLoopInterchange {
     private record HostKernel(ASTNode owner, Kernel kernel) {}
 
     private static HostKernel eligibleKernel(String source, Source context, Set<ASTNode> claimedHosts, int selection, int selectionLength,
-            List<MathematicalAnalysis.Replacement> edits, JavaValueSourceSummary.Work work) {
+            List<MathematicalAnalysis.Replacement> edits, boolean packed, JavaValueSourceSummary.Work work) {
         try {
             var host = JavaTableKernelMethod.host(context.statements().getFirst(), work);
             int point = host.getStartPosition() + host.getLength();
             if (claimedHosts.contains(host.getParent()) || selection >= 0 && (long) selection + selectionLength < point
                     || edits.stream().anyMatch(e -> e.offset() <= point && (long) e.offset() + e.length() >= point)) return null;
-            return new HostKernel(host.getParent(), kernel(source, host, work));
+            return new HostKernel(host.getParent(), kernel(source, host, packed, work));
         } catch (JavaValueSourceSummary.DeadlineExceeded expired) { throw expired; }
         catch (IllegalArgumentException unsupported) { return null; }
     }
 
-    private static Kernel kernel(String source, MethodDeclaration host, JavaValueSourceSummary.Work work) {
+    private static Kernel kernel(String source, MethodDeclaration host, boolean packed, JavaValueSourceSummary.Work work) {
         String name = JavaTableKernelMethod.freshName(host, work);
         String newline = source.contains("\r\n") ? "\r\n" : "\n"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         String prefix = source.substring(source.lastIndexOf('\n', host.getStartPosition()) + 1, host.getStartPosition());
         String indent = prefix.isBlank() ? prefix : "    "; //$NON-NLS-1$
         Map<String, String> names = new HashMap<>();
         for (int i = 0; i < PARAMETERS.size(); i++) names.put(PARAMETERS.get(i), FORMALS.get(i));
-        String body = substitute(KERNEL, names, new HashSet<>(FORMALS)).replace("\n", newline + indent + "    "); //$NON-NLS-1$ //$NON-NLS-2$
+        String body = substitute(packed ? PACKED_KERNEL : KERNEL, names, new HashSet<>(FORMALS)).replace("\n", newline + indent + "    "); //$NON-NLS-1$ //$NON-NLS-2$
         String method = newline + newline + indent + "private static void " + name //$NON-NLS-1$
                 + "(byte[][] table, byte[][] matrixRows, byte[][] inputs, int inputCount, byte[][] outputs, int outputCount, int offset, int tableEnd) {" //$NON-NLS-1$
                 + newline + indent + "    " + body + newline + indent + "}"; //$NON-NLS-1$ //$NON-NLS-2$
@@ -236,7 +296,7 @@ public final class JavaTableLoopInterchange {
                 "Add the isolated contiguous byte-table kernel")); //$NON-NLS-1$
     }
 
-    private static String render(CompilationUnit unit, String source, Source context, String original, Kernel kernel) {
+    private static String render(CompilationUnit unit, String source, Source context, String original, Kernel kernel, boolean packed) {
         Set<String> used = new HashSet<>();
         unit.accept(new ASTVisitor() {
             @Override public boolean visit(SimpleName name) { used.add(name.getIdentifier()); return true; }
@@ -253,7 +313,7 @@ public final class JavaTableLoopInterchange {
         // Insert the fallback after indentation so the original source bytes (including CRLF) are preserved.
         substitutions.put("$original();", original); //$NON-NLS-1$
         if (kernel != null) substitutions.put("$helper", kernel.name()); //$NON-NLS-1$
-        String formatted = (kernel == null ? TEMPLATE : CALLER).replace("\n", lineBreak + indent); //$NON-NLS-1$
+        String formatted = (kernel == null ? packed ? PACKED_TEMPLATE : TEMPLATE : CALLER).replace("\n", lineBreak + indent); //$NON-NLS-1$
         return substitute(formatted, substitutions, used);
     }
 
@@ -305,9 +365,14 @@ public final class JavaTableLoopInterchange {
     }
 
     private static boolean matches(Source source, ASTNode actual, Evidence evidence, JavaValueSourceSummary.Work work) {
+        if (evidence != null) return matches(source, actual, evidence, evidence.packing() != null, work);
+        return matches(source, actual, null, false, work) || matches(source, actual, null, true, work);
+    }
+
+    private static boolean matches(Source source, ASTNode actual, Evidence evidence, boolean packed, JavaValueSourceSummary.Work work) {
         ASTParser parser = ASTParser.newParser(AST.getJLSLatest());
         parser.setKind(ASTParser.K_STATEMENTS);
-        parser.setSource(TEMPLATE.toCharArray());
+        parser.setSource((packed ? PACKED_TEMPLATE : TEMPLATE).toCharArray());
         var outer = (Block) parser.createAST(null);
         require(outer.statements().size() == 1);
         var seenNames = new HashMap<String, String>();

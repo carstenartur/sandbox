@@ -10,10 +10,14 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.jar.Manifest;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import org.eclipse.jgit.api.Git;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -125,7 +129,8 @@ class SdkBootstrapTest {
     @Test
     void qualificationPinsCompleteDescriptorAndRuntimeClosure() throws Exception {
         var receipt = SdkBootstrap.Receipt.read(Path.of("../../sandbox_math_cleanup/lib/qualification.json"));
-        assertEquals(13, receipt.files().size());
+        assertEquals(15, receipt.files().size());
+        assertTrue(receipt.jars().containsKey("regelsuche-measurement-core"));
         assertTrue(receipt.files().containsValue(receipt.sdkHash()));
         assertThrows(IOException.class, () -> SdkBootstrap.ensure(temp, Map.of("absent", "0".repeat(64)), false, () -> {}));
     }
@@ -133,7 +138,7 @@ class SdkBootstrapTest {
     @Test
     void centralRequiresAnImmutableReleaseCoordinateAndTheFullClosure() throws IOException {
         var mapper = new ObjectMapper();
-        var fixture = (ObjectNode) mapper.readTree(Path.of("../../sandbox_math_cleanup/lib/qualification.json").toFile());
+        var fixture = receiptFixture();
         fixture.put("distribution", "Maven Central");
         fixture.put("version", "12.34.56");
         fixture.put("artifact", "io.github.carstenartur:regelsuche-optimization-sdk:12.34.56");
@@ -149,5 +154,78 @@ class SdkBootstrapTest {
         ((ObjectNode) fixture.required("pomSha256")).remove("regelsuche-parent");
         mapper.writeValue(file.toFile(), fixture);
         assertThrows(IOException.class, () -> SdkBootstrap.Receipt.read(file));
+    }
+
+    @Test
+    void sourceSnapshotPinsMeasurementAndEveryJarDescriptor() throws IOException {
+        var fixture = receiptFixture();
+        Path file = temp.resolve("source-receipt.json");
+        var mapper = new ObjectMapper();
+        mapper.writeValue(file.toFile(), fixture);
+        var receipt = SdkBootstrap.Receipt.read(file);
+        assertFalse(receipt.published());
+        assertEquals(7, receipt.jars().size());
+        assertEquals(8, receipt.poms().size());
+        assertTrue(receipt.files().containsKey("io/github/carstenartur/regelsuche-measurement-core/1.2.3-SNAPSHOT/regelsuche-measurement-core-1.2.3-SNAPSHOT.jar"));
+        for (String id : receipt.jars().keySet()) {
+            var changed = fixture.deepCopy();
+            ((ArrayNode) changed.required("artifacts")).removeAll();
+            for (var entry : fixture.required("artifacts")) if (!entry.required("artifactId").asText().equals(id))
+                ((ArrayNode) changed.required("artifacts")).add(entry.deepCopy());
+            mapper.writeValue(file.toFile(), changed);
+            assertThrows(IOException.class, () -> SdkBootstrap.Receipt.read(file), "Missing runtime jar " + id);
+            changed = fixture.deepCopy();
+            ((ObjectNode) changed.required("pomSha256")).remove(id);
+            mapper.writeValue(file.toFile(), changed);
+            assertThrows(IOException.class, () -> SdkBootstrap.Receipt.read(file), "Missing runtime descriptor " + id);
+        }
+        for (boolean duplicate : List.of(false, true)) {
+            var changed = fixture.deepCopy();
+            var entry = ((ArrayNode) changed.required("artifacts")).addObject();
+            entry.put("artifactId", duplicate ? "regelsuche-measurement-core" : "regelsuche-unqualified").put("sha256", "0".repeat(64));
+            mapper.writeValue(file.toFile(), changed);
+            assertThrows(IOException.class, () -> SdkBootstrap.Receipt.read(file));
+        }
+    }
+
+    @Test
+    void privateBundleClasspathIncludesExactlyTheQualifiedProjectJars() throws IOException {
+        Path file = temp.resolve("receipt.json");
+        new ObjectMapper().writeValue(file.toFile(), receiptFixture());
+        var expected = new java.util.HashSet<String>();
+        SdkBootstrap.Receipt.read(file).jars().keySet().forEach(id -> expected.add("lib/" + id + ".jar"));
+        try (var input = Files.newInputStream(Path.of("../../sandbox_math_cleanup/META-INF/MANIFEST.MF"))) {
+            String classpath = new Manifest(input).getMainAttributes().getValue("Bundle-ClassPath");
+            var actual = java.util.Arrays.stream(classpath.split(",")).map(String::trim).filter(path -> path.startsWith("lib/regelsuche-")).toList();
+            assertEquals(expected, Set.copyOf(actual));
+            assertEquals(expected.size(), actual.size(), "No duplicate embedded runtime jars");
+        }
+        var packaging = new Properties();
+        try (var input = Files.newInputStream(Path.of("../../sandbox_math_cleanup/build.properties"))) {
+            packaging.load(input);
+        }
+        var included = java.util.Arrays.stream(packaging.getProperty("bin.includes").split(","))
+            .map(String::trim).filter(path -> path.startsWith("lib/regelsuche-")).toList();
+        assertEquals(expected, Set.copyOf(included), "The product must contain every private runtime jar");
+        assertEquals(expected.size(), included.size(), "No duplicate packaged runtime jars");
+    }
+
+    private static ObjectNode receiptFixture() {
+        var fixture = new ObjectMapper().createObjectNode();
+        fixture.put("artifact", "io.github.carstenartur:regelsuche-optimization-sdk:1.2.3-SNAPSHOT")
+            .put("version", "1.2.3-SNAPSHOT").put("distribution", "commit-pinned source build")
+            .put("sourceRepository", "https://github.com/carstenartur/Regelsuche")
+            .put("sourceRevision", "0".repeat(40)).put("sourceTree", "1".repeat(40))
+            .put("javaCompiler", "Temurin 25.0.5+8").put("buildOutputTimestamp", "2026-01-01T00:00:00Z")
+            .put("jarSha256", "0".repeat(64));
+        var artifacts = fixture.putArray("artifacts");
+        var poms = fixture.putObject("pomSha256");
+        poms.put("regelsuche-parent", "1".repeat(64));
+        for (String id : List.of("regelsuche-core", "regelsuche-egraph", "regelsuche-search", "regelsuche-validation",
+                "regelsuche-math-algorithms", "regelsuche-measurement-core", "regelsuche-optimization-sdk")) {
+            artifacts.addObject().put("artifactId", id).put("sha256", "0".repeat(64));
+            poms.put(id, "1".repeat(64));
+        }
+        return fixture;
     }
 }

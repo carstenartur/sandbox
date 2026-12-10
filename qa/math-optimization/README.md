@@ -10,7 +10,7 @@ supplement symbolic proof; finite samples are not the proof.
 
 ## Guarded quadratic-root qualification
 
-Resolve the [qualified Central SDK](../../sandbox_math_cleanup/lib/README.md)
+Resolve the [qualified source SDK](../../sandbox_math_cleanup/lib/README.md)
 and use Java 25 to run the ordinary source-analysis qualification:
 
 ```bash

@@ -148,6 +148,8 @@ class BouncyCastleRuntimeCorpusTest {
         var parity = mapper.readTree(sdk.resolve("qualification-2026-11-27-parity-observations.json").toFile());
         var byteTable = mapper.readTree(sdk.resolve("qualification-2026-11-28-byte-table.json").toFile());
         var qualified = screenshotQualifications(sdk, current);
+        var released = mapper.readTree(sdk.resolve("qualification-0.5.4.json").toFile());
+        assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(released)), qualified, "0.5.4 release capture");
         assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(byteTable)), qualified, "byte table capture");
         assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(parity)), qualified, "parity observation capture");
         assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(current)), qualified, "current capture");
@@ -177,7 +179,9 @@ class BouncyCastleRuntimeCorpusTest {
         var parity = mapper.readTree(sdk.resolve("qualification-2026-11-27-parity-observations.json").toFile());
         var byteTable = mapper.readTree(sdk.resolve("qualification-2026-11-28-byte-table.json").toFile());
         var sourcePin = mapper.readTree(sdk.resolve("qualification-716bda33.json").toFile());
+        var released = mapper.readTree(sdk.resolve("qualification-0.5.4.json").toFile());
         return List.of(SdkIdentity.fromQualification(currentQualification), SdkIdentity.fromQualification(sourcePin),
+                SdkIdentity.fromQualification(released),
                 SdkIdentity.fromQualification(byteTable),
                 SdkIdentity.fromQualification(parity),
                 SdkIdentity.fromQualification(previous), SdkIdentity.fromQualification(historical));

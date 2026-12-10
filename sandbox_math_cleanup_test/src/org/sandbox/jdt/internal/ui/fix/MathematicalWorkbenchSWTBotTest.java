@@ -170,6 +170,16 @@ public class MathematicalWorkbenchSWTBotTest {
   var rootGuard=profile.bot().checkBox("Check both quadratic-root orientations at a downstream observer");
   assertFalse(rootGuard.isEnabled());assertFalse(rootGuard.isChecked());enabled.select();
   assertTrue(rootGuard.isEnabled());rootGuard.select();assertTrue(rootGuard.isChecked());rootGuard.deselect();
+  var interchange=profile.bot().checkBox(MathCleanUpOptions.TABLE_LOOP_CONTRACT);
+  var packed=profile.bot().checkBox(MathCleanUpOptions.PACKED_TABLE_CONTRACT);
+  assertFalse(packed.isChecked());assertFalse(packed.isEnabled());
+  interchange.select();assertTrue(packed.isEnabled());assertFalse(packed.isChecked());
+  assertReachable(profile.widget,packed.widget);packed.select();assertTrue(packed.isChecked());
+  interchange.deselect();assertFalse(packed.isChecked());assertFalse(packed.isEnabled());
+  interchange.select();packed.select();
+  profile.bot().comboBoxWithLabel("Optimization goal:").setSelection("Readability");
+  assertFalse(interchange.isChecked());assertFalse(packed.isChecked());assertFalse(packed.isEnabled());
+  profile.bot().comboBoxWithLabel("Optimization goal:").setSelection("Lower estimated runtime");
   assertEquals("Only BigInteger",profile.bot().comboBoxWithLabel("Numeric type profile:").getText());
   assertEquals("Nontrivial changes",profile.bot().comboBoxWithLabel("Source explanations:").getText());
   profile.bot().comboBoxWithLabel("Source explanations:").setSelection("All changes");
@@ -191,6 +201,7 @@ public class MathematicalWorkbenchSWTBotTest {
   assertFalse(button(profile.widget,"OK").isEnabled());
   button(profile.widget,"Select All").click();assertFalse(profile.bot().checkBox(CONSENT).isChecked(),"Select All must not supply checked consent");
   assertFalse(profile.bot().checkBox("Convert verified tail recursion (accept changed stack behavior)").isChecked(),"Select All must not grant frame elision");
+  assertFalse(packed.isChecked(),"Select All must not grant temporary table allocation");
   profile.bot().checkBox(CONSENT).select();profile.bot().comboBoxWithLabel("Optimization goal:").setSelection("Readability");
   assertTrue(button(profile.widget,"OK").isEnabled());assertReachable(profile.widget,warning);
   assertFalse(ui(()->((GridData)warning.getLayoutData()).exclude));
@@ -249,10 +260,11 @@ public class MathematicalWorkbenchSWTBotTest {
   change.initializeValidationData(MONITOR);assertFalse(change.isValid(MONITOR).hasFatalError());Change undo=performAndCheck(change, MONITOR, first, second);
   assertNotEquals(beforeFirst,first.getSource());assertNotEquals(beforeSecond,second.getSource());
   undo.perform(MONITOR);assertEquals(beforeFirst,first.getSource());assertEquals(beforeSecond,second.getSource());
-  verifyPrivateKernelChangeGroup();
+  verifyPrivateKernelChangeGroup(false);
+  verifyPrivateKernelChangeGroup(true);
  }
 
- private void verifyPrivateKernelChangeGroup() throws Exception {
+ private void verifyPrivateKernelChangeGroup(boolean packed) throws Exception {
   String source = """
     package example;
     public class TableExample {
@@ -281,6 +293,7 @@ public class MathematicalWorkbenchSWTBotTest {
   options.put(MathCleanUpOptions.WORK_BUDGET, "1000000");
   options.put(MathCleanUpOptions.TIMEOUT_SECONDS, "30");
   options.put(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE, "true");
+  options.put(MathCleanUpOptions.PACKED_TABLE_OUTPUTS, Boolean.toString(packed));
   persist(project, options);
   var cleanup = new MathematicalCleanUpCore(options);
   assertFalse(cleanup.checkPreConditions(project, new ICompilationUnit[]{unit}, MONITOR).hasFatalError());
@@ -295,6 +308,7 @@ public class MathematicalWorkbenchSWTBotTest {
   String preview = change.getPreviewContent(MONITOR);
   assertTrue(preview.contains("private static void interchangeKernel("));
   assertTrue(preview.contains("interchangeKernel(table, coefficients, inputs, inputsUsed, outputs, rows, from, tableEnd)"));
+  assertEquals(packed,preview.contains("int[][] packed = new int[inputCount][256]"));
   var undo = performAndCheck(change, MONITOR, unit);
   assertEquals(preview, unit.getSource());
   var repeated = new MathematicalCleanUpCore(options);
@@ -401,11 +415,12 @@ public class MathematicalWorkbenchSWTBotTest {
   args[5]=classpath.toString();assertEquals(Integer.valueOf(1),application.start(context));assertArrayEquals(classpathContents,Files.readAllBytes(classpath));
   args[5]=report.toString();
   assertEquals(IApplication.EXIT_OK,application.start(context));assertEquals(before,unit.getSource());
-  var json=new ObjectMapper().readTree(Files.readString(report));assertEquals("analysis",json.path("mode").asText());assertEquals(18,json.path("requestedOptions").size());
+  var json=new ObjectMapper().readTree(Files.readString(report));assertEquals("analysis",json.path("mode").asText());assertEquals(19,json.path("requestedOptions").size());
   assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.ROOT_OBSERVER_GUARD).asText());
   assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.FIELD_INVERSIONS).asText());
   assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.ORDERED_INPUT_PREFIX).asText());
   assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE).asText());
+  assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.PACKED_TABLE_OUTPUTS).asText());
   assertEquals("false",json.path("requestedOptions").path("cleanup.mathematics.tailRecursion").asText());
   assertEquals("UNSPECIFIED",json.path("requestedOptions").path(MathCleanUpOptions.VALUE_RUNTIME).asText());
   assertEquals("5",json.path("requestedOptions").path(MathCleanUpOptions.TIMEOUT_SECONDS).asText());
