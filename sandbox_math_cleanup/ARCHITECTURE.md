@@ -304,7 +304,8 @@ constructor. Source definitions and transitive constants come from the existing
 request-local `JavaSourceContext`; no class or arithmetic method name selects a
 formula. A `ScalarProjector` reuses the existing typed expression decoder.
 Assignments and increment/decrement are rejected throughout each admitted method
-and every expanded helper before decoding. Native/synchronized methods, finalizers,
+and every expanded helper before decoding, except for the separately checked
+private remainder local of the closed Barrett projection below. Native/synchronized methods, finalizers,
 instance initializers, inheritance and constructor effects remain boundaries.
 
 Ordinary mathematical-mode analysis can project all BigInteger components of a
@@ -329,6 +330,48 @@ One value-work meter starts before preflight and shares a deadline and cancellat
 token across source facts, every method, SDK search, emitted-source replay and
 explanation. Each SDK verification reserves its complete allowance, including
 preparation and unsuccessful attempts. This does not increase configured defaults.
+
+### Source-proved Barrett remainder
+
+`JavaBarrettSource` supplies a projection through the existing value-summary
+session. A static one-argument `BigInteger` helper must contain the exact bound
+sequence `q = (x*mu) >> (2K)`, `r = x-q*p`, two sequential
+`if (r.compareTo(p) >= 0) r = r.subtract(p)` corrections and `return r`.
+Resolved JDK bindings, local slots, the same modulus field and the complete
+five-statement control flow are inspected. No user class or method name supplies
+permission. Missing invocation bindings reject with `BARRETT_SOURCE_JDK_BINDING`.
+The exception for these two private-local writes does not admit general
+assignments into the interpreter or the fresh-use checker.
+
+`BarrettReductionSdk` proves the arithmetic in Regelsuche: `p > 1`,
+`K = bitLength(p)`, `mu = floor(2^(2K)/p)` and the actual argument's complete
+interval `0 <= x < 2p²`. Its interval projection starts with unbounded variables;
+source `mod(p)` operations and exact arithmetic can establish bounds. The
+existing canonical runtime guard is not silently supplied as an input range.
+Negative or unknown argument intervals reject the proposed optimization.
+Metadata values are reconstructed from bounded source initializers and retained
+as ordinary guarded static facts. Compile-time integer widths must belong to the
+inspected owner and are inlined without class-initialization effects. Changes to
+the kernel or its metadata invalidate Apply.
+
+Each argument receives its own SDK range/checker replay inside the request's
+existing reserved work and deadline. The resulting logical remainder enters
+the existing scalar trace; operand evaluations and partial operations are not
+erased by an interval bound. The original source kernel is retained. The existing
+immutable-value analysis can consume this projection, compile and re-extract its
+generated guarded branch, and retain ordinary Apply/Undo and fallback behavior.
+This source-proof capability makes no runtime improvement claim. Other Barrett
+control flows and source-backed Montgomery carry/radix laws remain outside this
+closed projection.
+
+`JavaBarrettSourceTest` executes renamed kernels over prime, composite and
+power-of-two moduli at the range boundaries, checks unknown/out-of-range inputs,
+wrong constants and guards, effects, missing bindings, work limits and
+cancellation. `JavaImmutableValueTest` exercises the ordinary mathematical-mode
+entry, guarded metadata, fresh-use admission and compiled original/fallback
+behavior without relying on a corpus-specific denominator adapter.
+
+### Recursive value summaries
 
 The reusable summary session also composes nested immutable values, bounded to
 8 fields per type,32 BigInteger leaves and depth8. Recursive shape/method/constant

@@ -95,6 +95,9 @@ public final class JavaComputationExtractor {
       SourceEvaluationTrace trace() { return new SourceEvaluationTrace(builder.trace); }
       int tracePosition() { return builder.trace.size(); }
       void restoreTrace(int position) { builder.trace.subList(position, builder.trace.size()).clear(); }
+      Expr provedRemainder(ASTNode source, Expr argument, BigInteger modulus) {
+         return builder.operation(NumericKind.BIG_INTEGER, NumericOperation.MOD, source, argument, JavaExpressions.literal(modulus));
+      }
       Expr literal(Expression source) {
          try { return JavaComputationExtractor.literal(source.resolveConstantExpressionValue(), source); }
          catch (Rejected rejected) { throw new IllegalArgumentException(rejected.getMessage(), rejected); }

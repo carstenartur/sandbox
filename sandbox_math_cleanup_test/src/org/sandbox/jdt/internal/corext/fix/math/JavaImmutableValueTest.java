@@ -59,6 +59,29 @@ class JavaImmutableValueTest {
         assertTrue(generated.contains(multiplication()));
         assertEquals(execute(source),execute(generated));
     }
+    @Test void closedBarrettHelpersReachOrdinaryAnalysisAndKeepTheirOriginalFallback() throws Exception {
+        String body="BigInteger a=amber.mod(P),b=blue.mod(P),c=other.amber.mod(P),d=other.blue.mod(P);"
+            +"BigInteger ac=a.multiply(c),bd=b.multiply(d),ad=a.multiply(d),bc=b.multiply(c);"
+            +"return new Calculation(reduce(ac.add(P.multiply(P)).subtract(bd)),reduce(ad.add(bc)));";
+        String source=fixture(body).replace("private static BigInteger reduce", "private static final BigInteger RECIPROCAL=BigInteger.ONE.shiftLeft(762).divide(P);"
+            +"private static final int WIDTH=381; private static BigInteger reduce")
+            .replace("return x.mod(P);", "BigInteger q=x.multiply(RECIPROCAL).shiftRight(2*WIDTH);BigInteger r=x.subtract(q.multiply(P));"
+                +"if(r.compareTo(P)>=0)r=r.subtract(P);if(r.compareTo(P)>=0)r=r.subtract(P);return r;");
+        var ast=parse(source);var settings=options();
+        try(var _=JavaSourceContext.open(ast,source,environment(),null,settings)) {
+            var work=new JavaValueSourceSummary.Work(settings.workBudget(),settings,()->false);
+            var session=new JavaValueSourceSummary.Session(ast,settings,work);
+            var method=Arrays.stream(((TypeDeclaration)ast.types().getFirst()).getMethods())
+                .filter(candidate->candidate.getName().getIdentifier().equals("mul")).findFirst().orElseThrow();
+            assertDoesNotThrow(()->new JavaValueUseProof(ast,session,work).freshSourceMethod(method.resolveBinding()));
+        }
+        var analysis=analyze(source);String generated=apply(source,analysis);
+        assertTrue(generated.contains("Mathematics value path"),analysis.diagnostics().toString());
+        assertTrue(generated.contains(body));assertTrue(generated.contains("RECIPROCAL.equals("),generated);
+        assertEquals(execute(source),execute(generated));
+        String invalid=source.replace("r=r.subtract(P)","r=r.add(P)");
+        assertFalse(apply(invalid,analyze(invalid)).contains("Mathematics value path"));
+    }
     @Test void scalarIdentityChangesRequireMathematicalOptInAndDocumentTheContract() throws Exception {
         String source=fixture("BigInteger a=amber.multiply(other.amber); BigInteger b=blue.multiply(other.blue);"
             +"BigInteger c=amber.multiply(other.blue); BigInteger d=blue.multiply(other.amber);"

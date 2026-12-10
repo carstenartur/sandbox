@@ -67,6 +67,9 @@ final class JavaValueUseProof {
             var shape=session.shape(method.getDeclaringClass());var definition=JavaSourceContext.definition(ast,method.getMethodDeclaration());
             if(definition==null || !(definition.declaration() instanceof MethodDeclaration source) || source.getBody()==null || source.resolveBinding()==null || source.getModifiers()!=method.getModifiers()
                 || Modifier.isSynchronized(source.getModifiers()) || Modifier.isNative(source.getModifiers()))throw JavaValueSourceSummary.unavailable("VALUE_IDENTITY_SOURCE"); //$NON-NLS-1$
+            // The closed kernel writes only its private remainder local. Its numerical
+            // equivalence is still checked separately for every projected argument.
+            if(!fresh && session.barrett(method)!=null) {proved.add(key);return;}
             source.getBody().accept(new ASTVisitor(){
                 @Override public void preVisit(ASTNode node){work.charge(1);}
                 @Override public boolean visit(SimpleName name) {

@@ -89,9 +89,11 @@ final class JavaValueSourceSummary {
         private final List<Input> inputs=new ArrayList<>();
         private final Map<String,StaticValue> statics=new LinkedHashMap<>();
         private final Set<ITypeBinding> invokedOwners=new HashSet<>();
+        private final Map<String,Optional<JavaBarrettSource.Kernel>> barrettKernels=new HashMap<>();
+        private final MathCleanUpOptions options;
         private int expressionDepth;
         Session(CompilationUnit request, MathCleanUpOptions options, Work work) {
-            this.request=request;this.work=work;this.scalar=new JavaComputationExtractor.ScalarProjector(request,options);
+            this.request=request;this.work=work;this.options=options;this.scalar=new JavaComputationExtractor.ScalarProjector(request,options);
             JavaSourceContext.valueWork(request,work);
         }
         Shape shape(ITypeBinding type) { return shape(type,0); }
@@ -180,10 +182,42 @@ final class JavaValueSourceSummary {
             String key=binding.getMethodDeclaration().getKey();
             if(!active.add(key) || active.size()>32)throw unavailable("VALUE_RECURSION"); //$NON-NLS-1$
             try {
+                var kernel=barrett(binding);
+                if(kernel!=null) {
+                    var argument=scalar(arguments.getFirst());
+                    var types=new LinkedHashMap<String,de.regelsuche.search.program.ComputationBackend.Type>();
+                    for(var input:inputs) {work.charge(1);types.put(input.id(),NumericKind.BIG_INTEGER.type());}
+                    long allowance=Math.min(20_000,work.remaining()/8);
+                    if(allowance<1)throw new WorkLimitExceeded();
+                    var proof=de.regelsuche.sdk.optimization.modular.BarrettReductionSdk.project(kernel.parameters(),argument,types,
+                        work.allocate(allowance,options),work.token());
+                    work.check();if(proof.work()>allowance)work.charge(proof.work()-allowance);
+                    if(proof.verified().isEmpty())throw unavailable("VALUE_BARRETT_ARGUMENT:"+proof.reason()); //$NON-NLS-1$
+                    return new Scalar(scalar.provedRemainder(method,argument,kernel.parameters().modulus()));
+                }
                 noEffects(method.getBody());var frame=new HashMap<String,Term>();
                 for(int i=0;i<arguments.size();i++)frame.put(((SingleVariableDeclaration)method.parameters().get(i)).resolveBinding().getKey(),arguments.get(i));
                 return body(method.getBody(),receiver,frame);
             } finally {active.remove(key);}
+        }
+        JavaBarrettSource.Kernel barrett(IMethodBinding binding) {
+            if(!JavaBarrettSource.possible(binding))return null;work.charge(1);
+            String key=binding.getMethodDeclaration().getKey();
+            var known=barrettKernels.get(key);if(known!=null)return known.orElse(null);
+            var source=definition(binding.getMethodDeclaration());
+            if(!(source.declaration() instanceof MethodDeclaration method) || method.resolveBinding()==null
+                || method.getModifiers()!=binding.getModifiers())throw unavailable("VALUE_BARRETT_SOURCE"); //$NON-NLS-1$
+            var kernel=JavaBarrettSource.inspect(method,this,work);
+            barrettKernels.put(key,Optional.ofNullable(kernel));return kernel;
+        }
+        Term barrettConstant(IVariableBinding binding) {
+            work.charge(1);String key=binding.getVariableDeclaration().getKey();
+            var existing=statics.get(key);if(existing!=null)return existing.value();
+            definition(binding.getVariableDeclaration());
+            var value=new Scalar(JavaExpressions.literal(JavaFixedPowerConstant.derive(request,binding,work)));
+            statics.put(key,new StaticValue(binding,binding.getDeclaringClass().getQualifiedName()+"."+binding.getName(),value, //$NON-NLS-1$
+                "source-defined Barrett metadata; conditional on exact guarded runtime value")); //$NON-NLS-1$
+            return value;
         }
         boolean onlyOwner(ITypeBinding owner) { return invokedOwners.stream().allMatch(type->type.isEqualTo(owner)); }
         /** A nonnull guarded receiver tree supplies these existing owner types, not arbitrary helper classes. */
