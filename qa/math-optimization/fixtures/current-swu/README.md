@@ -30,7 +30,10 @@ The mirror must advertise the pinned `main` and the canonical bcgit origin.
 The binary must be built from that same upstream commit; its exact digest is
 recorded in the fixture receipt. A local candidate working tree is allowed:
 JGit reads the pinned committed objects, not uncommitted source files.
-The complete source scan and review receipt are written under
-`qa/math-optimization/target/current-swu` by default.
+By default the source scan and review receipt use a fresh JUnit temporary
+directory, so repeated test runs are isolated. To retain them for a benchmark,
+add `-Dsandbox.math.swu.output=/absolute/path/to/new-current-swu-output`.
+That directory must not already exist: the production scanner deliberately
+refuses to overwrite earlier evidence.
 
 See the [whole-call experiment and its limitations](../../results/2026-12-10-current-swu/README.md).

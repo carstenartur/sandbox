@@ -38,7 +38,9 @@ The implementation is a checked source candidate. A deployment recommendation
 requires a quiet, representative workload measurement; operation counts and
 allocation means alone do not provide that recommendation.
 
-To reproduce, first run the source qualification above. Then invoke the existing
-`BouncyCastleHashToCurveBenchmark` against its completed `current-swu` scan and
-the exact pinned binary, with the established JMH parameters and `-prof gc`.
+To reproduce, first run the source qualification above with
+`-Dsandbox.math.swu.output=/absolute/path/to/new-current-swu-output` to retain
+the scan in a directory that does not already exist. Then invoke the existing
+`BouncyCastleHashToCurveBenchmark` against that completed scan and the exact
+pinned binary, with the established JMH parameters and `-prof gc`.
 The benchmark verifies manifest/source/binary freshness at setup and teardown.

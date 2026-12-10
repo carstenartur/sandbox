@@ -47,7 +47,8 @@ class BouncyCastleCurrentSwuTest {
                 var entry = new JarEntry(UNIT); entry.setTime(0L); jar.putNextEntry(entry);
                 Files.copy(source, jar); jar.closeEntry();
             }
-            Path output = Path.of(System.getProperty("sandbox.math.swu.output", "qa/math-optimization/target/current-swu"));
+            Path output = Path.of(System.getProperty("sandbox.math.swu.output",
+                    temporary.resolve("qualification").toString()));
             ProjectMathScan.main(new String[] {binary.toString(), archive.toString(),
                     "qa/math-optimization/profiles/bc-mathematical.properties", output.toString(), CorpusFiles.sha256(archive), "17", UNIT});
             var report = new com.fasterxml.jackson.databind.ObjectMapper().readTree(output.resolve("review.json").toFile());
