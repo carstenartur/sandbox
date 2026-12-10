@@ -18,6 +18,8 @@ import org.eclipse.core.resources.IWorkspace;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.runtime.NullProgressMonitor;
+import org.eclipse.core.runtime.ProgressMonitorWrapper;
 import org.eclipse.core.runtime.Status;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.IJavaProject;
@@ -31,35 +33,53 @@ import org.sandbox.jdt.internal.corext.fix.math.JavaStructuralRewritePlan;
 
 /** Native preview and application of one already verified declaration/caller edit group. */
 public final class MathematicalStructuralChange extends CompositeChange {
+    private java.util.function.BooleanSupplier profileCurrent = () -> true;
     private final JavaStructuralRewritePlan plan;
     private final Map<String, ICompilationUnit> units;
     private final IJavaProject project;
     private final MathematicalEnvironment.Snapshot environment;
     private final Map<CompilationUnitChange, String> preview = new HashMap<>();
 
+    /** Bind native consent before the background worker publishes this preview. */
+    void requireProfile(java.util.function.BooleanSupplier current) { profileCurrent = java.util.Objects.requireNonNull(current); }
+
     /** Recheck a verified source plan in the real workspace and expose its edits as one preview. */
     public static MathematicalStructuralChange preview(String name, Map<String, ICompilationUnit> units,
             JavaStructuralRewritePlan plan,
             IProgressMonitor monitor) throws CoreException {
+        return preview(name, units, plan, monitor, ignored -> { });
+    }
+
+    /** Initial background preview shares the source provider's inspection account. */
+    public static MathematicalStructuralChange preview(String name, Map<String, ICompilationUnit> units,
+            JavaStructuralRewritePlan plan, IProgressMonitor monitor, java.util.function.LongConsumer inspectionWork) throws CoreException {
         var scope = Map.copyOf(units);
         if (scope.isEmpty()) throw new IllegalArgumentException("Structural workspace scope is empty"); //$NON-NLS-1$
-        return new MathematicalStructuralChange(name, plan, scope, monitor);
+        return new MathematicalStructuralChange(name, plan, scope, monitor, inspectionWork);
     }
 
     private MathematicalStructuralChange(String name, JavaStructuralRewritePlan plan,
-            Map<String, ICompilationUnit> units, IProgressMonitor monitor) throws CoreException {
+            Map<String, ICompilationUnit> units, IProgressMonitor monitor, java.util.function.LongConsumer inspectionWork) throws CoreException {
         super(name);
         this.plan = plan;
         this.units = units;
         project = units.values().iterator().next().getJavaProject();
-        environment = MathematicalEnvironment.capture(project, monitor);
-        var verified = plan.rebindWorkspace(units, monitor);
-        for (var edit : verified.newEdits(currentSources()).entrySet()) {
+        // JDT checks this monitor inside parsing too, so no fresh preview timeout hides
+        // an exhausted analysis account. Apply/Undo retain their normal interactive monitors.
+        var bounded = new ProgressMonitorWrapper(monitor == null ? new NullProgressMonitor() : monitor) {
+            @Override public boolean isCanceled() { inspectionWork.accept(0); return super.isCanceled(); }
+        };
+        environment = MathematicalEnvironment.capture(project, bounded, inspectionWork);
+        var verified = plan.rebindWorkspace(units, bounded, inspectionWork);
+        for (var edit : verified.newEdits(currentSources(inspectionWork)).entrySet()) {
+            inspectionWork.accept(1);
             var change = change(edit.getKey(), edit.getValue());
             preview.put(change, edit.getValue().toString());
             add(change);
         }
-        requireCurrentEnvironment(monitor);
+        if (!environment.matches(project, bounded, inspectionWork))
+            throw new IllegalArgumentException("The Java binding environment changed during structural preview"); //$NON-NLS-1$
+        inspectionWork.accept(0);
     }
 
     @Override
@@ -87,7 +107,7 @@ public final class MathematicalStructuralChange extends CompositeChange {
                 var path = edit.getKey();
                 return new NativeStep(change(path, edit.getValue()), units.get(path), before.get(path), after.get(path));
             }).toArray(Change[]::new);
-            var executable = new NativeGroup(getName(), project.getProject(), steps, plan, units, false);
+            var executable = new NativeGroup(getName(), project.getProject(), steps, plan, units, false, profileCurrent);
             requireCurrentEnvironment(work);
             try {
                 undo.set(executable.execute(work, false));
@@ -104,22 +124,26 @@ public final class MathematicalStructuralChange extends CompositeChange {
         private final JavaStructuralRewritePlan plan;
         private final Map<String, ICompilationUnit> units;
         private final boolean undoing;
+        private final java.util.function.BooleanSupplier profileCurrent;
 
         NativeGroup(String name, IProject project, Change[] children, JavaStructuralRewritePlan plan,
-                Map<String, ICompilationUnit> units, boolean undoing) {
+                Map<String, ICompilationUnit> units, boolean undoing, java.util.function.BooleanSupplier profileCurrent) {
             super(name, children);
             this.project = project;
             this.children = List.of(children);
             this.plan = plan;
             this.units = units;
             this.undoing = undoing;
+            this.profileCurrent = profileCurrent;
         }
 
         @Override protected Change createUndoChange(Change[] changes) {
-            return new NativeGroup(getName(), project, changes, plan, units, !undoing);
+            return new NativeGroup(getName(), project, changes, plan, units, !undoing, profileCurrent);
         }
 
         @Override public RefactoringStatus isValid(IProgressMonitor monitor) throws CoreException {
+            if (!undoing && !profileCurrent.getAsBoolean())
+                return RefactoringStatus.createFatalErrorStatus("The mathematics profile changed since structural preview"); //$NON-NLS-1$
             if (!isEnabled() || !children.equals(List.of(getChildren())) || children.stream().anyMatch(child -> !child.isEnabled()))
                 return RefactoringStatus.createFatalErrorStatus("The entire structural change group is required"); //$NON-NLS-1$
             return super.isValid(monitor);
@@ -270,6 +294,8 @@ public final class MathematicalStructuralChange extends CompositeChange {
     }
 
     private void requireCurrentEnvironment(IProgressMonitor monitor) {
+        if (!profileCurrent.getAsBoolean())
+            throw new IllegalArgumentException("The mathematics profile changed since structural preview"); //$NON-NLS-1$
         if (!environment.matches(project, monitor))
             throw new IllegalArgumentException("The Java binding environment has changed since structural preview"); //$NON-NLS-1$
     }
@@ -282,12 +308,19 @@ public final class MathematicalStructuralChange extends CompositeChange {
     }
 
     private Map<String, String> currentSources() throws CoreException {
+        return currentSources(ignored -> { });
+    }
+
+    private Map<String, String> currentSources(java.util.function.LongConsumer inspectionWork) throws CoreException {
         var snapshot = new HashMap<String, String>();
         for (var entry : units.entrySet()) {
+            inspectionWork.accept(0);
             var unit = entry.getValue();
             if (!unit.exists() || unit.hasUnsavedChanges())
                 throw new CoreException(Status.error("A pinned source unit is missing or has unsaved changes " + entry.getKey())); //$NON-NLS-1$
-            snapshot.put(entry.getKey(), unit.getSource());
+            String source = unit.getSource();
+            inspectionWork.accept(source.length());
+            snapshot.put(entry.getKey(), source);
         }
         return Collections.unmodifiableMap(snapshot);
     }

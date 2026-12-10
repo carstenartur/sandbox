@@ -67,6 +67,18 @@ class JavaStructuralRewritePlanTest {
 
     @TempDir Path temporary;
 
+    @Test void boundedAnalysisCanStopDuringBinaryHashingBeforeCompilerWork() throws Exception {
+        Path binary = temporary.resolve("large.jar");
+        Files.write(binary, new byte[256 * 1024]);
+        var original = Map.of("P.java", "public class P {}\n");
+        var marker = new IllegalArgumentException("INSPECTION_BUDGET");
+        var thrown = assertThrows(IllegalArgumentException.class, () -> JavaStructuralRewritePlan.verify(
+            original, original, List.of(binary.toString()), 17, List.of(), null, work -> {
+                if (work == 129) throw marker;
+            }));
+        org.junit.jupiter.api.Assertions.assertSame(marker, thrown);
+    }
+
     @Test void bindsConstructorAndCallerAndAppliesBothUnitsTogether() throws Exception {
         var project = new Method("projection.Projection", "project", List.of("int"), "int");
         var oldConstructor = new Method("projection.Value", "<init>", List.of("int"), "void");
