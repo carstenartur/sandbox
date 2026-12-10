@@ -160,7 +160,9 @@ final class JavaFixedPowerOptimizer {
         if(method==null)return null;
         var exponent=(Expression)call.arguments().getFirst();
         ASTNode current=call;while(current!=null && !(current instanceof TypeDeclaration)){work.charge(1);current=current.getParent();}
-        if(!(current instanceof TypeDeclaration owner) || owner.isLocalTypeDeclaration() || owner.isMemberTypeDeclaration())return null;
+        if(current==null)return null;
+        TypeDeclaration owner=(TypeDeclaration)current;
+        if(owner.isLocalTypeDeclaration() || owner.isMemberTypeDeclaration())return null;
         if(selectionOffset>=0 && !overlaps(selectionOffset,Math.max(1,selectionLength),call.getStartPosition(),call.getLength()))return null;
         var receiverVariable=JavaValueSourceSummary.variable(call.getExpression());var exponentVariable=JavaValueSourceSummary.variable(exponent);
         boolean direct=call.getExpression() instanceof SimpleName && receiverVariable!=null && !receiverVariable.isField()
