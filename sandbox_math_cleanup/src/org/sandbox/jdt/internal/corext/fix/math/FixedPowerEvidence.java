@@ -16,13 +16,18 @@ public record FixedPowerEvidence(String ownerBinding,String replacementHash,List
         chains=List.copyOf(chains);dependencies=List.copyOf(dependencies);localTypeHashes=Map.copyOf(localTypeHashes);
         if(chains.isEmpty() || chains.size()>8 || sourceWork<=scheduledWork || scheduledWork<1)throw new IllegalArgumentException("VALUE_POWER_COST"); //$NON-NLS-1$
     }
-    public record Chain(String helper,BigInteger exponent,FixedPowerPlan plan,String multiplicationBinding,String squareBinding,
+    public record Chain(String helper,BigInteger exponent,FixedPowerPlan plan,int windowWidth,String multiplicationBinding,String squareBinding,
             String algebraFingerprint,String guard,String fallback,List<Law> laws,
-            String receiverBinding,String powerBinding,String exponentBinding,List<SiteStep> sourcePath,List<String> guardBindings) {
+            String receiverBinding,String powerBinding,String exponentBinding,List<SiteStep> sourcePath,List<String> guardBindings,Capture capture) {
         public Chain {
             laws=List.copyOf(laws);sourcePath=List.copyOf(sourcePath);guardBindings=List.copyOf(guardBindings);
-            if(laws.size()!=4 || sourcePath.isEmpty() || sourcePath.size()>64)throw new IllegalArgumentException("VALUE_POWER_SOURCE_RECEIPT"); //$NON-NLS-1$
+            if(windowWidth<1 || laws.size()!=4 || sourcePath.isEmpty() || sourcePath.size()>64)throw new IllegalArgumentException("VALUE_POWER_SOURCE_RECEIPT"); //$NON-NLS-1$
         }
+    }
+    /** Expressions stay at their original call site and are evaluated once, receiver before exponent. */
+    public record Capture(String dispatcher,String receiverParameter,String exponentParameter,Argument receiver,Argument exponent) { }
+    public record Argument(String source,List<String> bindings) {
+        public Argument {bindings=List.copyOf(bindings);}
     }
     /** Original caller AST location, independent of generated text offsets and documentation. */
     public record SiteStep(String property,int index) { }
@@ -40,5 +45,5 @@ public record FixedPowerEvidence(String ownerBinding,String replacementHash,List
     void requireCost(CostAssessment assessment,OptimizationGoal goal) {
         if(!cost(goal).equals(assessment))throw new IllegalArgumentException("VALUE_POWER_COST_DIFFERS"); //$NON-NLS-1$
     }
-    public String description(){return "Source-proved fixed-power schedule: "+chains.size()+" guarded call(s), modeled scalar operations, guard expressions and local references/stores "+sourceWork+" -> "+scheduledWork+". Compact scalar receipts bind the proved value-algebra laws; independent power-plan replay and emitted-source binding prove scheduling. Storage conservatively counts all emitted locals. Estimates are not timings.";} //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+    public String description(){return "Source-proved fixed-power schedule: "+chains.size()+" guarded call(s), selected window widths "+chains.stream().map(Chain::windowWidth).distinct().toList()+", modeled scalar operations, guard expressions and local references/stores "+sourceWork+" -> "+scheduledWork+". Compact scalar receipts bind the proved value-algebra laws; independent power-plan replay and emitted-source binding prove scheduling. Storage conservatively counts all emitted locals. Estimates are not timings.";} //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
 }

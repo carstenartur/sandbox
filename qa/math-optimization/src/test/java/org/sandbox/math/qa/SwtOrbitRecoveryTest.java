@@ -122,4 +122,46 @@ class SwtOrbitRecoveryTest {
         assertNotEquals(first.digest(), SwtOrbitRecovery.inventory(temp).digest());
         assertThrows(IOException.class, () -> SwtOrbitRecovery.requireHistorical(first));
     }
+
+    @Test
+    void releaseReceiptsDetectChangedDependencyBytesWithoutRewritingHistoricalIdentity() throws Exception {
+        Path repository = Files.createDirectories(temp.resolve(".m2/repository"));
+        Path dependency = Files.writeString(repository.resolve("dependency.jar"), "first-runtime");
+        Path reports = Files.createDirectories(temp.resolve("reports"));
+        Files.writeString(reports.resolve("TEST-release.xml"), releaseReport("<testcase name='runs'/>"));
+        Path before = temp.resolve("before.sha256"), after = temp.resolve("after.sha256");
+        SwtOrbitRecovery.recordCohort(reports, repository, before);
+        SwtOrbitRecovery.recordCohort(reports, repository, after);
+        assertEquals(Files.readString(before), Files.readString(after));
+        Files.writeString(dependency, "different-runtime");
+        SwtOrbitRecovery.recordCohort(reports, repository, after);
+        assertNotEquals(Files.readString(before), Files.readString(after));
+        assertThrows(IOException.class, () -> SwtOrbitRecovery.main(new String[] {
+                "record", reports.toString(), repository.toString(), after.toString()}));
+        Files.delete(dependency);
+        assertThrows(IOException.class, () -> SwtOrbitRecovery.recordCohort(reports, repository, after));
+    }
+
+    @Test
+    void releaseReceiptsRejectEmptyFailedSkippedOnlyAndUnboundRuns() throws Exception {
+        Path repository = Files.createDirectories(temp.resolve(".m2/repository"));
+        Files.writeString(repository.resolve("dependency.jar"), "runtime");
+        Path reports = Files.createDirectories(temp.resolve("reports"));
+        Path report = reports.resolve("TEST-release.xml"), output = temp.resolve("receipt.sha256");
+        for (String cases : new String[] {"", "<testcase><skipped/></testcase>",
+                "<testcase><error/></testcase>", "<testcase><failure/></testcase>"}) {
+            Files.writeString(report, releaseReport(cases));
+            assertThrows(IOException.class, () -> SwtOrbitRecovery.recordCohort(reports, repository, output));
+        }
+        Files.writeString(report, "<testsuite><testcase name='unbound'/></testsuite>");
+        assertThrows(IOException.class, () -> SwtOrbitRecovery.recordCohort(reports, repository, output));
+        Files.writeString(reports.resolve("TEST-bound.xml"), releaseReport("<testcase name='runs'/>"));
+        assertThrows(IOException.class, () -> SwtOrbitRecovery.recordCohort(reports, repository, output),
+                "One bound report must not conceal another report without dependency coordinates");
+    }
+
+    private static String releaseReport(String cases) {
+        return "<testsuite><properties><property name='java.class.path' "
+                + "value='/runner/.m2/repository/dependency.jar'/></properties>" + cases + "</testsuite>";
+    }
 }

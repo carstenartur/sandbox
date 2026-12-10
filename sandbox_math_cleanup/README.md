@@ -9,6 +9,10 @@ Sandbox supplies Java types, bindings, evaluation order and source edits.
 [Regelsuche](https://github.com/carstenartur/Regelsuche) owns mathematical
 candidates, search and independent arithmetic proof.
 
+The [generic checked-plan reference](GENERIC_CHECKED_PLANS.md) describes fixed-power
+portfolios, shared denominator inverses, formatting-independent value reuse and
+optional packed table outputs, with their source contracts and reproduction commands.
+
 ## A source-backed example
 
 The frozen Bouncy Castle 1.85.2 `BLS12_381Serialization` source supplies this
@@ -439,6 +443,12 @@ The [qualification protocol](../qa/math-optimization/results/backblaze-coding-lo
 compares each generated encoder to its original and to the fastest existing encoder. The
 [complete public encode results](../qa/math-optimization/results/backblaze-coding-loops/complete-region/interchange-kernel/README.md)
 give the medians and all JVM ranges for all four generated and twelve original implementations.
+
+The separate `cleanup.mathematics.packedTableOutputs=true` setting adds a checked
+two-to-four-output packed branch with bounded temporary lookup arrays. It requires
+the loop-interchange contract and defaults to off. This new branch has its own
+[source and allocation contract](GENERIC_CHECKED_PLANS.md#optional-packed-table-outputs);
+the historical loop-interchange measurements do not measure it.
 
 
 For the earlier four-input prefix, the two generated encoders showed higher median throughput than their respective originals in all six comparisons. Three fork ranges were disjoint. The upstream default was faster on all three workloads. The qualification includes the exact patches and complete-call measurements. [Backblaze source and timing qualification](../qa/math-optimization/results/backblaze-coding-loops/complete-region/README.md)

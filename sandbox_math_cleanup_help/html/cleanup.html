@@ -93,6 +93,14 @@ custom selection of BigInteger, byte, short, char, int, long, float and double.
 Both declared and actually promoted operation types must be selected.</td></tr>
 <tr><td>Goal</td><td>Lower estimated runtime, lower allocation, or readability.
 An estimated improvement is not a measured speedup.</td></tr>
+<tr><td>Pack table outputs</td><td>Optional, off by default. First enable the
+private-helper byte-table option under Preserve Java behavior and Lower estimated
+runtime, with byte and int selected. Inputs, coefficients and lookup arrays must
+remain stable during the call; output rows and their matrix require exclusive
+access. The separate packing option permits temporary lookup arrays for two to
+four outputs. Entries occupy at most 256 KiB plus a 2 KiB block, with array
+headers and references in addition. Measure complete calls on your workload,
+including preparation. Ordinary Preview and Undo include both source and helper.</td></tr>
 <tr><td>Work budget / states</td><td>Default 100,000 units of work per file and 2,000
 states per search. Allowed ranges are 1..100,000,000 and 1..1,000,000.
 Regions, retries and charged explanations share the file work allowance.

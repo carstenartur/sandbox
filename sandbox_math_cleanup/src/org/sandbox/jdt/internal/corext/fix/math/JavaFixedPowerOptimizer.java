@@ -12,55 +12,67 @@ import org.eclipse.jdt.core.dom.*;
 /** Fixed calls to a source-proved power loop, guarded by its independently proved value algebra. */
 final class JavaFixedPowerOptimizer {
     private JavaFixedPowerOptimizer(){ }
-    private record Site(MethodInvocation call,IVariableBinding exponent,TypeDeclaration owner) { }
+    private record Site(MethodInvocation call,Expression exponent,TypeDeclaration owner,boolean direct) { }
     private record Edit(int offset,int length,String replacement) { }
     static void optimize(CompilationUnit ast,String source,MathCleanUpOptions options,IProgressMonitor monitor,int selectionOffset,int selectionLength,
             Map<String,String> compiler,MathematicalAnalysis.SourceEnvironment environment,List<MathematicalAnalysis.Replacement> replacements,
-            List<MathematicalAnalysis.VerifiedRegion> evidence,List<MathematicalAnalysis.Diagnostic> diagnostics,JavaValueSourceSummary.Work work) {
+            List<MathematicalAnalysis.VerifiedRegion> evidence,List<MathematicalAnalysis.Diagnostic> diagnostics,JavaValueSourceSummary.Work fileWork) {
+        optimize(ast,source,options,monitor,selectionOffset,selectionLength,compiler,environment,replacements,evidence,diagnostics,fileWork,null);
+    }
+    static void optimize(CompilationUnit ast,String source,MathCleanUpOptions options,IProgressMonitor monitor,int selectionOffset,int selectionLength,
+            Map<String,String> compiler,MathematicalAnalysis.SourceEnvironment environment,List<MathematicalAnalysis.Replacement> replacements,
+            List<MathematicalAnalysis.VerifiedRegion> evidence,List<MathematicalAnalysis.Diagnostic> diagnostics,JavaValueSourceSummary.Work fileWork,
+            List<MethodInvocation> originalCalls) {
         if(!options.mathematicalOptIn() || !options.kinds().contains(NumericKind.BIG_INTEGER))return;
-        // Same-caller constant admission requires this shallow shape; unrelated files keep their region budget.
-        boolean possible=false;long preflight=0;
-        for(Object item:ast.types()) {preflight++;if(item instanceof TypeDeclaration type)
-            for(var field:type.getFields()) {preflight++;if(Modifier.isStatic(field.getModifiers()) && Modifier.isFinal(field.getModifiers())
-                && JavaValueSourceSummary.big(field.getType().resolveBinding()))possible=true;}}
         try {
             // Constant and loop discovery can reject before any value-algebra session exists.
-            JavaSourceContext.valueWork(ast,work);
-            work.charge(preflight);if(!possible)return;
+            JavaSourceContext.valueWork(ast,fileWork);
             var sites=new LinkedHashMap<TypeDeclaration,List<Site>>();
-            ast.accept(new ASTVisitor(){
-                @Override public void preVisit(ASTNode node){work.charge(1);}
-                @Override public boolean visit(MethodInvocation call) {
-                    // Conditional sites include existing guarded fallbacks; keep their evaluation envelope intact.
-                    for(ASTNode node=call.getParent();node!=null && !(node instanceof MethodDeclaration);node=node.getParent()) {
-                        work.charge(1);if(node instanceof ConditionalExpression)return true;
-                    }
-                    if(call.arguments().size()!=1 || !(call.getExpression() instanceof SimpleName receiver) || !(receiver.resolveBinding() instanceof IVariableBinding local)
-                        || local.isField() || call.resolveMethodBinding()==null || call.resolveTypeBinding()==null || JavaValueSourceSummary.big(call.resolveTypeBinding())
-                        || !Modifier.isFinal(call.resolveTypeBinding().getModifiers()) || !call.resolveTypeBinding().isEqualTo(call.resolveMethodBinding().getDeclaringClass()) || !JavaValueSourceSummary.big(((Expression)call.arguments().getFirst()).resolveTypeBinding()))return true;
-                    var exponent=JavaValueSourceSummary.variable((Expression)call.arguments().getFirst());
-                    if(exponent==null || !Modifier.isStatic(exponent.getModifiers()) || !Modifier.isFinal(exponent.getModifiers())
-                        || !(call.arguments().getFirst() instanceof SimpleName))return true;
-                    ASTNode current=call;while(current!=null && !(current instanceof TypeDeclaration))current=current.getParent();
-                    if(current==null)return true;
-                    TypeDeclaration owner=(TypeDeclaration)current;
-                    if(owner.isLocalTypeDeclaration() || owner.isMemberTypeDeclaration()
-                        || !exponent.getDeclaringClass().isEqualTo(owner.resolveBinding()))return true;
-                    if(selectionOffset>=0 && !overlaps(selectionOffset,Math.max(1,selectionLength),call.getStartPosition(),call.getLength()))return true;
-                    sites.computeIfAbsent(owner,ignored->new ArrayList<>()).add(new Site(call,exponent,owner));return true;
-                }
-            });
-            for(var entry:sites.entrySet()) {
+            var calls=originalCalls;
+            if(calls==null) {
+                // Standalone callers without the shared original-AST inventory pay for their own walk.
+                var discovered=new ArrayList<MethodInvocation>();
+                ast.accept(new ASTVisitor(){
+                    @Override public void preVisit(ASTNode node){fileWork.charge(1);}
+                    @Override public boolean visit(MethodInvocation call){if(possibleCall(call) && discovered.size()<options.maxStates())discovered.add(call);return true;}
+                });
+                calls=discovered;
+            }
+            for(var call:calls) {
+                var site=site(call,selectionOffset,selectionLength,fileWork);
+                if(site!=null)sites.computeIfAbsent(site.owner(),ignored->new ArrayList<>()).add(site);
+            }
+            if(sites.isEmpty())return;
+            var owners=new ArrayList<Map.Entry<TypeDeclaration,List<Site>>>();
+            for(boolean direct:new boolean[]{true,false})for(var entry:sites.entrySet()) {
+                fileWork.charge(entry.getValue().size());
+                var phase=entry.getValue().stream().filter(site->site.direct()==direct).toList();
+                if(!phase.isEmpty())owners.add(Map.entry(entry.getKey(),phase));
+            }
+            JavaValueSourceSummary.Work extendedWork=null;
+            for(var entry:owners) {
                 TypeDeclaration owner=entry.getKey();int start=owner.getStartPosition(),length=owner.getLength();
                 if(replacements.stream().anyMatch(edit->overlaps(start,length,edit.offset(),edit.length())))continue;
+                boolean directOwner=entry.getValue().getFirst().direct();
+                // Preserve the established direct-call path before considering the additional capture forms.
+                // One reservation bounds ALL extended-site attempts; it is never replenished after failure.
+                if(!directOwner && extendedWork==null) {
+                    long allowance=fileWork.remaining()/2;if(allowance<1)break;
+                    fileWork.allocate(allowance,options);
+                    extendedWork=new JavaValueSourceSummary.Work(allowance,options,fileWork.token());
+                }
+                var work=directOwner?fileWork:extendedWork;
+                JavaSourceContext.valueWork(ast,work);
+                var ownerSites=entry.getValue();
                 try (var localSources=JavaSourceContext.captureLocalSources(ast)) {
                     var edits=new ArrayList<Edit>();var chains=new ArrayList<FixedPowerEvidence.Chain>();var helpers=new StringBuilder();
                     var documentation=new MathematicalJavadoc();
                     var laws=new HashMap<String,JavaValueAlgebraProof.Receipt>();var loops=new HashMap<String,JavaFixedPowerSource.Loop>();
                     var names=new HashSet<String>();owner.accept(new ASTVisitor(){@Override public void preVisit(ASTNode node){work.charge(1);}@Override public boolean visit(SimpleName name){names.add(name.getIdentifier());return true;}});
                     long before=0,after=0;
-                    for(var site:entry.getValue()) {
+                    for(var site:ownerSites) {
                         if(chains.size()>=8)break;work.check();
+                        if(edits.stream().anyMatch(edit->overlaps(site.call().getStartPosition()-start,site.call().getLength(),edit.offset(),edit.length())))continue;
                         try {
                             BigInteger exponent=JavaFixedPowerConstant.derive(ast,site.exponent(),work);if(exponent.compareTo(BigInteger.ONE)<=0 || exponent.bitLength()>4096)continue;
                             var binding=site.call().resolveMethodBinding();String key=binding.getMethodDeclaration().getKey();
@@ -71,26 +83,41 @@ final class JavaFixedPowerOptimizer {
                                 algebra=JavaValueAlgebraProof.prove(session,shape,loop.multiplication(),loop.square(),(JavaValueSourceSummary.Value)session.constant(loop.identity()),work,options);
                                 laws.put(key,algebra);
                             }
-                            var searched=new FixedPowerOptimizer().search(exponent,work.allocate(Math.min(40_000,work.remaining()/8),options),work.token());
+                            long workWeight=options.goal()==OptimizationGoal.LOWER_ESTIMATED_RUNTIME?10:1;
+                            long storageWeight=options.goal()==OptimizationGoal.LOWER_ALLOCATION?10:options.goal()==OptimizationGoal.READABILITY?0:1;
+                            // This Java backend emits a distinct local for every step; it does not reuse compiled schedule slots.
+                            var costs=new FixedPowerCostModel((algebra.multiplicationWork()+2)*workWeight,(algebra.squareWork()+1)*workWeight,workWeight+storageWeight,0);
+                            var searched=new FixedPowerOptimizer().searchBest(exponent,5,costs,
+                                algebra.totalAssociativeMultiplicationWithIdentity() && algebra.squareConsistent(),
+                                work.allocate(Math.min(40_000,work.remaining()/8),options),work.token());
                             if(searched.plan().isEmpty())continue;var plan=searched.plan().orElseThrow();verifyPlan(plan,exponent,work,options);
-                            String name="_mathFixedPower"+chains.size();while(!names.add(name)){work.charge(name.length());name+="_";} //$NON-NLS-1$ //$NON-NLS-2$
-                            String receiver=site.call().getExpression().toString(),constant=site.exponent().getName();
+                            String name=unique("_mathFixedPower"+chains.size(),names,work); //$NON-NLS-1$
+                            var receiverVariable=JavaValueSourceSummary.variable(site.call().getExpression());
+                            var exponentVariable=JavaValueSourceSummary.variable(site.exponent());
+                            boolean direct=site.direct();
+                            FixedPowerEvidence.Capture capture=direct?null:new FixedPowerEvidence.Capture(unique(name+"Checked",names,work), //$NON-NLS-1$
+                                unique("mathCapturedBase",names,work),unique("mathCapturedExponent",names,work), //$NON-NLS-1$ //$NON-NLS-2$
+                                argument(site.call().getExpression(),source,work),argument(site.exponent(),source,work));
+                            String receiver=direct?site.call().getExpression().toString():capture.receiverParameter();
+                            String constant=direct?exponentVariable.getName():capture.exponentParameter();
                             var guardParts=guard(ast,binding.getDeclaringClass(),receiver,constant,exponent,algebra,owner.resolveBinding(),options,work);
-                            guardParts.bind(JavaValueSourceSummary.variable(site.call().getExpression()));guardParts.bind(site.exponent());
-                            guardParts.jdk(site.exponent().getType(),ast.getAST().resolveWellKnownType("java.lang.Object")); //$NON-NLS-1$
+                            if(direct){guardParts.bind(receiverVariable);guardParts.bind(exponentVariable);}
+                            guardParts.jdk(site.exponent().resolveTypeBinding(),ast.getAST().resolveWellKnownType("java.lang.Object")); //$NON-NLS-1$
                             String guard=String.join(" && ",guardParts); //$NON-NLS-1$
-                            String fallback=source.substring(site.call().getStartPosition(),site.call().getStartPosition()+site.call().getLength());
-                            String replacement="("+guard+" ? "+name+"("+receiver+") : "+fallback+")"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+                            String fallback=direct?text(site.call(),source,work):receiver+"."+binding.getName()+"("+constant+")"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                            String replacement=direct?"("+guard+" ? "+name+"("+receiver+") : "+fallback+")" //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+                                :capture.dispatcher()+"("+capture.receiver().source()+", "+capture.exponent().source()+")"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
                             String helper=helper(name,binding.getDeclaringClass(),loop,plan,work);
+                            if(capture!=null)helper+=dispatcher(binding.getDeclaringClass(),name,guard,fallback,capture);
                             work.charge(guard.length()+helper.length());
                             // Scalar operation counts are source-derived. Include guard expressions and every emitted local.
                             long oldWork=(long)exponent.bitLength()*algebra.squareWork()+exponent.bitCount()*algebra.multiplicationWork()+5L*exponent.bitLength()+3L*exponent.bitCount();
-                            long newWork=plan.multiplications().size()+guard.chars().filter(character->character=='(').count()+guard.split(" && ").length;
+                            long newWork=plan.multiplications().size()+guard.chars().filter(character->character=='(').count()+guard.split(" && ").length+(capture==null?0:4);
                             for(var step:plan.multiplications())newWork+=(step.left()==step.right()?algebra.squareWork()+1:algebra.multiplicationWork()+2);
                             if(newWork>=oldWork)continue;
-                            var chain=new FixedPowerEvidence.Chain(name,exponent,plan,loop.multiplication().getKey(),loop.square().getKey(),algebra.sourceFingerprint(),guard,fallback,algebra.laws().stream().map(FixedPowerEvidence.Law::of).toList(),
-                                JavaValueSourceSummary.variable(site.call().getExpression()).getVariableDeclaration().getKey(),
-                                binding.getMethodDeclaration().getKey(),site.exponent().getVariableDeclaration().getKey(),sourcePath(site.call(),owner,work),List.copyOf(guardParts.bindings));
+                            var chain=new FixedPowerEvidence.Chain(name,exponent,plan,searched.selectedWidth(),loop.multiplication().getKey(),loop.square().getKey(),algebra.sourceFingerprint(),guard,fallback,algebra.laws().stream().map(FixedPowerEvidence.Law::of).toList(),
+                                direct?receiverVariable.getVariableDeclaration().getKey():"",binding.getMethodDeclaration().getKey(), //$NON-NLS-1$
+                                direct?exponentVariable.getVariableDeclaration().getKey():"",sourcePath(site.call(),owner,work),List.copyOf(guardParts.bindings),capture); //$NON-NLS-1$
                             documentation.add(ast,site.call().getStartPosition(),site.call().getLength(),
                                 "Explicit mathematical mode: fixed-power reassociation may change BigInteger component reference identity; the result is a fresh wrapper. Canonical-component guards retain the original power call for other inputs."); //$NON-NLS-1$
                             before+=oldWork;after+=newWork;
@@ -118,6 +145,58 @@ final class JavaFixedPowerOptimizer {
             }
         } catch(IllegalArgumentException rejected) {diagnostics.add(new MathematicalAnalysis.Diagnostic("VALUE_POWER_LIMIT",rejected.getMessage(),0,source.length(),MathematicalAnalysis.Stage.SOURCE));} //$NON-NLS-1$
         finally {JavaSourceContext.valueWork(ast,null);}
+    }
+    static boolean possibleCall(MethodInvocation call){return call.arguments().size()==1 && call.getExpression()!=null;}
+    private static Site site(MethodInvocation call,int selectionOffset,int selectionLength,JavaValueSourceSummary.Work work) {
+        work.charge(1);
+        if(!possibleCall(call) || call.resolveMethodBinding()==null || call.resolveTypeBinding()==null || JavaValueSourceSummary.big(call.resolveTypeBinding())
+            || !Modifier.isFinal(call.resolveTypeBinding().getModifiers()) || !call.resolveTypeBinding().isEqualTo(call.resolveMethodBinding().getDeclaringClass())
+            || !JavaValueSourceSummary.big(((Expression)call.arguments().getFirst()).resolveTypeBinding()))return null;
+        // Initializer sites have no method contract; conditional sites include retained guarded fallbacks.
+        ASTNode method=call.getParent();
+        for(;method!=null && !(method instanceof MethodDeclaration);method=method.getParent()) {
+            work.charge(1);if(method instanceof ConditionalExpression || method instanceof Initializer || method instanceof FieldDeclaration)return null;
+        }
+        if(method==null)return null;
+        var exponent=(Expression)call.arguments().getFirst();
+        ASTNode current=call;while(current!=null && !(current instanceof TypeDeclaration)){work.charge(1);current=current.getParent();}
+        if(current==null)return null;
+        TypeDeclaration owner=(TypeDeclaration)current;
+        if(owner.isLocalTypeDeclaration() || owner.isMemberTypeDeclaration())return null;
+        if(selectionOffset>=0 && !overlaps(selectionOffset,Math.max(1,selectionLength),call.getStartPosition(),call.getLength()))return null;
+        var receiverVariable=JavaValueSourceSummary.variable(call.getExpression());var exponentVariable=JavaValueSourceSummary.variable(exponent);
+        boolean direct=call.getExpression() instanceof SimpleName && receiverVariable!=null && !receiverVariable.isField()
+            && exponent instanceof SimpleName && exponentVariable!=null && Modifier.isStatic(exponentVariable.getModifiers())
+            && Modifier.isFinal(exponentVariable.getModifiers()) && exponentVariable.getDeclaringClass().isEqualTo(owner.resolveBinding());
+        return new Site(call,exponent,owner,direct);
+    }
+    private static String unique(String name,Set<String> names,JavaValueSourceSummary.Work work) {
+        while(!names.add(name)){work.charge(name.length());name+="_";}return name; //$NON-NLS-1$
+    }
+    private static String dispatcher(ITypeBinding type,String helper,String guard,String fallback,FixedPowerEvidence.Capture capture) {
+        return "\nprivate static "+type.getQualifiedName()+" "+capture.dispatcher()+"("+type.getQualifiedName()+" "+capture.receiverParameter() //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            +", java.math.BigInteger "+capture.exponentParameter()+") {\nreturn ("+guard+" ? "+helper+"("+capture.receiverParameter()+") : "+fallback+");\n}\n"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$
+    }
+    private static FixedPowerEvidence.Argument argument(Expression expression,String source,JavaValueSourceSummary.Work work) {
+        if(expression.getLength()>65_536)throw JavaValueSourceSummary.unavailable("VALUE_POWER_ARGUMENT_BOUND"); //$NON-NLS-1$
+        return new FixedPowerEvidence.Argument(text(expression,source,work),argumentBindings(expression,work));
+    }
+    private static List<String> argumentBindings(Expression expression,JavaValueSourceSummary.Work work) {
+        var bindings=new ArrayList<String>();bindings.add(bindingKey(expression.resolveTypeBinding()));
+        expression.accept(new ASTVisitor(){
+            private void add(ASTNode node,IBinding binding) {
+                if(binding==null || binding.isRecovered() || binding.getKey()==null || bindings.size()>=4096)
+                    throw JavaValueSourceSummary.unavailable("VALUE_POWER_ARGUMENT_BINDING"); //$NON-NLS-1$
+                // Retain parameterized method keys: an added argument context must not alter overload/type inference.
+                String key=node.getNodeType()+":"+binding.getKey();work.charge(key.length());bindings.add(key); //$NON-NLS-1$
+            }
+            @Override public void preVisit(ASTNode node){work.charge(1);}
+            @Override public boolean visit(SimpleName name){add(name,name.resolveBinding());return true;}
+            @Override public boolean visit(MethodInvocation call){add(call,call.resolveMethodBinding());return true;}
+            @Override public boolean visit(SuperMethodInvocation call){add(call,call.resolveMethodBinding());return true;}
+            @Override public boolean visit(ClassInstanceCreation creation){add(creation,creation.resolveConstructorBinding());return true;}
+        });
+        return List.copyOf(bindings);
     }
     private static String helper(String name,ITypeBinding type,JavaFixedPowerSource.Loop loop,FixedPowerPlan plan,JavaValueSourceSummary.Work work) {
         String qualified=type.getQualifiedName();
@@ -274,6 +353,7 @@ final class JavaFixedPowerOptimizer {
             }
             if(!(child instanceof ASTNode next))throw JavaValueSourceSummary.unavailable("VALUE_POWER_CALL_LOCATION");node=next; //$NON-NLS-1$
         }
+        if(expected.capture()!=null) {replayCapturedCall(owner,helper,node,source,expected,work);return;}
         if(!(node instanceof ParenthesizedExpression parenthesized) || !(parenthesized.getExpression() instanceof ConditionalExpression guarded)
             || !text(guarded.getExpression(),source,work).equals(expected.guard())
             || !text(guarded.getElseExpression(),source,work).equals(expected.fallback())
@@ -287,7 +367,40 @@ final class JavaFixedPowerOptimizer {
             || !variable((Expression)fallback.arguments().getFirst(),expected.exponentBinding()))
             throw JavaValueSourceSummary.unavailable("VALUE_POWER_CALL_REPLAY"); //$NON-NLS-1$
         replayGuard(guarded.getExpression(),expected.guardBindings(),work);
-        int[] references={0};String helperKey=helper.resolveBinding().getMethodDeclaration().getKey();
+        requireOnlyCall(owner,helper,work);
+    }
+    private static void replayCapturedCall(TypeDeclaration owner,MethodDeclaration helper,ASTNode node,String source,
+            FixedPowerEvidence.Chain expected,JavaValueSourceSummary.Work work) {
+        var capture=expected.capture();
+        MethodDeclaration dispatcher=Arrays.stream(owner.getMethods()).filter(method->method.getName().getIdentifier().equals(capture.dispatcher()))
+            .findFirst().orElseThrow(()->JavaValueSourceSummary.unavailable("VALUE_POWER_CAPTURE_MISSING")); //$NON-NLS-1$
+        if(!(node instanceof MethodInvocation call) || call.getExpression()!=null || call.arguments().size()!=2
+            || dispatcher.resolveBinding()==null || !dispatcher.resolveBinding().isEqualTo(call.resolveMethodBinding())
+            || !Modifier.isPrivate(dispatcher.getModifiers()) || !Modifier.isStatic(dispatcher.getModifiers())
+            || dispatcher.parameters().size()!=2 || dispatcher.getBody()==null || dispatcher.getBody().statements().size()!=1
+            || !(dispatcher.getBody().statements().getFirst() instanceof ReturnStatement returned)
+            || !(returned.getExpression() instanceof ParenthesizedExpression parentheses)
+            || !(parentheses.getExpression() instanceof ConditionalExpression guarded))throw JavaValueSourceSummary.unavailable("VALUE_POWER_CAPTURE_SHAPE"); //$NON-NLS-1$
+        var receiver=(SingleVariableDeclaration)dispatcher.parameters().getFirst();var exponent=(SingleVariableDeclaration)dispatcher.parameters().get(1);
+        if(receiver.resolveBinding()==null || exponent.resolveBinding()==null || helper.resolveBinding()==null || helper.parameters().size()!=1
+            || !receiver.getName().getIdentifier().equals(capture.receiverParameter()) || !exponent.getName().getIdentifier().equals(capture.exponentParameter())
+            || !receiver.getType().resolveBinding().isEqualTo(((SingleVariableDeclaration)helper.parameters().getFirst()).getType().resolveBinding())
+            || !JavaValueSourceSummary.big(exponent.getType().resolveBinding())
+            || !dispatcher.resolveBinding().getReturnType().isEqualTo(helper.resolveBinding().getReturnType()))throw JavaValueSourceSummary.unavailable("VALUE_POWER_CAPTURE_PARAMETERS"); //$NON-NLS-1$
+        String receiverKey=bindingKey(receiver.resolveBinding()),exponentKey=bindingKey(exponent.resolveBinding());
+        if(!argument((Expression)call.arguments().getFirst(),source,work).equals(capture.receiver())
+            || !argument((Expression)call.arguments().get(1),source,work).equals(capture.exponent())
+            || !text(guarded.getExpression(),source,work).equals(expected.guard()) || !text(guarded.getElseExpression(),source,work).equals(expected.fallback())
+            || !(guarded.getThenExpression() instanceof MethodInvocation fast) || fast.getExpression()!=null || fast.arguments().size()!=1
+            || !helper.resolveBinding().isEqualTo(fast.resolveMethodBinding()) || !variable((Expression)fast.arguments().getFirst(),receiverKey)
+            || !(guarded.getElseExpression() instanceof MethodInvocation fallback) || fallback.resolveMethodBinding()==null
+            || !bindingKey(fallback.resolveMethodBinding()).equals(expected.powerBinding()) || !variable(fallback.getExpression(),receiverKey)
+            || fallback.arguments().size()!=1 || !variable((Expression)fallback.arguments().getFirst(),exponentKey))throw JavaValueSourceSummary.unavailable("VALUE_POWER_CAPTURE_REPLAY"); //$NON-NLS-1$
+        var guards=new ArrayList<>(expected.guardBindings());guards.add(receiverKey);guards.add(exponentKey);
+        replayGuard(guarded.getExpression(),guards,work);requireOnlyCall(owner,helper,work);requireOnlyCall(owner,dispatcher,work);
+    }
+    private static void requireOnlyCall(TypeDeclaration owner,MethodDeclaration method,JavaValueSourceSummary.Work work) {
+        int[] references={0};String helperKey=method.resolveBinding().getMethodDeclaration().getKey();
         owner.accept(new ASTVisitor(){
             @Override public void preVisit(ASTNode current){work.charge(1);}
             @Override public boolean visit(SimpleName name){

@@ -71,6 +71,7 @@ jobs:
             ln -sT "$HOME/.m2" "$hosted_cache"
           fi
           echo "MAVEN_OPTS=${MAVEN_OPTS:+$MAVEN_OPTS }-Dmaven.repo.local=$HOME/.m2/repository" >> "$GITHUB_ENV"
+          echo "MAVEN_USER_HOME=$HOME/.m2" >> "$GITHUB_ENV"
 
       - name: Install the Debian 13 Eclipse and Xvfb runtime
         run: |

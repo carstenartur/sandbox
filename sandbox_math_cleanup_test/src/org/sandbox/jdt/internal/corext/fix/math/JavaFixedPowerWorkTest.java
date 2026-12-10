@@ -4,6 +4,7 @@ package org.sandbox.jdt.internal.corext.fix.math;
 import static org.junit.jupiter.api.Assertions.*;
 import java.nio.file.*;
 import java.util.*;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -11,6 +12,34 @@ import org.junit.jupiter.params.provider.ValueSource;
 class JavaFixedPowerWorkTest {
     @TempDir Path directory;
     private record Spent(long common, long source, long remaining) { }
+
+    @Test void anEmptySharedInventoryDoesNotRewalkPrimitiveMethodBodies() throws Exception {
+        String source="public final class Calculation {public static int compute(int value){"
+            +"value=value*3+1;".repeat(1000)+"return value;}}";
+        var fixture=new JavaImmutableValueTest();fixture.directory=directory;var ast=fixture.parse(source);
+        var options=JavaValueAlgebraProofTest.options();var work=new JavaValueSourceSummary.Work(100,options,()->false);
+        var edits=new ArrayList<MathematicalAnalysis.Replacement>();var evidence=new ArrayList<MathematicalAnalysis.VerifiedRegion>();
+        var diagnostics=new ArrayList<MathematicalAnalysis.Diagnostic>();
+        try(var _=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
+            JavaFixedPowerOptimizer.optimize(ast,source,options,null,-1,0,Map.of(),fixture.environment(),edits,evidence,diagnostics,work,List.of());
+            assertTrue(edits.isEmpty());assertTrue(evidence.isEmpty());assertTrue(diagnostics.isEmpty(),diagnostics.toString());
+            assertTrue(work.remaining()>80,"Unrelated arithmetic must retain its ordinary analysis budget");
+        }
+    }
+
+    @Test void additionalCapturedSitesCannotExhaustTheLaterValuePasses() throws Exception {
+        String source=JavaFixedPowerOptimizerTest.source().replace("return value.raise(FIXED);",
+            "return value.raise(FIXED.add(BigInteger.ZERO));");
+        var fixture=new JavaImmutableValueTest();fixture.directory=directory;var ast=fixture.parse(source);
+        var options=JavaValueAlgebraProofTest.options();var work=new JavaValueSourceSummary.Work(1_000_000,options,()->false);
+        var edits=new ArrayList<MathematicalAnalysis.Replacement>();var evidence=new ArrayList<MathematicalAnalysis.VerifiedRegion>();
+        var diagnostics=new ArrayList<MathematicalAnalysis.Diagnostic>();
+        try(var _=JavaSourceContext.open(ast,source,fixture.environment(),null,options)) {
+            JavaFixedPowerOptimizer.optimize(ast,source,options,null,-1,0,Map.of(),fixture.environment(),edits,evidence,diagnostics,work);
+            assertTrue(work.used>10_000,"The additional site must actually enter the source/proof path");
+            assertTrue(work.remaining()>400_000,"All unsuccessful extended-site work shares a fixed file sub-budget");
+        }
+    }
 
     @ParameterizedTest @ValueSource(booleans={true,false})
     void rejectedSitesChargeDiscoveryBeforeAnyAlgebraSession(boolean rejectConstant) throws Exception {

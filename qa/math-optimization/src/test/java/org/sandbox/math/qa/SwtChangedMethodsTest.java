@@ -64,7 +64,7 @@ class SwtChangedMethodsTest {
         assertTrue(original.stream().anyMatch(s -> s.startsWith("ok:[RGB {91, 93, 95}, RGB {92, 94, 96}]")));
     }
 
-    @Test void rendererExecutesBothScrollBranchesWithRealWidgets() throws Exception {
+    @Test void rendererExecutesCanonicalScrollCalculationWithRealWidgets() throws Exception {
         assertNotNull(System.getenv("DISPLAY"), "Run the real GTK renderer test under Xvfb");
         var source = source("custom/StyledTextRenderer", "getTextLayout", 4);
         List<String> before = renderer(compile(source, source.original(), true), source.binary());
@@ -166,8 +166,8 @@ class SwtChangedMethodsTest {
     }
 
     private Source source(String relative, String method, int parameterCount) throws Exception {
-        Path binary = configured("sandbox.math.swt.methods.binary", "6c2b69d1c2096d9915df958536aeb6a7efec8210901e3b54b322d8423dbf0119");
-        Path archive = configured("sandbox.math.swt.methods.sources", "7bbb0b52c43152f2b8c1faeee458f1e24fb04f8a9d516c3409cd509e6415dcbc");
+        Path binary = configured("sandbox.math.swt.methods.binary", "a73f7cad59709a06e86fe2f3352a341fd7199e7d2f76848c9629999389fb61c9");
+        Path archive = configured("sandbox.math.swt.methods.sources", "5fd0cf0ade225d3bf8833d221c38fb7a63b9e6c13c84f9f542aab00a797ba065");
         String entry = "org/eclipse/swt/" + relative + ".java";
         String original;
         Path context = Files.createDirectories(temporary.resolve("context"));
@@ -185,7 +185,14 @@ class SwtChangedMethodsTest {
         var options = new MathCleanUpOptions(true, Set.of(NumericKind.BYTE, NumericKind.SHORT, NumericKind.CHAR, NumericKind.INT, NumericKind.LONG),
                 SafetyProfile.PRESERVE_JAVA, OptimizationGoal.LOWER_ESTIMATED_RUNTIME, 1_000_000, 20_000, false, 21, List.of());
         var analysis = MathematicalAnalysis.analyze(ast, original, options, new NullProgressMonitor(), -1, 0, environment);
-        assertTrue(analysis.changed(), "Ordinary whole-file Apply must supply the tested rewrite: " + entry);
+        boolean canonical = entry.endsWith("JPEGFileFormat.java") || entry.endsWith("StyledTextRenderer.java");
+        if (canonical) {
+            assertFalse(analysis.changed(), "R4_42 already contains the checked canonical forms: " + entry);
+            if (entry.endsWith("JPEGFileFormat.java")) {
+                SwtCurrentSourceRefinementTest.assertRightFactoredJpegIndex(ast, "extractData", "srcIndex");
+                SwtCurrentSourceRefinementTest.assertRightFactoredJpegIndex(ast, "storeData", "destIndex");
+            } else SwtCurrentSourceRefinementTest.assertCanonicalRenderer(ast);
+        } else assertTrue(analysis.changed(), "Ordinary whole-file Apply must supply the tested rewrite: " + entry);
         var methods = new ArrayList<MethodDeclaration>();
         ast.accept(new ASTVisitor() {
             @Override public boolean visit(MethodDeclaration node) {
@@ -198,8 +205,9 @@ class SwtChangedMethodsTest {
         long acceptedInMethod = analysis.replacements().stream().filter(replacement ->
                 replacement.offset() >= testedMethod.getStartPosition()
                 && (long) replacement.offset() + replacement.length() <= (long) testedMethod.getStartPosition() + testedMethod.getLength()).count();
-        assertTrue(acceptedInMethod > 0, "Ordinary whole-file Apply must rewrite the exercised method: " + method);
-        System.out.printf("SWT_METHOD method=%s parameters=%d accepted=%d%n", method, parameterCount, acceptedInMethod);
+        if (canonical) assertEquals(0, acceptedInMethod);
+        else assertTrue(acceptedInMethod > 0, "Ordinary whole-file Apply must rewrite the exercised method: " + method);
+        System.out.printf("SWT_METHOD method=%s parameters=%d accepted=%d upstreamCanonical=%s%n", method, parameterCount, acceptedInMethod, canonical);
         var document = new Document(original); var undo = analysis.newEdit().apply(document, TextEdit.CREATE_UNDO);
         String generated = document.get(); undo.apply(document); assertEquals(original, document.get());
         System.out.printf("SWT_METHOD entry=%s accepted=%d original=%s generated=%s%n", entry, analysis.replacements().size(), hash(original), hash(generated));

@@ -27,6 +27,17 @@ class JavaValueReuseTest {
         assertTrue(generated.contains("Mathematics value reuse"),result.diagnostics().toString());
         var execution=new JavaValueCallTest();execution.directory=directory;assertEquals(execution.execute(source),execution.execute(generated));
     }
+    @Test void formattingAndCommentsDoNotHideSharedSubexpressions() throws Exception {
+        String source=fixture().replace("Leaf b=x.square().combine(TWIST);",
+            "Leaf b=x /* same receiver */ . square ( ) . combine ( TWIST );");
+        var helper=new JavaImmutableValueTest();helper.directory=directory;
+        var result=MathematicalAnalysis.analyze(helper.parse(source),source,options(),null,-1,0,helper.environment());
+        String generated=helper.apply(source,result);
+        assertTrue(generated.contains("Mathematics value reuse"),result.diagnostics().toString());
+        var execution=new JavaValueCallTest();execution.directory=directory;
+        assertEquals(execution.execute(source),execution.execute(generated));
+        assertTrue(generated.contains("same receiver"),"The original fallback retains the source comment");
+    }
     @Test void acceptedReuseDocumentsItsDeploymentContractAndRepeatedApplyIsStable() throws Exception {
         String source=fixture();var helper=new JavaImmutableValueTest();helper.directory=directory;
         var result=MathematicalAnalysis.analyze(helper.parse(source),source,options(),null,-1,0,helper.environment());
