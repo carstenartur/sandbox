@@ -78,6 +78,16 @@ class MathCleanUpOptionsTest {
   assertThrows(IllegalArgumentException.class,()->MathCleanUpOptions.parse(
     Map.of(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE,"true",MathCleanUpOptions.GOAL,"READABILITY"),17));
  }
+ @Test void packedTableAllocationRequiresIndependentConsentAndRoundTrips() {
+  var defaults=MathCleanUpOptions.defaults(17);
+  assertFalse(defaults.packedTableOutputs());
+  assertThrows(IllegalArgumentException.class,()->MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.PACKED_TABLE_OUTPUTS,"true"),17));
+  var chosen=MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE,"true",MathCleanUpOptions.PACKED_TABLE_OUTPUTS,"true"),17);
+  assertTrue(chosen.packedTableOutputs());
+  assertEquals(chosen,MathCleanUpOptions.parse(chosen.toMap(),17));
+  assertTrue(chosen.withValueRuntime(chosen.valueRuntime()).packedTableOutputs());
+  assertFalse(MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE,"true"),17).packedTableOutputs());
+ }
  @ParameterizedTest(name = "tableLoopInterchange={0}, rootObserverGuard={1}")
  @CsvSource({"false, false", "true, false", "false, true", "true, true"})
  void tableInterchangeAndRootObserverConsentRemainIndependent(boolean table, boolean observer) {
@@ -139,7 +149,7 @@ class MathCleanUpOptionsTest {
  }
  @Test void optionFamiliesAndHistoricalConstructorsRemainIndependent() {
   var defaults=MathCleanUpOptions.defaults(17);
-  assertEquals(18,defaults.toMap().size());
+  assertEquals(19,defaults.toMap().size());
   assertFalse(defaults.fieldInversions());
   assertFalse(defaults.orderedInputPrefix());
   var prefix = MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.ORDERED_INPUT_PREFIX, "true",

@@ -11,16 +11,16 @@ SWT_CHECKOUT=$(cd "$1" && pwd -P)
 mkdir -p "$2"
 OUTPUT=$(cd "$2" && pwd -P)
 MAVEN=$3
-COMMIT=221d1de66c33292400c91cbd17e3121f72b04ea3
+COMMIT=16080ee4c2ef7af8d1bb9369a2e0e8062b5145d0
 PATCH="$SANDBOX_ROOT/qa/math-optimization/target/swt-current-patch/swt-source-refinements.patch"
 [[ "$OUTPUT/" != "$SWT_CHECKOUT/"* ]]
 [[ ! -e "$OUTPUT/baseline" && ! -e "$OUTPUT/generated" ]]
 [[ $(git -C "$SWT_CHECKOUT" rev-parse HEAD) == "$COMMIT" ]]
 # Match the SWT submodule and its platform parent/target definition from the
-# same integration build. Tycho reads extensions from the reactor root.
+# same release. Tycho reads extensions from the reactor root.
 BUILD_ROOT="$(dirname "$SWT_CHECKOUT")"
 RELENG="$BUILD_ROOT/releng"
-RELENG_COMMIT=dd305292a3ee34b4f592bbb0fa7c36fb8646bb71
+RELENG_COMMIT=390701ac18f24f89c1348d7aab356b24e0ebaa14
 [[ $(git -C "$RELENG" rev-parse HEAD) == "$RELENG_COMMIT" ]]
 [[ $(git -C "$RELENG" rev-parse HEAD:eclipse.platform.swt) == "$COMMIT" ]]
 git -C "$RELENG" diff --exit-code HEAD -- eclipse-platform-parent eclipse.platform.releng.prereqs.sdk
@@ -34,32 +34,10 @@ for input in "$RELENG/eclipse-platform-parent" "$RELENG/eclipse.platform.releng.
   fi
   diff -qr "$input" "$destination"
 done
-# Keep the pinned checkout and its target byte-for-byte unchanged. Only a confirmed
-# retired repository permits a derived target with exactly the original IU versions.
-RECOVERY=false
-RECOVERY_TOOL="$SANDBOX_ROOT/qa/math-optimization/src/main/java/org/sandbox/math/qa/SwtOrbitRecovery.java"
-if [[ "${SANDBOX_SWT_BASELINE_OFFLINE:-false}" != true ]]; then
-  original_orbit=https://download.eclipse.org/tools/orbit/simrel/orbit-aggregation/milestone/S202610121234
-  http_status=$(curl --silent --show-error --location --max-time 30 --retry 2 --output /dev/null --write-out "%{http_code}" "$original_orbit/p2.index") || http_status=transport-error
-  printf "%s\n" "$http_status" > "$OUTPUT/orbit-original-http-status.txt"
-  if [[ "$http_status" == 404 || "$http_status" == 410 ]]; then
-    prereqs="$RELENG/eclipse.platform.releng.prereqs.sdk"
-    destination="$BUILD_ROOT/eclipse.platform.releng.prereqs.sdk"
-    cp "$prereqs/eclipse-sdk-prereqs.target" "$OUTPUT/original-eclipse-sdk-prereqs.target"
-    java "$RECOVERY_TOOL" target "$OUTPUT/original-eclipse-sdk-prereqs.target" "$OUTPUT/recovered-eclipse-sdk-prereqs.target"
-    if [[ -L "$destination" ]]; then
-      [[ "$(realpath "$destination")" == "$(realpath "$prereqs")" ]]
-      unlink "$destination"
-      cp -a "$prereqs" "$destination"
-    fi
-    [[ "$(realpath "$destination")" != "$(realpath "$prereqs")" ]]
-    cp "$OUTPUT/recovered-eclipse-sdk-prereqs.target" "$destination/eclipse-sdk-prereqs.target"
-    sha256sum "$OUTPUT/original-eclipse-sdk-prereqs.target" "$OUTPUT/recovered-eclipse-sdk-prereqs.target" > "$OUTPUT/orbit-targets.sha256"
-    git -C "$RELENG" diff --exit-code HEAD -- eclipse-platform-parent eclipse.platform.releng.prereqs.sdk
-    RECOVERY=true
-  fi
-fi
-printf "%s\n" "$RECOVERY" > "$OUTPUT/orbit-recovery.txt"
+# The release target uses the Orbit 4.42 release repository. Keep the
+# checked-out target unchanged; the retired October-milestone recovery is
+# retained in SwtOrbitRecovery for the historical cohort only.
+RUNTIME_TOOL="$SANDBOX_ROOT/qa/math-optimization/src/main/java/org/sandbox/math/qa/SwtOrbitRecovery.java"
 
 REACTOR="$BUILD_ROOT/swt-reactor.xml"
 TEMPLATE="$SANDBOX_ROOT/qa/math-optimization/swt-reactor.xml"
@@ -85,6 +63,7 @@ run_upstream() {
     dbus-run-session -- xvfb-run -a -s '-screen 0 1024x768x24 -noreset'
     "$MAVEN" --batch-mode --errors --no-transfer-progress --no-snapshot-updates
     -f "$REACTOR" "-Dswt.source=$(basename "$SWT_CHECKOUT")"
+    -Declipse-sdk-repo=https://download.eclipse.org/eclipse/updates/4.42/R-4.42-202611252300/
     -Pbuild-individual-bundles -DforkCount=1 -DskipNativeTests=false
     -Dtycho.baseline.replace=none --fail-at-end clean verify
   )
@@ -116,18 +95,14 @@ run_upstream() {
 }
 
 run_upstream baseline
-baseline_recovery_status=0
-if [[ "$RECOVERY" == true ]]; then
-  java "$RECOVERY_TOOL" record "$OUTPUT/baseline" "$HOME/.m2/repository" "$OUTPUT/baseline-recovered-jars.sha256" > "$OUTPUT/baseline-recovery.log" 2>&1 || baseline_recovery_status=$?
-fi
+baseline_runtime_status=0
+java "$RUNTIME_TOOL" cohort "$OUTPUT/baseline" "$HOME/.m2/repository" "$OUTPUT/baseline-runtime-jars.sha256" > "$OUTPUT/baseline-runtime.log" 2>&1 || baseline_runtime_status=$?
 git -C "$SWT_CHECKOUT" apply "$PATCH"
 git -C "$SWT_CHECKOUT" diff --check
 git -C "$SWT_CHECKOUT" diff --binary > "$OUTPUT/observed.patch"
 run_upstream generated
-generated_recovery_status=0
-if [[ "$RECOVERY" == true ]]; then
-  java "$RECOVERY_TOOL" record "$OUTPUT/generated" "$HOME/.m2/repository" "$OUTPUT/generated-recovered-jars.sha256" > "$OUTPUT/generated-recovery.log" 2>&1 || generated_recovery_status=$?
-fi
+generated_runtime_status=0
+java "$RUNTIME_TOOL" cohort "$OUTPUT/generated" "$HOME/.m2/repository" "$OUTPUT/generated-runtime-jars.sha256" > "$OUTPUT/generated-runtime.log" 2>&1 || generated_runtime_status=$?
 
 comparison_status=0
 (cd "$SANDBOX_ROOT" && "$MAVEN" --batch-mode --no-transfer-progress \
@@ -143,8 +118,6 @@ printf '%s\n' "$comparison_status" > "$OUTPUT/inventory-comparison-exit-code.txt
 [[ "$(cat "$OUTPUT/baseline-exit-code.txt")" == 0 ]]
 [[ "$(cat "$OUTPUT/generated-exit-code.txt")" == 0 ]]
 [[ "$comparison_status" == 0 ]]
-[[ "$baseline_recovery_status" == 0 ]]
-[[ "$generated_recovery_status" == 0 ]]
-if [[ "$RECOVERY" == true ]]; then
-  cmp "$OUTPUT/baseline-recovered-jars.sha256" "$OUTPUT/generated-recovered-jars.sha256"
-fi
+[[ "$baseline_runtime_status" == 0 ]]
+[[ "$generated_runtime_status" == 0 ]]
+cmp "$OUTPUT/baseline-runtime-jars.sha256" "$OUTPUT/generated-runtime-jars.sha256"

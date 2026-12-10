@@ -13,10 +13,12 @@ import java.util.StringJoiner;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jdt.core.dom.*;
 
-import de.regelsuche.math.algorithms.polynomial.RationalDenominatorReduction;
 import de.regelsuche.math.algorithms.polynomial.RationalDenominatorReduction.Coefficient;
 import de.regelsuche.math.algorithms.polynomial.RationalDenominatorReduction.GuardedPlan;
 import de.regelsuche.math.algorithms.polynomial.RationalDenominatorReduction.Plan;
+import de.regelsuche.math.algorithms.polynomial.RationalDenominatorPlan;
+import de.regelsuche.math.algorithms.polynomial.RationalDenominatorSearch;
+import de.regelsuche.sdk.optimization.polynomial.RationalDenominatorSdk;
 import de.regelsuche.sdk.optimization.CheckedPolicy;
 import de.regelsuche.sdk.optimization.ComputationOptimizer;
 import de.regelsuche.sdk.optimization.NumericKind;
@@ -61,10 +63,12 @@ final class JavaRationalDenominatorOptimizer {
                             || original.indexOf("modInverse") == original.lastIndexOf("modInverse")) continue; //$NON-NLS-1$ //$NON-NLS-2$
                     work.charge(length);
                     Site site = inspect(ast, owner, method, false, work);
-                    var proposed = RationalDenominatorReduction.inferModulus(site.x().coefficients(), site.y().coefficients(),
-                        (stage, units) -> work.charge(units));
-                    if (proposed.isEmpty()) continue;
-                    GuardedPlan factored = proposed.orElseThrow();
+                    var proposed = RationalDenominatorSdk.inferAndSearch(site.x().coefficients(), site.y().coefficients(),
+                        work.budget(remainingWork(work), options), work.token());
+                    work.charge(proposed.work());
+                    if (proposed.verified().isEmpty()) continue;
+                    var certificate = proposed.verified().orElseThrow().certificate();
+                    var factored = new GuardedPlan(certificate.source().modulus(), certificate.commonBase());
                     Emission emission = emit(source, method, site, factored, generatedFields, work);
                     String generated = source.substring(0, offset) + emission.source() + source.substring(offset + length);
                     work.charge(generated.length());
@@ -72,7 +76,8 @@ final class JavaRationalDenominatorOptimizer {
                         monitor, environment, offset, length, emission.source().length());
                     long verificationStart = work.used;
                     require(parsed.findDeclaringNode(method.resolveBinding().getKey()) instanceof MethodDeclaration);
-                    replay(parsed, (MethodDeclaration)parsed.findDeclaringNode(method.resolveBinding().getKey()), work);
+                    replay(parsed, generated, (MethodDeclaration)parsed.findDeclaringNode(method.resolveBinding().getKey()),
+                        original, options, work);
                     String beforeHash = JavaComputationTask.hash(original);
                     String afterHash = JavaComputationTask.hash(emission.source());
                     var absentScalarTrace = new SourceEvaluationTrace(List.of());
@@ -353,7 +358,7 @@ final class JavaRationalDenominatorOptimizer {
     }
 
     static void verifyCombined(CompilationUnit ast, String source, MathematicalAnalysis.VerifiedRegion region,
-            List<MathematicalAnalysis.Replacement> edits, JavaValueSourceSummary.Work work) {
+            List<MathematicalAnalysis.Replacement> edits, MathCleanUpOptions options, JavaValueSourceSummary.Work work) {
         int start = region.offset();
         for (var edit : edits) {
             work.charge(1);
@@ -367,7 +372,7 @@ final class JavaRationalDenominatorOptimizer {
             for (var method : owner.getMethods()) {
                 work.charge(1);
                 if (method.getStartPosition() >= start && method.getStartPosition() + method.getLength() == end) {
-                    replay(ast, method, work);
+                    replay(ast, source, method, region.original(), options, work);
                     return;
                 }
             }
@@ -375,7 +380,8 @@ final class JavaRationalDenominatorOptimizer {
         throw new UnsupportedShape();
     }
 
-    private static void replay(CompilationUnit parsed, MethodDeclaration method, JavaValueSourceSummary.Work work) {
+    private static void replay(CompilationUnit parsed, String source, MethodDeclaration method, String original,
+            MathCleanUpOptions options, JavaValueSourceSummary.Work work) {
         require(method.getParent() instanceof TypeDeclaration);
         var owner = (TypeDeclaration)method.getParent();
         Site sameSource = inspect(parsed, owner, method, true, work);
@@ -383,6 +389,11 @@ final class JavaRationalDenominatorOptimizer {
         require(body.get(body.size() - 7) instanceof IfStatement);
         var guard = (IfStatement)body.get(body.size() - 7);
         require(guard.getThenStatement() instanceof Block && guard.getElseStatement() == null);
+        // Bind the unchanged prefix and complete fallback to the actual original method.
+        // The separate binding-aware replay below proves the changed fast-path outputs.
+        work.charge(original.length());
+        require((source.substring(method.getStartPosition(), guard.getStartPosition())
+            + source.substring(sameSource.start().getStartPosition(), method.getStartPosition() + method.getLength())).equals(original));
         var statements = ((Block)guard.getThenStatement()).statements();
         require(statements.size() == 7);
         var inverse = declaration(statements.get(1));
@@ -395,6 +406,7 @@ final class JavaRationalDenominatorOptimizer {
         var cube = declaration(statements.get(3));
         verifyProduct(square.getInitializer(), modulusBinding, inverse.resolveBinding(), inverse.resolveBinding());
         verifyProduct(cube.getInitializer(), modulusBinding, square.resolveBinding(), inverse.resolveBinding());
+        verifyOutputs(sameSource, statements, square.resolveBinding(), cube.resolveBinding(), work);
         var exactModulus = new IVariableBinding[1];
         guard.getExpression().accept(new ASTVisitor() {
             @Override public boolean visit(MethodInvocation call) {
@@ -426,9 +438,76 @@ final class JavaRationalDenominatorOptimizer {
                 return true;
             }
         });
+        // The new fields may be read only inside this fully replayed branch.
+        // This also rejects array mutation/escape and capture of pre-existing names.
+        owner.accept(new ASTVisitor() {
+            @Override public boolean visit(SimpleName name) {
+                work.charge(1);
+                if (!name.isDeclaration() && (same(name, field) || same(name, factored.table()))) {
+                    require(name.getStartPosition() >= guard.getStartPosition()
+                        && name.getStartPosition() + name.getLength() <= guard.getStartPosition() + guard.getLength());
+                }
+                return true;
+            }
+        });
         var checked = new Plan(coefficientTable(parsed, factored.table(), work));
-        require(RationalDenominatorReduction.verify(sameSource.x().coefficients(), sameSource.y().coefficients(), modulus, checked,
-            (stage, units) -> work.charge(units)));
+        requireVerifiedSchedule(sameSource, modulus, checked, options, work);
+    }
+
+    private static void requireVerifiedSchedule(Site source, BigInteger modulus, Plan commonBase,
+            MathCleanUpOptions options, JavaValueSourceSummary.Work work) {
+        var request = new RationalDenominatorSearch.Request(source.x().coefficients(), source.y().coefficients(), modulus);
+        // The Java replay above establishes these exact slot operations before their mathematical replay.
+        var schedule = new RationalDenominatorPlan(request, commonBase,
+            List.of(new RationalDenominatorPlan.Invert(0), new RationalDenominatorPlan.Square(1),
+                new RationalDenominatorPlan.Multiply(2, 1)), List.of(2, 3));
+        var checked = RationalDenominatorSdk.verify(request, schedule,
+            work.budget(remainingWork(work), options), work.token());
+        work.charge(checked.work());
+        require(checked.verified().isPresent());
+    }
+
+    private static long remainingWork(JavaValueSourceSummary.Work work) {
+        long remaining = work.remaining();
+        if (remaining == 0) throw new JavaValueSourceSummary.WorkLimitExceeded();
+        return remaining;
+    }
+
+    private static void verifyOutputs(Site source, List<?> statements, IVariableBinding square,
+            IVariableBinding cube, JavaValueSourceSummary.Work work) {
+        var numerator = declaration(statements.getFirst());
+        var resultX = declaration(statements.get(4));
+        var resultY = declaration(statements.get(5));
+        require(statements.get(6) instanceof ReturnStatement);
+        Map<String, IBinding> locals = Map.of(
+            declaration(source.numerator()).resolveBinding().getKey(), numerator.resolveBinding(),
+            declaration(source.resultX()).resolveBinding().getKey(), resultX.resolveBinding(),
+            declaration(source.resultY()).resolveBinding().getKey(), resultY.resolveBinding());
+        var matcher = new ASTMatcher() {
+            @Override public boolean match(SimpleName expected, Object other) {
+                work.charge(1);
+                if (!(other instanceof SimpleName actual) || !super.match(expected, actual)) return false;
+                var binding = expected.resolveBinding();
+                var actualBinding = actual.resolveBinding();
+                if (binding == null || actualBinding == null) return false;
+                var rebound = binding.getKey() == null ? binding : locals.getOrDefault(binding.getKey(), binding);
+                return rebound.isEqualTo(actualBinding);
+            }
+            @Override public boolean match(MethodInvocation expected, Object other) {
+                work.charge(1);
+                if (expected == source.inverseX() || expected == source.inverseY()) {
+                    return other instanceof SimpleName actual
+                        && same(actual, expected == source.inverseX() ? square : cube);
+                }
+                return super.match(expected, other);
+            }
+        };
+        // Only the two proven inverse calls may change; every other operation,
+        // declaration, operand binding and the complete return expression is retained.
+        require(source.numerator().subtreeMatch(matcher, statements.getFirst())
+            && source.resultX().subtreeMatch(matcher, statements.get(4))
+            && source.resultY().subtreeMatch(matcher, statements.get(5))
+            && source.end().subtreeMatch(matcher, statements.get(6)));
     }
 
     private static String compact(String fragment) {

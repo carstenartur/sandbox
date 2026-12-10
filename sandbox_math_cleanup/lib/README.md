@@ -1,11 +1,15 @@
 # Regelsuche optimization SDK
 
-The mathematics plug-in and headless QA resolve Regelsuche 0.5.4 from Maven Central.
-The [qualification receipt](qualification.json) binds the six runtime JARs and
-seven POMs to their SHA-256 digests and the tagged source revision. The
+The mathematics plug-in and headless QA use the commit-pinned Regelsuche
+0.5.5-SNAPSHOT source build. The [qualification receipt](qualification.json)
+binds seven runtime JARs and eight POMs to their SHA-256 digests, exact source
+revision and tree, Temurin 25.0.5+8 compiler and reproducible build timestamp.
+The bootstrap rebuilds and verifies these artifacts; this is not a new Maven
+Central release. The unchanged [0.5.4 receipt](qualification-0.5.4.json) retains
+the previously released artifact identity. The
 [previous source receipt](qualification-716bda33.json) identifies the SDK
 used for the earlier Eclipse captures and development measurements. The five
-Bouncy Castle gallery captures now identify the released SDK.
+Bouncy Castle gallery captures retain their released 0.5.4 SDK identity.
 
 Run the shared bootstrap before the first local build:
 
@@ -14,9 +18,12 @@ Run the shared bootstrap before the first local build:
 ./mvnw -f qa/math-optimization/pom.xml test
 ```
 
-The bootstrap resolves missing components using Maven settings and verifies
-all thirteen files in the effective local repository. Oomph uses the same
-bootstrap during workspace setup.
+The bootstrap uses Maven settings and verifies all fifteen files in the effective
+local repository. Missing source artifacts are built from the pinned commit before
+installation. When deliberately replacing an older qualified build at the same
+snapshot coordinate, set `REGELSUCHE_REFRESH_SOURCE_SNAPSHOT=true`; mismatches
+otherwise fail. CI uses this verified refresh path. Oomph uses the same bootstrap
+during workspace setup. The compiler must match the receipt exactly for a rebuild.
 
 For an existing Eclipse workbench, create a separate Maven settings file,
 copying any existing user settings. Set `<localRepository>` to the same

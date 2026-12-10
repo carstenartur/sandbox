@@ -35,7 +35,7 @@ public final class SdkBootstrap {
     private static final String PARENT = "regelsuche-parent";
     private static final String UPSTREAM = "https://github.com/carstenartur/Regelsuche";
     private static final Set<String> JARS = Set.of(SDK, "regelsuche-core", "regelsuche-egraph",
-            "regelsuche-search", "regelsuche-validation", "regelsuche-math-algorithms");
+            "regelsuche-search", "regelsuche-validation", "regelsuche-math-algorithms", "regelsuche-measurement-core");
 
     private SdkBootstrap() {}
 

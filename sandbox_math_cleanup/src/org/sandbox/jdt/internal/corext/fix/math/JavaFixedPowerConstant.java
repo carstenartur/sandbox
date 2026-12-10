@@ -14,6 +14,7 @@ final class JavaFixedPowerConstant {
     private final Set<String> active=new HashSet<>();
     private JavaFixedPowerConstant(CompilationUnit ast,JavaValueSourceSummary.Work work){this.ast=ast;this.work=work;}
     static BigInteger derive(CompilationUnit ast,IVariableBinding field,JavaValueSourceSummary.Work work){return new JavaFixedPowerConstant(ast,work).field(field,0);}
+    static BigInteger derive(CompilationUnit ast,Expression expression,JavaValueSourceSummary.Work work){return integer(new JavaFixedPowerConstant(ast,work).evaluate(expression,Map.of(),0));}
     static BigInteger scalar(Expr expression,JavaValueSourceSummary.Work work) {return scalar(expression,work,new IdentityHashMap<>(),0);}
     private static BigInteger scalar(Expr expression,JavaValueSourceSummary.Work work,IdentityHashMap<Expr,BigInteger> known,int depth) {
         work.charge(1);if(depth>64)throw unavailable();if(known.containsKey(expression))return known.get(expression);
@@ -83,6 +84,15 @@ final class JavaFixedPowerConstant {
             if(expression instanceof QualifiedName qualified && !(qualified.getQualifier().resolveBinding() instanceof ITypeBinding))throw unavailable();
             if(expression instanceof FieldAccess)throw unavailable();
             if(frame.containsKey(binding.getKey()))return frame.get(binding.getKey());
+            if(!binding.isField()) {
+                if(binding.isParameter() || !(Modifier.isFinal(binding.getModifiers()) || binding.isEffectivelyFinal()) || !active.add(binding.getKey()))throw unavailable();
+                try {
+                    var declaration=ast.findDeclaringNode(binding);
+                    if(!(declaration instanceof VariableDeclarationFragment local) || local.resolveBinding()==null
+                        || !binding.isEqualTo(local.resolveBinding()) || local.getInitializer()==null)throw unavailable();
+                    return evaluate(local.getInitializer(),frame,depth+1);
+                } finally {active.remove(binding.getKey());}
+            }
             if(JavaValueSourceSummary.big(binding.getDeclaringClass()))return switch(binding.getName()) {
                 case "ZERO"->BigInteger.ZERO;case "ONE"->BigInteger.ONE;case "TWO"->BigInteger.TWO;case "TEN"->BigInteger.TEN;default->throw unavailable(); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
             };
@@ -107,12 +117,18 @@ final class JavaFixedPowerConstant {
         if(call.arguments().isEmpty())return switch(name){case "negate"->receiver.negate();case "abs"->receiver.abs();default->throw unavailable();}; //$NON-NLS-1$ //$NON-NLS-2$
         if(call.arguments().size()!=1)throw unavailable();Expression argument=(Expression)call.arguments().getFirst();
         if(name.equals("pow")) {int exponent=small(argument,0,64);if((long)receiver.abs().bitLength()*exponent>4096)throw unavailable();work.charge(1L+exponent);return bounded(receiver.pow(exponent));} //$NON-NLS-1$
+        if(name.equals("shiftLeft") || name.equals("shiftRight")) { //$NON-NLS-1$ //$NON-NLS-2$
+            int distance=small(argument,0,4096);work.charge(receiver.abs().bitLength()+distance+1L);
+            if(name.equals("shiftLeft")) {if((long)receiver.abs().bitLength()+distance>4096)throw unavailable();return receiver.shiftLeft(distance);} //$NON-NLS-1$
+            return receiver.shiftRight(distance);
+        }
         BigInteger value=integer(evaluate(argument,frame,depth+1));work.charge(receiver.abs().bitLength()+value.abs().bitLength()+1L);
         return switch(name) {
             case "add"->bounded(receiver.add(value));case "subtract"->bounded(receiver.subtract(value)); //$NON-NLS-1$ //$NON-NLS-2$
             case "multiply"->{if(receiver.abs().bitLength()+value.abs().bitLength()>4096)throw unavailable();yield bounded(receiver.multiply(value));} //$NON-NLS-1$
             case "divideAndRemainder"->{if(value.signum()==0)throw unavailable();yield receiver.divideAndRemainder(value);} //$NON-NLS-1$
             case "divide"->{if(value.signum()==0)throw unavailable();yield bounded(receiver.divide(value));} //$NON-NLS-1$
+            case "mod"->{if(value.signum()<=0)throw unavailable();yield receiver.mod(value);} //$NON-NLS-1$
             default->throw unavailable();
         };
     }

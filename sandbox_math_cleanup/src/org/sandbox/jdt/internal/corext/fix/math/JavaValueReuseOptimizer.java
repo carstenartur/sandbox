@@ -27,7 +27,8 @@ final class JavaValueReuseOptimizer {
             SimpleName base=base(call);var type=call.resolveTypeBinding();
             if(base!=null && base.resolveBinding() instanceof IVariableBinding binding && JavaValueAccess.possiblyDirect(type)
                 && type.isEqualTo(base.resolveTypeBinding()) && !binding.isField()) {
-                work.charge(call.getLength());String key=binding.getKey()+":"+source.substring(call.getStartPosition(),call.getStartPosition()+call.getLength()); //$NON-NLS-1$
+                // Discovery ignores trivia; every occurrence still replays its bindings and value semantics below.
+                work.charge(call.getLength());String key=binding.getKey()+":"+call.toString(); //$NON-NLS-1$
                 found.computeIfAbsent(key,ignored->new ArrayList<>()).add(call);
             }
             return true;

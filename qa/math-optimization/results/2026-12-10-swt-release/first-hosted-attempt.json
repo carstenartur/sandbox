@@ -1,0 +1,26 @@
+{
+  "schema": "sandbox.swt-release-attempt/v1",
+  "head": "ca55d0b479ad78a91fadb429aa8f09dab79ddd8d",
+  "job": 149270607700,
+  "artifact": 16421651818,
+  "archiveSha256": "b6b799976e11e431a62372b34cfff8fb52d0ca8eb02dc01a76d464eb0f02682a",
+  "sourceQualification": "passed",
+  "methodTests": {
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "nativeGtkRenderer": "passed"
+  },
+  "completeUpstream": "failed before tests: retired parent I-build repository",
+  "logs": {
+    "first-hosted-baseline.log.gz": {
+      "uncompressedSha256": "aabd72840bf91c94f94c8e6bf309a5daf5c5d34c87a32a20832d2d34652aeca8",
+      "compressedSha256": "4ffeeac1f350b724b513b5538d5195ab16a43faca69914a1fa142cb6e2f14015"
+    },
+    "first-hosted-generated.log.gz": {
+      "uncompressedSha256": "bf90f03b2244e7a5c36959c104d0274bd93f1bb5a9ee8451700bd517d3b80c12",
+      "compressedSha256": "d83f205b607ab4eee84d96808f5f0be68f7e79e06ff0b7a5a14474f5d9d2d5c6"
+    }
+  }
+}

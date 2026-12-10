@@ -178,6 +178,8 @@ public final class MathematicalCleanUpTabPage extends AbstractCleanUpTabPage {
                 MathCleanUpOptions.ORDERED_INPUT_PREFIX, FALSE_TRUE);
         CheckboxPreference interchange = createCheckboxPref(group, columns, MathCleanUpOptions.TABLE_LOOP_CONTRACT,
                 MathCleanUpOptions.TABLE_LOOP_INTERCHANGE, FALSE_TRUE);
+        CheckboxPreference packed = createCheckboxPref(group, columns, MathCleanUpOptions.PACKED_TABLE_CONTRACT,
+                MathCleanUpOptions.PACKED_TABLE_OUTPUTS, FALSE_TRUE);
         ComboPreference explanations= createComboPref(group, columns, "Source explanations:", MathCleanUpOptions.EXPLANATIONS, //$NON-NLS-1$
                 Arrays.stream(MathCleanUpOptions.ExplanationMode.values()).map(Enum::name).toArray(String[]::new),
                 new String[] { "No source comments", "Nontrivial changes", "All changes" }); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
@@ -225,6 +227,7 @@ public final class MathematicalCleanUpTabPage extends AbstractCleanUpTabPage {
 			setEnabledIfChanged(goal, active);
             setEnabledIfChanged(interchange, active && safety.hasValue(SafetyProfile.PRESERVE_JAVA.name())
                     && goal.hasValue(OptimizationGoal.LOWER_ESTIMATED_RUNTIME.name()));
+            setEnabledIfChanged(packed, active && interchange.getChecked() && interchange.getEnabled());
             setEnabledIfChanged(rootGuard, active && safety.hasValue(SafetyProfile.PRESERVE_JAVA.name())
                     && !mathematical.getChecked() && goal.hasValue(OptimizationGoal.LOWER_ESTIMATED_RUNTIME.name()));
             setEnabledIfChanged(inputPrefix, active && safety.hasValue(SafetyProfile.PRESERVE_JAVA.name())
@@ -257,12 +260,17 @@ public final class MathematicalCleanUpTabPage extends AbstractCleanUpTabPage {
             if (!safety.hasValue(SafetyProfile.PRESERVE_JAVA.name()) || !goal.hasValue(OptimizationGoal.LOWER_ESTIMATED_RUNTIME.name())) {
                 inputPrefix.setChecked(false);
                 interchange.setChecked(false);
+                packed.setChecked(false);
             }
 			refresh.run();
 		};
 		safety.addObserver((source, value) -> safetyChanged.run());
 		goal.addObserver((source, value) -> safetyChanged.run());
-        interchange.addObserver((source, value) -> refresh.run());
+        interchange.addObserver((source, value) -> {
+            if (!interchange.getChecked()) packed.setChecked(false);
+            refresh.run();
+        });
+        packed.addObserver((source, value) -> refresh.run());
         rootGuard.addObserver((source, value) -> refresh.run());
         inputPrefix.addObserver((source, value) -> refresh.run());
 		fieldInversions.addObserver((source, value) -> refresh.run());

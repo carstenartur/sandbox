@@ -3,6 +3,7 @@ package org.sandbox.jdt.internal.corext.fix.math;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.InvocationTargetException;
@@ -90,6 +91,122 @@ class JavaRationalDenominatorTest {
         String generated = apply(original, true);
         assertTrue(generated.contains("mathDenominatorInverse"), generated);
         assertEquals(execute(original, "map"), execute(generated, "map"));
+    }
+
+    @Test void discoversAGenericMonicDegreeFiveBaseAndExecutesBothGuardBranches() throws Exception {
+        // H = x^5 + 70*x^4 + 4*x^3 + 39*x^2 + 76*x + 30 (mod 101).
+        // H = (x - 34)*(x^4 + 3*x^3 + 5*x^2 + 7*x + 11), so 34 and -67
+        // exercise the common non-invertibility domain as well as ordinary inputs.
+        String original = SOURCE
+            .replace("{ BigInteger.valueOf(45), BigInteger.valueOf(33) }", """
+                { BigInteger.valueOf(92), BigInteger.valueOf(15), BigInteger.valueOf(36),
+                  BigInteger.valueOf(7), BigInteger.valueOf(67), BigInteger.valueOf(3),
+                  BigInteger.valueOf(73), BigInteger.valueOf(32), BigInteger.valueOf(60), BigInteger.valueOf(39) }""")
+            .replace("{ BigInteger.valueOf(86), BigInteger.valueOf(34), BigInteger.valueOf(100) }", """
+                { BigInteger.valueOf(33), BigInteger.valueOf(69), BigInteger.valueOf(51),
+                  BigInteger.valueOf(61), BigInteger.valueOf(43), BigInteger.valueOf(75),
+                  BigInteger.valueOf(19), BigInteger.valueOf(46), BigInteger.valueOf(72),
+                  BigInteger.valueOf(73), BigInteger.valueOf(71), BigInteger.valueOf(9),
+                  BigInteger.valueOf(84), BigInteger.valueOf(67), BigInteger.valueOf(8) }""");
+        String generated = apply(original, true);
+        assertTrue(generated.contains("mathDenominatorInverse"), generated);
+        assertTrue(generated.contains("this.modulus.equals(mathDenominatorModulus)"), generated);
+        assertTrue(generated.contains("dx.modInverse(this.modulus)"), generated);
+        assertTrue(generated.contains("dy.modInverse(this.modulus)"), generated);
+        var outcomes = execute(original, "map");
+        // Direct evaluation: H(0)=30, H(1)=18, N(0)=1 and N(1)=3 modulo 101.
+        assertEquals("[56, 98]", outcomes.get(0));
+        assertEquals("[29, 93]", outcomes.get(1));
+        assertTrue(outcomes.get(2).startsWith(ArithmeticException.class.getName()));
+        assertEquals(outcomes.get(2), outcomes.get(3));
+        // Includes 101, 103 and 100, invalid moduli, oversized/negative inputs,
+        // a BigInteger subclass and null; the latter cases keep original behavior.
+        assertEquals(outcomes, execute(generated, "map"));
+        assertEquals(generated, apply(generated, true));
+    }
+
+    @Test void independentReplayRejectsChangedNumeratorsOutputsReturnAndFallback() throws Exception {
+        var compiler = StrictCompilerOptions.allWarnings(17);
+        var options = options(true);
+        var environment = new MathematicalAnalysis.SourceEnvironment("RationalMap.java", List.of(), List.of(), List.of(), compiler);
+        var analysis = MathematicalAnalysis.analyze(parse(SOURCE, compiler), SOURCE, options, null, -1, 0, environment);
+        var region = analysis.evidence().stream().filter(JavaRationalDenominatorOptimizer::isRegion).findFirst().orElseThrow();
+        String replacement = region.replacement();
+        var mutations = List.of(
+            replaceOnce(replacement, "BigInteger ny = horner(N, N.length - 1, value);",
+                "BigInteger ny = horner(X, X.length - 1, value);"),
+            replaceOnce(replacement, "nx.multiply(mathDenominatorInverseSquared)", "nx.multiply(mathDenominatorInverseCubed)"),
+            replaceOnce(replacement, "nx.multiply(mathDenominatorInverseSquared)", "ny.multiply(mathDenominatorInverseSquared)"),
+            replaceOnce(replacement, ".multiply(mathDenominatorInverseCubed)", ".multiply(mathDenominatorInverseSquared)"),
+            replaceOnce(replacement, "weight.multiply(ny)", "value.multiply(ny)"),
+            replaceOnce(replacement, "return new BigInteger[] { rx, ry };", "return new BigInteger[] { ry, rx };"),
+            replaceOnce(replacement, "return new BigInteger[] { rx, ry };", "return null;"),
+            replaceOnce(replacement, "BigInteger nx = horner(N, N.length - 1, value);",
+                "BigInteger nx = horner(X, X.length - 1, value);"),
+            replacement.substring(0, replacement.lastIndexOf("return new BigInteger[] { rx, ry };"))
+                + replacement.substring(replacement.lastIndexOf("return new BigInteger[] { rx, ry };"))
+                    .replace("return new BigInteger[] { rx, ry };", "return new BigInteger[] { ry, rx };"));
+        for (String mutation : mutations) {
+            String changed = SOURCE.substring(0, region.offset()) + mutation + SOURCE.substring(region.offset() + region.length());
+            var parsed = parse(changed, compiler);
+            assertFalse(Arrays.stream(parsed.getProblems()).anyMatch(IProblem::isError), () -> Arrays.toString(parsed.getProblems()));
+            // Rebind the complete source edit so rejection must come from semantic
+            // replay, not an out-of-date replacement string or edit-envelope hash.
+            var plan = new JavaSourceRewritePlan("RationalMap.java", JavaComputationTask.hash(SOURCE), SOURCE.length(),
+                region.offset(), region.length(), List.of(), List.of(), Map.of(),
+                List.of(new JavaSourceRewritePlan.Change(region.offset(), region.length(), JavaComputationTask.hash(region.original()), mutation)));
+            var altered = new MathematicalAnalysis.VerifiedRegion(region.offset(), region.length(), region.proof(), region.cost(),
+                region.original(), mutation, null, plan);
+            assertThrows(IllegalArgumentException.class, () -> JavaRationalDenominatorOptimizer.verifyCombined(parsed, changed,
+                altered, List.of(), options, new JavaValueSourceSummary.Work(options.workBudget(), options, () -> false)), mutation);
+        }
+        String generated = SOURCE.substring(0, region.offset()) + replacement + SOURCE.substring(region.offset() + region.length());
+        for (String extraMethod : List.of(
+                "private void corrupt() { mathDenominatorCoefficients[0] = BigInteger.ZERO; }",
+                "private BigInteger[] escape() { return mathDenominatorCoefficients; }")) {
+            String changed = generated.replace("private BigInteger power", extraMethod + "\nprivate BigInteger power");
+            var parsed = parse(changed, compiler);
+            assertFalse(Arrays.stream(parsed.getProblems()).anyMatch(IProblem::isError));
+            assertThrows(IllegalArgumentException.class, () -> JavaRationalDenominatorOptimizer.verifyCombined(parsed, changed,
+                region, List.of(), options, new JavaValueSourceSummary.Work(options.workBudget(), options, () -> false)), extraMethod);
+        }
+    }
+
+    @Test void discoveryAndReplayShareTheSameWorkLimitAndCancellation() {
+        var compiler = StrictCompilerOptions.allWarnings(17);
+        var options = options(true);
+        var environment = new MathematicalAnalysis.SourceEnvironment("RationalMap.java", List.of(), List.of(), List.of(), compiler);
+        var ast = parse(SOURCE, compiler);
+        var edits = new ArrayList<MathematicalAnalysis.Replacement>();
+        var evidence = new ArrayList<MathematicalAnalysis.VerifiedRegion>();
+        var diagnostics = new ArrayList<MathematicalAnalysis.Diagnostic>();
+        var complete = new JavaValueSourceSummary.Work(options.workBudget(), options, () -> false);
+        try (var _ = JavaSourceContext.open(ast, SOURCE, environment, null, options)) {
+            JavaRationalDenominatorOptimizer.optimize(ast, SOURCE, options, null, -1, 0, compiler, environment,
+                edits, evidence, diagnostics, complete);
+            assertEquals(1, edits.size());
+            long replayWork = evidence.getFirst().proof().verificationWork();
+            assertTrue(replayWork > 10);
+            long insufficientForReplay = complete.used - replayWork / 2;
+            for (var work : List.of(new JavaValueSourceSummary.Work(0, options, () -> false),
+                    new JavaValueSourceSummary.Work(insufficientForReplay, options, () -> false),
+                    new JavaValueSourceSummary.Work(options.workBudget(), options, () -> true))) {
+                edits.clear();
+                evidence.clear();
+                diagnostics.clear();
+                JavaRationalDenominatorOptimizer.optimize(ast, SOURCE, options, null, -1, 0, compiler, environment,
+                    edits, evidence, diagnostics, work);
+                assertTrue(edits.isEmpty());
+                assertTrue(evidence.isEmpty());
+                assertFalse(diagnostics.isEmpty());
+            }
+        }
+    }
+
+    private static String replaceOnce(String source, String before, String after) {
+        int position = source.indexOf(before);
+        assertTrue(position >= 0, before);
+        return source.substring(0, position) + after + source.substring(position + before.length());
     }
 
     @ParameterizedTest
@@ -189,11 +306,7 @@ class JavaRationalDenominatorTest {
         var compiler = StrictCompilerOptions.allWarnings(17);
         var ast = parse(source, compiler);
         assertFalse(Arrays.stream(ast.getProblems()).anyMatch(IProblem::isError), () -> Arrays.toString(ast.getProblems()));
-        var base = new MathCleanUpOptions(true, Set.of(NumericKind.BIG_INTEGER), SafetyProfile.PRESERVE_JAVA,
-            OptimizationGoal.LOWER_ESTIMATED_RUNTIME, 12_000_000, 20_000, false, 17, List.of(), optIn);
-        var profile = new HashMap<>(base.toMap());
-        profile.put(MathCleanUpOptions.TIMEOUT_SECONDS, "20");
-        var options = MathCleanUpOptions.parse(profile, 17);
+        var options = options(optIn);
         var environment = new MathematicalAnalysis.SourceEnvironment("RationalMap.java", List.of(), List.of(), List.of(), compiler);
         var analysis = MathematicalAnalysis.analyze(ast, source, options, null, -1, 0, environment);
         var edit = analysis.newEdit();
@@ -203,5 +316,13 @@ class JavaRationalDenominatorTest {
         String generated = document.get();
         GeneratedSourceDiagnostics.verify(ast, source, parse(generated, compiler), generated, provenance, null);
         return generated;
+    }
+
+    private static MathCleanUpOptions options(boolean optIn) {
+        var base = new MathCleanUpOptions(true, Set.of(NumericKind.BIG_INTEGER), SafetyProfile.PRESERVE_JAVA,
+            OptimizationGoal.LOWER_ESTIMATED_RUNTIME, 12_000_000, 20_000, false, 17, List.of(), optIn);
+        var profile = new HashMap<>(base.toMap());
+        profile.put(MathCleanUpOptions.TIMEOUT_SECONDS, "20");
+        return MathCleanUpOptions.parse(profile, 17);
     }
 }
