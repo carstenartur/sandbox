@@ -1,0 +1,156 @@
+{
+  "schema": "scratch-source-projection-regressions/v1",
+  "scope": "Headless Java source projection regressions; no full-repository or native UI qualification.",
+  "worktree": "/workspace/scratch/54920f47b396/sandbox-scratch-workspace",
+  "product_file": "sandbox_math_cleanup/src/org/sandbox/jdt/internal/corext/fix/math/JavaScratchAccess.java",
+  "test_file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/corext/fix/math/JavaScratchWorkspaceTest.java",
+  "test_file_blob_for_fourth_red_and_final_green": "1e6bae2ac07913b8c30a0de04cf36a13f38b15f0",
+  "test_file_sha256_for_fourth_red_and_final_green": "6987cb3ee913a2013d59a30f677ec7344fa8b5ab00c77bfb5891548e4d954f83",
+  "original_port_commit": "b2f113e2729f8051e66704522be044e2e2131d85",
+  "first_correction_commit": "d24956b3045d6b013a7bb2f08859fda51b616500",
+  "declaration_correction_commit": "b3a2082e07d6b27b022197de843ecadd56f0c74c",
+  "final_green_working_tree_later_committed_as": "b3a2082e07d6b27b022197de843ecadd56f0c74c",
+  "final_green_tree": "087f9fafd454d7b398434b3e857db82e080abde1",
+  "environment": {
+    "java_release": 25,
+    "compiler_flags": [
+      "-Xlint:all",
+      "-Werror"
+    ],
+    "compiler_fail_on_warning": true,
+    "outer_timeout_seconds": 300,
+    "maven_opts": "-Xmx768m",
+    "bc_m2_repo": "/workspace/scratch/946b115cffd4/runtime/m2-sdk-general-1",
+    "java_tool_options": "-Djava.io.tmpdir=/workspace/scratch/946b115cffd4/runtime/generality-tmp",
+    "maven_runner": "/workspace/scratch/946b115cffd4/runtime/mvn-task",
+    "maven_arguments": [
+      "-o",
+      "-f",
+      "qa/math-optimization/pom.xml",
+      "-Dtest=<selector>",
+      "test"
+    ],
+    "sdk_source_commit": "7fed0cdb499a0cde8b0ef9ad20c61bfde7aa4f13",
+    "optimization_sdk_jar_sha256": "62e1b695b768a61a623802553b509825e48dd2b9cfc4b5777ce21358ec94f508",
+    "compiler_inputs_checked": [
+      "JavaScratchAccess.java",
+      "JavaScratchWorkspace.java",
+      "JavaScratchWorkspaceTest.java"
+    ]
+  },
+  "binding_limit": "All red runs used uncommitted test additions. Red two and three also used uncommitted product edits without a retained exact source snapshot. No red run is a whole-commit qualification; null product identities are intentional.",
+  "runs": [
+    {
+      "log": "scratch-control-regression-red.log.gz",
+      "sha256_gzip": "a0210dbfe9ac6d62e23f4ebf2ebb03a0c0f4abd9000ee6028ebb3f7bf6005048",
+      "sha256_uncompressed": "b82c6d90fd5636c16b431f2eba80ff33186349cc97a7b1cea8e6763172b8dedf",
+      "selector": "JavaScratchWorkspaceTest#changedLoopBoundCannotCertifyInitializationOfSkippedCells",
+      "exit_code": 1,
+      "counts": {
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "observed_first_mismatch_fresh_shared": [
+        10,
+        12
+      ],
+      "finished_at_from_log": "2026-12-10T19:14:14+01:00",
+      "product_file_commit": "b2f113e2729f8051e66704522be044e2e2131d85",
+      "product_file_git_blob": "cd32b910962d63355460d2a0d76e1c8f5dec689c",
+      "test_method_later_preserved_in_commit": "d24956b3045d6b013a7bb2f08859fda51b616500",
+      "whole_commit_checkout_tested": false,
+      "source_state": "Unmodified original JavaScratchAccess product file; new test was uncommitted."
+    },
+    {
+      "log": "scratch-index-regression-red.log.gz",
+      "sha256_gzip": "86c747b1357226ce1ffa78e59f383783713d63b1382711b67723ecd46220eb46",
+      "sha256_uncompressed": "f8d675a6fd65bbe3f4317cb1a0cddf0fbf39af3f145ecdb7d118baf23d727d54",
+      "selector": "JavaScratchWorkspaceTest#parenthesizedLocalIndexWritesInvalidateRecoveredValues",
+      "exit_code": 1,
+      "counts": {
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "observed_first_mismatch_fresh_shared": [
+        7,
+        8
+      ],
+      "finished_at_from_log": "2026-12-10T19:17:41+01:00",
+      "product_file_commit": null,
+      "product_file_git_blob": null,
+      "test_method_later_preserved_in_commit": "d24956b3045d6b013a7bb2f08859fda51b616500",
+      "whole_commit_checkout_tested": false,
+      "source_state": "Uncommitted loop-control guard on the original product file; guarded targets were unwrapped, but binding(Expression) still lacked central unwrapping. Exact intermediate product snapshot was not retained."
+    },
+    {
+      "log": "scratch-array-write-regression-red.log.gz",
+      "sha256_gzip": "581324997d2e18c3303d8f7d17a1c64cd828594308188ebb3642be0f9b8a5ce2",
+      "sha256_uncompressed": "28ae5cdf1dcb1d55e6832ebc076cadced29b1154ca347abc4dd19cf64f145481",
+      "selector": "JavaScratchWorkspaceTest#parenthesizedScratchWritesAreNotReadOnlyAccesses",
+      "exit_code": 1,
+      "counts": {
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "observed_first_mismatch_fresh_shared": [
+        0,
+        10
+      ],
+      "finished_at_from_log": "2026-12-10T19:22:21+01:00",
+      "product_file_commit": null,
+      "product_file_git_blob": null,
+      "test_method_later_preserved_in_commit": "d24956b3045d6b013a7bb2f08859fda51b616500",
+      "whole_commit_checkout_tested": false,
+      "source_state": "Uncommitted loop-control guard and central binding unwrapping; scratchTarget and the assignment ArrayAccess cast still used direct expressions. Exact intermediate product snapshot was not retained."
+    },
+    {
+      "log": "scratch-declaration-regression-red.log.gz",
+      "sha256_gzip": "5ca83777383540a5a5b912a7c12ae7d53e660a90e76d01e017b83033594ad282",
+      "sha256_uncompressed": "ad056fdaf15af4ae7a3ab4918f775ead2f5d53eba9bf70040f2a34e361b3ffe5",
+      "selector": "JavaScratchWorkspaceTest#repeatedLocalDeclarationsDiscardUnknownInitializerValues",
+      "exit_code": 1,
+      "counts": {
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "observed_first_mismatch_fresh_shared": [
+        1,
+        4
+      ],
+      "finished_at_from_log": "2026-12-10T19:29:03+01:00",
+      "product_file_commit": "d24956b3045d6b013a7bb2f08859fda51b616500",
+      "product_file_git_blob": "723275dc67b12ebff3d70b00a140849a41d70226",
+      "test_method_later_preserved_in_commit": "b3a2082e07d6b27b022197de843ecadd56f0c74c",
+      "whole_commit_checkout_tested": false,
+      "source_state": "Product file unchanged from the first correction commit; only the additional declaration regression test was uncommitted."
+    },
+    {
+      "log": "scratch-final-focus-complete.log.gz",
+      "sha256_gzip": "d783eac32caa9b9dcfc4d3849f910bf696bd7a542a4429d725f2109bb97af9e3",
+      "sha256_uncompressed": "ca89de18d8ef9712885b0dc01c20f83279005f73d1ac9e62222895fafff1ad36",
+      "selector": "JavaScratchWorkspaceTest",
+      "exit_code": 0,
+      "counts": {
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "observed_first_mismatch_fresh_shared": null,
+      "finished_at_from_log": "2026-12-10T19:29:49+01:00",
+      "product_file_commit": "b3a2082e07d6b27b022197de843ecadd56f0c74c",
+      "product_file_git_blob": "2e4ad9afb03055a0409f41871dc3916077306c4b",
+      "test_method_later_preserved_in_commit": "b3a2082e07d6b27b022197de843ecadd56f0c74c",
+      "whole_commit_checkout_tested": false,
+      "source_state": "Tested working tree was committed after the run as the declaration-fix commit; no intervening tracked source changes. The evidence commit itself was not tested."
+    }
+  ]
+}
