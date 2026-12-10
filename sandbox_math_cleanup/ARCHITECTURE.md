@@ -571,3 +571,39 @@ handles negative output lengths and all-null prefixes after the last block.
 The allocation and copy reduction assumes sufficient heap. The source adapter
 recompiles the complete edit and checks the generated call bindings before
 exposing it through the existing Apply and Undo flow.
+
+## Computed eight-lane byte-field packing
+
+`JavaComputedByteField` admits static scalar kernels by resolved source and the
+existing typed computation interpreter. Only straight-line primitive operations
+are accepted; every argument read is masked to eight bits or dominated by its
+unique `&= 255` normalization. All 65,536 input pairs are interpreted, then checked
+against the core's independent polynomial product oracle. Consumer Java is not
+executed. Inert initialization and pure bounded delegation are checked separately.
+The temporary analysis table is never emitted into consumer source.
+
+`BinaryFieldPacking` supplies the checked eight-lane arithmetic. Sandbox decodes
+the actual generated helper with `JavaPackedByteKernel`, checking every byte
+projection, reduced doubling and scalar product. A source method with this same
+contract can be reused regardless of its name; changed masks, shifts, stages or
+initialization prevent reuse. Otherwise Sandbox emits a private helper.
+
+`JavaComputedBytePacking` recognizes three binding-based source schedules: direct
+byte stores, byte stores with a preceding-byte recurrence, and XOR syndromes with
+a two-dimensional coefficient matrix. Explicit bounds and alias guards precede
+the fast paths. The encoder reads the original eight bytes before overlapping
+stores and carries the final original byte into the next block. Syndromes retain
+the high bits of existing `int` outputs. Original tails and invalid-input fallbacks
+preserve partial writes and exceptions. Every source schedule and numeric proof is
+replayed on the combined edit, followed by generated-source compilation and binding
+checks. Dependency snapshots remain live through ordinary Apply; Undo restores the
+complete original class.
+
+The independent `computedBytePacking` option defaults to off and carries the
+stable-input/exclusive-output concurrency contract. It does not replace bounds,
+alias or dependency checks. The review report marks runtime unassessed until the
+complete consumer is measured; fixed arithmetic operations and absent secret
+lookup indices are source properties, not a proof of machine-level timing.
+The [historical whole-consumer qualification](https://github.com/carstenartur/sandbox/blob/8422e2ba331755648853ee36e3a68e2d65d9f6ee/qa/math-optimization/COMPUTED_BYTE_PACKING_CURRENT.md)
+retains its own source, SDK and benchmark identities; this generic slice adds no
+new consumer timing or allocation result.

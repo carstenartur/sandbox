@@ -22,6 +22,8 @@ public final class MathReviewReport {
     }
 
     private static MathCandidateReview.Assessment assess(MathematicalAnalysis.VerifiedRegion region, MathCleanUpOptions options) {
+        if (JavaComputedBytePacking.isRegion(region)) return unassessed(MathCleanUpOptions.COMPUTED_BYTE_PACKING_CONTRACT);
+        if (JavaByteFieldPowerOptimizer.isRegion(region)) return unassessed("Seven linear byte-field squares and four products; benchmark the complete consumer"); //$NON-NLS-1$
         if (region.tableLoopInterchange() != null) return unassessed(region.tableLoopInterchange().callerContract());
         if (region.orderedInputPrefix() != null) return unassessed(region.orderedInputPrefix().controlCost());
         if (region.constructorGuard() != null) return unassessed(region.constructorGuard().description());

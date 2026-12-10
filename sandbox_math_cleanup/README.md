@@ -450,6 +450,25 @@ the loop-interchange contract and defaults to off. This new branch has its own
 [source and allocation contract](GENERIC_CHECKED_PLANS.md#optional-packed-table-outputs);
 the historical loop-interchange measurements do not measure it.
 
+### Computed byte-field products
+
+The independent `cleanup.mathematics.computedBytePacking=true` option permits
+computing up to eight byte-field products in a `long`. Select **Preserve Java
+behavior**, **Lower estimated runtime**, and the `BYTE` and `INT` numeric kinds.
+It defaults to off, including for existing table-packing profiles. This option
+does not authorize secret-indexed lookup tables. Generated arithmetic uses fixed
+shifts, masks, XOR and multiplication; public lengths determine block and tail
+control flow.
+
+Enable it only when input and coefficient arrays remain stable and output arrays
+are exclusively accessible for the complete call. This is the caller's concurrency
+contract. It also permits private helper methods visible through reflection and
+stack samples. The source verifier must separately establish arithmetic semantics,
+dependencies, bounds and aliases; consent does not establish those facts. The
+complete original loop remains the fallback for invalid accesses or aliases, and
+short tails execute the original body. Qualify runtime on the complete consumer
+call before accepting a candidate: eight packed lanes do not guarantee a speedup.
+
 
 For the earlier four-input prefix, the two generated encoders showed higher median throughput than their respective originals in all six comparisons. Three fork ranges were disjoint. The upstream default was faster on all three workloads. The qualification includes the exact patches and complete-call measurements. [Backblaze source and timing qualification](../qa/math-optimization/results/backblaze-coding-loops/complete-region/README.md)
 

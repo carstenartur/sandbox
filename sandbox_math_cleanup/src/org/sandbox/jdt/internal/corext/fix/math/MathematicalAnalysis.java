@@ -320,6 +320,8 @@ public final class MathematicalAnalysis {
       MathematicalJavadoc documentation = new MathematicalJavadoc();
       JavaByteFieldPowerOptimizer.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
             compilerOptions, environment, replacements, evidence, diagnostics, valueWork);
+      JavaComputedBytePacking.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
+            compilerOptions, environment, replacements, evidence, diagnostics, valueWork);
       JavaByteArrayPrefixOptimizer.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
             compilerOptions, environment, replacements, evidence, valueWork);
       sourceContext.takeWork(); // Source dependencies were charged through valueWork.
@@ -991,7 +993,8 @@ public final class MathematicalAnalysis {
                remainingWork -= valueWork.used - before;
             }
             if (evidence.stream().anyMatch(region -> JavaRationalDenominatorOptimizer.isRegion(region)
-                  || JavaQuadraticDenominatorOptimizer.isRegion(region) || JavaByteFieldPowerOptimizer.isRegion(region))) {
+                  || JavaQuadraticDenominatorOptimizer.isRegion(region) || JavaByteFieldPowerOptimizer.isRegion(region)
+                  || JavaComputedBytePacking.isRegion(region))) {
                valueWork.charge(Math.max(0, valueWork.remaining() - Math.max(0, remainingWork)));
                long beforeDenominatorReplay = valueWork.used;
                var allEdits = new ArrayList<>(replacements);
@@ -999,6 +1002,8 @@ public final class MathematicalAnalysis {
                for (var region : evidence) {
                   if (JavaByteFieldPowerOptimizer.isRegion(region))
                      JavaByteFieldPowerOptimizer.verifyCombined(ast, source, combinedAst, combined.get(), region, allEdits, options, valueWork);
+                  if (JavaComputedBytePacking.isRegion(region))
+                     JavaComputedBytePacking.verifyCombined(ast, source, combinedAst, combined.get(), region, allEdits, options, valueWork);
                   if (JavaRationalDenominatorOptimizer.isRegion(region))
                      JavaRationalDenominatorOptimizer.verifyCombined(combinedAst, combined.get(), region, allEdits, options, valueWork);
                   if (JavaQuadraticDenominatorOptimizer.isRegion(region))
