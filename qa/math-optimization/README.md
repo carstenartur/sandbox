@@ -8,6 +8,18 @@ input archives. Qualification tests and benchmarks compile and execute separate
 copies of the original and generated source. These behavioral comparisons
 supplement symbolic proof; finite samples are not the proof.
 
+## Active SWT release qualification
+
+The [Eclipse 4.42 qualification](results/2026-12-10-swt-release/README.md)
+pins the matching SWT source, platform build inputs, binary and source archives.
+It replaces the retired integration-build download in the active CI cohort.
+JPEG indexing and renderer scrolling are already canonical in that release and
+remain covered by AST checks and wrong-result mutation probes. PNG, TIFF and
+selected ImageData still require real generated changes. The complete upstream
+before/after gate retains the executed test inventory and compares the SHA-256
+of every reported runtime dependency in both phases. Historical November
+measurements retain their original source identities and are not release evidence.
+
 ## Guarded quadratic-root qualification
 
 Resolve the [qualified source SDK](../../sandbox_math_cleanup/lib/README.md)

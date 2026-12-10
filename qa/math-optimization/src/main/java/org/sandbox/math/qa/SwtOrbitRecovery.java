@@ -103,12 +103,12 @@ public final class SwtOrbitRecovery {
         factory.newTransformer().transform(new DOMSource(target), new StreamResult(output.toFile()));
     }
 
-    record Inventory(String digest, Set<String> jars, int reports, int tests, int skipped, int failed) { }
+    record Inventory(String digest, Set<String> jars, int reports, int tests, int skipped, int failed, int unboundReports) { }
 
     static Inventory inventory(Path root) throws Exception {
         var byReport = new TreeMap<String, Set<String>>();
         var all = new TreeSet<String>();
-        int tests = 0, skipped = 0, failed = 0;
+        int tests = 0, skipped = 0, failed = 0, unboundReports = 0;
         List<Path> reports;
         try (var files = Files.walk(root)) {
             reports = files.filter(Files::isRegularFile).filter(p -> p.getFileName().toString().startsWith("TEST-")
@@ -128,6 +128,7 @@ public final class SwtOrbitRecovery {
             all.addAll(jars);
             byReport.put(root.relativize(report).toString().replace('\\', '/'), jars);
             var cases = document.getElementsByTagName("testcase");
+            if (cases.getLength() != 0 && jars.isEmpty()) unboundReports++;
             tests += cases.getLength();
             for (int i = 0; i < cases.getLength(); i++) {
                 var test = (Element) cases.item(i);
@@ -142,7 +143,7 @@ public final class SwtOrbitRecovery {
             canonical.append('\n');
         });
         String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(canonical.toString().getBytes(StandardCharsets.UTF_8)));
-        return new Inventory(digest, Set.copyOf(all), reports.size(), tests, skipped, failed);
+        return new Inventory(digest, Set.copyOf(all), reports.size(), tests, skipped, failed, unboundReports);
     }
 
     static void requireHistorical(Inventory inventory) throws IOException {
@@ -154,11 +155,19 @@ public final class SwtOrbitRecovery {
         }
     }
 
-    private static void record(Path root, Path repository, Path output) throws Exception {
+    static void recordCohort(Path root, Path repository, Path output) throws Exception {
+        record(root, repository, output, false);
+    }
+
+    private static void record(Path root, Path repository, Path output, boolean historical) throws Exception {
         Inventory inventory = inventory(root);
-        requireHistorical(inventory);
+        if (historical) requireHistorical(inventory);
+        else if (inventory.reports() == 0 || inventory.jars().isEmpty() || inventory.unboundReports() != 0
+                || inventory.tests() <= inventory.skipped() || inventory.failed() != 0) {
+            throw new IOException("A runtime receipt requires executed successful tests and dependency coordinates");
+        }
         var lines = new ArrayList<String>();
-        lines.add("# historical dependency-coordinate digest: " + inventory.digest());
+        lines.add("# " + (historical ? "historical " : "") + "dependency-coordinate digest: " + inventory.digest());
         for (String jar : new TreeSet<>(inventory.jars())) {
             Path file = repository.resolve(jar).normalize();
             if (!file.startsWith(repository) || !Files.isRegularFile(file)) throw new IOException("Missing recovered JAR: " + jar);
@@ -175,11 +184,13 @@ public final class SwtOrbitRecovery {
         if (args.length == 3 && "target".equals(args[0])) {
             splitTarget(Path.of(args[1]), Path.of(args[2]));
         } else if (args.length == 4 && "record".equals(args[0])) {
-            record(Path.of(args[1]), Path.of(args[2]).toAbsolutePath().normalize(), Path.of(args[3]));
+            record(Path.of(args[1]), Path.of(args[2]).toAbsolutePath().normalize(), Path.of(args[3]), true);
+        } else if (args.length == 4 && "cohort".equals(args[0])) {
+            recordCohort(Path.of(args[1]), Path.of(args[2]).toAbsolutePath().normalize(), Path.of(args[3]));
         } else if (args.length == 2 && "inventory".equals(args[0])) {
             requireHistorical(inventory(Path.of(args[1])));
         } else {
-            throw new IllegalArgumentException("target ORIGINAL OUTPUT | record REPORTS REPOSITORY OUTPUT | inventory REPORTS");
+            throw new IllegalArgumentException("target ORIGINAL OUTPUT | record REPORTS REPOSITORY OUTPUT | cohort REPORTS REPOSITORY OUTPUT | inventory REPORTS");
         }
     }
 }
