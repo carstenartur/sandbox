@@ -55,6 +55,43 @@ remains an independent review change. Subsequent ordinary Sandbox PRs must be
 based on updated `main` after that prerequisite is merged. This large reference
 branch does not bypass the repository's review-size or dependency policy.
 
+## Final verification
+
+The final source state is
+[`0f864f43800c`](https://github.com/carstenartur/sandbox/commit/0f864f43800c1ca3459a033539538441ad439d82),
+tree `2ba12ba30072249d24bfe17b4bc479a92997d73b`. The production code is identical
+to the preceding `b52cf4c0d367` reference used for the complete headless run;
+the follow-up only isolates the SWU test output and updates its reproduction
+instructions. Later changes in this directory record evidence and clarify
+the interpretation, without changing production or test code.
+
+| Check | Observed result |
+| --- | --- |
+| Complete headless qualification | 1,570 tests recorded: 1,545 executed, no failures or errors, 25 conditional skips. |
+| Current Bouncy Castle fixtures | All eight distinct fixtures passed across the initial run and the corrected SWU rerun. |
+| Clean SDK builds | Two tested builds, 28 tests each; all seven JARs and eight POMs reproduced byte for byte. |
+| SDK bootstrap/wrapper | 23 tests passed and all fifteen installed files verified. |
+| Native Maven/Tycho package | All nine reactor modules succeeded. Seven applicable SpotBugs checks reported zero findings; 177 mathematics test sources compiled. |
+| Native Eclipse UI execution | Not executed in this environment. The package command explicitly used `-DskipTests`. |
+
+The first current-source run passed seven fixtures and failed only because
+SWU reused an existing output directory. The scanner correctly refused to
+overwrite that earlier evidence. The test now uses a fresh JUnit temporary
+directory by default and its focused rerun passed, including eight embedded
+Bouncy Castle tests. Both the failed initial log and the successful rerun are
+retained, so this is not reported as a single successful eight-fixture run.
+See [verification.json](verification.json) for exact identities, raw-log and
+archive digests, counts, completion times and commands.
+
+The local display server could not open its required listeners. An attempt to
+dispatch the existing GitHub Maven workflow was also blocked by browser
+recovery errors; no new native UI run was started. Headless checks and native
+compilation therefore do not establish workbench lifecycle execution.
+The prerequisite #2064 also retains its review requirement and the
+[frozen SWT artifact download failure](https://github.com/carstenartur/sandbox/actions/runs/48538009881/job/149123763580).
+That fixture failed with HTTP 404 before candidate execution. Its pin and
+required check were not weakened.
+
 ## Evidence and selection
 
 | Experiment | Supported result | Complete evidence |
@@ -63,7 +100,7 @@ branch does not bypass the repository's review-size or dependency policy.
 | BLS norm root | Decompression/recompression 890.39 → 108.22 µs and 549,418 → 17,202 B/op locally. Full verification allocation −5.85%; its timing intervals overlap. | [Current BLS](../2026-12-10-current-bls/README.md) |
 | BLS window | Decompression/recompression −27.05% time and −41.41% allocation locally. | [Current BLS](../2026-12-10-current-bls/README.md) |
 | BLS common denominator | Small lower means; timing and allocation intervals overlap. | [Current BLS](../2026-12-10-current-bls/README.md) |
-| BLS projective | Allocation +7.85%; not selected. Its timing was exploratory. | [Current BLS](../2026-12-10-current-bls/README.md) |
+| BLS projective | Allocation +7.85% relative to the common-denominator cohort; not selected. Its timing was exploratory. | [Current BLS](../2026-12-10-current-bls/README.md) |
 | Byte-field powers and packed HQC | Checked operations and complete-consumer equality. All ten timing comparisons remain inconclusive. | [Binary fields](../2026-12-10-binary-fields/README.md) |
 | SWU | Lower allocation means in all eight comparisons; disjoint allocation intervals in seven. Concurrent compilation prevents a time conclusion. | [Current SWU](../2026-12-10-current-swu/README.md) |
 | SNTRU | Six real frame-policy counterexamples. Neither timing nor allocation comparisons establish a complete-call benefit. | [Current SNTRU](../2026-12-10-current-sntru/README.md) |
@@ -93,11 +130,15 @@ the pinned Bouncy Castle repository and the matching compiled baseline JAR:
 ```
 
 JGit checks the repository/ref/commit and creates isolated checkouts. The
-fixtures compile separate original/generated classes, compare actual complete
-consumers and preserve source/bytecode receipts. See each fixture's README for
+fixtures compile separate original/generated classes, perform kernel or
+complete-consumer comparisons as documented per fixture, and preserve
+source/bytecode receipts. See each fixture's README for
 the exact candidate patches and upstream test-suite registrations. The rejected
 SNTRU fixture is expected to *confirm* its counterexamples, not assert general
 equivalence. The scalar API requires its documented explicit caller contract.
+Its current ML-KEM/ML-DSA qualification covers the affected kernels;
+complete KEM/signature performance and production caller-contract validation
+remain open.
 
 Native Eclipse tests remain governed by the ordinary Maven/Tycho workflow.
 Headless source qualification does not replace workbench lifecycle execution.

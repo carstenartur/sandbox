@@ -1,0 +1,90 @@
+{
+  "date": "2026-12-10",
+  "java": "Temurin 25.0.5+8",
+  "maven": "3.9.16",
+  "qualifiedSandboxRevision": "0f864f43800c1ca3459a033539538441ad439d82",
+  "qualifiedSandboxTree": "2ba12ba30072249d24bfe17b4bc479a92997d73b",
+  "priorSandboxRevision": "b52cf4c0d3678ae7b83c83883b5df0554fdf10f9",
+  "priorSandboxTree": "25e9b02fcc3c6b3a5ba3243db0f781acb2c148df",
+  "changeSinceHeadlessRun": "Only the current SWU test output default and its two reproduction notes changed. Production code is unchanged.",
+  "sdkRevision": "b751986dae5df13e0171964e988319e4030518bd",
+  "sdkTree": "6a4e6e56ad5ce93b2ea5d926425f6d0c992f2e1c",
+  "bouncyCastleRevision": "156bb51e412b7a2d087282b0fd53c2122a2653ef",
+  "bouncyCastleBaselineBinarySha256": "afadc449f841e3acd13040f7dd4d56ae56dafa5dac1127295261026e5793eac4",
+  "bouncyCastleBaselineSourceArchiveSha256": "2efa73ad1cf48c20ad426b93ace4a4afa6cb8c7f5571f6933aea6662b893209d",
+  "headless": {
+    "file": "final-sandbox-headless.log.gz",
+    "logSha256": "be3381aa78e6538337d873bb6f62020eaa82413f9987643b944f946018370fbd",
+    "artifactSha256": "9b2d3439188f9dc246d7d4deafa9bc5dfe5a313a3ca62eae263c214d3ce6533c",
+    "finishedAt": "2026-12-10T14:40:32+01:00",
+    "status": "passed",
+    "tests": 1570,
+    "executed": 1545,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 25
+  },
+  "sdkBootstrap": {
+    "file": "final-sdk-bootstrap.log.gz",
+    "logSha256": "0115fe6ecd14e67d3f3634eb47b28dec7da82cddf0ce0f3fcaec4ee242a4a81f",
+    "artifactSha256": "294c96ac9439ea955a927b873fd85e967ddc3afc7fd745b07a0c9b77d9213727",
+    "finishedAt": "2026-12-10T14:26:14+01:00",
+    "status": "passed",
+    "tests": 23,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "verifiedInstalledArtifacts": 15
+  },
+  "currentSourceFixtures": {
+    "finalDistinctFixturesPassed": 8,
+    "initialRun": {
+      "file": "final-current-bc-fixtures.log.gz",
+      "logSha256": "78e4da72c920aa2500c2874df73cad151646e732fe2aab2e96b0a55746cf5815",
+      "artifactSha256": "b5b3fd3fcdc3d5c1d3870198d935d03d945f62b756938eabae50a81845af6173",
+      "finishedAt": "2026-12-10T14:42:50+01:00",
+      "status": "failed",
+      "tests": 8,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0,
+      "passed": 7,
+      "error": "SWU reused an existing output directory; ProjectMathScan correctly refused to overwrite it."
+    },
+    "correctedSwuRun": {
+      "file": "final-current-swu-rerun.log.gz",
+      "logSha256": "67a57346da5a10bce7a42dcd3e601399d12334bde0e3c8e0773966d4ece84331",
+      "artifactSha256": "f6a81481757d04a2f4101f594e5f82fad7ed5356610fb3fe8e42b96a54e917da",
+      "finishedAt": "2026-12-10T14:48:20+01:00",
+      "status": "passed",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "embeddedBouncyCastleTests": 8
+    },
+    "fix": "The SWU test now uses a fresh JUnit temporary output by default. An explicit export path must still be new.",
+    "scope": "Seven distinct fixtures passed in the initial run. The only failing fixture passed after the output-lifecycle fix; no combined eight-fixture success is asserted.",
+    "negativeQualification": "SNTRU passes by confirming the frame-policy counterexamples. It does not certify unconditional equivalence.",
+    "scalarQualification": "ML-KEM/ML-DSA tests qualify affected kernels under the explicit caller contract; not full KEM/signature performance."
+  },
+  "nativeCompilation": {
+    "file": "final-sandbox-native.log.gz",
+    "logSha256": "212b2c8d688456e4b32b633c14518fd751b8cea811974d784c029d1920fffabc",
+    "artifactSha256": "330f25b7321ab33350514d8dd8b69d0f339b5ddf675cf1c6ec12e521604d9201",
+    "finishedAt": "2026-12-10T14:51:34+01:00",
+    "status": "passed",
+    "reactorModules": 9,
+    "spotBugsModules": 7,
+    "spotBugsFindings": 0,
+    "mathematicsTestSourcesCompiled": 177,
+    "nativeUiTestsExecuted": false,
+    "command": "./mvnw -pl sandbox_target,sandbox_common_core,sandbox_common,sandbox_test_commons,sandbox_math_cleanup_test -am -DskipTests package"
+  },
+  "remainingGates": {
+    "nativeUiExecution": "Not performed. The local environment denied Xvfb listeners; browser recovery failure prevented dispatch of the existing GitHub Maven workflow.",
+    "sandboxPrerequisite": "https://github.com/carstenartur/sandbox/pull/2064",
+    "sandboxPrerequisiteBenchmark": "https://github.com/carstenartur/sandbox/actions/runs/48538009881/job/149123763580",
+    "sandboxPrerequisiteBlocker": "Frozen SWT artifact returned HTTP 404 before candidate execution. Review approval is also outstanding. No gate was bypassed."
+  }
+}
