@@ -87,6 +87,108 @@ class JavaScratchWorkspaceTest {
         assertFalse(analyze(Map.of(UNIT, changed), UNIT).candidate().isPresent());
     }
 
+    @Test void changedLoopBoundCannotCertifyInitializationOfSkippedCells() throws Exception {
+        String source = countedKernel().replace("// CONTROL_UPDATE", "if ((value & 1) != 0) limit = 1;");
+        var original = Map.of(UNIT, source);
+        var result = analyze(original, UNIT);
+        String diagnostic = result.reason();
+        if (result.candidate().isPresent()) {
+            var candidate = result.candidate().orElseThrow();
+            var changed = candidate.verify(original, UNIT, List.of(), 8, null).apply(original);
+            var fresh = run(original, UNIT); var shared = run(changed, UNIT);
+            assertNotEquals(fresh, shared, "The admitted stale-cell example must change the actual Java result");
+            int mismatch = 0;
+            while (fresh.get(mismatch).equals(shared.get(mismatch))) mismatch++;
+            diagnostic = "Mutable loop bound admitted stale cells: fresh=" + fresh.get(mismatch)
+                + ", shared=" + shared.get(mismatch);
+        }
+        assertTrue(result.candidate().isEmpty(), diagnostic);
+    }
+
+    @Test void countedLoopControlsUseStableBindingsAcrossEveryWriteForm() throws Exception {
+        String counted = countedKernel();
+        String distinctField = counted.replace("public final class Multiplier {",
+                "public final class Multiplier { static int limit;")
+            .replace("// CONTROL_UPDATE", "Multiplier.limit = 1;");
+        for (String valid : List.of(counted, distinctField)) {
+            var original = Map.of(UNIT, valid);
+            var candidate = analyze(original, UNIT).candidate().orElseThrow();
+            var changed = candidate.verify(original, UNIT, List.of(), 8, null).apply(original);
+            assertEquals(run(original, UNIT), run(changed, UNIT));
+        }
+        for (String update : List.of("limit = 1;", "limit -= 3;", "--limit;", "limit--;",
+                "(limit) = 1;", "(limit) -= 3;", "--(limit);", "(limit)--;",
+                "stride = 4;", "stride += 3;", "++stride;", "stride++;",
+                "(stride) = 4;", "(stride) += 3;", "++(stride);", "(stride)++;",
+                "i = 3;", "i += 3;", "++i;", "i++;",
+                "(i) = 3;", "(i) += 3;", "++(i);", "(i)++;")) {
+            String changed = counted.replace("// CONTROL_UPDATE", "if ((value & 1) != 0) { " + update + " }");
+            assertTrue(analyze(Map.of(UNIT, changed), UNIT).candidate().isEmpty(), update);
+        }
+    }
+
+    private static String countedKernel() {
+        return SOURCE.replace("table[1] = value;", "int limit = 4; int stride = 1;")
+            .replace("for (int i = 2; i < 4; i += 2)", "for (int i = 0; i < limit; i += stride)")
+            .replace("table[i] = table[i >>> 1] << 1;", "table[i] = value;")
+            .replace("table[i + 1] = table[i] ^ value;", "// CONTROL_UPDATE")
+            .replace("output[0] ^= table[(int)value & 3];", "output[0] += table[3];")
+            .replace("output[0] ^= table[((int)value >>> 2) & 3];", "");
+    }
+
+    @Test void parenthesizedLocalIndexWritesInvalidateRecoveredValues() throws Exception {
+        String prefix = SOURCE.substring(0, SOURCE.indexOf("private static void kernel"));
+        String kernel = """
+            private static void kernel(long[] table, long value, long[] output) {
+                int cell = 1;
+                // INDEX_UPDATE
+                table[cell] = value;
+                output[0] += table[1];
+            }
+        }
+        """;
+        for (String update : List.of("(cell) = (int)value & 3;", "(cell) += (int)value & 1;",
+                "++(cell);", "(cell)++;", "--(cell);", "(cell)--;")) {
+            String source = prefix + kernel.replace("// INDEX_UPDATE", update);
+            var original = Map.of(UNIT, source);
+            var result = analyze(original, UNIT);
+            String diagnostic = update;
+            if (update.equals("(cell) = (int)value & 3;") && result.candidate().isPresent()) {
+                var changed = result.candidate().orElseThrow().verify(original, UNIT, List.of(), 8, null).apply(original);
+                var fresh = run(original, UNIT); var shared = run(changed, UNIT);
+                assertNotEquals(fresh, shared, "The stale local-index proof must change the actual Java result");
+                int mismatch = 0;
+                while (fresh.get(mismatch).equals(shared.get(mismatch))) mismatch++;
+                diagnostic = "Stale local index admitted: fresh=" + fresh.get(mismatch) + ", shared=" + shared.get(mismatch);
+            }
+            assertTrue(result.candidate().isEmpty(), diagnostic);
+        }
+    }
+
+    @Test void parenthesizedScratchWritesAreNotReadOnlyAccesses() throws Exception {
+        String overwrite = SOURCE.replace("table[1] = value;", "((table[1])) = value;");
+        var originalOverwrite = Map.of(UNIT, overwrite);
+        var accepted = analyze(originalOverwrite, UNIT).candidate().orElseThrow();
+        var copied = accepted.verify(originalOverwrite, UNIT, List.of(), 8, null).apply(originalOverwrite);
+        assertEquals(run(originalOverwrite, UNIT), run(copied, UNIT));
+        for (String update : List.of("(table[1]) ^= value;", "++(table[1]);", "(table[1])++;",
+                "--(table[1]);", "(table[1])--;", "if (value != 0) (table[1]) = value;")) {
+            String source = SOURCE.replace("table[1] = value;", update);
+            var original = Map.of(UNIT, source);
+            var result = analyze(original, UNIT);
+            String diagnostic = update;
+            if (update.equals("(table[1]) ^= value;") && result.candidate().isPresent()) {
+                var changed = result.candidate().orElseThrow().verify(original, UNIT, List.of(), 8, null).apply(original);
+                var fresh = run(original, UNIT); var shared = run(changed, UNIT);
+                assertNotEquals(fresh, shared, "An unrecorded scratch write must change the actual Java result");
+                int mismatch = 0;
+                while (fresh.get(mismatch).equals(shared.get(mismatch))) mismatch++;
+                diagnostic = "Scratch write modeled as read: fresh=" + fresh.get(mismatch) + ", shared=" + shared.get(mismatch);
+            }
+            assertTrue(result.candidate().isEmpty(), diagnostic);
+        }
+    }
+
     @Test void boundsWorkAndKeepsCancellationWithoutCandidate() {
         var exhausted = JavaScratchWorkspace.analyze(Map.of(UNIT, SOURCE), UNIT, List.of(), 8,
             new OptimizationBudget(1, 2000, 32, 1000), null);

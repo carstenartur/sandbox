@@ -12,8 +12,12 @@ while it is using the workspace.
 counted loops can supply definite initialization. Unknown loops and branches
 contribute conservative reads and cannot establish writes. Dynamic masked
 indices contribute all potentially addressed cells. Mutation of a counted
-index, integer overflow in the count, conditional initialization, unknown
-index ranges and unsupported control flow reject the source projection.
+index or a binding used by its end or step, including parenthesized assignment
+targets, rejects the loop proof. Other local writes invalidate recovered index
+values before later accesses are inspected. Parenthesized scratch targets keep
+the same read/write classification as direct targets. Integer overflow in the
+count, conditional initialization, unknown index ranges and unsupported control
+flow reject the source projection.
 
 The Regelsuche `ScratchReuseSdk` independently verifies the resulting access
 sequences. A cell read before being overwritten is safe only when no borrower
