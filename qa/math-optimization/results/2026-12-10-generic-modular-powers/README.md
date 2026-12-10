@@ -158,6 +158,31 @@ bootstrap log. `sha256.txt` binds the archive and the four adjacent JSON receipt
 The earlier unsuccessful observations remain identifiable by their original log
 names; they are not substituted for the final successful run.
 
+### Current-head CI follow-up
+
+The complete local qualification above belongs to the initial published tree at
+`b77143a7592f0149e3468ecaa32615576f0d64e6`. Its
+[Codacy build](https://github.com/carstenartur/sandbox/actions/runs/48663167864)
+and CodeQL compile found `EQ_DOESNT_OVERRIDE_EQUALS` in the new observing
+BigInteger test subclass. Explicit delegations to BigInteger's `equals` and
+`hashCode` preserve numeric value semantics independently of its observation
+counter. All five modular-power round-trip tests pass after that fixture-only
+correction; SpotBugs 4.10.5.0 reports zero bugs, errors or missing classes when
+checking the outer test and its observing subclass at maximum effort and medium
+threshold. This focused follow-up does not relabel the earlier complete run.
+
+The first [native Help run](https://github.com/carstenartur/sandbox/actions/runs/48663167891)
+passed eight of nine scenarios. The mathematics scenario reached its fifth
+fixture and rejected the stale expected preview: the actual registered cleanup
+already emitted the three-region SWU result qualified above. The expected output
+and visible-fragment selector now match that captured actual preview. Its input,
+profile, budget, preview equality, compilation, Apply and byte-exact Undo checks
+are unchanged. A fresh standalone replay matches the expected output byte for
+byte, retains all nine modular boundaries across its three regions, restores the
+original exactly on Undo, and compiles with `--release 17 -Xlint:all -Werror`.
+A complete new native capture is still required before retaining
+fresh screenshot provenance; the partial run is not presented as that evidence.
+
 ## Reproduction
 
 Build the exact pinned SDK in two independent clean checkouts with the same

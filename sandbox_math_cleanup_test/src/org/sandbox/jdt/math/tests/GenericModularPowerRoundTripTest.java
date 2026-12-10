@@ -192,5 +192,8 @@ class GenericModularPowerRoundTripTest {
         int products;
         ObservedInteger(long value) { super(Long.toString(value)); }
         @Override public BigInteger multiply(BigInteger other) { products++; return super.multiply(other); }
+        // The observation counter does not change BigInteger's numeric value semantics.
+        @Override public boolean equals(Object other) { return super.equals(other); }
+        @Override public int hashCode() { return super.hashCode(); }
     }
 }
