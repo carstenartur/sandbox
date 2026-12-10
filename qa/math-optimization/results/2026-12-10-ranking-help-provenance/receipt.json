@@ -1,0 +1,161 @@
+{
+  "schema": "sandbox-help-provenance-refresh/1",
+  "recordedOn": "2026-12-10",
+  "repository": "https://github.com/carstenartur/sandbox",
+  "pullRequest": 2065,
+  "pullRequestHead": "071f6711e3b60d9e163baf8c5edb74c224b9eb86",
+  "baseCommit": "301a4c9162235d5d33cbf26f38aae496f42078d7",
+  "ciMergeCommit": "88ff16a9538b8c678d9810249df2d75d86d05bb0",
+  "localSourceCommit": "b94ba2b79d4d42f96cca8758031a38144c49a813",
+  "localSourceTree": "ac2f66abc7cd1d2f39ae9f919b68f08713826edc",
+  "workflow": {
+    "path": ".github/workflows/eclipse-help-screenshots.yml",
+    "runId": 48614305123,
+    "jobId": 149394816129,
+    "url": "https://github.com/carstenartur/sandbox/actions/runs/48614305123/job/149394816129",
+    "conclusion": "failure",
+    "failedStep": "Verify committed screenshots are reproducible",
+    "cause": "Five mathematics provenance files retained the earlier compiled adapter fingerprint after the native capture completed successfully."
+  },
+  "artifacts": [
+    {
+      "id": 16438776735,
+      "name": "generated-help-screenshots-2302-48614305123",
+      "url": "https://github.com/carstenartur/sandbox/actions/runs/48614305123/artifacts/16438776735",
+      "downloadSha256": "38deb6e59b21dacd23245468bfaad38e5c3b8c588765a6ec8ebbf1c57485fd4b"
+    },
+    {
+      "id": 16438887686,
+      "name": "eclipse-help-swtbot-diagnostics-2302",
+      "url": "https://github.com/carstenartur/sandbox/actions/runs/48614305123/artifacts/16438887686",
+      "downloadSha256": "9b14a974e32bb806275a0e15fd31af2c71a756a7a37afef23355713fa4e8e589"
+    }
+  ],
+  "artifactComparison": {
+    "filesCompared": 44,
+    "changedFiles": [
+      "sandbox_jface_cleanup_help/images/jface-cleanup-real-preview-diff-step.png",
+      "sandbox_jface_cleanup_help/images/jface-cleanup-real-preview-multi-file-selection.png",
+      "sandbox_math_cleanup_help/images/01-bouncy-castle-choice.provenance.json",
+      "sandbox_math_cleanup_help/images/02-bouncy-castle-majority.provenance.json",
+      "sandbox_math_cleanup_help/images/03-bouncy-castle-long.provenance.json",
+      "sandbox_math_cleanup_help/images/04-bouncy-castle-swapped-choice.provenance.json",
+      "sandbox_math_cleanup_help/images/05-bouncy-castle-modular-square.provenance.json"
+    ],
+    "generatedFilesManifestVerified": true
+  },
+  "provenanceRefresh": {
+    "filesCopiedByteForByte": true,
+    "onlyChangedJsonPointer": "/evidence/adapterClassesSha256",
+    "adapterClassesSha256": {
+      "before": "f2bfe027a8970f2faf11492fcb8c646017097044440b57f7896183aeb3c03262",
+      "after": "f825e881eedd106a6eb6206a82ac5e277591ea3eaf76943bfc7e0af6ebbd1757"
+    },
+    "unchangedSdkEvidence": {
+      "sdkOptimizationSourceRevision": "5ea2e01fa92b19483bd51b322285d43860984b25",
+      "sdkSha256": "7e23502e6a91b9cb61b62293b28b845ced3eb5aa52d38ba5f8cb2ef468f81e6f"
+    },
+    "files": [
+      {
+        "path": "sandbox_math_cleanup_help/images/01-bouncy-castle-choice.provenance.json",
+        "baselineSha256": "7021da1703cd5efc068dca38a31794c102178e2fbf1365c1c9dff36cca8dc4ae",
+        "generatedSha256": "c6e8d46df95325babeec827808f6b399e13d7ceb55521719e3bbe62958042649",
+        "bytes": 21527,
+        "screenshot": "sandbox_math_cleanup_help/images/01-bouncy-castle-choice.png",
+        "screenshotSha256": "b7d41130a2b8fcbf7c80477eca4a5fca98100ac3034fe7f26ae9b90556056223"
+      },
+      {
+        "path": "sandbox_math_cleanup_help/images/02-bouncy-castle-majority.provenance.json",
+        "baselineSha256": "adf6604036f92fefac3951a4ef1cd8e6c473b346adf1f1a7c6040132fc374bb2",
+        "generatedSha256": "eb71d3deada919d59b591a66d63019850c014eaa0e376df906800b26d9dfe567",
+        "bytes": 18820,
+        "screenshot": "sandbox_math_cleanup_help/images/02-bouncy-castle-majority.png",
+        "screenshotSha256": "9fe1c1111cbef3fe0ff138aa8dfd725c9f3497257d160fe9fe8b2d0866bd93a4"
+      },
+      {
+        "path": "sandbox_math_cleanup_help/images/03-bouncy-castle-long.provenance.json",
+        "baselineSha256": "c16d96336f21f5dda733c4db976e67e12e4ecbca110af905952641df9257fba1",
+        "generatedSha256": "1a0cfbb2672fdafde81ad0209c375b8fd487e0417ced0339f9827baad7ccfe3d",
+        "bytes": 25528,
+        "screenshot": "sandbox_math_cleanup_help/images/03-bouncy-castle-long.png",
+        "screenshotSha256": "92d47a8c164483fc55fbb653ed445b789653acc3a08a6209a9279987bb86159d"
+      },
+      {
+        "path": "sandbox_math_cleanup_help/images/04-bouncy-castle-swapped-choice.provenance.json",
+        "baselineSha256": "e23628f774a5df20a8ec9de20556c3fc011f4eee196fe01d4bc27472ecf83624",
+        "generatedSha256": "005d2246ab749cd8924ad6cf9ca91a10479a4c9c9f583e90d2b582bf0cf178d0",
+        "bytes": 24564,
+        "screenshot": "sandbox_math_cleanup_help/images/04-bouncy-castle-swapped-choice.png",
+        "screenshotSha256": "094362aab9b6cea4ad134d318d187159fb3aed3a966b8fd73612b21c3364b793"
+      },
+      {
+        "path": "sandbox_math_cleanup_help/images/05-bouncy-castle-modular-square.provenance.json",
+        "baselineSha256": "18b9f334ea4b61ab890c9630b012b1a21f2911d145dd0ec2ed1e38935f7d7cf3",
+        "generatedSha256": "40790377c2a0c3b8f96fdaa2d0f7e2c8d5cec384de98ba453498a1a9646c1ea2",
+        "bytes": 19410,
+        "screenshot": "sandbox_math_cleanup_help/images/05-bouncy-castle-modular-square.png",
+        "screenshotSha256": "f9a8d90bd563dd68f3f6bddb3813f941fdba2f7c0ce02c881243cb3e24895874"
+      }
+    ]
+  },
+  "swtbot": {
+    "artifactPath": "surefire-reports/TEST-org.sandbox.jdt.ui.helper.views.SandboxHelpScreenshotsMergeGateSWTBotTest.xml",
+    "sha256": "e8d52cbe7fc1bba109a525c45b1c6c5127fa2d5c62a21a32c2521c818b321c7d",
+    "bytes": 148101,
+    "name": "org.sandbox.jdt.ui.helper.views.SandboxHelpScreenshotsMergeGateSWTBotTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "timeSeconds": 443.462,
+    "testCases": [
+      "captureRuleInferencePreferences",
+      "captureRefactoringMiningWorkflow",
+      "captureNewHintRuleWizard",
+      "captureRealCleanupPreviewAndVerifyIndependentSelection",
+      "captureCleanupConfigurationTabs",
+      "captureCssCleanupPreferences",
+      "capturePdeXmlMarkerQuickFix",
+      "verifyRealMethodReuseCleanupPreviewApplyAndUndo",
+      "captureRealMathematicsExamples"
+    ],
+    "retainedReport": "TEST-org.sandbox.jdt.ui.helper.views.SandboxHelpScreenshotsMergeGateSWTBotTest.xml.gz",
+    "retainedReportSha256": "6c1846b1e3894f555d850433298901ff7d0ebc6f320c9d41c0db320c198f1fa0",
+    "preservation": "Decompression yields the exact original diagnostic artifact XML."
+  },
+  "localRowPermutationCheck": {
+    "verifier": ".github/scripts/VerifyHelpScreenshotRowPermutation.java",
+    "verifierSha256": "c138fd3de14d6d4a8715b52699a875ea7392e36203e0ff949976ea8952209de4",
+    "java": "Eclipse Temurin 25.0.5+8",
+    "arguments": [
+      "-Xmx256m",
+      "-Djava.awt.headless=true"
+    ],
+    "outerTimeoutSecondsPerImage": 60,
+    "results": [
+      {
+        "path": "sandbox_jface_cleanup_help/images/jface-cleanup-real-preview-diff-step.png",
+        "baselineSha256": "56721809e1ebbc86815478d334ff646256fd81d24240ece835d479bbf22b747e",
+        "generatedSha256": "f258c1572f7f08e35d12a19584d960d3d4e538a529f219b26f9208f956ba3e3c",
+        "verifierExitCode": 0,
+        "result": "EXACT_TWO_ROW_PERMUTATION"
+      },
+      {
+        "path": "sandbox_jface_cleanup_help/images/jface-cleanup-real-preview-multi-file-selection.png",
+        "baselineSha256": "ec8c12b9d06083cd265fe406eb73963d51ce3c2603f480fe06ee7bae0559d22a",
+        "generatedSha256": "48441b50a0796e6bae6d351aafb4e905f1bbb36ba46004ee31f968de3e810068",
+        "verifierExitCode": 0,
+        "result": "EXACT_TWO_ROW_PERMUTATION"
+      }
+    ],
+    "stdout": "row-permutations.txt"
+  },
+  "scope": {
+    "mathPngsByteIdentical": 5,
+    "jfaceBaselinesRetained": true,
+    "localSwtbotRerun": false,
+    "workflowOrVerifierChanged": false,
+    "sdkEvidenceRelabeled": false,
+    "newWorkflowResultClaimed": false
+  }
+}
