@@ -1,0 +1,29 @@
+{
+  "workflowRun": 48583026560,
+  "workflowJob": 149284678881,
+  "pullRequestHead": "7ad14d84c3e1040a0d82ed29545047712227cd1f",
+  "testedMergeCommit": "d7abfa087bee4463f8ab3be75f1975823780ec8e",
+  "artifactId": 16424420860,
+  "artifactSha256": "6b8103f2c7fda7bae193f9a2747218b80bbd640c0bcfa38d88853dbc0c330638",
+  "swtCommit": "16080ee4c2ef7af8d1bb9369a2e0e8062b5145d0",
+  "relengCommit": "390701ac18f24f89c1348d7aab356b24e0ebaa14",
+  "baselineExit": 0,
+  "generatedExit": 0,
+  "inventoryExit": 0,
+  "dependencyCoordinateDigest": "e3585916fcbc439e6815d22f8ff651bc1d2d21d1ba3dd10abedf118922e045ac",
+  "runtimeReceiptsIdentical": true,
+  "retainedFiles": {
+    "hosted-baseline.log.gz": {
+      "uncompressedSha256": "a04421ab20c89c218e3df212025cc9e4b3ea04da82b86f06570daa76ae46c1f5",
+      "compressedSha256": "7f0b360ea2e0c9e77c76a55af09f04b31482067e3d4df189354cb7e736059074"
+    },
+    "hosted-generated.log.gz": {
+      "uncompressedSha256": "a482fc7beeef65d721f0cbee8fba362f55be7c9d8a76490f8c84083ed991850d",
+      "compressedSha256": "9f244cd73eee82ca2ad41edc65d39d660894f9c884268b7fe4b4d221fc10e29a"
+    },
+    "hosted-runtime-jars.sha256.gz": {
+      "uncompressedSha256": "08acb97ea7267f75956439951181cb32354943be0073164784caa993f0f47ba7",
+      "compressedSha256": "535e88857f4361b21f764ad22936bd605ac2f799a0eafaaae3b31d26a7789622"
+    }
+  }
+}

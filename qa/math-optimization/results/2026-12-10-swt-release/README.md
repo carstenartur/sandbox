@@ -46,5 +46,28 @@ passed source qualification and all four method tests, including the actual GTK
 renderer and its wrong-result mutant. Complete upstream verification stopped
 before tests because the parent still used `4.42-I-builds`. Its original archive
 identity and both failed Maven logs are retained with this record. The explicit
-release property repairs that resolver input; a later full CI run must establish
-the complete upstream before/after result.
+release property repairs that resolver input.
+
+The [second hosted attempt](https://github.com/carstenartur/sandbox/actions/runs/48583026560/job/149284678881)
+passed the complete gate on PR head `7ad14d84c3e1040a0d82ed29545047712227cd1f`
+and tested merge `d7abfa087bee4463f8ab3be75f1975823780ec8e`. Both phases
+contain 187 reports and the same 5,163 inventoried cases: 4,578 executed,
+585 skipped, zero failures or errors. Neither test identities nor skip states
+changed. This includes both required SWT modules, the native GTK execution and
+the four changed-method tests with their wrong-result mutants.
+
+Both Maven exit codes and the inventory comparison are zero. Per-report
+dependency coordinates and actual runtime JAR-byte receipts are identical;
+the generated phase ran offline. `hosted-success.json` retains the source,
+merge, artifact and digest identities; complete baseline/generated Maven logs,
+the shared runtime receipt and the inventory result are retained alongside it.
+The historical 5,012-test cohort remains distinct.
+
+The product reactor exposed a stale wrapper-contract test requiring the removed
+historical cache step. Its replacement checks this release's source/releng pins,
+unchanged build inputs, fixed repository, offline generated phase, native tests,
+successful inventory and both runtime receipts. Mutation controls reject changed
+pins or removed verification. This test repair does not alter the qualified
+workflow, upstream inputs or mathematical transformations.
+The focused wrapper-contract qualification passes all 58 tests in five Maven
+modules; the unchanged SpotBugs analysis was skipped for this test-only repair.

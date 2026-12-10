@@ -192,28 +192,61 @@ class VerificationMavenWrapperContractTest {
     }
 
     @Test
-    void pinnedSwtUsesOnlyTheExactHistoricalCacheForAnOfflineBaseline() throws IOException {
-        String benchmark = workflow("benchmark.yml");
-        String restore = step(benchmark, "Restore historical verified SWT dependencies");
-        assertTrue(restore.contains("uses: actions/cache/restore@"));
-        assertTrue(restore.contains("path: ${{ steps.swt-cache-location.outputs.repository }}"));
-        assertTrue(restore.contains("key: setup-java-Linux-x64-maven-dddf6f24d71b860b9075193840a12bedc52eb160720ee6ead87db05b7e4053ee"));
-        assertFalse(restore.contains("restore-keys:"), "A partial cache match cannot select offline baseline mode");
-        int swt = benchmark.indexOf("  swt-before-after:");
-        assertTrue(swt >= 0);
-        String swtJob = benchmark.substring(swt, benchmark.indexOf("  jdt-product:", swt));
-        assertTrue(swtJob.indexOf(restore) < swtJob.indexOf("Provision the pinned mathematics SDK"));
-        String execution = step(benchmark, "Run complete upstream Linux GTK tests before and after");
-        assertTrue(execution.contains("steps.swt-native-cache.outputs.cache-hit == 'true' && 'true' || 'false'"));
+    void pinnedSwtUsesTheMatchingReleaseAndIdenticalExecutedRuntimeCohorts() throws IOException {
+        assertSwtReleaseCohort(workflow("benchmark.yml"), repositoryFile("qa/math-optimization/run-swt-before-after.sh"));
+    }
+
+    @Test
+    void swtReleaseContractRejectsChangedPinsAndWeakenedVerification() throws IOException {
+        String workflow = workflow("benchmark.yml");
         String script = repositoryFile("qa/math-optimization/run-swt-before-after.sh");
+        assertSwtReleaseCohort(workflow, script);
+        for (String required : new String[] {
+                "16080ee4c2ef7af8d1bb9369a2e0e8062b5145d0",
+                "390701ac18f24f89c1348d7aab356b24e0ebaa14" }) {
+            assertThrows(AssertionError.class, () -> assertSwtReleaseCohort(workflow.replace(required, "main"), script));
+            assertThrows(AssertionError.class, () -> assertSwtReleaseCohort(workflow, script.replace(required, "main")));
+        }
+        for (String required : new String[] {
+                "-Declipse-sdk-repo=https://download.eclipse.org/eclipse/updates/4.42/R-4.42-202611252300/",
+                "command+=(--offline)", "-DskipNativeTests=false",
+                "[[ \"$baseline_runtime_status\" == 0 ]]", "[[ \"$generated_runtime_status\" == 0 ]]",
+                "[[ \"$comparison_status\" == 0 ]]",
+                "JUnitXmlInventoryComparatorTest#configuredUpstreamEvidenceIsComparedByMaven,SwtUpstreamInventoryTest#configuredSwtModulesPreserveExecutedTests",
+                "cmp \"$OUTPUT/baseline-runtime-jars.sha256\" \"$OUTPUT/generated-runtime-jars.sha256\"" }) {
+            assertThrows(AssertionError.class, () -> assertSwtReleaseCohort(workflow, script.replace(required, "")), required);
+        }
+    }
+
+    private static void assertSwtReleaseCohort(String workflow, String script) {
+        String swt = job(workflow, "swt-before-after");
+        String source = "16080ee4c2ef7af8d1bb9369a2e0e8062b5145d0";
+        String releng = "390701ac18f24f89c1348d7aab356b24e0ebaa14";
+        assertTrue(step(swt, "Checkout pinned SWT with its matching native binaries").contains("ref: " + source));
+        assertTrue(step(swt, "Check out the matching Eclipse platform build inputs").contains("ref: " + releng));
+        assertTrue(script.contains("COMMIT=" + source));
+        assertTrue(script.contains("RELENG_COMMIT=" + releng));
+        assertTrue(script.contains("[[ $(git -C \"$RELENG\" rev-parse HEAD:eclipse.platform.swt) == \"$COMMIT\" ]]"));
+        assertTrue(script.contains("git -C \"$RELENG\" diff --exit-code HEAD -- eclipse-platform-parent eclipse.platform.releng.prereqs.sdk"));
+        String execution = step(swt, "Run complete upstream Linux GTK tests before and after");
+        assertTrue(execution.contains("bash sandbox/qa/math-optimization/run-swt-before-after.sh"));
+        assertFalse(swt.contains("SANDBOX_SWT_BASELINE_OFFLINE"), "An approximate cache hit cannot select an offline baseline");
+        assertTrue(script.contains("-Declipse-sdk-repo=https://download.eclipse.org/eclipse/updates/4.42/R-4.42-202611252300/"));
         assertTrue(script.contains("if [[ \"$phase\" == generated || \"${SANDBOX_SWT_BASELINE_OFFLINE:-false}\" == true ]]; then"));
         assertTrue(script.contains("command+=(--offline)"));
         assertTrue(script.contains("-DskipNativeTests=false"));
-        assertTrue(script.contains("run_upstream baseline"));
-        assertTrue(script.contains("run_upstream generated"));
+        for (String phase : new String[] { "baseline", "generated" }) {
+            assertTrue(script.contains("run_upstream " + phase));
+            assertTrue(script.contains("java \"$RUNTIME_TOOL\" cohort \"$OUTPUT/" + phase
+                    + "\" \"$HOME/.m2/repository\" \"$OUTPUT/" + phase + "-runtime-jars.sha256\""));
+        }
         assertTrue(script.contains("[[ \"$(cat \"$OUTPUT/baseline-exit-code.txt\")\" == 0 ]]"));
         assertTrue(script.contains("[[ \"$(cat \"$OUTPUT/generated-exit-code.txt\")\" == 0 ]]"));
         assertTrue(script.contains("[[ \"$comparison_status\" == 0 ]]"));
+        assertTrue(script.contains("-Dtest=JUnitXmlInventoryComparatorTest#configuredUpstreamEvidenceIsComparedByMaven,SwtUpstreamInventoryTest#configuredSwtModulesPreserveExecutedTests"));
+        assertTrue(script.contains("[[ \"$baseline_runtime_status\" == 0 ]]"));
+        assertTrue(script.contains("[[ \"$generated_runtime_status\" == 0 ]]"));
+        assertTrue(script.contains("cmp \"$OUTPUT/baseline-runtime-jars.sha256\" \"$OUTPUT/generated-runtime-jars.sha256\""));
     }
 
     @Test
