@@ -186,12 +186,48 @@ comparison, then rejected the long first declaration at the unchanged per-charac
 visibility gate. The visible example now focuses the later, shorter `tv3` square
 from that same complete class. The full source, expected output and all native
 assertions remain unchanged. Both partial captures remain failed evidence; a
-complete new native capture is still required before retaining fresh provenance.
+successful complete capture supplies the current images and provenance below.
+
+The [completed native capture](https://github.com/carstenartur/sandbox/actions/runs/48669965586)
+on `4ba1a8e19722bad3cd8e8407a799f73c86cd4f59` passes all nine SWTBot scenarios
+with no failures, errors or skips. The full preview, Apply, byte-exact Undo and
+per-character visibility assertions pass. Only the subsequent read-only comparison
+with the previous committed baselines fails, as expected. Artifact `16468187358`
+has ZIP SHA-256 `ababaf83e2428bdffd5d80d2470671d52bea9229acd1971ee22762261146051e`;
+its deterministic tar and all 44 manifest entries were independently checked.
+The five mathematics provenance files and the fifth PNG are copied byte for byte
+from that artifact. The other four mathematics PNGs are byte-identical. Every
+complete before/after source matches the fixtures, all profiles are unchanged,
+and all five captures bind SDK source `1f20f6f75e0bd3d68535d8d67009592c9becaa14`,
+its qualified JAR and compiled adapter fingerprint
+`883f034901d36b6173c5fb6650f352428d8e68ffba35f3bda90482786ebc071a`.
+
+`native-help-evidence.tar.gz`, bound by `sha256.txt`, retains the complete capture
+job log, successful native XML, artifact and digest receipts, and cache diagnosis
+below. Separate historical entries preserve both failed native XML reports and
+the six replaced baseline files exactly as committed on accepted main `712f197e`.
+The initial qualification archive and earlier SDK receipt remain unchanged.
 
 The automatic cleanup review also requested explicit UTF-8 on four test-source
 write calls. These retain the existing `Files.writeString` encoding. All four
 edited test sources compile with Java 25 `-Xlint:all -Werror`; no additional full
 test run is claimed for this spelling-only change.
+
+The Guarded-Root job on `4ba1a8e19722bad3cd8e8407a799f73c86cd4f59`
+[stopped before tests](https://github.com/carstenartur/sandbox/actions/runs/48669965538/job/149594052890)
+because Maven Central returned HTTP 429 for the Surefire 3.6.0 POM. Its generic
+restore selected a scanner archive; the mathematics seed was only looked up after
+the tests. In contrast, [accepted main 712f197e](https://github.com/carstenartur/sandbox/actions/runs/48656604313/job/149546063150)
+had already run the same Surefire version with 11 source/semantic and seven
+benchmark-contract tests passing, then saved the successful
+`maven-swt-qa-v1-Linux-X64-59d713adfdc1e43b9f692b0c04da80c91af5729125cf9f819bb59b163b83e2ca`
+seed. Guarded-Root now restores that existing cache family, with the exact key
+preferred and an OS/architecture prefix fallback, before the unchanged current-SDK
+identity check and both test stages. Saving still requires both stages to succeed.
+All 58 existing Maven-wrapper contract executions pass after strict Java 25
+compilation, including negative controls for lookup-only mode, missing fallback
+and restoring after SDK verification. No repository, dependency version, offline
+selection or quality gate changes.
 
 ## Reproduction
 
