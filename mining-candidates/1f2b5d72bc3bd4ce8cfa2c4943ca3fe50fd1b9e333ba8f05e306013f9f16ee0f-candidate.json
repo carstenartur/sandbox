@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "BEFORE_PARSE",
     "message": "Java compile error at line 9: The public type MyClass must be defined in its own file",
-    "verifiedAt": "2026-12-09T02:15:25.733334883Z",
+    "verifiedAt": "2026-12-10T02:19:03.814720655Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
