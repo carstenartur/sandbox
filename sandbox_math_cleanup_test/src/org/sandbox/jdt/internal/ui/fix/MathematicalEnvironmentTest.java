@@ -22,6 +22,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class MathematicalEnvironmentTest {
+ @Test void structuralFingerprintDebitsContentAndTraversal(@TempDir Path directory) throws Exception {
+  Path file=directory.resolve("Dependency.class");Files.write(file,new byte[131072]);
+  var used=new java.util.concurrent.atomic.AtomicLong();
+  assertEquals(MathematicalEnvironment.binaryFingerprint(file),MathematicalEnvironment.binaryFingerprint(file,null,used::addAndGet));
+  assertTrue(used.get()>=2048,"Every binary byte is covered by the charged 64-byte chunks");
+  assertThrows(IllegalArgumentException.class,()->MathematicalEnvironment.binaryFingerprint(directory,null,amount->{
+   if(amount>0)throw new IllegalArgumentException("inspection exhausted");
+  }));
+ }
  @Test void contentReadsAndDirectoryTraversalRespectCancellation(@org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) throws Exception {
   var file=directory.resolve("Dependency.class");java.nio.file.Files.write(file,new byte[262144]);
   var reads=new java.util.concurrent.atomic.AtomicInteger();var fileMonitor=new org.eclipse.core.runtime.NullProgressMonitor(){@Override public boolean isCanceled(){return reads.incrementAndGet()>=6;}};

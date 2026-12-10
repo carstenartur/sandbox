@@ -30,7 +30,8 @@ class MathematicalQuickAssistTest {
   try {
    var environment=MathematicalEnvironment.capture(project);var key=new MathematicalQuickAssist.Key("unit","source",Map.of(),MathCleanUpOptions.defaults(17),0,1,environment);
    var assist=new MathematicalQuickAssist();var cacheField=MathematicalQuickAssist.class.getDeclaredField("cache");cacheField.setAccessible(true);
-   var cached=Class.forName("org.sandbox.jdt.internal.ui.fix.MathematicalQuickAssist$CachedAnalysis");var constructor=cached.getDeclaredConstructors()[0];constructor.setAccessible(true);
+   var cached=Class.forName("org.sandbox.jdt.internal.ui.fix.MathematicalQuickAssist$CachedAnalysis");
+   var constructor=cached.getDeclaredConstructor(org.sandbox.jdt.internal.corext.fix.math.MathematicalAnalysis.Analysis.class,MathematicalEnvironment.Snapshot.class);constructor.setAccessible(true);
    @SuppressWarnings("unchecked") var cache=(Map<Object,Object>)cacheField.get(assist);Object original=constructor.newInstance(null,environment);cache.put(key,original);
    var pendingField=MathematicalQuickAssist.class.getDeclaredField("pending");pendingField.setAccessible(true);var schedule=MathematicalQuickAssist.class.getDeclaredMethod("schedule",MathematicalQuickAssist.Key.class,ICompilationUnit.class,String.class);schedule.setAccessible(true);
    cancelDuringCapture.set(true);Job worker;

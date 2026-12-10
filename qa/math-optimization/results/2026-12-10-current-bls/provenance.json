@@ -1,0 +1,195 @@
+{
+  "upstream": {
+    "repository": "https://github.com/bcgit/bc-java.git",
+    "ref": "refs/heads/main",
+    "commit": "156bb51e412b7a2d087282b0fd53c2122a2653ef",
+    "baseJar": {
+      "bytes": 4455617,
+      "sha256": "afadc449f841e3acd13040f7dd4d56ae56dafa5dac1127295261026e5793eac4"
+    }
+  },
+  "regelsucheCoreCommit": "5e81bd4b73b8f7bfbfd7566dbe3dd8f1e8614c00",
+  "sandboxQualificationCommit": "4fec650fbb8e384827067032105c39507f1afcc8",
+  "environment": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "jmhVersion": "1.37",
+    "jdkVersion": "25.0.5",
+    "vmName": "OpenJDK 64-Bit Server VM",
+    "vmVersion": "25.0.5+8-LTS",
+    "forks": 2,
+    "warmupIterations": 3,
+    "warmupTime": "500 ms",
+    "measurementIterations": 5,
+    "measurementTime": "500 ms"
+  },
+  "variants": [
+    {
+      "variant": "window",
+      "localBcCommit": "0aeb3352ec8fc0f5f111b2c9da5f7fce2918002f",
+      "productionSources": {
+        "org/bouncycastle/crypto/bls/Fp2Element.java": {
+          "bytes": 10646,
+          "sha256": "7c821f89e8b2ea3e4cb14bb85ff8cc74310cee19b55e3face94e7b18c3eb911d"
+        }
+      },
+      "measuredClassFiles": {
+        "org/bouncycastle/crypto/bls/Fp2Element.class": {
+          "bytes": 6244,
+          "sha256": "a40674d62beeb7ccf947ad9e73986e6921066bf2068f5deed9d6db170d67c971"
+        },
+        "org/bouncycastle/crypto/bls/Fp2PublicPowerTest.class": {
+          "bytes": 1967,
+          "sha256": "92522268dc929bc8ffe427f82d8ac248e66a94827c6161e9a0e7834606158848"
+        },
+        "org/bouncycastle/crypto/hash2curve/test/BLS12_381SerializationTest.class": {
+          "bytes": 10355,
+          "sha256": "5b207932435125bafefa2aa4aafd5ae817f79fc8e4ed579d50b994936ccd578b"
+        }
+      },
+      "patchGzip": {
+        "bytes": 1390,
+        "sha256": "f3121fa1314d9f820c01af72c1d7717243a02ae18b38372401803d51189c77a2"
+      },
+      "uncompressedPatchSha256": "cc9af9351c980df4dbda2143858a4f7c8cbf4c78c89dd07072fedc3a4f1f26f3"
+    },
+    {
+      "variant": "denominator",
+      "localBcCommit": "f20ef6f7dbd21350d6072f2cd822bfac82407038",
+      "productionSources": {
+        "org/bouncycastle/crypto/bls/BLS12_381G2HashToCurve.java": {
+          "bytes": 15084,
+          "sha256": "e70156149412560b16be26e3f1d8d22e82c3a8a2cd3fb8f62e3707446843efa3"
+        }
+      },
+      "measuredClassFiles": {
+        "org/bouncycastle/crypto/bls/BLS12_381G2HashToCurve.class": {
+          "bytes": 7915,
+          "sha256": "9a880d1874f3e1b7c6879026bac4166efd09039a8320bd2114e0b1735fd91d68"
+        },
+        "org/bouncycastle/crypto/bls/BLS12_381G2HashToCurveTest.class": {
+          "bytes": 17074,
+          "sha256": "6c24fbc37fea5fcd112cd7194e19a99bbaa63171a7e02d4ae812a5177d8bd32c"
+        },
+        "org/bouncycastle/crypto/bls/BLSCommonDenominatorTest.class": {
+          "bytes": 2622,
+          "sha256": "9ecd82e1d2f8f37ba3939a136b1901f8021d754a1979363f2ee4f2c1aaa67f8d"
+        }
+      },
+      "patchGzip": {
+        "bytes": 1719,
+        "sha256": "ef88a61a05e52501abaafa6641fae15cd2bd57547adb0790b9aff3abef3cfa04"
+      },
+      "uncompressedPatchSha256": "bd428acc95937985faa23af080a79db6bd1fc2363689e3043bb28e11ecaacaee"
+    },
+    {
+      "variant": "norm",
+      "localBcCommit": "6e3c0cd391cde4b7d97da09d15fe4d34950cd7df",
+      "productionSources": {
+        "org/bouncycastle/crypto/bls/BLS12_381G2HashToCurve.java": {
+          "bytes": 15076,
+          "sha256": "ef02b1f275932c0f62b1412600e7c771650fa44d48d3a866d96d676a1fdf3d57"
+        },
+        "org/bouncycastle/crypto/bls/BLS12_381Serialization.java": {
+          "bytes": 9583,
+          "sha256": "bef6be7ba9cb90a00ed9bae5a45c58e2d519fa8d119f47f5483c9dfdb32ad23a"
+        }
+      },
+      "measuredClassFiles": {
+        "org/bouncycastle/crypto/bls/BLS12_381G2HashToCurve.class": {
+          "bytes": 7915,
+          "sha256": "9bb098792f5f06c886c892e34d27a10d3c19791ea09a29eccf5cb3256d41c9a6"
+        },
+        "org/bouncycastle/crypto/bls/BLS12_381Serialization.class": {
+          "bytes": 5543,
+          "sha256": "8c3fd985e040b3016aab5b1bbe8735070e728a35f92e691c3a98d119bf96fb7c"
+        },
+        "org/bouncycastle/crypto/bls/BLSNormRootTest.class": {
+          "bytes": 2154,
+          "sha256": "3ee77bd538e1aaf21c7180c4f463c08cc9aaab03c0693e32e5efab905d9c6cb2"
+        },
+        "org/bouncycastle/crypto/hash2curve/test/BLS12_381SerializationTest.class": {
+          "bytes": 10355,
+          "sha256": "5b207932435125bafefa2aa4aafd5ae817f79fc8e4ed579d50b994936ccd578b"
+        },
+        "org/bouncycastle/crypto/hash2curve/test/BLSSignerTest.class": {
+          "bytes": 6197,
+          "sha256": "511f24dc77e784514a42e5a5cc4aa82cb71fe3b5c212b020728f5718bd7e87aa"
+        }
+      },
+      "patchGzip": {
+        "bytes": 1527,
+        "sha256": "f5839d70e5aabf261a6a6d9de3b87de87d0057c71b1512f57a3d173ccc6015e4"
+      },
+      "uncompressedPatchSha256": "cfbef8633de710fa52ed6a57d8abe16119321e71390f5c47037deb1e60445f27"
+    },
+    {
+      "variant": "projective",
+      "localBcCommit": "374411dbf82a6606548b0e6610bc7a0a88bfa373",
+      "productionSources": {
+        "org/bouncycastle/crypto/bls/BLS12_381G2HashToCurve.java": {
+          "bytes": 15775,
+          "sha256": "82799a115ec00232108d9f4aac27d2a2737ab9f548a26b2acfed169253bfeeae"
+        },
+        "org/bouncycastle/crypto/bls/BLS12_381G2Point.java": {
+          "bytes": 21041,
+          "sha256": "50db37ab9d0bea2643d20afed60186eb89501c8dc1f067d4c26a8af87e20ee1c"
+        },
+        "org/bouncycastle/crypto/bls/BLS12_381SubgroupCheck.java": {
+          "bytes": 11209,
+          "sha256": "308355b6b489e1ef96afa5d9574807adb4b7c0e037de3392fc08db7f35e91dc8"
+        }
+      },
+      "measuredClassFiles": {
+        "org/bouncycastle/crypto/bls/BLS12_381G2HashToCurve.class": {
+          "bytes": 8582,
+          "sha256": "7de3ecb7f3b4fca72d6853549d945a49fc3f27968880d3a1b21c961adcf7b39e"
+        },
+        "org/bouncycastle/crypto/bls/BLS12_381G2HashToCurveTest.class": {
+          "bytes": 17074,
+          "sha256": "6c24fbc37fea5fcd112cd7194e19a99bbaa63171a7e02d4ae812a5177d8bd32c"
+        },
+        "org/bouncycastle/crypto/bls/BLS12_381G2Point.class": {
+          "bytes": 9902,
+          "sha256": "1fcd96c70f63bc5c904ed51220be45b098716880dc026245a91871b82edc0404"
+        },
+        "org/bouncycastle/crypto/bls/BLS12_381SubgroupCheck.class": {
+          "bytes": 6274,
+          "sha256": "497619f234bf8721738e87e6a5941ea9fd3d95f084c76701997e603db01329cb"
+        }
+      },
+      "patchGzip": {
+        "bytes": 2720,
+        "sha256": "0f7bd34af7fb772b850c5706374f84a1738b053e185961fa6b1aca1ba500cb7a"
+      },
+      "uncompressedPatchSha256": "c6806b2bd6e0c9c6f30aa03ad5e42553030bffcd2052b023075bd32d72fbd98f"
+    }
+  ],
+  "manualQualificationReceipt": {
+    "bytes": 5340,
+    "sha256": "de4d52eea67c720d63edaf476eeb7a845d376ed56c6760d22f85357ec818aac7"
+  },
+  "orderedQualificationReceipt": {
+    "bytes": 310,
+    "sha256": "5edf2efd26cba9cb6e5472ff695e120b3a89ee87e7313beda56a49d0159d2a63"
+  },
+  "bridgeSource": {
+    "bytes": 3947,
+    "sha256": "d99ba84280e5a7848f54ff212a1a3f23f831712082740bf929432e0c698850f7"
+  },
+  "measuredHarnessSources": {
+    "CompiledCallBenchmark.java": {
+      "bytes": 6770,
+      "sha256": "a958689edce4318321d9bd51578d590ee14210d5653a8b5230bd61703982131a"
+    },
+    "CompiledCallBenchmarkRunner.java": {
+      "bytes": 1618,
+      "sha256": "d000dc4597bcebfa872397685dc1765154f254ce419f879432f509274ddd861f"
+    }
+  },
+  "notes": [
+    "All reproduced manual production classes are byte-identical to their measured counterparts.",
+    "Classpath digest includes absolute component paths and is a freshness receipt, not mathematical evidence.",
+    "Manual candidates have no automatic field-algebra eligibility; projective is rejected for selection."
+  ]
+}

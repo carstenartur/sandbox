@@ -1,0 +1,264 @@
+{
+  "decision": "Unrestricted substitution rejected; no supported full-call performance benefit in this short local run.",
+  "policy": "Default ordinary policy; frame-observing policies produce counterexamples.",
+  "measurements": [
+    {
+      "parameter": "sntrup653",
+      "original": {
+        "microsecondsPerCall": 208.01451825927842,
+        "timeError": 10.395621839486557,
+        "timeConfidence": [
+          197.61889641979187,
+          218.41014009876497
+        ],
+        "bytesPerCall": 44201.47361898778,
+        "allocationError": 2468.9951491939173,
+        "allocationConfidence": [
+          41732.47846979386,
+          46670.4687681817
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 216.10369081210234,
+        "timeError": 15.16875497069093,
+        "timeConfidence": [
+          200.9349358414114,
+          231.27244578279328
+        ],
+        "bytesPerCall": 42821.667163449085,
+        "allocationError": 2573.535890979544,
+        "allocationConfidence": [
+          40248.13127246954,
+          45395.20305442863
+        ]
+      },
+      "timeChangePercent": 3.8887538333940874,
+      "allocationChangePercent": -3.1216299877974363,
+      "rawFile": "jmh/sntru-653-qualified.json",
+      "receipts": {
+        "bridgeClass": "CurrentSntruCalls$P653",
+        "candidateClassPath": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/candidate/classes:/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "b06a332587c32f1e3866a92c3fe39f9704aa29eef4911b98306eb66334b9510b",
+        "inputDigest": "81b4f2929d65611385a4319fef52080939125057763d88f210147f9677e27bbc",
+        "inputDirectory": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/inputs/sntrup653",
+        "originalClassPath": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "656c504233eb81d28ae337c666b121c993088cac0708daefa6e2e246fcbe49a8"
+      }
+    },
+    {
+      "parameter": "sntrup761",
+      "original": {
+        "microsecondsPerCall": 243.78491305258603,
+        "timeError": 8.53603566058553,
+        "timeConfidence": [
+          235.2488773920005,
+          252.32094871317156
+        ],
+        "bytesPerCall": 50446.31597357227,
+        "allocationError": 2844.9799291157096,
+        "allocationConfidence": [
+          47601.33604445656,
+          53291.29590268798
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 245.19539789395154,
+        "timeError": 10.482721472118422,
+        "timeConfidence": [
+          234.71267642183312,
+          255.67811936606995
+        ],
+        "bytesPerCall": 48878.39413673589,
+        "allocationError": 2884.8274767328053,
+        "allocationConfidence": [
+          45993.56666000309,
+          51763.2216134687
+        ]
+      },
+      "timeChangePercent": 0.5785775763167411,
+      "allocationChangePercent": -3.108099782068885,
+      "rawFile": "jmh/sntru-761-qualified.json",
+      "receipts": {
+        "bridgeClass": "CurrentSntruCalls$P761",
+        "candidateClassPath": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/candidate/classes:/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "b06a332587c32f1e3866a92c3fe39f9704aa29eef4911b98306eb66334b9510b",
+        "inputDigest": "fa785aa38060158af86ffdfa4aa72adbe06cdc352dbc063dd863eddf8df3facf",
+        "inputDirectory": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/inputs/sntrup761",
+        "originalClassPath": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "656c504233eb81d28ae337c666b121c993088cac0708daefa6e2e246fcbe49a8"
+      }
+    },
+    {
+      "parameter": "sntrup857",
+      "original": {
+        "microsecondsPerCall": 281.1149301108295,
+        "timeError": 9.239894578071853,
+        "timeConfidence": [
+          271.87503553275764,
+          290.3548246889014
+        ],
+        "bytesPerCall": 56566.94538795948,
+        "allocationError": 3208.129269878225,
+        "allocationConfidence": [
+          53358.81611808125,
+          59775.07465783771
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 293.57168444406443,
+        "timeError": 20.1057746823236,
+        "timeConfidence": [
+          273.4659097617408,
+          313.67745912638804
+        ],
+        "bytesPerCall": 54811.87188375,
+        "allocationError": 3332.530820502941,
+        "allocationConfidence": [
+          51479.341063247055,
+          58144.40270425294
+        ]
+      },
+      "timeChangePercent": 4.431196282717487,
+      "allocationChangePercent": -3.1026485382451896,
+      "rawFile": "jmh/sntru-857-qualified.json",
+      "receipts": {
+        "bridgeClass": "CurrentSntruCalls$P857",
+        "candidateClassPath": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/candidate/classes:/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "b06a332587c32f1e3866a92c3fe39f9704aa29eef4911b98306eb66334b9510b",
+        "inputDigest": "af5e630bad9c497ec1131f6d69af64a847e7ee93a7ba13830e26215e066caf6a",
+        "inputDirectory": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/inputs/sntrup857",
+        "originalClassPath": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "656c504233eb81d28ae337c666b121c993088cac0708daefa6e2e246fcbe49a8"
+      }
+    },
+    {
+      "parameter": "sntrup953",
+      "original": {
+        "microsecondsPerCall": 339.65862535045324,
+        "timeError": 26.88729255189361,
+        "timeConfidence": [
+          312.7713327985596,
+          366.54591790234684
+        ],
+        "bytesPerCall": 62903.00378856948,
+        "allocationError": 3816.70131337859,
+        "allocationConfidence": [
+          59086.30247519089,
+          66719.70510194807
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 346.0132604965204,
+        "timeError": 17.020308540712616,
+        "timeConfidence": [
+          328.99295195580777,
+          363.033569037233
+        ],
+        "bytesPerCall": 61013.61452122871,
+        "allocationError": 4106.074218897801,
+        "allocationConfidence": [
+          56907.540302330905,
+          65119.68874012651
+        ]
+      },
+      "timeChangePercent": 1.8708887900345639,
+      "allocationChangePercent": -3.0036550777311266,
+      "rawFile": "jmh/sntru-953-qualified.json",
+      "receipts": {
+        "bridgeClass": "CurrentSntruCalls$P953",
+        "candidateClassPath": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/candidate/classes:/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "b06a332587c32f1e3866a92c3fe39f9704aa29eef4911b98306eb66334b9510b",
+        "inputDigest": "3446efa960225f9c0780dc643c34c6686c67846289c6cfc704a7fac82cc22fa3",
+        "inputDirectory": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/inputs/sntrup953",
+        "originalClassPath": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "656c504233eb81d28ae337c666b121c993088cac0708daefa6e2e246fcbe49a8"
+      }
+    },
+    {
+      "parameter": "sntrup1013",
+      "original": {
+        "microsecondsPerCall": 369.67657113396,
+        "timeError": 22.113827443030786,
+        "timeConfidence": [
+          347.5627436909292,
+          391.7903985769908
+        ],
+        "bytesPerCall": 67027.5073103627,
+        "allocationError": 4287.136782417538,
+        "allocationConfidence": [
+          62740.37052794515,
+          71314.64409278023
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 403.12257647947683,
+        "timeError": 59.51833679416958,
+        "timeConfidence": [
+          343.6042396853073,
+          462.6409132736464
+        ],
+        "bytesPerCall": 65112.519204443786,
+        "allocationError": 5008.992586252962,
+        "allocationConfidence": [
+          60103.52661819082,
+          70121.51179069675
+        ]
+      },
+      "timeChangePercent": 9.04736950002627,
+      "allocationChangePercent": -2.8570182343970907,
+      "rawFile": "jmh/sntru-1013-qualified.json",
+      "receipts": {
+        "bridgeClass": "CurrentSntruCalls$P1013",
+        "candidateClassPath": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/candidate/classes:/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "b06a332587c32f1e3866a92c3fe39f9704aa29eef4911b98306eb66334b9510b",
+        "inputDigest": "dd208457063bda328a781a3da6c1317f0be580c8da523bb80e72b58d51c33edf",
+        "inputDirectory": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/inputs/sntrup1013",
+        "originalClassPath": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "656c504233eb81d28ae337c666b121c993088cac0708daefa6e2e246fcbe49a8"
+      }
+    },
+    {
+      "parameter": "sntrup1277",
+      "original": {
+        "microsecondsPerCall": 526.738491454523,
+        "timeError": 25.861605643596338,
+        "timeConfidence": [
+          500.87688581092664,
+          552.6000970981194
+        ],
+        "bytesPerCall": 83815.97132097988,
+        "allocationError": 6215.153829449494,
+        "allocationConfidence": [
+          77600.81749153038,
+          90031.12515042938
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 534.4837959531272,
+        "timeError": 40.73641657334996,
+        "timeConfidence": [
+          493.74737937977727,
+          575.2202125264772
+        ],
+        "bytesPerCall": 81086.76767991298,
+        "allocationError": 5961.060756829607,
+        "allocationConfidence": [
+          75125.70692308337,
+          87047.8284367426
+        ]
+      },
+      "timeChangePercent": 1.4704269052403074,
+      "allocationChangePercent": -3.2561856625334507,
+      "rawFile": "jmh/sntru-1277-qualified.json",
+      "receipts": {
+        "bridgeClass": "CurrentSntruCalls$P1277",
+        "candidateClassPath": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/candidate/classes:/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "b06a332587c32f1e3866a92c3fe39f9704aa29eef4911b98306eb66334b9510b",
+        "inputDigest": "5398085cfd270fcfe196a64a7d9706a136b8f84c0295b8c25c28258b95d8b212",
+        "inputDirectory": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/inputs/sntrup1277",
+        "originalClassPath": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-sntru-candidate/bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "656c504233eb81d28ae337c666b121c993088cac0708daefa6e2e246fcbe49a8"
+      }
+    }
+  ]
+}

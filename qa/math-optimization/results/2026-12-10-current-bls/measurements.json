@@ -1,0 +1,592 @@
+{
+  "upstream": "156bb51e412b7a2d087282b0fd53c2122a2653ef",
+  "measuredDate": "2026-12-10",
+  "qualifiedMeaning": "Local coordinated quiet host. Exploratory timings overlapped compilation.",
+  "measurements": [
+    {
+      "variant": "denominator",
+      "consumer": "hash256",
+      "timingStatus": "exploratory",
+      "rawFile": "jmh/bls-denominator-hash256-exploratory.json",
+      "original": {
+        "microsecondsPerCall": 1346.2698063774428,
+        "timeError": 146.72178787952677,
+        "timeConfidence": [
+          1199.548018497916,
+          1492.9915942569696
+        ],
+        "bytesPerCall": 771845.1630230405,
+        "allocationError": 16893.30917256075,
+        "allocationConfidence": [
+          754951.8538504798,
+          788738.4721956012
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 1272.608711746148,
+        "timeError": 192.06758922636178,
+        "timeConfidence": [
+          1080.541122519786,
+          1464.6763009725098
+        ],
+        "bytesPerCall": 758546.083217974,
+        "allocationError": 17143.342144660477,
+        "allocationConfidence": [
+          741402.7410733136,
+          775689.4253626345
+        ]
+      },
+      "timeChangePercent": -5.471495704824791,
+      "allocationChangePercent": -1.7230243113759647,
+      "receipts": {
+        "bridgeClass": "CurrentBlsCalls$Hash",
+        "candidateClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-denominator-classes:/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "2ed03678285fb5e76fbe3019da8fdb39623b6784629c9f6ede02a60610e2a237",
+        "inputDigest": "f0dfb77e794fd4441c6e6a106ab0ed0409e4732dcf46ea4d4f6aa489e300c992",
+        "inputDirectory": "/workspace/scratch/946b115cffd4/runtime/bc-bls-inputs/hash256",
+        "originalClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "a429a0cd0e6dc7b16bb1f44ed0224bf5efef02d646862dcd50bfb8cd88d256f5"
+      }
+    },
+    {
+      "variant": "denominator",
+      "consumer": "hash256",
+      "timingStatus": "qualified",
+      "rawFile": "jmh/bls-denominator-hash256-qualified.json",
+      "original": {
+        "microsecondsPerCall": 1258.8375671889012,
+        "timeError": 46.76507520588935,
+        "timeConfidence": [
+          1212.0724919830118,
+          1305.6026423947906
+        ],
+        "bytesPerCall": 771003.4963641503,
+        "allocationError": 14247.150856194026,
+        "allocationConfidence": [
+          756756.3455079563,
+          785250.6472203443
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 1237.0688397376045,
+        "timeError": 59.97600254713949,
+        "timeConfidence": [
+          1177.0928371904652,
+          1297.044842284744
+        ],
+        "bytesPerCall": 757665.17410881,
+        "allocationError": 14353.111290393623,
+        "allocationConfidence": [
+          743312.0628184164,
+          772018.2853992037
+        ]
+      },
+      "timeChangePercent": -1.7292721490595575,
+      "allocationChangePercent": -1.7299950412988152,
+      "receipts": {
+        "bridgeClass": "CurrentBlsCalls$Hash",
+        "candidateClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-denominator-classes:/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "2ed03678285fb5e76fbe3019da8fdb39623b6784629c9f6ede02a60610e2a237",
+        "inputDigest": "f0dfb77e794fd4441c6e6a106ab0ed0409e4732dcf46ea4d4f6aa489e300c992",
+        "inputDirectory": "/workspace/scratch/946b115cffd4/runtime/bc-bls-inputs/hash256",
+        "originalClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "a429a0cd0e6dc7b16bb1f44ed0224bf5efef02d646862dcd50bfb8cd88d256f5"
+      }
+    },
+    {
+      "variant": "denominator",
+      "consumer": "hash32",
+      "timingStatus": "exploratory",
+      "rawFile": "jmh/bls-denominator-hash32-exploratory.json",
+      "original": {
+        "microsecondsPerCall": 1258.2069608569593,
+        "timeError": 100.54862037981631,
+        "timeConfidence": [
+          1157.658340477143,
+          1358.7555812367757
+        ],
+        "bytesPerCall": 771614.6158678345,
+        "allocationError": 14263.568443761616,
+        "allocationConfidence": [
+          757351.0474240729,
+          785878.1843115962
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 1298.4618455373745,
+        "timeError": 96.98423914975123,
+        "timeConfidence": [
+          1201.4776063876234,
+          1395.4460846871257
+        ],
+        "bytesPerCall": 758438.957018574,
+        "allocationError": 14831.350215656601,
+        "allocationConfidence": [
+          743607.6068029174,
+          773270.3072342306
+        ]
+      },
+      "timeChangePercent": 3.199384992513288,
+      "allocationChangePercent": -1.7075439705664275,
+      "receipts": {
+        "bridgeClass": "CurrentBlsCalls$Hash",
+        "candidateClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-denominator-classes:/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "2ed03678285fb5e76fbe3019da8fdb39623b6784629c9f6ede02a60610e2a237",
+        "inputDigest": "aa5e43fde5bfb0b940bab4034e3c872e223e9feaf3cfcfe424792e6928c9fa17",
+        "inputDirectory": "/workspace/scratch/946b115cffd4/runtime/bc-bls-inputs/hash32",
+        "originalClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "a429a0cd0e6dc7b16bb1f44ed0224bf5efef02d646862dcd50bfb8cd88d256f5"
+      }
+    },
+    {
+      "variant": "denominator",
+      "consumer": "hash32",
+      "timingStatus": "qualified",
+      "rawFile": "jmh/bls-denominator-hash32-qualified.json",
+      "original": {
+        "microsecondsPerCall": 1253.6121722028408,
+        "timeError": 105.3855021152023,
+        "timeConfidence": [
+          1148.2266700876385,
+          1358.9976743180432
+        ],
+        "bytesPerCall": 771893.2629065712,
+        "allocationError": 15175.283402016248,
+        "allocationConfidence": [
+          756717.9795045549,
+          787068.5463085874
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 1181.0080064042168,
+        "timeError": 67.92818991987369,
+        "timeConfidence": [
+          1113.0798164843432,
+          1248.9361963240904
+        ],
+        "bytesPerCall": 758191.9531315146,
+        "allocationError": 14121.953068111408,
+        "allocationConfidence": [
+          744070.0000634032,
+          772313.906199626
+        ]
+      },
+      "timeChangePercent": -5.791597067141141,
+      "allocationChangePercent": -1.775026474964192,
+      "receipts": {
+        "bridgeClass": "CurrentBlsCalls$Hash",
+        "candidateClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-denominator-classes:/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "2ed03678285fb5e76fbe3019da8fdb39623b6784629c9f6ede02a60610e2a237",
+        "inputDigest": "aa5e43fde5bfb0b940bab4034e3c872e223e9feaf3cfcfe424792e6928c9fa17",
+        "inputDirectory": "/workspace/scratch/946b115cffd4/runtime/bc-bls-inputs/hash32",
+        "originalClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "a429a0cd0e6dc7b16bb1f44ed0224bf5efef02d646862dcd50bfb8cd88d256f5"
+      }
+    },
+    {
+      "variant": "norm",
+      "consumer": "decompress",
+      "timingStatus": "exploratory",
+      "rawFile": "jmh/bls-norm-decompress-exploratory.json",
+      "original": {
+        "microsecondsPerCall": 913.6001824270373,
+        "timeError": 53.89290888759393,
+        "timeConfidence": [
+          859.7072735394433,
+          967.4930913146313
+        ],
+        "bytesPerCall": 549616.8126947834,
+        "allocationError": 10275.817784478566,
+        "allocationConfidence": [
+          539340.9949103049,
+          559892.630479262
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 116.53869812967127,
+        "timeError": 14.683199271384305,
+        "timeConfidence": [
+          101.85549885828696,
+          131.22189740105557
+        ],
+        "bytesPerCall": 17411.026480237597,
+        "allocationError": 1269.5084524144295,
+        "allocationConfidence": [
+          16141.518027823167,
+          18680.534932652026
+        ]
+      },
+      "timeChangePercent": -87.24401544884999,
+      "allocationChangePercent": -96.83215176863477,
+      "receipts": {
+        "bridgeClass": "CurrentBlsCalls$Decompress",
+        "candidateClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-norm-classes:/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "c3ecaaa23a27d4e306a9f517919624b92dcd21569b4fb92ef5b5a567b98984b3",
+        "inputDigest": "b3839807fc1349112a888fab275c2816caf9226c3f0559008b8096ee063cbe8a",
+        "inputDirectory": "/workspace/scratch/946b115cffd4/runtime/bc-bls-inputs/decompress",
+        "originalClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "a429a0cd0e6dc7b16bb1f44ed0224bf5efef02d646862dcd50bfb8cd88d256f5"
+      }
+    },
+    {
+      "variant": "norm",
+      "consumer": "decompress",
+      "timingStatus": "qualified",
+      "rawFile": "jmh/bls-norm-decompress-qualified.json",
+      "original": {
+        "microsecondsPerCall": 890.3868754257385,
+        "timeError": 68.41923381062888,
+        "timeConfidence": [
+          821.9676416151096,
+          958.8061092363673
+        ],
+        "bytesPerCall": 549418.2348385875,
+        "allocationError": 9902.599719869886,
+        "allocationConfidence": [
+          539515.6351187176,
+          559320.8345584574
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 108.21813105430556,
+        "timeError": 9.204276868598708,
+        "timeConfidence": [
+          99.01385418570685,
+          117.42240792290427
+        ],
+        "bytesPerCall": 17201.52064027388,
+        "allocationError": 1229.3774655722477,
+        "allocationConfidence": [
+          15972.143174701632,
+          18430.89810584613
+        ]
+      },
+      "timeChangePercent": -87.84594269737399,
+      "allocationChangePercent": -96.86913910942044,
+      "receipts": {
+        "bridgeClass": "CurrentBlsCalls$Decompress",
+        "candidateClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-norm-classes:/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "c3ecaaa23a27d4e306a9f517919624b92dcd21569b4fb92ef5b5a567b98984b3",
+        "inputDigest": "b3839807fc1349112a888fab275c2816caf9226c3f0559008b8096ee063cbe8a",
+        "inputDirectory": "/workspace/scratch/946b115cffd4/runtime/bc-bls-inputs/decompress",
+        "originalClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "a429a0cd0e6dc7b16bb1f44ed0224bf5efef02d646862dcd50bfb8cd88d256f5"
+      }
+    },
+    {
+      "variant": "norm",
+      "consumer": "verify",
+      "timingStatus": "exploratory",
+      "rawFile": "jmh/bls-norm-verify-exploratory.json",
+      "original": {
+        "microsecondsPerCall": 9819.90811925125,
+        "timeError": 1948.7805770899204,
+        "timeConfidence": [
+          7871.127542161329,
+          11768.68869634117
+        ],
+        "bytesPerCall": 9222275.57174185,
+        "allocationError": 125840.7497085237,
+        "allocationConfidence": [
+          9096434.822033325,
+          9348116.321450373
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 9180.794722681105,
+        "timeError": 2356.0556114021388,
+        "timeConfidence": [
+          6824.739111278966,
+          11536.850334083243
+        ],
+        "bytesPerCall": 8676384.944940386,
+        "allocationError": 111208.9455518749,
+        "allocationConfidence": [
+          8565175.999388512,
+          8787593.89049226
+        ]
+      },
+      "timeChangePercent": -6.508343956062146,
+      "allocationChangePercent": -5.919261711004786,
+      "receipts": {
+        "bridgeClass": "CurrentBlsCalls$Verify",
+        "candidateClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-norm-classes:/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "c3ecaaa23a27d4e306a9f517919624b92dcd21569b4fb92ef5b5a567b98984b3",
+        "inputDigest": "146ecb9df4115d2e970f3f00c43759decca2fdaaa2f8e696fc38d6645849d8a1",
+        "inputDirectory": "/workspace/scratch/946b115cffd4/runtime/bc-bls-inputs/verify",
+        "originalClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "a429a0cd0e6dc7b16bb1f44ed0224bf5efef02d646862dcd50bfb8cd88d256f5"
+      }
+    },
+    {
+      "variant": "norm",
+      "consumer": "verify",
+      "timingStatus": "qualified",
+      "rawFile": "jmh/bls-norm-verify-qualified.json",
+      "original": {
+        "microsecondsPerCall": 8729.553403211019,
+        "timeError": 414.24316266737446,
+        "timeConfidence": [
+          8315.310240543644,
+          9143.796565878394
+        ],
+        "bytesPerCall": 9215064.695874378,
+        "allocationError": 95949.69101220186,
+        "allocationConfidence": [
+          9119115.004862176,
+          9311014.38688658
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 7949.475550228531,
+        "timeError": 604.2505331167669,
+        "timeConfidence": [
+          7345.225017111764,
+          8553.726083345298
+        ],
+        "bytesPerCall": 8675951.134589631,
+        "allocationError": 84024.48792451939,
+        "allocationConfidence": [
+          8591926.646665111,
+          8759975.622514151
+        ]
+      },
+      "timeChangePercent": -8.936056828469018,
+      "allocationChangePercent": -5.850350258811643,
+      "receipts": {
+        "bridgeClass": "CurrentBlsCalls$Verify",
+        "candidateClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-norm-classes:/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "c3ecaaa23a27d4e306a9f517919624b92dcd21569b4fb92ef5b5a567b98984b3",
+        "inputDigest": "146ecb9df4115d2e970f3f00c43759decca2fdaaa2f8e696fc38d6645849d8a1",
+        "inputDirectory": "/workspace/scratch/946b115cffd4/runtime/bc-bls-inputs/verify",
+        "originalClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "a429a0cd0e6dc7b16bb1f44ed0224bf5efef02d646862dcd50bfb8cd88d256f5"
+      }
+    },
+    {
+      "variant": "ordered",
+      "consumer": "decompress",
+      "timingStatus": "exploratory",
+      "rawFile": "jmh/bls-ordered-decompress-exploratory.json",
+      "original": {
+        "microsecondsPerCall": 886.748345241178,
+        "timeError": 74.377283032575,
+        "timeConfidence": [
+          812.371062208603,
+          961.1256282737529
+        ],
+        "bytesPerCall": 549512.8440854395,
+        "allocationError": 10435.353273874145,
+        "allocationConfidence": [
+          539077.4908115653,
+          559948.1973593136
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 972.674392372036,
+        "timeError": 54.15593789052092,
+        "timeConfidence": [
+          918.518454481515,
+          1026.8303302625568
+        ],
+        "bytesPerCall": 552307.1062704235,
+        "allocationError": 11229.774933145756,
+        "allocationConfidence": [
+          541077.3313372778,
+          563536.8812035692
+        ]
+      },
+      "timeChangePercent": 9.690014939637459,
+      "allocationChangePercent": 0.5084980660706062,
+      "receipts": {
+        "bridgeClass": "CurrentBlsCalls$Decompress",
+        "candidateClassPath": "/tmp/bc-implementation/worktrees/sandbox-bls/qa/math-optimization/target/current-ordered-power/ordered/classes:/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "edde0bfcb2375e680041d8e1cd8d1b658399111eb9f9d0ff499f480a01d9da00",
+        "inputDigest": "b3839807fc1349112a888fab275c2816caf9226c3f0559008b8096ee063cbe8a",
+        "inputDirectory": "/workspace/scratch/946b115cffd4/runtime/bc-bls-inputs/decompress",
+        "originalClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "a429a0cd0e6dc7b16bb1f44ed0224bf5efef02d646862dcd50bfb8cd88d256f5"
+      }
+    },
+    {
+      "variant": "projective",
+      "consumer": "hash32",
+      "timingStatus": "exploratory",
+      "rawFile": "jmh/bls-projective-hash32-exploratory.json",
+      "original": {
+        "microsecondsPerCall": 1297.0237342325017,
+        "timeError": 79.53334155999066,
+        "timeConfidence": [
+          1217.490392672511,
+          1376.5570757924925
+        ],
+        "bytesPerCall": 758574.7432440518,
+        "allocationError": 15210.457874478889,
+        "allocationConfidence": [
+          743364.2853695729,
+          773785.2011185307
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 1491.1699970358968,
+        "timeError": 154.80777606511566,
+        "timeConfidence": [
+          1336.3622209707812,
+          1645.9777731010124
+        ],
+        "bytesPerCall": 818105.7623155576,
+        "allocationError": 17866.703301171212,
+        "allocationConfidence": [
+          800239.0590143864,
+          835972.4656167288
+        ]
+      },
+      "timeChangePercent": 14.968597542147432,
+      "allocationChangePercent": 7.847746000205702,
+      "receipts": {
+        "bridgeClass": "CurrentBlsCalls$Hash",
+        "candidateClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-projective-classes:/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "eeb09dbd571e48e7ad6203b61b374c555960c560c14f1f1728d2d2092405951e",
+        "inputDigest": "aa5e43fde5bfb0b940bab4034e3c872e223e9feaf3cfcfe424792e6928c9fa17",
+        "inputDirectory": "/workspace/scratch/946b115cffd4/runtime/bc-bls-inputs/hash32",
+        "originalClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-denominator-classes:/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "2ed03678285fb5e76fbe3019da8fdb39623b6784629c9f6ede02a60610e2a237"
+      }
+    },
+    {
+      "variant": "window",
+      "consumer": "decompress",
+      "timingStatus": "exploratory",
+      "rawFile": "jmh/bls-window-decompress-exploratory.json",
+      "original": {
+        "microsecondsPerCall": 926.9433209795477,
+        "timeError": 153.51353825868964,
+        "timeConfidence": [
+          773.429782720858,
+          1080.4568592382373
+        ],
+        "bytesPerCall": 549397.4790858387,
+        "allocationError": 9960.031643130846,
+        "allocationConfidence": [
+          539437.4474427078,
+          559357.5107289695
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 679.8160668729646,
+        "timeError": 50.813564337971385,
+        "timeConfidence": [
+          629.0025025349933,
+          730.6296312109359
+        ],
+        "bytesPerCall": 321863.88054051006,
+        "allocationError": 7843.283557928766,
+        "allocationConfidence": [
+          314020.5969825813,
+          329707.1640984388
+        ]
+      },
+      "timeChangePercent": -26.66044929752892,
+      "allocationChangePercent": -41.415115141032246,
+      "receipts": {
+        "bridgeClass": "CurrentBlsCalls$Decompress",
+        "candidateClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-window-classes:/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "03e739c127ba872fa72e5a5e861335305170666bf15bcb55b1583aeae2d28449",
+        "inputDigest": "b3839807fc1349112a888fab275c2816caf9226c3f0559008b8096ee063cbe8a",
+        "inputDirectory": "/workspace/scratch/946b115cffd4/runtime/bc-bls-inputs/decompress",
+        "originalClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "a429a0cd0e6dc7b16bb1f44ed0224bf5efef02d646862dcd50bfb8cd88d256f5"
+      }
+    },
+    {
+      "variant": "window",
+      "consumer": "decompress",
+      "timingStatus": "qualified",
+      "rawFile": "jmh/bls-window-decompress-qualified.json",
+      "original": {
+        "microsecondsPerCall": 895.789294093662,
+        "timeError": 38.777082571513375,
+        "timeConfidence": [
+          857.0122115221486,
+          934.5663766651753
+        ],
+        "bytesPerCall": 549408.2946919231,
+        "allocationError": 10050.87928335767,
+        "allocationConfidence": [
+          539357.4154085654,
+          559459.1739752807
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 653.4425459158348,
+        "timeError": 48.58895513806861,
+        "timeConfidence": [
+          604.8535907777662,
+          702.0315010539034
+        ],
+        "bytesPerCall": 321882.4875512476,
+        "allocationError": 8006.159325625277,
+        "allocationConfidence": [
+          313876.3282256223,
+          329888.64687687287
+        ]
+      },
+      "timeChangePercent": -27.053990238075777,
+      "allocationChangePercent": -41.41288170180595,
+      "receipts": {
+        "bridgeClass": "CurrentBlsCalls$Decompress",
+        "candidateClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-window-classes:/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "03e739c127ba872fa72e5a5e861335305170666bf15bcb55b1583aeae2d28449",
+        "inputDigest": "b3839807fc1349112a888fab275c2816caf9226c3f0559008b8096ee063cbe8a",
+        "inputDirectory": "/workspace/scratch/946b115cffd4/runtime/bc-bls-inputs/decompress",
+        "originalClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "a429a0cd0e6dc7b16bb1f44ed0224bf5efef02d646862dcd50bfb8cd88d256f5"
+      }
+    },
+    {
+      "variant": "window",
+      "consumer": "verify",
+      "timingStatus": "exploratory",
+      "rawFile": "jmh/bls-window-verify-exploratory.json",
+      "original": {
+        "microsecondsPerCall": 11034.875445951964,
+        "timeError": 1960.373710456663,
+        "timeConfidence": [
+          9074.501735495302,
+          12995.249156408627
+        ],
+        "bytesPerCall": 9233812.172106057,
+        "allocationError": 114712.52473172323,
+        "allocationConfidence": [
+          9119099.647374334,
+          9348524.696837781
+        ]
+      },
+      "candidate": {
+        "microsecondsPerCall": 11768.50737244304,
+        "timeError": 3589.416144675614,
+        "timeConfidence": [
+          8179.091227767427,
+          15357.923517118654
+        ],
+        "bytesPerCall": 9008298.481024187,
+        "allocationError": 133879.5661413691,
+        "allocationConfidence": [
+          8874418.914882818,
+          9142178.047165556
+        ]
+      },
+      "timeChangePercent": 6.64830273875181,
+      "allocationChangePercent": -2.442259890916054,
+      "receipts": {
+        "bridgeClass": "CurrentBlsCalls$Verify",
+        "candidateClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-window-classes:/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "candidateDigest": "03e739c127ba872fa72e5a5e861335305170666bf15bcb55b1583aeae2d28449",
+        "inputDigest": "146ecb9df4115d2e970f3f00c43759decca2fdaaa2f8e696fc38d6645849d8a1",
+        "inputDirectory": "/workspace/scratch/946b115cffd4/runtime/bc-bls-inputs/verify",
+        "originalClassPath": "/workspace/scratch/946b115cffd4/runtime/bc-bridges:/workspace/scratch/946b115cffd4/runtime/bc-base.jar",
+        "originalDigest": "a429a0cd0e6dc7b16bb1f44ed0224bf5efef02d646862dcd50bfb8cd88d256f5"
+      }
+    }
+  ]
+}

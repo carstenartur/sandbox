@@ -1,0 +1,32 @@
+{
+  "schema": "sandbox.current-swu/v1",
+  "upstream": "https://github.com/bcgit/bc-java.git",
+  "commit": "156bb51e412b7a2d087282b0fd53c2122a2653ef",
+  "candidateCommit": "9f35db8",
+  "binarySha256": "afadc449f841e3acd13040f7dd4d56ae56dafa5dac1127295261026e5793eac4",
+  "measuredSourcesArchiveSha256": "2efa73ad1cf48c20ad426b93ace4a4afa6cb8c7f5571f6933aea6662b893209d",
+  "measuredGeneratedSourceSha256": "190da7297b1a7065744e295cb4cfde4102368f7dfc25e9d42bead8dacf60bae0",
+  "reviewedSourceSha256": "dcd2096d65db30a608abc73c8c28d4bb46f65d1b300fe87eee6bec7b7b40c08f",
+  "patchSha256": "46c45ed3f79e0153f355df35ed6626ed32596065d7f1c5963d98ff3ff1ad3739",
+  "rawJmhGzipSha256": "b951893109dae35847c3ffdf399fae214ce16c02c79989c672f0ef9f985b6c9b",
+  "astEqualityOrdinaryApplyAndReviewPatch": true,
+  "acceptedRegions": 4,
+  "embeddedUpstreamAndNewTests": 8,
+  "sourceTargetReview": 8,
+  "sourceTargetBenchmark": 17,
+  "qualification": "BouncyCastleCurrentSwuTest: 1 Maven test passed, 8 embedded BC tests passed",
+  "runtime": {
+    "jdkVersion": "25.0.5",
+    "vmVersion": "25.0.5+8-LTS",
+    "jmhVersion": "1.37",
+    "jvmArgs": [
+      "-Xmx768m"
+    ],
+    "forks": 2,
+    "warmupIterations": 3,
+    "warmupTime": "500 ms",
+    "measurementIterations": 5,
+    "measurementTime": "500 ms"
+  },
+  "timingLimitation": "Concurrent compilation occurred during this run. Timing is exploratory; no established speedup is claimed."
+}

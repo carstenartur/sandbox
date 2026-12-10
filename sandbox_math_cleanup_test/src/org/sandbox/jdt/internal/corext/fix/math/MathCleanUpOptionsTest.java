@@ -88,6 +88,17 @@ class MathCleanUpOptionsTest {
   assertTrue(chosen.withValueRuntime(chosen.valueRuntime()).packedTableOutputs());
   assertFalse(MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE,"true"),17).packedTableOutputs());
  }
+ @Test void computedBytePackingIsIndependentAndNeverEnabledByAnOlderProfile() {
+  assertFalse(MathCleanUpOptions.defaults(17).computedBytePacking());
+  var chosen=MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.COMPUTED_BYTE_PACKING,"true"),17);
+  assertTrue(chosen.computedBytePacking());
+  assertFalse(chosen.tableLoopInterchange());
+  assertFalse(chosen.packedTableOutputs());
+  assertEquals(chosen,MathCleanUpOptions.parse(chosen.toMap(),17));
+  assertTrue(chosen.withValueRuntime(chosen.valueRuntime()).computedBytePacking());
+  assertFalse(MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE,"true",MathCleanUpOptions.PACKED_TABLE_OUTPUTS,"true"),17).computedBytePacking());
+  assertThrows(IllegalArgumentException.class,()->MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.COMPUTED_BYTE_PACKING,"true",MathCleanUpOptions.GOAL,"READABILITY"),17));
+ }
  @ParameterizedTest(name = "tableLoopInterchange={0}, rootObserverGuard={1}")
  @CsvSource({"false, false", "true, false", "false, true", "true, true"})
  void tableInterchangeAndRootObserverConsentRemainIndependent(boolean table, boolean observer) {
@@ -149,7 +160,7 @@ class MathCleanUpOptionsTest {
  }
  @Test void optionFamiliesAndHistoricalConstructorsRemainIndependent() {
   var defaults=MathCleanUpOptions.defaults(17);
-  assertEquals(19,defaults.toMap().size());
+  assertEquals(20,defaults.toMap().size());
   assertFalse(defaults.fieldInversions());
   assertFalse(defaults.orderedInputPrefix());
   var prefix = MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.ORDERED_INPUT_PREFIX, "true",

@@ -4,6 +4,13 @@ This module participates in the explicit mathematics cleanup. Numerical proof an
 
 ## Coordinated changes to internal declarations
 
+`JavaScratchWorkspace` reconstructs a private synchronous borrower graph and
+actual primitive-array initialization before asking Regelsuche to replay the
+scratch proof. Its structural proposal can be reached through the existing
+background Quick Assist and uses the same grouped Preview/Apply/Undo service.
+See [private scratch workspaces](PRIVATE_SCRATCH_WORKSPACES.md) for admission,
+budget sharing, profile freshness and current-source HQC qualification.
+
 `JavaStructuralRewritePlan` verifies the before and after sources together.
 It checks expected calls, retained bindings across same-name signature changes,
 and the public and protected surface, including inherited members and varargs.
@@ -21,6 +28,90 @@ bindings without assuming that a compilable program implements the same
 arithmetic. The resulting source plan can use the same native preview.
 The optional Bouncy Castle test applies the audited three-file G2 proposal
 and checks byte-exact undo of the group.
+
+## Repeated byte computations with retained checks
+
+`JavaEffectPreservingReuse.analyze` prepares one coordinated structural proposal
+for private, static byte-array computations. The caller must own the input
+arrays without escaping aliases; writes between the two computations prevent
+admission. The result remains a fresh array, including when the computed bytes
+are copied from an earlier result. Every original statically bound check prefix
+executes again in its original call position, so throwing checks keep their
+place in the effect sequence. A separate bounded source audit rejects frame
+inspection, unresolved callbacks and unknown class initialization in that prefix.
+This contract concerns values, calls and ordinary
+exceptions; stack-frame metadata and resource exhaustion are not identities
+that a source refactoring preserves.
+
+Regelsuche independently verifies value reuse and every retained snapshot and
+effect slot. The Java adapter separately rejects unknown calls and mutable
+state in the primitive computation, and replays the generated check prefix,
+fallback and detached result copy. The structural transaction binds all source
+text and binary dependencies through Preview, Apply and Undo. Unresolved hash
+implementations do not qualify merely because two argument lists match.
+
+The associated `ByteSequenceSegmentsSdk` establishes byte order for a segmented
+consumer; it is not a license to split arbitrary digest calls. The actual
+consumer's chunking law, input snapshot times and callbacks require their own
+source proof. Current SHA-512 delegation remains outside this adapter's pure
+primitive body fragment.
+
+Native Quick Assist registers this effect provider in
+`MathematicalStructuralDiscovery`, alongside the private scratch provider. It
+requires mathematical opt-in, the `INT` numeric kind and the estimated-runtime
+goal. Every declared and promoted numeric kind in the proved computation must
+also be selected, including byte reads/casts and any wider local arithmetic.
+Only selections intersecting the proved caller or private helper expose a
+proposal. Discovery currently uses the existing detached source API with no
+project binary classpath; unresolved project dependencies reject the candidate.
+The structural plan then recompiles the real workspace sources and checks all
+current callers before its ordinary grouped Preview/Apply/Undo transaction.
+
+The existing background job reserves a quarter of the search allowance for
+structural providers and divides that reservation among them. The effect
+proposal's private constructor retains its original work/deadline account;
+`inspectionWork` can only debit it. Initial workspace rebinding, source reads,
+AST inspection and preview classpath fingerprints all share that account.
+Binary contents are charged in 64-byte chunks and directory entries individually.
+The preview monitor checks the same account inside JDT operations, so preview
+does not restart analysis time. Later interactive Apply/Undo uses the existing
+freshness transaction and cancellation monitor. The background cache continues
+to bind selection, source, compiler environment and profile; disabling consent
+after preview blocks Apply and Redo. This provider is not a save action.
+
+## Public power loops with observable operations
+
+`JavaOrderedPowerOptimizer` specializes the control of a source-recognized binary
+power loop when local callers supply a fixed public exponent. The Regelsuche
+`OrderedPowerTrace` checker confirms the original sequence of multiplications and
+squares, including the final square. No associativity, immutable array contents,
+fresh result or total-operation premise is used. Mutable aliases and a throwing
+operation retain their original order and count. The original negative-exponent
+prefix remains first; an exact-JDK-exponent guard dispatches to the specialized
+loop, and all other arguments retain the complete original loop. Automatic
+selection caps the total generated loop bodies at 16, independently of names or
+source digests. `MathematicalAnalysis.prepareOrderedPowerCandidates` keeps the
+same proof and freshness checks while explicitly preparing larger candidates for
+measurement. Its result is not a performance recommendation.
+
+The generated source is independently decoded into counted operation runs,
+rechecked against the exponent and compared with original bindings and fallback.
+It participates in ordinary Analyze, Apply and byte-exact Undo under mathematical
+opt-in and the estimated-runtime goal. The generic budget bounds source discovery,
+at most four exponents, source emission and both replay passes. No field law or
+runtime speedup is implied. Window reassociation still requires the separate
+value-algebra proof; current Bouncy Castle limb arrays are not admitted by a
+library-name or source-hash exception.
+
+`JavaOrderedPowerCurrentTest` explicitly acquires commit
+`156bb51e412b7a2d087282b0fd53c2122a2653ef` through the pinned JGit fixture, confirms
+automatic rejection of its large expansion, prepares the explicit candidate for
+`Fp2Element`, compiles original and generated Java 8 source,
+and checks 35 exact roots plus 32 complete signed G2 decompressions. Supply
+`-Dsandbox.math.current.binary=/absolute/path/to/current-core.jar` to the standalone
+Maven mathematics suite. Its output receipt pins both sources; the supplied binary
+must be built and recorded from that same upstream tree for a complete consumer
+qualification.
 
 ## Common polynomial denominators
 
@@ -395,6 +486,24 @@ verified original sources and checks the complete generated files again.
 
 ## Source-proved fixed powers
 
+`JavaByteFieldPowerOptimizer` additionally specializes the public byte exponent
+254 in a source-proved, final polynomial-basis field class. It reuses the masked
+multiplication/constructor proof, asks Regelsuche to check the selected reduction
+polynomials, linear square maps and addition chain, and decodes the emitted chain
+again through resolved bindings. Seven table-free squares and four products
+preserve the complete byte-domain result, including zero and signed Java inputs.
+Other exponents retain the original body. Changed reducers, incomplete
+construction, virtual dispatch, effects and modified emitted helpers reject
+the candidate. The existing mathematical opt-in, byte numeric kind and estimated
+runtime goal control admission; defaults are unchanged.
+
+The optional `BouncyCastleByteFieldCurrentTest` pins upstream commit
+`156bb51e412b7a2d087282b0fd53c2122a2653ef`, applies the ordinary cleanup to the
+actual `Polynomial` source, checks exact Undo, compiles the complete threshold
+cohort for Java 8, and compares all byte powers plus full Shamir consumers.
+`BinaryFieldShamirBenchmark` measures complete reconstruction on those qualified
+classes. Its operation-count reduction is separate from measured time or bytes.
+
 `JavaFixedPowerSource` recognizes a resolved right-to-left bit loop, including
 its negative-exponent prefix and final unused square. The actual source supplies
 multiplication, square, identity and local bindings. Method names do not supply
@@ -537,3 +646,47 @@ handles negative output lengths and all-null prefixes after the last block.
 The allocation and copy reduction assumes sufficient heap. The source adapter
 recompiles the complete edit and checks the generated call bindings before
 exposing it through the existing Apply and Undo flow.
+
+## Computed eight-lane byte-field packing
+
+`JavaComputedByteField` admits static scalar kernels by resolved source and the
+existing typed computation interpreter. Only straight-line primitive operations
+are accepted; every argument read is masked to eight bits or dominated by its
+unique `&= 255` normalization. All 65,536 input pairs are interpreted, then checked
+against the core's independent polynomial product oracle. Consumer Java is not
+executed. Inert initialization and pure bounded delegation are checked separately.
+The temporary analysis table is never emitted into consumer source.
+
+`BinaryFieldPacking` supplies the checked eight-lane arithmetic. Sandbox decodes
+the actual generated helper with `JavaPackedByteKernel`, checking every byte
+projection, reduced doubling and scalar product. A source method with this same
+contract can be reused regardless of its name; changed masks, shifts, stages or
+initialization prevent reuse. The actual current HQC source reuses its existing
+`GF256AES.mulFx8` only after this check. Otherwise Sandbox emits a private helper.
+
+`JavaComputedBytePacking` recognizes three binding-based source schedules: direct
+byte stores, byte stores with a preceding-byte recurrence, and XOR syndromes with
+a two-dimensional coefficient matrix. Explicit bounds and alias guards precede
+the fast paths. The encoder reads the original eight bytes before overlapping
+stores and carries the final original byte into the next block. Syndromes retain
+the high bits of existing `int` outputs. Original tails and invalid-input fallbacks
+preserve partial writes and exceptions. Every source schedule and numeric proof is
+replayed on the combined edit, followed by generated-source compilation and binding
+checks. Dependency snapshots remain live through ordinary Apply; Undo restores the
+complete original class.
+
+The independent `computedBytePacking` option defaults to off and carries the
+stable-input/exclusive-output concurrency contract. It does not replace bounds,
+alias or dependency checks. The review report marks runtime unassessed until the
+complete consumer is measured; fixed arithmetic operations and absent secret
+lookup indices are source properties, not a proof of machine-level timing.
+
+## Conditional scalar accumulator source API
+
+`JavaScalarAccumulator` consumes the separate Regelsuche ordered-reduction
+certificate. Its default overload refuses a candidate; an explicit stable-input
+and exclusive-output caller contract enables guarded source qualification.
+Runtime class checks bind virtual getters to inspected bodies, and malformed
+or aliased inputs keep the original fallback. See [the source obligations and
+current MLKEM/MLDSA candidate evidence](SCALAR_ACCUMULATORS.md). This API does
+not expand ordinary mathematical mode or automatically activate a new cleanup.

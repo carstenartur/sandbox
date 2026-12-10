@@ -100,6 +100,18 @@ class GuardedQuadraticRootSourceTest {
         assertTrue(result.evidence().stream().anyMatch(r -> r.fieldRoot() != null), () -> result.diagnostics().toString());
     }
 
+    @Test void derivesSubtractedConstantsOnlyFromClosedJdkBindings() {
+        String expression = "Q.subtract(BigInteger.ONE).add(BigInteger.TWO).shiftRight(2)";
+        String source = ORIGINAL.replace("Q.add(BigInteger.ONE).shiftRight(2)", expression);
+        var accepted = analyze(source, 100_000_000);
+        assertTrue(accepted.evidence().stream().anyMatch(region -> region.fieldRoot() != null),
+                () -> accepted.diagnostics().toString());
+        String opaque = source.replace(expression, "subtract(Q).shiftRight(2)")
+                .replace("static final BigInteger Q", "static int effects; static BigInteger subtract(BigInteger q) {"
+                        + " effects++; return q.add(BigInteger.ONE); } static final BigInteger Q");
+        assertTrue(analyze(opaque, 100_000_000).evidence().stream().noneMatch(region -> region.fieldRoot() != null));
+    }
+
     @Test void independentlyDecodesJavaRegistersAndRejectsChangedGuardsSignsAndFallbacks() throws Exception {
         var analysis = analyze(ORIGINAL, 100_000_000);
         var region = analysis.evidence().stream().filter(r -> r.fieldRoot() != null).findFirst().orElseThrow();

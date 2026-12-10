@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.IntPredicate;
 import org.eclipse.jdt.core.dom.*;
 
 /** Binds one implementation of byte-field arithmetic by its source, independent of names. */
@@ -37,9 +38,42 @@ final class JavaByteFieldContract {
     record Contract(ITypeBinding owner, IMethodBinding divide, IMethodBinding multiply, IMethodBinding power,
             Map<String, ASTNode> localDefinitions) { }
 
+    record PowerContract(TypeDeclaration owner, MethodDeclaration power, MethodDeclaration multiply,
+            IVariableBinding reduction, List<Integer> moduli) { }
+
     private final Block division = pattern(DIVISION);
     private final Block multiplication = pattern(MULTIPLICATION);
     private final Block power = pattern(POWER);
+
+    /** Direct specialization additionally requires closed dispatch of every source operation. */
+    PowerContract resolvePower(CompilationUnit ast, MethodDeclaration declaration, JavaValueSourceSummary.Work work) {
+        return resolvePower(ast, declaration, declaration.getBody(), work);
+    }
+
+    PowerContract resolvePower(CompilationUnit ast, MethodDeclaration declaration, Block originalBody,
+            JavaValueSourceSummary.Work work) {
+        if (!(declaration.getParent() instanceof TypeDeclaration owner) || !valid(owner.resolveBinding())
+                || !Modifier.isFinal(owner.resolveBinding().getModifiers()) || owner.isInterface()
+                || !method(declaration.resolveBinding(), "int", "byte")) return null; //$NON-NLS-1$ //$NON-NLS-2$
+        Match powered = methodBody(declaration, originalBody, power, work);
+        if (powered == null || !(powered.get("multiply") instanceof IMethodBinding multiplicationBinding) //$NON-NLS-1$
+                || !same(owner.resolveBinding(), multiplicationBinding.getDeclaringClass())) return null;
+        ASTNode definition = ast.findDeclaringNode(multiplicationBinding.getKey());
+        if (!(definition instanceof MethodDeclaration multiply) || !same(multiply.resolveBinding(), multiplicationBinding)
+                || !method(multiply.resolveBinding(), "int", "int")) return null; //$NON-NLS-1$ //$NON-NLS-2$
+        Match multiplied = methodBody(multiply, multiplication, work);
+        if (multiplied == null || !(multiplied.get("reduction") instanceof IVariableBinding reduction) //$NON-NLS-1$
+                || !same(owner.resolveBinding(), reduction.getDeclaringClass()) || !reduction.isField()
+                || !Modifier.isFinal(reduction.getModifiers()) || !primitive(reduction.getType(), "int")) return null; //$NON-NLS-1$
+        var choices = new java.util.TreeSet<Integer>();
+        IntPredicate polynomial = value -> {
+            if (value < 0x100 || value > 0x1ff) return false;
+            choices.add(value);
+            return true;
+        };
+        if (!reduction(owner, reduction, new LinkedHashMap<>(), work, polynomial)) return null;
+        return new PowerContract(owner, declaration, multiply, reduction, List.copyOf(choices));
+    }
 
     Contract resolve(CompilationUnit ast, IVariableBinding receiver, IMethodBinding divide, JavaValueSourceSummary.Work work) {
         if (!stableReceiver(receiver) || !method(divide, "int", "int")) return null; //$NON-NLS-1$ //$NON-NLS-2$
@@ -96,21 +130,30 @@ final class JavaByteFieldContract {
     }
 
     private static Match methodBody(MethodDeclaration declaration, Block template, JavaValueSourceSummary.Work work) {
-        if (declaration == null || declaration.getBody() == null || declaration.parameters().size() != 2) return null;
+        return methodBody(declaration, declaration == null ? null : declaration.getBody(), template, work);
+    }
+
+    private static Match methodBody(MethodDeclaration declaration, Block actual, Block template, JavaValueSourceSummary.Work work) {
+        if (declaration == null || actual == null || declaration.parameters().size() != 2) return null;
         var match = new Match(work);
         var first = (SingleVariableDeclaration) declaration.parameters().get(0);
         var second = (SingleVariableDeclaration) declaration.parameters().get(1);
         return match.bind("x", first.resolveBinding()) && match.bind("y", second.resolveBinding()) //$NON-NLS-1$ //$NON-NLS-2$
-                && declaration.getBody().subtreeMatch(match, template) ? match : null;
+                && actual.subtreeMatch(match, template) ? match : null;
     }
 
     private static boolean reduction(TypeDeclaration owner, IVariableBinding binding, Map<String, ASTNode> definitions,
             JavaValueSourceSummary.Work work) {
+        return reduction(owner, binding, definitions, work, value -> knownPolynomial(value));
+    }
+
+    private static boolean reduction(TypeDeclaration owner, IVariableBinding binding, Map<String, ASTNode> definitions,
+            JavaValueSourceSummary.Work work, IntPredicate polynomial) {
         if (!(owner.getRoot() instanceof CompilationUnit unit)
                 || !(unit.findDeclaringNode(binding.getKey()) instanceof VariableDeclarationFragment declaration)) return false;
         definitions.put(binding.getKey(), declaration);
         if (declaration.getInitializer() instanceof NumberLiteral literal
-                && knownPolynomial(literal.resolveConstantExpressionValue())) return true;
+                && literal.resolveConstantExpressionValue() instanceof Integer value && polynomial.test(value)) return true;
         // A blank final has no usable value on an escaped, partially initialized instance.
         // Admit a complete direct-to-Object constructor with no initializer calls or writes other than this selection.
         ITypeBinding ownerBinding = owner.resolveBinding();
@@ -131,8 +174,8 @@ final class JavaByteFieldContract {
         if (!valid(parameter) || !parameter.getType().isEnum() || !same(variable(choice.getExpression()), parameter)) return false;
         List<?> statements = choice.statements();
         // Two constant cases and a throwing default: the enum's names carry no mathematical meaning.
-        if (statements.size() != 8 || !constructorCase(statements, 0, binding, parameter.getType(), work)
-                || !constructorCase(statements, 3, binding, parameter.getType(), work)
+        if (statements.size() != 8 || !constructorCase(statements, 0, binding, parameter.getType(), work, polynomial)
+                || !constructorCase(statements, 3, binding, parameter.getType(), work, polynomial)
                 || !(statements.get(6) instanceof SwitchCase last) || !last.isDefault()
                 || !(statements.get(7) instanceof ThrowStatement thrown)
                 || !(thrown.getExpression() instanceof ClassInstanceCreation exception) || exception.getExpression() != null
@@ -144,11 +187,12 @@ final class JavaByteFieldContract {
     }
 
     private static boolean constructorCase(List<?> statements, int offset, IVariableBinding binding, ITypeBinding selector,
-            JavaValueSourceSummary.Work work) {
+            JavaValueSourceSummary.Work work, IntPredicate polynomial) {
         return statements.get(offset) instanceof SwitchCase branch && !branch.isDefault() && enumLabels(branch, selector, work)
                 && statements.get(offset + 1) instanceof ExpressionStatement line && line.getExpression() instanceof Assignment assigned
                 && assigned.getOperator() == Assignment.Operator.ASSIGN && same(variable(assigned.getLeftHandSide()), binding)
-                && assigned.getRightHandSide() instanceof NumberLiteral literal && knownPolynomial(literal.resolveConstantExpressionValue())
+                && assigned.getRightHandSide() instanceof NumberLiteral literal
+                && literal.resolveConstantExpressionValue() instanceof Integer value && polynomial.test(value)
                 && statements.get(offset + 2) instanceof BreakStatement stop && stop.getLabel() == null;
     }
 

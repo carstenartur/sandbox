@@ -273,11 +273,15 @@ final class JavaGuardedFieldSource {
             int shift = integer(arg(call, 0)); require(shift >= 0 && shift <= 4096);
             return x.shiftRight(shift);
         }
-        require(jdk(call, "add", BIG) || jdk(call, "modInverse", BIG));
+        require(jdk(call, "add", BIG) || jdk(call, "subtract", BIG) || jdk(call, "modInverse", BIG));
         var y = constantExpr(arg(call, 0), depth + 1);
         int words = 1 + Math.max(x.bitLength(), y.bitLength()) / 32;
         work.charge((long)words * words);
-        var result = call.getName().getIdentifier().equals("add") ? x.add(y) : x.modInverse(y);
+        var result = switch (call.getName().getIdentifier()) {
+            case "add" -> x.add(y);
+            case "subtract" -> x.subtract(y);
+            default -> x.modInverse(y);
+        };
         require(result.bitLength() <= 4096);
         return result;
     }

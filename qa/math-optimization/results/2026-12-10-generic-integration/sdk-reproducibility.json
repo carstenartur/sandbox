@@ -1,0 +1,86 @@
+{
+  "sourceRevision": "b751986dae5df13e0171964e988319e4030518bd",
+  "sourceTree": "6a4e6e56ad5ce93b2ea5d926425f6d0c992f2e1c",
+  "javaCompiler": "Temurin 25.0.5+8",
+  "buildOutputTimestamp": "2026-12-10T00:00:00Z",
+  "cleanBuilds": [
+    {
+      "file": "final-sdk-build-1.log.gz",
+      "logSha256": "8a265f9f53bd7d80c01dee0a9bda0a79676247fe42f6e558b6720380bdd1044b",
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "final-sdk-build-2.log.gz",
+      "logSha256": "c9c1de0a02e03af4f045d780c2dab8f3501d9161da21f39519c58642ee7a1d8e",
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "byteIdenticalArtifacts": [
+    {
+      "file": "regelsuche-core.jar",
+      "sha256": "994de2afe0645315e24867bc32ab85597731cdf390b87f806bad7cf020248a29"
+    },
+    {
+      "file": "regelsuche-egraph.jar",
+      "sha256": "114f3577fd87d14a93065b871fc5e7271fa53e36b056c24041806b1407941a00"
+    },
+    {
+      "file": "regelsuche-search.jar",
+      "sha256": "bb4c75ebbef860ecc2ccf84c11af5bf348bf1507f6332e97a30c72ccf52bd719"
+    },
+    {
+      "file": "regelsuche-validation.jar",
+      "sha256": "eb2bb7a260090829edb10e05ef45eee31c9d7ac0336a2593fcf78f3c2f27e6ad"
+    },
+    {
+      "file": "regelsuche-measurement-core.jar",
+      "sha256": "322303b5f564f80e885f3c963dd2fb92fc4d414aca965f1ce3ed8d47960ae644"
+    },
+    {
+      "file": "regelsuche-math-algorithms.jar",
+      "sha256": "00504e8666495747d541226aaf47fa9c72ad4770c1d6819185df81cd4e22b4e6"
+    },
+    {
+      "file": "regelsuche-optimization-sdk.jar",
+      "sha256": "86c567edecd00c18f4b36dfdf747c54aeb569243e41ef85421518d2bd11f470a"
+    },
+    {
+      "file": "regelsuche-parent.pom",
+      "sha256": "b3c7db2085202c6fcef94ff8418dc1d8ae05ee0bbc66f5f1c76383ddfbdc3076"
+    },
+    {
+      "file": "regelsuche-core.pom",
+      "sha256": "1a3c5f8a7e2db791203d87ad3ca47d656fd88c249144c0d26675507bfaf5b4d7"
+    },
+    {
+      "file": "regelsuche-egraph.pom",
+      "sha256": "8becb89790a9bd7b03b05cb505a44673f326943978d31ebe2681325e910d2b47"
+    },
+    {
+      "file": "regelsuche-search.pom",
+      "sha256": "838077976f68883c36ac2e2846a7932b59090817c39c207709200138671c1b90"
+    },
+    {
+      "file": "regelsuche-validation.pom",
+      "sha256": "76b591e8f9ca0a349e1264d5f8320c913f2295e3b209f792cff109c6a43b4501"
+    },
+    {
+      "file": "regelsuche-measurement-core.pom",
+      "sha256": "ef269c2f00a2af4db7b75a7694f5bad2150966d670785a3a2c8f6c0e83159f3f"
+    },
+    {
+      "file": "regelsuche-math-algorithms.pom",
+      "sha256": "d71e1b22c8dd5d9d522351660640d360f9e0ba95a0c08cfc682f1969d6673746"
+    },
+    {
+      "file": "regelsuche-optimization-sdk.pom",
+      "sha256": "9c38c0c6ca31c0fe0eaf0423cc8dd058478e382ca4755a0e0bb5efb29821975e"
+    }
+  ]
+}

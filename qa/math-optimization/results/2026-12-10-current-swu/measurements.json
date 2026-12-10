@@ -1,0 +1,306 @@
+[
+  {
+    "profile": "P256_XMD_SHA_256",
+    "messageBytes": 32,
+    "variant": "generated",
+    "timeMicros": {
+      "score": 159.20774902871838,
+      "scoreConfidence": [
+        85.14657091955496,
+        233.2689271378818
+      ]
+    },
+    "bytesPerCall": {
+      "score": 50427.652895078136,
+      "scoreConfidence": [
+        50338.95869777558,
+        50516.34709238069
+      ]
+    }
+  },
+  {
+    "profile": "P256_XMD_SHA_256",
+    "messageBytes": 256,
+    "variant": "generated",
+    "timeMicros": {
+      "score": 115.12073838731521,
+      "scoreConfidence": [
+        97.2823439162599,
+        132.9591328583705
+      ]
+    },
+    "bytesPerCall": {
+      "score": 50600.79583720397,
+      "scoreConfidence": [
+        50525.52929927679,
+        50676.06237513115
+      ]
+    }
+  },
+  {
+    "profile": "P384_XMD_SHA_384",
+    "messageBytes": 32,
+    "variant": "generated",
+    "timeMicros": {
+      "score": 218.7974885095777,
+      "scoreConfidence": [
+        195.7581575115587,
+        241.83681950759672
+      ]
+    },
+    "bytesPerCall": {
+      "score": 72419.8355631411,
+      "scoreConfidence": [
+        72275.65145868514,
+        72564.01966759705
+      ]
+    }
+  },
+  {
+    "profile": "P384_XMD_SHA_384",
+    "messageBytes": 256,
+    "variant": "generated",
+    "timeMicros": {
+      "score": 213.2196906723544,
+      "scoreConfidence": [
+        192.807720322878,
+        233.6316610218308
+      ]
+    },
+    "bytesPerCall": {
+      "score": 72702.31684059821,
+      "scoreConfidence": [
+        72566.44252417989,
+        72838.19115701654
+      ]
+    }
+  },
+  {
+    "profile": "P521_XMD_SHA_512",
+    "messageBytes": 32,
+    "variant": "generated",
+    "timeMicros": {
+      "score": 440.9651982106504,
+      "scoreConfidence": [
+        363.97164072754686,
+        517.9587556937539
+      ]
+    },
+    "bytesPerCall": {
+      "score": 96129.84116200608,
+      "scoreConfidence": [
+        95863.26530157705,
+        96396.41702243511
+      ]
+    }
+  },
+  {
+    "profile": "P521_XMD_SHA_512",
+    "messageBytes": 256,
+    "variant": "generated",
+    "timeMicros": {
+      "score": 447.4663817464355,
+      "scoreConfidence": [
+        411.6329044396797,
+        483.2998590531913
+      ]
+    },
+    "bytesPerCall": {
+      "score": 96439.94084056464,
+      "scoreConfidence": [
+        96162.39276408292,
+        96717.48891704636
+      ]
+    }
+  },
+  {
+    "profile": "BLS12_381_G1_XMD_SHA_256_SSWU_RO",
+    "messageBytes": 32,
+    "variant": "generated",
+    "timeMicros": {
+      "score": 1085.0800886404757,
+      "scoreConfidence": [
+        813.131985268926,
+        1357.0281920120253
+      ]
+    },
+    "bytesPerCall": {
+      "score": 628975.9651250803,
+      "scoreConfidence": [
+        623873.8030770831,
+        634078.1271730775
+      ]
+    }
+  },
+  {
+    "profile": "BLS12_381_G1_XMD_SHA_256_SSWU_RO",
+    "messageBytes": 256,
+    "variant": "generated",
+    "timeMicros": {
+      "score": 960.4889747700836,
+      "scoreConfidence": [
+        750.8683414783625,
+        1170.1096080618047
+      ]
+    },
+    "bytesPerCall": {
+      "score": 629741.8075839547,
+      "scoreConfidence": [
+        624642.3330128453,
+        634841.282155064
+      ]
+    }
+  },
+  {
+    "profile": "P256_XMD_SHA_256",
+    "messageBytes": 32,
+    "variant": "original",
+    "timeMicros": {
+      "score": 105.36218182120278,
+      "scoreConfidence": [
+        94.43569205318764,
+        116.28867158921793
+      ]
+    },
+    "bytesPerCall": {
+      "score": 53235.46504456756,
+      "scoreConfidence": [
+        53167.138232261816,
+        53303.7918568733
+      ]
+    }
+  },
+  {
+    "profile": "P256_XMD_SHA_256",
+    "messageBytes": 256,
+    "variant": "original",
+    "timeMicros": {
+      "score": 108.52444658649543,
+      "scoreConfidence": [
+        99.11048643057177,
+        117.93840674241909
+      ]
+    },
+    "bytesPerCall": {
+      "score": 53408.3707554884,
+      "scoreConfidence": [
+        53339.060089930535,
+        53477.68142104627
+      ]
+    }
+  },
+  {
+    "profile": "P384_XMD_SHA_384",
+    "messageBytes": 32,
+    "variant": "original",
+    "timeMicros": {
+      "score": 212.44571228629638,
+      "scoreConfidence": [
+        200.33902113366113,
+        224.55240343893163
+      ]
+    },
+    "bytesPerCall": {
+      "score": 76259.34970748788,
+      "scoreConfidence": [
+        76117.02891469517,
+        76401.6705002806
+      ]
+    }
+  },
+  {
+    "profile": "P384_XMD_SHA_384",
+    "messageBytes": 256,
+    "variant": "original",
+    "timeMicros": {
+      "score": 247.88887177907182,
+      "scoreConfidence": [
+        207.2061283052107,
+        288.57161525293293
+      ]
+    },
+    "bytesPerCall": {
+      "score": 76549.98310186631,
+      "scoreConfidence": [
+        76386.38507603075,
+        76713.58112770187
+      ]
+    }
+  },
+  {
+    "profile": "P521_XMD_SHA_512",
+    "messageBytes": 32,
+    "variant": "original",
+    "timeMicros": {
+      "score": 420.64812948141673,
+      "scoreConfidence": [
+        376.4421142197689,
+        464.8541447430646
+      ]
+    },
+    "bytesPerCall": {
+      "score": 101807.57679944909,
+      "scoreConfidence": [
+        101563.61125093419,
+        102051.54234796399
+      ]
+    }
+  },
+  {
+    "profile": "P521_XMD_SHA_512",
+    "messageBytes": 256,
+    "variant": "original",
+    "timeMicros": {
+      "score": 428.6086551005498,
+      "scoreConfidence": [
+        386.9771919428124,
+        470.2401182582872
+      ]
+    },
+    "bytesPerCall": {
+      "score": 102115.69422229593,
+      "scoreConfidence": [
+        101857.35576286202,
+        102374.03268172985
+      ]
+    }
+  },
+  {
+    "profile": "BLS12_381_G1_XMD_SHA_256_SSWU_RO",
+    "messageBytes": 32,
+    "variant": "original",
+    "timeMicros": {
+      "score": 1009.3018807684082,
+      "scoreConfidence": [
+        836.3077790786575,
+        1182.2959824581587
+      ]
+    },
+    "bytesPerCall": {
+      "score": 632798.1102615005,
+      "scoreConfidence": [
+        627751.7386909922,
+        637844.4818320087
+      ]
+    }
+  },
+  {
+    "profile": "BLS12_381_G1_XMD_SHA_256_SSWU_RO",
+    "messageBytes": 256,
+    "variant": "original",
+    "timeMicros": {
+      "score": 1042.4046191588595,
+      "scoreConfidence": [
+        903.7587076494951,
+        1181.050530668224
+      ]
+    },
+    "bytesPerCall": {
+      "score": 636775.8198954212,
+      "scoreConfidence": [
+        636186.6980104342,
+        637364.9417804081
+      ]
+    }
+  }
+]

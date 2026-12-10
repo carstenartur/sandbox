@@ -1,0 +1,27 @@
+{
+  "schema": "sandbox.hqc-private-workspace/v1",
+  "upstream": "https://github.com/bcgit/bc-java.git",
+  "commit": "156bb51e412b7a2d087282b0fd53c2122a2653ef",
+  "jdk": "25.0.5",
+  "vm": "25.0.5+8-LTS",
+  "jmh": "1.37",
+  "forks": 3,
+  "warmup": "3 x 1s",
+  "measurement": "5 x 1s",
+  "threads": 1,
+  "jvmArgs": [
+    "-Xmx512m",
+    "-Xms256m",
+    "-Xmx512m"
+  ],
+  "sourceSdk": "10f09ebca939e2589c07db0965564a3d99d43888",
+  "classHashes": {
+    "baseline": "8806d89dd8f3a12134acfde446f236ea9a48fab4204f88cd9f22ede32fdacf89",
+    "optimized": "7e7fdea366cb66db542e03ebafb17dfd28add7c589b9f9d65019bbc3895d51fc"
+  },
+  "measuredGeneratedSourceSha256": "ed59208c0a9bf1d40e8ee46e8b132bc3446f280d6695d7fc4720084e08ec8704",
+  "candidateCommit": "fa286f27fe8b4ee79a2a9afe2991a6ee132e9e77",
+  "qualifiedGeneratedSourceSha256": "ccee672061b731e46415fbae351dfd2a1d05294e2448d067e895127924959dea",
+  "finalClassHashesEqualMeasured": true,
+  "sourceAdapter": "e7910baed7882e640a3cc93f030369ce0cf04a3f"
+}

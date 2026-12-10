@@ -2,7 +2,6 @@
 package org.sandbox.jdt.internal.corext.fix.math;
 
 import java.io.IOException;
-import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitOption;
@@ -22,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.LongConsumer;
 
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.OperationCanceledException;
@@ -89,6 +89,17 @@ public final class JavaStructuralRewritePlan {
      */
     public static JavaStructuralRewritePlan verify(Map<String, String> original, Map<String, String> replacement,
             List<String> classpath, int targetJava, List<Invocation> expected, IProgressMonitor monitor) {
+        return verify(original, replacement, classpath, targetJava, expected, monitor, ignored -> { });
+    }
+
+    /** Shares a source adapter's inspection account and cancellation deadline through structural
+     * replay and binary hashing. Later Apply/Undo performs its own freshness checks. */
+    public static JavaStructuralRewritePlan verify(Map<String, String> original, Map<String, String> replacement,
+            List<String> classpath, int targetJava, List<Invocation> expected, IProgressMonitor monitor,
+            LongConsumer inspectionWork) {
+        Objects.requireNonNull(inspectionWork);
+        for (String source : original.values()) inspectionWork.accept(source.length());
+        for (String source : replacement.values()) inspectionWork.accept(source.length());
         var before = Map.copyOf(original);
         var after = Map.copyOf(replacement);
         var dependencyPaths = List.copyOf(classpath);
@@ -96,13 +107,14 @@ public final class JavaStructuralRewritePlan {
         if (before.isEmpty() || !before.keySet().equals(after.keySet()))
             throw new IllegalArgumentException("STRUCTURAL_SOURCE_SET_DIFFERS"); //$NON-NLS-1$
         for (String key : before.keySet()) verifyPath(key);
-        var binaryInputs = dependencyPaths.stream().map(Path::of).map(JavaStructuralRewritePlan::binaryInput).toList();
+        var binaryInputs = dependencyPaths.stream().map(Path::of)
+            .map(path -> binaryInput(path, monitor, inspectionWork)).toList();
         // JDT source binding keys can include the source path. Keep it stable across both compilations.
         try (var temporary = new TemporarySources()) {
             var old = snapshot(before, temporary.root, dependencyPaths, targetJava, monitor);
             var changed = snapshot(after, temporary.root, dependencyPaths, targetJava, monitor);
             verifySnapshots(old, changed, invocations, monitor);
-            requireCurrentBinaries(binaryInputs);
+            requireCurrentBinaries(binaryInputs, monitor, inspectionWork);
             return new JavaStructuralRewritePlan(before, after, binaryInputs, invocations);
         } catch (IOException inaccessible) {
             throw new UncheckedIOException(inaccessible);
@@ -112,11 +124,25 @@ public final class JavaStructuralRewritePlan {
     /** Verify against the real Java project's compiler options, classpath and private working copies. */
     public static JavaStructuralRewritePlan verifyWorkspace(Map<String, ICompilationUnit> units, Map<String, String> replacement,
             List<Invocation> expected, IProgressMonitor monitor) throws JavaModelException {
-        return verifyWorkspace(units, replacement, expected, monitor, false);
+        return verifyWorkspace(units, replacement, expected, monitor, ignored -> { });
+    }
+
+    /** Debit complete source capture and AST inspection to a structural discovery request. */
+    public static JavaStructuralRewritePlan verifyWorkspace(Map<String, ICompilationUnit> units, Map<String, String> replacement,
+            List<Invocation> expected, IProgressMonitor monitor, LongConsumer inspectionWork) throws JavaModelException {
+        return verifyWorkspace(units, replacement, expected, monitor, false, inspectionWork);
     }
 
     private static JavaStructuralRewritePlan verifyWorkspace(Map<String, ICompilationUnit> units, Map<String, String> replacement,
             List<Invocation> expected, IProgressMonitor monitor, boolean undo) throws JavaModelException {
+        return verifyWorkspace(units, replacement, expected, monitor, undo, ignored -> { });
+    }
+
+    private static JavaStructuralRewritePlan verifyWorkspace(Map<String, ICompilationUnit> units, Map<String, String> replacement,
+            List<Invocation> expected, IProgressMonitor monitor, boolean undo, LongConsumer inspectionWork) throws JavaModelException {
+        Objects.requireNonNull(inspectionWork);
+        inspectionWork.accept(units.size());
+        for (String source : replacement.values()) inspectionWork.accept(source.length());
         var scope = Map.copyOf(units);
         var after = Map.copyOf(replacement);
         if (scope.isEmpty() || !scope.keySet().equals(after.keySet()) || new HashSet<>(scope.values()).size() != scope.size())
@@ -124,6 +150,7 @@ public final class JavaStructuralRewritePlan {
         var project = scope.values().iterator().next().getJavaProject();
         for (var other : project.getJavaModel().getJavaProjects()) {
             checkCancellation(monitor);
+            inspectionWork.accept(1);
             if (Arrays.asList(other.getRequiredProjectNames()).contains(project.getElementName()))
                 throw new IllegalArgumentException("STRUCTURAL_DEPENDENT_PROJECT: " + other.getElementName()); //$NON-NLS-1$
         }
@@ -133,7 +160,9 @@ public final class JavaStructuralRewritePlan {
             verifyPath(source.getKey());
             if (!source.getValue().exists() || source.getValue().hasUnsavedChanges() || !project.equals(source.getValue().getJavaProject()))
                 throw new IllegalArgumentException("STRUCTURAL_WORKSPACE_SCOPE_DIFFERS"); //$NON-NLS-1$
-            before.put(source.getKey(), source.getValue().getSource());
+            String text = source.getValue().getSource();
+            inspectionWork.accept(text.length());
+            before.put(source.getKey(), text);
         }
         // An unedited source can still lose a call or resolve to a different overload.
         var complete = new LinkedHashMap<>(scope);
@@ -142,6 +171,7 @@ public final class JavaStructuralRewritePlan {
         var primary = new HashSet<ICompilationUnit>();
         scope.values().forEach(unit -> primary.add(unit.getPrimary()));
         for (var fragment : project.getPackageFragments()) {
+            inspectionWork.accept(1);
             if (fragment.getKind() != IPackageFragmentRoot.K_SOURCE || !fragment.getJavaProject().equals(project)) continue;
             for (var unit : fragment.getCompilationUnits()) {
                 checkCancellation(monitor);
@@ -150,13 +180,14 @@ public final class JavaStructuralRewritePlan {
                     throw new IllegalArgumentException("STRUCTURAL_WORKSPACE_SCOPE_DIFFERS"); //$NON-NLS-1$
                 String key = unit.getPath().toPortableString();
                 String source = unit.getSource();
+                inspectionWork.accept(source.length());
                 complete.put(key, unit);
                 current.put(key, source);
                 edited.put(key, source);
             }
         }
-        var old = workspaceSnapshot(complete, current, monitor);
-        var changed = workspaceSnapshot(complete, edited, monitor);
+        var old = workspaceSnapshot(complete, current, monitor, inspectionWork);
+        var changed = workspaceSnapshot(complete, edited, monitor, inspectionWork);
         var calls = List.copyOf(expected);
         verifySnapshots(undo ? changed : old, undo ? old : changed, calls, monitor);
         for (var source : complete.entrySet()) {
@@ -170,11 +201,17 @@ public final class JavaStructuralRewritePlan {
     /** Attach an already verified proposal to a real project without accepting any replacement source. */
     public JavaStructuralRewritePlan rebindWorkspace(Map<String, ICompilationUnit> units, IProgressMonitor monitor)
             throws JavaModelException {
-        requireCurrentBinaries(binaries);
-        var workspace = verifyWorkspace(units, replacement, invocations, monitor);
+        return rebindWorkspace(units, monitor, ignored -> { });
+    }
+
+    /** Initial native preview can share the source consumer's remaining inspection account. */
+    public JavaStructuralRewritePlan rebindWorkspace(Map<String, ICompilationUnit> units, IProgressMonitor monitor,
+            LongConsumer inspectionWork) throws JavaModelException {
+        requireCurrentBinaries(binaries, monitor, inspectionWork);
+        var workspace = verifyWorkspace(units, replacement, invocations, monitor, inspectionWork);
         if (!original.equals(workspace.original))
             throw new IllegalArgumentException("STALE_STRUCTURAL_REWRITE"); //$NON-NLS-1$
-        requireCurrentBinaries(binaries);
+        requireCurrentBinaries(binaries, monitor, inspectionWork);
         return workspace;
     }
 
@@ -330,12 +367,13 @@ public final class JavaStructuralRewritePlan {
     }
 
     private static Snapshot workspaceSnapshot(Map<String, ICompilationUnit> scope, Map<String, String> sources,
-            IProgressMonitor monitor) throws JavaModelException {
+            IProgressMonitor monitor, LongConsumer inspectionWork) throws JavaModelException {
         var owner = new WorkingCopyOwner() { };
         var copies = new ArrayList<ICompilationUnit>();
         try {
             for (String name : sources.keySet().stream().sorted().toList()) {
                 checkCancellation(monitor);
+                inspectionWork.accept(sources.get(name).length());
                 var copy = scope.get(name).getPrimary().getWorkingCopy(owner, monitor);
                 copies.add(copy);
                 copy.getBuffer().setContents(sources.get(name));
@@ -349,6 +387,9 @@ public final class JavaStructuralRewritePlan {
             parser.createASTs(copies.toArray(ICompilationUnit[]::new), new String[0], new ASTRequestor() {
                 @Override public void acceptAST(ICompilationUnit unit, CompilationUnit ast) {
                     checkCancellation(monitor);
+                    ast.accept(new ASTVisitor() {
+                        @Override public void preVisit(ASTNode node) { inspectionWork.accept(1); checkCancellation(monitor); }
+                    });
                     for (var problem : ast.getProblems()) if (problem.isError())
                         errors.add("STRUCTURAL_JAVA_ERROR: " + unit.getElementName() //$NON-NLS-1$
                             + ":" + problem.getSourceLineNumber() + " " + problem.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$
@@ -517,11 +558,16 @@ public final class JavaStructuralRewritePlan {
     }
 
     private static void requireCurrentBinaries(List<BinaryInput> inputs) {
-        for (var original : inputs) if (!original.equals(binaryInput(original.root())))
+        requireCurrentBinaries(inputs, null, ignored -> { });
+    }
+
+    private static void requireCurrentBinaries(List<BinaryInput> inputs, IProgressMonitor monitor, LongConsumer inspectionWork) {
+        for (var original : inputs) if (!original.equals(binaryInput(original.root(), monitor, inspectionWork)))
             throw new IllegalArgumentException("STALE_STRUCTURAL_CLASSPATH"); //$NON-NLS-1$
     }
 
-    private static BinaryInput binaryInput(Path entry) {
+    private static BinaryInput binaryInput(Path entry, IProgressMonitor monitor, LongConsumer inspectionWork) {
+        checkCancellation(monitor);
         Path root = entry.toAbsolutePath().normalize();
         try {
             Path real = root.toRealPath();
@@ -530,14 +576,15 @@ public final class JavaStructuralRewritePlan {
             whole.update((byte)0);
             if (Files.isDirectory(real)) {
                 try (var files = Files.walk(real, FileVisitOption.FOLLOW_LINKS)) {
-                    for (var file : files.filter(Files::isRegularFile).sorted().toList()) {
+                    for (var file : files.peek(path -> { checkCancellation(monitor); inspectionWork.accept(1); })
+                            .filter(Files::isRegularFile).sorted().toList()) {
                         whole.update(real.relativize(file).toString().getBytes(StandardCharsets.UTF_8));
                         whole.update((byte)0);
-                        whole.update(fileDigest(file));
+                        whole.update(fileDigest(file, monitor, inspectionWork));
                     }
                 }
             } else {
-                whole.update(fileDigest(real));
+                whole.update(fileDigest(real, monitor, inspectionWork));
             }
             return new BinaryInput(root, HexFormat.of().formatHex(whole.digest()));
         } catch (IOException | UncheckedIOException unavailable) {
@@ -545,10 +592,15 @@ public final class JavaStructuralRewritePlan {
         }
     }
 
-    private static byte[] fileDigest(Path file) throws IOException {
+    private static byte[] fileDigest(Path file, IProgressMonitor monitor, LongConsumer inspectionWork) throws IOException {
         var digest = sha256();
         try (var src = new DigestInputStream(Files.newInputStream(file), digest)) {
-            src.transferTo(OutputStream.nullOutputStream());
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = src.read(buffer)) != -1) {
+                checkCancellation(monitor);
+                inspectionWork.accept(1L + (count + 63L) / 64L);
+            }
         }
         return digest.digest();
     }

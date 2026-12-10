@@ -7,12 +7,15 @@ package org.sandbox.jdt.internal.ui.fix;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
+import java.util.ArrayList;
 import org.eclipse.core.resources.ProjectScope;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.core.runtime.Status;
+import org.eclipse.core.runtime.ProgressMonitorWrapper;
 import org.eclipse.core.runtime.jobs.IJobChangeEvent;
 import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.core.runtime.jobs.JobChangeAdapter;
@@ -26,6 +29,7 @@ import org.eclipse.jdt.ui.text.java.IJavaCompletionProposal;
 import org.eclipse.jdt.ui.text.java.IProblemLocation;
 import org.eclipse.jdt.ui.text.java.IQuickAssistProcessor;
 import org.eclipse.jdt.ui.text.java.correction.CUCorrectionProposal;
+import org.eclipse.jdt.ui.text.java.correction.ChangeCorrectionProposal;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PlatformUI;
 import org.sandbox.jdt.internal.corext.fix.math.MathCleanUpOptions;
@@ -55,11 +59,16 @@ public final class MathematicalQuickAssist implements IQuickAssistProcessor {
    schedule(key,unit,source);
   }
   Analysis analysis=cached.analysis();
-  if(!analysis.changed() || !analysis.matches(source,key.compilerOptions())) return new IJavaCompletionProposal[0];
+  if(!analysis.matches(source,key.compilerOptions())) return new IJavaCompletionProposal[0];
+  var proposals=new ArrayList<IJavaCompletionProposal>();
+  cached.structural().ifPresent(change->proposals.add(new ChangeCorrectionProposal(change.getName(),change,55,null)));
   String label=MathematicalCleanUpCore.label(options);
   // Full binary verification belongs to the worker and the change's preview/apply guard.
-  MathematicalChange change=new MathematicalChange(label,unit,analysis,options,()->options(unit),cached.environment());
-  return new IJavaCompletionProposal[]{new CUCorrectionProposal(label,unit,change,50)};
+  if(analysis.changed()) {
+   MathematicalChange change=new MathematicalChange(label,unit,analysis,options,()->options(unit),cached.environment());
+   proposals.add(new CUCorrectionProposal(label,unit,change,50));
+  }
+  return proposals.toArray(IJavaCompletionProposal[]::new);
  }
  private void schedule(Key key,ICompilationUnit unit,String source) {
   Job previous=pending.get(key);
@@ -69,8 +78,12 @@ public final class MathematicalQuickAssist implements IQuickAssistProcessor {
   Job worker=new Job("Analyze mathematical selection") {
    @Override protected IStatus run(IProgressMonitor monitor) {
     try {
-     if(monitor.isCanceled()) return Status.CANCEL_STATUS;
-     MathematicalEnvironment.Snapshot environment=MathematicalEnvironment.capture(unit.getJavaProject(),monitor);
+     long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(key.options().timeoutSeconds());
+     IProgressMonitor bounded=new ProgressMonitorWrapper(monitor) {
+      @Override public boolean isCanceled() { return super.isCanceled() || Thread.currentThread().isInterrupted() || System.nanoTime()-deadline>=0; }
+     };
+     if(bounded.isCanceled()) return Status.CANCEL_STATUS;
+     MathematicalEnvironment.Snapshot environment=MathematicalEnvironment.capture(unit.getJavaProject(),bounded);
      synchronized(cache) {
       if(monitor.isCanceled()) return Status.CANCEL_STATUS;
       CachedAnalysis existing=cache.get(key);
@@ -79,19 +92,36 @@ public final class MathematicalQuickAssist implements IQuickAssistProcessor {
      }
      ASTParser parser=ASTParser.newParser(AST.getJLSLatest());
      parser.setSource(unit);parser.setProject(unit.getJavaProject());parser.setCompilerOptions(key.compilerOptions());parser.setResolveBindings(true);
-     CompilationUnit ast=(CompilationUnit)parser.createAST(monitor);
+     CompilationUnit ast=(CompilationUnit)parser.createAST(bounded);
      if(!source.equals(unit.getSource()) || !key.compilerOptions().equals(unit.getJavaProject().getOptions(true))) return stale();
-     Analysis analysis=MathematicalAnalysis.analyze(ast,source,key.options(),monitor,key.offset(),key.length());
+     MathCleanUpOptions ordinary=key.options();
+     Optional<MathematicalStructuralChange> structural=Optional.empty();
+     String structuralDiagnostic=""; //$NON-NLS-1$
+     if(key.options().mathematicalOptIn() && key.options().workBudget()>=4) {
+      long reserved=key.options().workBudget()/4;
+      var structuralOptions=new HashMap<>(key.options().toMap());
+      structuralOptions.put(MathCleanUpOptions.WORK_BUDGET,Long.toString(reserved));
+      var discovery=MathematicalStructuralDiscovery.discover(ast,source,unit,
+        MathCleanUpOptions.parse(structuralOptions,key.options().targetJava()),key.offset(),key.length(),bounded);
+      structural=discovery.change(); structuralDiagnostic=discovery.diagnostic();
+      structural.ifPresent(change->change.requireProfile(()->key.options().equals(options(unit))));
+      var ordinaryOptions=new HashMap<>(key.options().toMap());
+      ordinaryOptions.put(MathCleanUpOptions.WORK_BUDGET,Long.toString(key.options().workBudget()-reserved));
+      ordinary=MathCleanUpOptions.parse(ordinaryOptions,key.options().targetJava());
+     }
+     Analysis analysis=MathematicalAnalysis.analyze(ast,source,ordinary,bounded,key.offset(),key.length());
+     if(bounded.isCanceled()) return Status.CANCEL_STATUS;
      if(monitor.isCanceled()) return Status.CANCEL_STATUS;
-     if(!key.environment().equals(MathematicalEnvironment.captureStructure(unit.getJavaProject())) || !environment.matches(unit.getJavaProject(),monitor) || !analysis.matches(source,key.compilerOptions())
+     if(!key.environment().equals(MathematicalEnvironment.captureStructure(unit.getJavaProject())) || !environment.matches(unit.getJavaProject(),bounded) || !analysis.matches(source,key.compilerOptions())
        || !source.equals(unit.getSource()) || !key.compilerOptions().equals(unit.getJavaProject().getOptions(true))) return stale();
      synchronized(cache) {
-      if(monitor.isCanceled()) return Status.CANCEL_STATUS;
+      if(bounded.isCanceled()) return Status.CANCEL_STATUS;
       while(cache.size()>=8) cache.remove(cache.keySet().iterator().next());
-      cache.put(key,new CachedAnalysis(analysis,environment));
+      cache.put(key,new CachedAnalysis(analysis,environment,structural));
      }
      if(monitor.isCanceled()) return Status.CANCEL_STATUS;
-     showStatus(analysis.changed()?"Mathematics analysis complete. Invoke Quick Assist again to preview the verified change."
+     showStatus(analysis.changed() || structural.isPresent()?"Mathematics analysis complete. Invoke Quick Assist again to preview the verified change."
+       :!structuralDiagnostic.isEmpty()?structuralDiagnostic
        :analysis.diagnostics().stream().findFirst().map(item->item.code()+": "+item.message()).orElse("Mathematics analysis found no verified improvement."));
      return Status.OK_STATUS;
     } catch(OperationCanceledException cancelled) { return Status.CANCEL_STATUS;
@@ -127,7 +157,8 @@ public final class MathematicalQuickAssist implements IQuickAssistProcessor {
    int offset,int length,MathematicalEnvironment.Snapshot environment) {
   Key { compilerOptions=Map.copyOf(compilerOptions); }
  }
- record CachedAnalysis(Analysis analysis,MathematicalEnvironment.Snapshot environment) {
+ record CachedAnalysis(Analysis analysis,MathematicalEnvironment.Snapshot environment,Optional<MathematicalStructuralChange> structural) {
+  CachedAnalysis(Analysis analysis,MathematicalEnvironment.Snapshot environment) { this(analysis,environment,Optional.empty()); }
   boolean matches(MathematicalEnvironment.Snapshot current, String source, Map<String,String> compilerOptions) {
    // Initializer-only changes need not alter JDT signatures or the binding snapshot.
    return environment.equals(current) && analysis.matches(source,compilerOptions);

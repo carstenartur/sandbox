@@ -1,0 +1,115 @@
+{
+  "date": "2026-12-10",
+  "upstream": "https://github.com/bcgit/bc-java.git",
+  "upstream_commit": "156bb51e412b7a2d087282b0fd53c2122a2653ef",
+  "regelsuche_local_commit": "a228b733c54fe1e857452165db01707998e5c0bd",
+  "sandbox_primitive_commit": "9b11b513b3900793401ff50c3a06ba54e5763714",
+  "sandbox_consent_commit": "b00576e96468bc8bb0cab3fab1f52d34af870f43",
+  "sandbox_packing_commit": "90685fae3e76a319d2bf6ee4f40799b91a4db039",
+  "bc_polynomial_commit": "9696a529aa782aff821fd93fccd3276a6f196a6c",
+  "bc_reed_solomon_commit": "5d50df2c11b2d0fd394c0ae7c44f1729bb9a3a9b",
+  "java": "Eclipse Temurin 25.0.5+8-LTS",
+  "jmh": "1.37",
+  "reported_cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "source_target_release": "8",
+  "shamir_jmh": {
+    "forks": 3,
+    "warmup_iterations": 3,
+    "measurement_iterations": 5,
+    "iteration_ms": 300,
+    "profiler": "gc"
+  },
+  "hqc_jmh": {
+    "forks": 3,
+    "warmup_iterations": 3,
+    "measurement_iterations": 5,
+    "iteration_ms": 1000,
+    "profiler": "gc"
+  },
+  "functional_maven_suites": [
+    {
+      "name": "org.sandbox.jdt.internal.corext.fix.math.JavaComputedBytePackingTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "29.429"
+    },
+    {
+      "name": "org.sandbox.jdt.internal.corext.fix.math.MathCleanUpOptionsTest",
+      "tests": "18",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.115"
+    },
+    {
+      "name": "org.sandbox.jdt.internal.corext.fix.math.JavaByteFieldPowerTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.177"
+    },
+    {
+      "name": "org.sandbox.jdt.internal.corext.fix.math.JavaFieldInversionTest",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.309"
+    },
+    {
+      "name": "org.sandbox.math.qa.BouncyCastleComputedPackingCurrentTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "19.231"
+    },
+    {
+      "name": "org.sandbox.math.qa.BouncyCastleByteFieldCurrentTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "4.749"
+    }
+  ],
+  "bc_direct_junit_tests": 2,
+  "bc_existing_shamir_junit_tests": 14,
+  "bc_direct_compile": "--release 8 -Xlint:all,-options,-lossy-conversions -Werror (lossy-conversions is a pre-existing ReedSolomon compound-store warning)",
+  "interpretation": "All ten baseline/candidate complete-call confidence intervals overlap. No demonstrated end-to-end speedup; computed packing stays default-off and the BC patch is experimental.",
+  "sources": {
+    "org/bouncycastle/crypto/threshold/Polynomial.java": {
+      "original_sha256": "6d53a5280c286c73e499f3d2f6d3fa13d1f9d6e0b6b89e41a336bfe932dbdffe",
+      "generated_sha256": "63c83d08c9ec65065812726f7048e0c98d8959089bb1524a7209e76cd33d3f4c"
+    },
+    "org/bouncycastle/pqc/crypto/hqc/ReedSolomon.java": {
+      "original_sha256": "9204a93abfb32b90f9543ff23220750d42c3dc10b065f197e698e2abd4cb09a1",
+      "generated_sha256": "348747c0248e166afdc66bf3d4871f4f9c91715b33405ab8721e2aeb6c5d3048"
+    }
+  },
+  "files": {
+    "hqc-jmh.json.gz": {
+      "bytes": 11301,
+      "sha256": "1061347b112c2bad2337bdc79fa74fee0b4d304b282de53b7e5e0cdddea4351e"
+    },
+    "metrics.json": {
+      "bytes": 4764,
+      "sha256": "4590a732cd81bd8b6562924dd3d923fc85c56845c431c8db442fcb79d39d7fc6"
+    },
+    "polynomial.patch.gz": {
+      "bytes": 1234,
+      "sha256": "87e29376d989c470f0645a5fbf19c5cd1f4b453cc904a1c7dfc959bc93f8c255"
+    },
+    "reed-solomon.patch.gz": {
+      "bytes": 2508,
+      "sha256": "b9c7f78ed8eb46f5aa2c6a17d878bf673570694dc40e92f176c4ee581e3f6e39"
+    },
+    "shamir-jmh.json.gz": {
+      "bytes": 7692,
+      "sha256": "76450fb448c92af3cd092ad53d4df3614a5b6394092cd2ace1bc5cfe88264ab6"
+    }
+  }
+}

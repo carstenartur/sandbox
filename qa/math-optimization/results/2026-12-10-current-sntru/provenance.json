@@ -1,0 +1,64 @@
+{
+  "upstream": {
+    "repository": "https://github.com/bcgit/bc-java.git",
+    "ref": "refs/heads/main",
+    "commit": "156bb51e412b7a2d087282b0fd53c2122a2653ef",
+    "baseJar": {
+      "bytes": 4455617,
+      "sha256": "afadc449f841e3acd13040f7dd4d56ae56dafa5dac1127295261026e5793eac4"
+    }
+  },
+  "localBcCommit": "cad25cf133b03f44239209dced980edcbe911dd0",
+  "sandboxQualificationCommit": "b12dd325a904f27fab561cce0a5a55cee253b23c",
+  "mavenQualification": {
+    "exitCode": 0,
+    "test": "JavaCurrentSntruCandidateTest",
+    "receipt": {
+      "upstream": "156bb51e412b7a2d087282b0fd53c2122a2653ef",
+      "binary.sha256": "afadc449f841e3acd13040f7dd4d56ae56dafa5dac1127295261026e5793eac4",
+      "patch.sha256": "d12affbed24d1bb7ad8f25d98be55d8477cb7ff9d44c6d7478aa1f2df0abeb92",
+      "source.Utils.sha256": "79b35cd2591144c78ff644dd2d2d889412a99641d8f63fb999244d5482b2dc24",
+      "source.SNTRUPrimeKEMGenerator.sha256": "6b319718fb1746b8ea820081b82ebce70b2767bed30c73c1e71456eeab434aaf",
+      "tests": "6",
+      "parameters": "6",
+      "completeKemCases": "12",
+      "tamperedCases": "36",
+      "throwPositions": "30",
+      "borrowedEncodingCases": "6",
+      "frameCounterexamples": "6",
+      "selection": "rejected-unconditional-policy",
+      "automatic.eligibility": "not-proved",
+      "class.org/bouncycastle/crypto/digests/SHA512StateDependencyTest$1.class.sha256": "4963ca6059b46ea1c6c4cf319260efb55753acbc3caec9eaba872efb52dbc5c4",
+      "class.org/bouncycastle/crypto/digests/SHA512StateDependencyTest.class.sha256": "53d95e4b89d9fe93d55e0a4d770a830aaeca4cceb358c998f3b963f21464dbc0",
+      "class.org/bouncycastle/pqc/crypto/ntruprime/PrivateHashInputTest$1.class.sha256": "6b348b7c83fa494e064f97d3a7a57db2f15338936d84203f0b9372f4207e2ec6",
+      "class.org/bouncycastle/pqc/crypto/ntruprime/PrivateHashInputTest$2.class.sha256": "c9fe1dbc438b459707378f74fb3eef773c5515add937ec79e69984e1bf9adf29",
+      "class.org/bouncycastle/pqc/crypto/ntruprime/PrivateHashInputTest$3.class.sha256": "cc6785873d487d69895a3ec2369f541165b7ba8e640b2aceefd8299a7568eec7",
+      "class.org/bouncycastle/pqc/crypto/ntruprime/PrivateHashInputTest$4.class.sha256": "7a439b84e8389d67a9f7ea3cafcee221d624fb7688ae000f240a6bfde1a8b093",
+      "class.org/bouncycastle/pqc/crypto/ntruprime/PrivateHashInputTest.class.sha256": "6172d2beb1d1ebba17eeb95e2a99712aed34182a4ef8e84add7dfd3eeb0b13c5",
+      "class.org/bouncycastle/pqc/crypto/ntruprime/SNTRUPrimeKEMGenerator.class.sha256": "f99d30c2d7eee03468e8f4d6dfc62b81d956b805865a2b2253f38cc035e27e91",
+      "class.org/bouncycastle/pqc/crypto/ntruprime/SNTRUPrivateInputKEMTest$1.class.sha256": "b851836aa16e236c2cc12c7cad913a887336953223470cd6cf350c03e38b4047",
+      "class.org/bouncycastle/pqc/crypto/ntruprime/SNTRUPrivateInputKEMTest$FixedRandom.class.sha256": "3a28d8b30011eedc7e917b891e45b1b91b88e62b1196e5dc66d0fc8bd6d8c8b1",
+      "class.org/bouncycastle/pqc/crypto/ntruprime/SNTRUPrivateInputKEMTest.class.sha256": "426e7017a30b183c845d5440680014124b029741bf3e5cf94ba423a8bc80ea9a",
+      "class.org/bouncycastle/pqc/crypto/ntruprime/Utils.class.sha256": "d112cc1fda658f02874c4f699a02ec640d77533167c2e1f852f47cd5f4c6af9b"
+    },
+    "log": {
+      "bytes": 310,
+      "sha256": "6c35f7cb2a9bbbe1ca9d0c8fc3a1b5fd9d11ce83ac08e2b0b29d0c67145bd06c"
+    }
+  },
+  "bridgeSource": {
+    "bytes": 8421,
+    "sha256": "e63541c0c973b472e0beaa03995d1615643e8e78cac79afb6c9c7bf1996848fb"
+  },
+  "environment": {
+    "jmhVersion": "1.37",
+    "jdkVersion": "25.0.5",
+    "vmName": "OpenJDK 64-Bit Server VM",
+    "vmVersion": "25.0.5+8-LTS",
+    "forks": 2,
+    "warmupIterations": 3,
+    "warmupTime": "500 ms",
+    "measurementIterations": 5,
+    "measurementTime": "500 ms"
+  }
+}

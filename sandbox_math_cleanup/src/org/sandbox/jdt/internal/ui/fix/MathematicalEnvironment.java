@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.LongConsumer;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
@@ -89,62 +90,74 @@ final class MathematicalEnvironment {
  static Snapshot capture(IJavaProject project,IProgressMonitor monitor) throws CoreException {
   return capture(project,true,monitor);
  }
+ /** Background structural inspection debits its provider's existing work/deadline account. */
+ static Snapshot capture(IJavaProject project,IProgressMonitor monitor,LongConsumer inspectionWork) throws CoreException {
+  return capture(project,true,monitor,inspectionWork);
+ }
  /** Foreground cache key only; full binary freshness remains a worker/apply guard. */
  static Snapshot captureStructure(IJavaProject project) throws CoreException {
   return capture(project,false,null);
  }
  private static Snapshot capture(IJavaProject project,boolean binaryContents,IProgressMonitor monitor) throws CoreException {
+  return capture(project,binaryContents,monitor,ignored->{ });
+ }
+ private static Snapshot capture(IJavaProject project,boolean binaryContents,IProgressMonitor monitor,LongConsumer inspectionWork) throws CoreException {
   cancelled(monitor);
+  inspectionWork.accept(1);
   start();
   StringBuilder content=new StringBuilder();
   Map<String,Long> revisions=new HashMap<>();
-  appendProject(project,content,new HashSet<>(),revisions,binaryContents,monitor);
+  appendProject(project,content,new HashSet<>(),revisions,binaryContents,monitor,inspectionWork);
   cancelled(monitor);
   return new Snapshot(digest(content.toString()),Map.copyOf(revisions));
  }
- private static void appendProject(IJavaProject project,StringBuilder content,Set<String> visited,Map<String,Long> revisions,boolean binaryContents,IProgressMonitor monitor) throws CoreException {
+ private static void appendProject(IJavaProject project,StringBuilder content,Set<String> visited,Map<String,Long> revisions,boolean binaryContents,IProgressMonitor monitor,LongConsumer inspectionWork) throws CoreException {
   cancelled(monitor);
+  inspectionWork.accept(1);
   String handle=project.getHandleIdentifier();
   if(!visited.add(handle)) return;
   revisions.put(handle,REVISIONS.getOrDefault(handle,0L));
   append(content,handle);append(content,Boolean.toString(project.exists()));
   append(content,digestOptions(project.getOptions(true)));
   append(content,project.getOutputLocation().toPortableString());
-  for(IClasspathEntry entry:project.getRawClasspath()) { cancelled(monitor);append(content,"raw");appendEntry(entry,content,binaryContents,monitor); }
+  for(IClasspathEntry entry:project.getRawClasspath()) { cancelled(monitor);append(content,"raw");appendEntry(entry,content,binaryContents,monitor,inspectionWork); }
   cancelled(monitor);
   for(IClasspathEntry entry:project.getResolvedClasspath(true)) {
-   cancelled(monitor);append(content,"resolved");appendEntry(entry,content,binaryContents,monitor);
+   cancelled(monitor);append(content,"resolved");appendEntry(entry,content,binaryContents,monitor,inspectionWork);
    if(entry.getEntryKind()==IClasspathEntry.CPE_PROJECT) {
     IJavaProject dependency=JavaCore.create(ResourcesPlugin.getWorkspace().getRoot().getProject(entry.getPath().lastSegment()));
-    if(dependency.exists()) appendProject(dependency,content,visited,revisions,binaryContents,monitor);
+    if(dependency.exists()) appendProject(dependency,content,visited,revisions,binaryContents,monitor,inspectionWork);
    }
   }
  }
- private static void appendEntry(IClasspathEntry entry,StringBuilder content,boolean binaryContents,IProgressMonitor monitor) throws CoreException {
+ private static void appendEntry(IClasspathEntry entry,StringBuilder content,boolean binaryContents,IProgressMonitor monitor,LongConsumer inspectionWork) throws CoreException {
+  inspectionWork.accept(1);
   append(content,entry.toString());
   if(!binaryContents || entry.getEntryKind()!=IClasspathEntry.CPE_LIBRARY) return;
   IResource resource=ResourcesPlugin.getWorkspace().getRoot().findMember(entry.getPath());
   Path path=resource!=null && resource.getLocation()!=null ? resource.getLocation().toFile().toPath() : entry.getPath().toFile().toPath();
   append(content,path.toAbsolutePath().normalize().toString());
   try {
-   append(content,classpathFingerprint(entry,path,monitor));
+   append(content,classpathFingerprint(entry,path,monitor,inspectionWork));
   } catch(OperationCanceledException cancelled) { throw cancelled;
   } catch(IOException | RuntimeException unavailable) { throw new CoreException(Status.error("Cannot verify classpath contents: "+path,unavailable)); }
  }
- private static String classpathFingerprint(IClasspathEntry entry,Path path,IProgressMonitor monitor) throws IOException {
+ private static String classpathFingerprint(IClasspathEntry entry,Path path,IProgressMonitor monitor,LongConsumer inspectionWork) throws IOException {
+  inspectionWork.accept(1);
   if(entry.getReferencingEntry()!=null) {
    // JDT expands a JAR's MANIFEST Class-Path even when a referenced binary is
    // absent. Raw classpath entries never have a referencing entry and remain strict.
    cancelled(monitor);
    try { Files.readAttributes(path,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS); }
-   catch(NoSuchFileException absent) { return absentManifestFingerprint(path,monitor); }
+   catch(NoSuchFileException absent) { return absentManifestFingerprint(path,monitor,inspectionWork); }
   }
-  return binaryFingerprint(path,monitor);
+  return binaryFingerprint(path,monitor,inspectionWork);
  }
- private static String absentManifestFingerprint(Path path,IProgressMonitor monitor) throws IOException {
+ private static String absentManifestFingerprint(Path path,IProgressMonitor monitor,LongConsumer inspectionWork) throws IOException {
   Path absolute=path.toAbsolutePath(),current=absolute.getRoot();
   for(Path segment:absolute) {
    cancelled(monitor);
+   inspectionWork.accept(1);
    current=current.resolve(segment);
    BasicFileAttributes attributes;
    try { attributes=Files.readAttributes(current,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS); }
@@ -163,37 +176,41 @@ final class MathematicalEnvironment {
   return binaryFingerprint(path,null);
  }
  static String binaryFingerprint(Path path,IProgressMonitor monitor) throws IOException {
+  return binaryFingerprint(path,monitor,ignored->{ });
+ }
+ static String binaryFingerprint(Path path,IProgressMonitor monitor,LongConsumer inspectionWork) throws IOException {
   cancelled(monitor);
+  inspectionWork.accept(1);
   if(Files.isSymbolicLink(path)) throw new IOException("Symbolic classpath roots cannot be verified: "+path);
   BasicFileAttributes attributes=Files.readAttributes(path,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
-  if(attributes.isRegularFile()) return fileFingerprint(path,monitor);
+  if(attributes.isRegularFile()) return fileFingerprint(path,monitor,inspectionWork);
   if(!attributes.isDirectory()) throw new IOException("Unsupported classpath entry: "+path);
   StringBuilder content=new StringBuilder();
-  List<Path> entries=directoryEntries(path,monitor);
+  List<Path> entries=directoryEntries(path,monitor,inspectionWork);
   for(Path entry:entries) {
    cancelled(monitor);
    BasicFileAttributes item=Files.readAttributes(entry,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
    if(item.isSymbolicLink() || !(item.isDirectory() || item.isRegularFile())) throw new IOException("Unsupported binary entry: "+entry);
    append(content,path.relativize(entry).toString().replace(java.io.File.separatorChar,'/'));
-   append(content,item.isDirectory()?"directory":fileFingerprint(entry,monitor));
+   append(content,item.isDirectory()?"directory":fileFingerprint(entry,monitor,inspectionWork));
   }
-  if(!entries.equals(directoryEntries(path,monitor))) throw new IOException("Classpath directory changed during verification: "+path);
+  if(!entries.equals(directoryEntries(path,monitor,inspectionWork))) throw new IOException("Classpath directory changed during verification: "+path);
   cancelled(monitor);
   return digest(content.toString());
  }
- private static List<Path> directoryEntries(Path root,IProgressMonitor monitor) throws IOException {
+ private static List<Path> directoryEntries(Path root,IProgressMonitor monitor,LongConsumer inspectionWork) throws IOException {
   cancelled(monitor);
-  try(var paths=Files.walk(root)) { return paths.peek(path->cancelled(monitor)).filter(path->!path.equals(root)).sorted(java.util.Comparator.comparing(path->{cancelled(monitor);return root.relativize(path).toString();})).toList(); }
+  try(var paths=Files.walk(root)) { return paths.peek(path->{cancelled(monitor);inspectionWork.accept(1);}).filter(path->!path.equals(root)).sorted(java.util.Comparator.comparing(path->{cancelled(monitor);String relative=root.relativize(path).toString();inspectionWork.accept(1L+(relative.length()+63L)/64L);return relative;})).toList(); }
   catch(java.io.UncheckedIOException failure) { throw failure.getCause(); }
  }
- private static String fileFingerprint(Path path,IProgressMonitor monitor) throws IOException {
+ private static String fileFingerprint(Path path,IProgressMonitor monitor,LongConsumer inspectionWork) throws IOException {
   cancelled(monitor);
   BasicFileAttributes before=Files.readAttributes(path,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
   if(!before.isRegularFile()) throw new IOException("Not a regular binary file: "+path);
   try {
    MessageDigest hash=MessageDigest.getInstance("SHA-256");
    try(var input=Files.newInputStream(path,LinkOption.NOFOLLOW_LINKS)) {
-    byte[] buffer=new byte[65536];for(;;) { cancelled(monitor);int count=input.read(buffer);cancelled(monitor);if(count==-1)break;hash.update(buffer,0,count); }
+    byte[] buffer=new byte[65536];for(;;) { cancelled(monitor);inspectionWork.accept(0);int count=input.read(buffer);cancelled(monitor);if(count==-1)break;inspectionWork.accept(1L+(count+63L)/64L);hash.update(buffer,0,count); }
    }
    BasicFileAttributes after=Files.readAttributes(path,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
    if(!after.isRegularFile() || before.size()!=after.size() || !before.lastModifiedTime().equals(after.lastModifiedTime())
@@ -222,6 +239,9 @@ final class MathematicalEnvironment {
   }
   boolean matches(IJavaProject project,IProgressMonitor monitor) {
    try { return equals(capture(project,monitor)); } catch(CoreException unavailable) { return false; }
+  }
+  boolean matches(IJavaProject project,IProgressMonitor monitor,LongConsumer inspectionWork) {
+   try { return equals(capture(project,monitor,inspectionWork)); } catch(CoreException unavailable) { return false; }
   }
  }
 }

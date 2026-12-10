@@ -9,6 +9,13 @@ final class JavaFixedPowerSource {
     private JavaFixedPowerSource(){ }
     record Loop(IMethodBinding power,IMethodBinding multiplication,IMethodBinding square,IVariableBinding identity,String sourceFingerprint) { }
     static Loop recognize(CompilationUnit ast,IMethodBinding power,JavaValueSourceSummary.Work work) {
+        return recognize(ast,power,work,true);
+    }
+    /** Ordered specialization keeps every call, so freshness and field laws are unnecessary. */
+    static Loop recognizeOrdered(CompilationUnit ast,IMethodBinding power,JavaValueSourceSummary.Work work) {
+        return recognize(ast,power,work,false);
+    }
+    private static Loop recognize(CompilationUnit ast,IMethodBinding power,JavaValueSourceSummary.Work work,boolean fresh) {
         work.charge(1);
         if(power==null || power.isRecovered() || power.isConstructor() || power.isGenericMethod() || power.isVarargs()
             || Modifier.isStatic(power.getModifiers()) || Modifier.isNative(power.getModifiers()) || Modifier.isSynchronized(power.getModifiers())
@@ -49,7 +56,7 @@ final class JavaFixedPowerSource {
             || !(statements.get(offset+3) instanceof ReturnStatement returned) || !same(returned.getExpression(),result.resolveBinding()))throw unavailable();
         var mul=multiply.resolveMethodBinding();var sq=square.resolveMethodBinding();
         if(!operation(mul,power.getDeclaringClass(),1) || !operation(sq,power.getDeclaringClass(),0))throw unavailable();
-        requireFresh(ast,mul,work);requireFresh(ast,sq,work);
+        if(fresh){requireFresh(ast,mul,work);requireFresh(ast,sq,work);}
         work.charge(definition.source().length());
         return new Loop(power,mul,sq,identity,JavaComputationTask.hash(definition.source()+JavaSourceContext.receipts(ast)));
     }
