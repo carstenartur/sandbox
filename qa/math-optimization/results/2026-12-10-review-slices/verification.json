@@ -1,0 +1,967 @@
+{
+  "schema": "sandbox-review-slices/v1",
+  "recorded_date": "2026-12-10",
+  "scope": "Published branch checkpoint and retained headless focus evidence. No new JVM, remote check, native UI run, full-reference qualification, or mergeability claim is made by this archive.",
+  "reference_before_test_port": {
+    "commit": "f937212c3413bd0fe94589f59bc408ff51d44c0d",
+    "tree": "f1fb90babe3c24fb7c38e2193d2261276235a517"
+  },
+  "reference_test_port": {
+    "commit": "ce8cf28b8a5dea1eb8f076e6090c3d465d8d815a",
+    "tree": "ba90e947a8a7b1a001b823ebeadd3b22bb2e7ca8",
+    "files": 4,
+    "added_lines": 102,
+    "removed_lines": 0,
+    "new_test_methods": 5,
+    "production_files_changed": false,
+    "all_existing_test_lines_preserved": true,
+    "java_value_denominator_combination_tests_unchanged": true,
+    "tests_executed_on_this_reference": false,
+    "files_from_isolated_slices": [
+      {
+        "file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/corext/fix/math/JavaScalarAccumulatorTest.java",
+        "source_commit": "60fb838266f9c0625cae8e08c2941adbbe428a77",
+        "git_blob": "76905205dfa63cd46f10dec335a8afed9147ee97",
+        "added_lines": 20,
+        "removed_lines": 0
+      },
+      {
+        "file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/corext/fix/math/JavaByteFieldPowerTest.java",
+        "source_commit": "40c5a3feecea9bcaca0ec9b5a1dfce2b95987b7d",
+        "git_blob": "bd851d68e7019db79ea8ddd4edc956b61a4d3e2f",
+        "added_lines": 14,
+        "removed_lines": 0
+      },
+      {
+        "file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/corext/fix/math/JavaComputedBytePackingTest.java",
+        "source_commit": "c893f94785b4260e489fbc355126eb483ceb1885",
+        "git_blob": "90378e29905e11691c5e7c1b0edd40b427d1f553",
+        "added_lines": 45,
+        "removed_lines": 0
+      },
+      {
+        "file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/corext/fix/math/JavaImmutableValueTest.java",
+        "source_commit": "4e173c819a3d8c60b73d2c35d82d9587128e4791",
+        "git_blob": "3200aaa5571aa27adbfb9f21466b60451071d8b7",
+        "added_lines": 23,
+        "removed_lines": 0
+      }
+    ]
+  },
+  "publication_snapshot": {
+    "file": "published-slices.json",
+    "sha256": "24b9bc862cff918e7bbe1ac4d3ae4f900ca087570c6a68e60fc4f1260fa7547a",
+    "source": "/workspace/scratch/54920f47b396/publish/published-slices.json",
+    "slice_count": 10,
+    "provenance": "Publishing agent supplied exact hosted commit/tree/parent mapping. All ten local trees were checked against this mapping. Hosted commit objects are not present locally; no fresh remote retrieval was performed."
+  },
+  "environment": {
+    "java": "Temurin 25.0.5+8",
+    "maven": "3.9.16",
+    "java_release": 25,
+    "compiler_arguments": [
+      "-Xlint:all",
+      "-Werror"
+    ],
+    "fail_on_warning": true,
+    "outer_timeout_seconds": 300,
+    "maven_heap": "-Xmx768m",
+    "surefire_heap": "-Xmx768m",
+    "runner": "/workspace/scratch/946b115cffd4/runtime/mvn-task",
+    "BC_M2_REPO": "/workspace/scratch/946b115cffd4/runtime/m2-sdk-general-1",
+    "JAVA_TOOL_OPTIONS": "-Djava.io.tmpdir=/workspace/scratch/946b115cffd4/runtime/generality-tmp",
+    "maven_arguments": [
+      "-o",
+      "-f",
+      "qa/math-optimization/pom.xml",
+      "-Dtest=<selector>",
+      "test"
+    ],
+    "native_ui_tests_executed": false
+  },
+  "slices": [
+    {
+      "id": "sandbox-pin",
+      "scope": "SDK receipt",
+      "branch": "chore/pin-general-optimization-sdk-20261210",
+      "published_commit": "8668dfb59abe6d2c11099b681a94e7bda9f11dd8",
+      "published_parent": "071f6711e3b60d9e163baf8c5edb74c224b9eb86",
+      "published_tree_from_snapshot": "0cce46e4066da5d5d96e5b4f03b1147a3df0d4a5",
+      "local_commit": "45b246c88f7b30f0c7e33f89d150275001214153",
+      "local_tree_checked": "0cce46e4066da5d5d96e5b4f03b1147a3df0d4a5",
+      "trees_match": true,
+      "prerequisites": [
+        "checked-plans-pr-2064",
+        "source-relative-ranking-pr-2065"
+      ],
+      "run_ids": [],
+      "not_executed_or_not_enabled": [
+        "SDK byte audit and linked historical SDK builds only"
+      ]
+    },
+    {
+      "id": "sandbox-budget",
+      "scope": "Shared structural replay budget",
+      "branch": "fix/shared-structural-replay-budget-20261210",
+      "published_commit": "85f3e7f993cca8cfa607a9ff1449bb4bdc3bb87b",
+      "published_parent": "8668dfb59abe6d2c11099b681a94e7bda9f11dd8",
+      "published_tree_from_snapshot": "305429b0b2c227f2bf02c6fde46f1af9ae4b582a",
+      "local_commit": "2ef0f220efa2f43dec2dbffca708bd198860b825",
+      "local_tree_checked": "305429b0b2c227f2bf02c6fde46f1af9ae4b582a",
+      "trees_match": true,
+      "prerequisites": [
+        "sandbox-pin"
+      ],
+      "run_ids": [
+        "budget-focus"
+      ],
+      "not_executed_or_not_enabled": [
+        "MathematicalEnvironmentTest; native LTK structural Apply/Redo"
+      ]
+    },
+    {
+      "id": "sandbox-effect",
+      "scope": "Effect-preserving byte reuse",
+      "branch": "feature/effect-preserving-byte-reuse-20261210",
+      "published_commit": "66426ac89d8a09a8173300fa9f844a58b2769b88",
+      "published_parent": "85f3e7f993cca8cfa607a9ff1449bb4bdc3bb87b",
+      "published_tree_from_snapshot": "3e76bb0f2c6f32977dc38a081a15e521bd46d2ec",
+      "local_commit": "5d2ecd4a8147748220bafefc3f639ff02af4c13d",
+      "local_tree_checked": "3e76bb0f2c6f32977dc38a081a15e521bd46d2ec",
+      "trees_match": true,
+      "prerequisites": [
+        "sandbox-budget"
+      ],
+      "run_ids": [
+        "effect-focus"
+      ],
+      "not_executed_or_not_enabled": [
+        "MathematicalEffectReuseAssistTest; MathematicalQuickAssistTest; native workbench"
+      ]
+    },
+    {
+      "id": "sandbox-power",
+      "scope": "Ordered public powers",
+      "branch": "feature/ordered-public-power-20261210",
+      "published_commit": "13e61216e233724a5da9cb3a18b9dd5d2c1257ac",
+      "published_parent": "8668dfb59abe6d2c11099b681a94e7bda9f11dd8",
+      "published_tree_from_snapshot": "891b6c02cf1e0ef22c0f5555e625dcd99c68c0ef",
+      "local_commit": "db76ee9490645f56b999a35869c778d35518bee7",
+      "local_tree_checked": "891b6c02cf1e0ef22c0f5555e625dcd99c68c0ef",
+      "trees_match": true,
+      "prerequisites": [
+        "sandbox-pin"
+      ],
+      "run_ids": [
+        "ordered-power-focus"
+      ],
+      "not_executed_or_not_enabled": [
+        "Native cleanup/preview/apply/undo integration"
+      ]
+    },
+    {
+      "id": "sandbox-barrett",
+      "scope": "Source-proved Barrett kernels",
+      "branch": "feature/source-proved-barrett-kernels",
+      "published_commit": "ea50f9a0f426a5a5f4c775931b4a7fb496d0080c",
+      "published_parent": "8668dfb59abe6d2c11099b681a94e7bda9f11dd8",
+      "published_tree_from_snapshot": "936029cca623b0135298d35df601d15879a582df",
+      "local_commit": "4e173c819a3d8c60b73d2c35d82d9587128e4791",
+      "local_tree_checked": "936029cca623b0135298d35df601d15879a582df",
+      "trees_match": true,
+      "prerequisites": [
+        "sandbox-pin"
+      ],
+      "run_ids": [
+        "barrett-focus"
+      ],
+      "not_executed_or_not_enabled": [
+        "Native cleanup/preview/apply/undo integration"
+      ]
+    },
+    {
+      "id": "sandbox-scalar",
+      "scope": "Scalar accumulator plans",
+      "branch": "feature/scalar-accumulator-plans-20261210",
+      "published_commit": "f5635181dd5a1ae3f158b4aeb92afb3791859e77",
+      "published_parent": "85f3e7f993cca8cfa607a9ff1449bb4bdc3bb87b",
+      "published_tree_from_snapshot": "532004a93b876ffc940dfcf6274224afa2a6c679",
+      "local_commit": "60fb838266f9c0625cae8e08c2941adbbe428a77",
+      "local_tree_checked": "532004a93b876ffc940dfcf6274224afa2a6c679",
+      "trees_match": true,
+      "prerequisites": [
+        "sandbox-budget"
+      ],
+      "run_ids": [
+        "scalar-focus"
+      ],
+      "not_executed_or_not_enabled": [
+        "Explicit caller contract; no automatic native UI admission added"
+      ]
+    },
+    {
+      "id": "sandbox-quadratic",
+      "scope": "Source-proved quadratic denominators",
+      "branch": "feature/source-proved-quadratic-denominators",
+      "published_commit": "98f34c388f93253bd0a86f8bef848de525b166de",
+      "published_parent": "4f24dc8eb592ea56592b3f91d4822190ee29bd0f",
+      "published_tree_from_snapshot": "3ab63a449bd6e72f070b770d9bc387adda35cc02",
+      "local_commit": "b99cb660a5b615ff21bd0f582f2583f9e64e31e4",
+      "local_tree_checked": "3ab63a449bd6e72f070b770d9bc387adda35cc02",
+      "trees_match": true,
+      "prerequisites": [
+        "sandbox-pin",
+        "strict-contract-metadata"
+      ],
+      "run_ids": [
+        "quadratic-focus"
+      ],
+      "not_executed_or_not_enabled": [
+        "Native coordinated UI/apply/undo; upstream BC test explicitly skipped"
+      ]
+    },
+    {
+      "id": "sandbox-scratch",
+      "scope": "Private scratch workspaces",
+      "branch": "feature/private-scratch-workspaces-20261210",
+      "published_commit": "87a7d00d842877820523a9e622175b07b27fcba8",
+      "published_parent": "b1fe7c7334ee16e004cdd0f8c01431227efb204f",
+      "published_tree_from_snapshot": "51b7f3743a2368bfbe2028016e39b8cb86073f2c",
+      "local_commit": "4609a81cecb92fb241e81f729940088b9f8a6421",
+      "local_tree_checked": "51b7f3743a2368bfbe2028016e39b8cb86073f2c",
+      "trees_match": true,
+      "prerequisites": [
+        "sandbox-effect"
+      ],
+      "run_ids": [
+        "scratch-linked-history"
+      ],
+      "not_executed_or_not_enabled": [
+        "MathematicalScratchAssistTest; native workbench"
+      ]
+    },
+    {
+      "id": "sandbox-byte-powers",
+      "scope": "Generic byte-field powers",
+      "branch": "feature/generic-byte-field-powers-20261210",
+      "published_commit": "82dc3074ad092bfb4b88d5bfa3512ba2a269d7b6",
+      "published_parent": "8668dfb59abe6d2c11099b681a94e7bda9f11dd8",
+      "published_tree_from_snapshot": "b03a8a25cc87f73f47baa9933c8a3e86b9e1bfda",
+      "local_commit": "40c5a3feecea9bcaca0ec9b5a1dfce2b95987b7d",
+      "local_tree_checked": "b03a8a25cc87f73f47baa9933c8a3e86b9e1bfda",
+      "trees_match": true,
+      "prerequisites": [
+        "sandbox-pin"
+      ],
+      "run_ids": [
+        "byte-power-focus"
+      ],
+      "not_executed_or_not_enabled": [
+        "Native cleanup/preview/apply/undo integration"
+      ]
+    },
+    {
+      "id": "sandbox-computed-packing",
+      "scope": "Computed byte packing",
+      "branch": "feature/computed-byte-packing-20261210",
+      "published_commit": "a0507e15fa1c4367834ca288e2eb420014ef86b8",
+      "published_parent": "82dc3074ad092bfb4b88d5bfa3512ba2a269d7b6",
+      "published_tree_from_snapshot": "45efa7788c1f0f5796eb118ed2f675e944995579",
+      "local_commit": "c893f94785b4260e489fbc355126eb483ceb1885",
+      "local_tree_checked": "45efa7788c1f0f5796eb118ed2f675e944995579",
+      "trees_match": true,
+      "prerequisites": [
+        "sandbox-byte-powers"
+      ],
+      "run_ids": [
+        "packing-initial",
+        "packing-diagnostic",
+        "packing-fixed"
+      ],
+      "not_executed_or_not_enabled": [
+        "MathematicalOptionsInitializerTest; native preferences/cleanup/apply/undo"
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "id": "budget-focus",
+      "slice": "sandbox-budget",
+      "local_source_commit": "2ef0f220efa2f43dec2dbffca708bd198860b825",
+      "local_source_tree": "305429b0b2c227f2bf02c6fde46f1af9ae4b582a",
+      "source_binding": "Exact local feature commit was checked out for this run.",
+      "selector": "JavaStructuralRewritePlanTest",
+      "maven_result": "SUCCESS",
+      "counts": {
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "finished_at_from_log": "2026-12-10T19:03:31+01:00",
+      "maven_total_time_from_log": "18.892 s",
+      "log": {
+        "file": "logs/sandbox-structural-budget-focused.log.gz",
+        "sha256_uncompressed": "2bd093225feac1e99009273b4c90f0d9d73722f7057c9eefd9ccdbd6ff63dee0",
+        "sha256_gzip": "5a035a264f75dfe389a902db867d2e28d658fd203c22a6f37a8f04b396a007e6"
+      },
+      "original_xml": [
+        {
+          "file": "xml/budget-focus/TEST-org.sandbox.jdt.internal.corext.fix.math.JavaStructuralRewritePlanTest.xml.gz",
+          "sha256_uncompressed": "a9cbaf41711d424f591cb8ed286a90fca844addf61434673a5ffe50fe789e2db",
+          "sha256_gzip": "061055fa47499e70bc228486f14be5a973db8b00d30b09e70446a239214fb93d",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.JavaStructuralRewritePlanTest",
+          "counts": {
+            "tests": 11,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "effect-focus",
+      "slice": "sandbox-effect",
+      "local_source_commit": "5d2ecd4a8147748220bafefc3f639ff02af4c13d",
+      "local_source_tree": "3e76bb0f2c6f32977dc38a081a15e521bd46d2ec",
+      "source_binding": "Exact local feature commit was checked out for this run.",
+      "selector": "JavaEffectPreservingReuseTest,JavaStructuralRewritePlanTest",
+      "maven_result": "SUCCESS",
+      "counts": {
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "finished_at_from_log": "2026-12-10T19:09:24+01:00",
+      "maven_total_time_from_log": "21.130 s",
+      "log": {
+        "file": "logs/sandbox-effect-reuse-focused.log.gz",
+        "sha256_uncompressed": "6462d3fa32e0d4d495e8bc8c39f18732ea9933b628cec960c9bffa6704f4f0f5",
+        "sha256_gzip": "2c32259c90c813a848f5a481285bed3819327ca8197e254e3b975d84dad9506a"
+      },
+      "original_xml": [
+        {
+          "file": "xml/effect-focus/TEST-org.sandbox.jdt.internal.corext.fix.math.JavaEffectPreservingReuseTest.xml.gz",
+          "sha256_uncompressed": "788b5f75da982fbf4331d2f5ce91d471c37c47ecd82924089a70f938e8c8d2fa",
+          "sha256_gzip": "472da560b645d0b27df0d515e7840288609fb73c8a9a710d42e48f80aa323022",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.JavaEffectPreservingReuseTest",
+          "counts": {
+            "tests": 8,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "file": "xml/effect-focus/TEST-org.sandbox.jdt.internal.corext.fix.math.JavaStructuralRewritePlanTest.xml.gz",
+          "sha256_uncompressed": "c3a2bcad08816933772ea9356ab12b3d27cffd37ece7b9720b01ea44ee6658ec",
+          "sha256_gzip": "1c7b5301d53743cbfd01feaf67afa9ae5cadf1eb1eee2a47418cafdb419b9731",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.JavaStructuralRewritePlanTest",
+          "counts": {
+            "tests": 11,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "ordered-power-focus",
+      "slice": "sandbox-power",
+      "local_source_commit": "db76ee9490645f56b999a35869c778d35518bee7",
+      "local_source_tree": "891b6c02cf1e0ef22c0f5555e625dcd99c68c0ef",
+      "source_binding": "Exact local feature commit was checked out for this run.",
+      "selector": "JavaOrderedPowerOptimizerTest,JavaFixedPowerOptimizerTest,JavaFixedPowerWindowTest",
+      "maven_result": "SUCCESS",
+      "counts": {
+        "tests": 31,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "finished_at_from_log": "2026-12-10T19:06:50+01:00",
+      "maven_total_time_from_log": "29.716 s",
+      "log": {
+        "file": "logs/ordered-power-focus.log.gz",
+        "sha256_uncompressed": "e98878cae20bd0b4ad010f8a0c064ca5fd5deb04e976596560996de7f2977c43",
+        "sha256_gzip": "571b63cadfe04d362f1c4ef9e7ca5b7d3a270ce15b7260a36838037c5da8e901"
+      },
+      "original_xml": [
+        {
+          "file": "xml/ordered-power-focus/TEST-org.sandbox.jdt.internal.corext.fix.math.JavaOrderedPowerOptimizerTest.xml.gz",
+          "sha256_uncompressed": "4a428658dcefe5cd1b21653586d2b926f13bbb33f5cac9ff2ae651c92de2f7bb",
+          "sha256_gzip": "fb073f9504c63a5c7ef5c7919a52987cbc101951d999669365d9cc3d35e2979a",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.JavaOrderedPowerOptimizerTest",
+          "counts": {
+            "tests": 6,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "file": "xml/ordered-power-focus/TEST-org.sandbox.jdt.internal.corext.fix.math.JavaFixedPowerOptimizerTest.xml.gz",
+          "sha256_uncompressed": "60c00b1607b9685fb05006876323bc0233f1b0962263fc483f03066eaad43dcf",
+          "sha256_gzip": "087a2ce7cfd33a3769e4510278c64e601524b3f4a28140c67a33be68d81e57e1",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.JavaFixedPowerOptimizerTest",
+          "counts": {
+            "tests": 9,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "file": "xml/ordered-power-focus/TEST-org.sandbox.jdt.internal.corext.fix.math.JavaFixedPowerWindowTest.xml.gz",
+          "sha256_uncompressed": "a3fa8dde105e172abbd3d00577a67da8dc5e306ce3f633d70156d3985d7b357f",
+          "sha256_gzip": "a318b8dcf3e31229f096385d8c7e68977be14b5a4e16979b89956f36183a0427",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.JavaFixedPowerWindowTest",
+          "counts": {
+            "tests": 16,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "barrett-focus",
+      "slice": "sandbox-barrett",
+      "local_source_commit": "4e173c819a3d8c60b73d2c35d82d9587128e4791",
+      "local_source_tree": "936029cca623b0135298d35df601d15879a582df",
+      "source_binding": "Exact local feature commit was checked out for this run.",
+      "selector": "JavaBarrettSourceTest,JavaImmutableValueTest",
+      "maven_result": "SUCCESS",
+      "counts": {
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "finished_at_from_log": "2026-12-10T19:08:05+01:00",
+      "maven_total_time_from_log": "31.903 s",
+      "log": {
+        "file": "logs/barrett-source-focused.log.gz",
+        "sha256_uncompressed": "e06796b24b1db9a5fd759dc3d52a6af624f14678859f34c55d066b15cf25a736",
+        "sha256_gzip": "c1c06137ed6477ccf5ab06ca7d28c5aac4606d933f066567ec44f0968d234038"
+      },
+      "original_xml": [
+        {
+          "file": "xml/barrett-focus/TEST-org.sandbox.jdt.internal.corext.fix.math.JavaBarrettSourceTest.xml.gz",
+          "sha256_uncompressed": "f58ab3ef7ba201435ec554d93ab7b12cbb1619091f91be1aaef0749aa0781f15",
+          "sha256_gzip": "ae044a4b2520feffb710bca99a19596b57d879bc01b257d13249d22d9b564f02",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.JavaBarrettSourceTest",
+          "counts": {
+            "tests": 4,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "file": "xml/barrett-focus/TEST-org.sandbox.jdt.internal.corext.fix.math.JavaImmutableValueTest.xml.gz",
+          "sha256_uncompressed": "45a824db102dc4b08c56865970f018d2182c9399622d8d4ad7cbd872ea363a52",
+          "sha256_gzip": "fd94e4d71ea486e97ba9ba96a6a1378cae47e46eca62fd317b5af22e3e37cc19",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.JavaImmutableValueTest",
+          "counts": {
+            "tests": 16,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "scalar-focus",
+      "slice": "sandbox-scalar",
+      "local_source_commit": "60fb838266f9c0625cae8e08c2941adbbe428a77",
+      "local_source_tree": "532004a93b876ffc940dfcf6274224afa2a6c679",
+      "source_binding": "Exact local feature commit was checked out for this run.",
+      "selector": "JavaScalarAccumulatorTest,JavaStructuralRewritePlanTest",
+      "maven_result": "SUCCESS",
+      "counts": {
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "finished_at_from_log": "2026-12-10T19:23:51+01:00",
+      "maven_total_time_from_log": "21.061 s",
+      "log": {
+        "file": "logs/sandbox-scalar-accumulator-focused.log.gz",
+        "sha256_uncompressed": "9ca3ca8574a07394531576c4d814ddc2f08a09e94a6991fe59a7d6ef1da033fb",
+        "sha256_gzip": "57faa803de1dc890b4c9f0ecf7fa53c75f36f45091540663d768bd6efc6b1f91"
+      },
+      "original_xml": [
+        {
+          "file": "xml/scalar-focus/TEST-org.sandbox.jdt.internal.corext.fix.math.JavaScalarAccumulatorTest.xml.gz",
+          "sha256_uncompressed": "d90e652bc256f4b9803022e9ff6203a6afe0a446084a2a37458f6db6b14b6f38",
+          "sha256_gzip": "4242a83ecad21d163811c7510c3a3d8f29777cd330b588be8a53c812fe199321",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.JavaScalarAccumulatorTest",
+          "counts": {
+            "tests": 5,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "file": "xml/scalar-focus/TEST-org.sandbox.jdt.internal.corext.fix.math.JavaStructuralRewritePlanTest.xml.gz",
+          "sha256_uncompressed": "891c1fe957dd31c2f4d25e5e261f16ad397ea3d626248af3c6556b8c1d1d3060",
+          "sha256_gzip": "2365a907c4cf9cabf0d4f36ee7cf522ea8ab58da91ff2237db6fba39cdc838b0",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.JavaStructuralRewritePlanTest",
+          "counts": {
+            "tests": 11,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "quadratic-focus",
+      "slice": "sandbox-quadratic",
+      "local_source_commit": "b99cb660a5b615ff21bd0f582f2583f9e64e31e4",
+      "local_source_tree": "3ab63a449bd6e72f070b770d9bc387adda35cc02",
+      "source_binding": "Exact local feature commit was checked out for this run.",
+      "selector": "JavaValueDenominatorTest,MathematicalJavadocTest,JavaTailRecursionRewriteTest,JavaFixedPowerOptimizerTest,MathematicalContractTest,JavaQuadraticDenominatorTest",
+      "maven_result": "SUCCESS",
+      "counts": {
+        "tests": 62,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 1
+      },
+      "finished_at_from_log": "2026-12-10T19:25:26+01:00",
+      "maven_total_time_from_log": "31.356 s",
+      "log": {
+        "file": "logs/quadratic-values-focused.log.gz",
+        "sha256_uncompressed": "c422599d36ea2743d9d0cb32d0950f66ef442b8c528cb1c83bdd2d41d9dd6eee",
+        "sha256_gzip": "f342a9918be2ce86f5da873243fe745d1fd0715d0b2785009975757f241b2464"
+      },
+      "original_xml": [
+        {
+          "file": "xml/quadratic-focus/TEST-org.sandbox.jdt.internal.corext.fix.math.JavaValueDenominatorTest.xml.gz",
+          "sha256_uncompressed": "cc13d9941ec0bb556bca5106a23e5c6187ee662c3c53bf53f33af7a854ff34a1",
+          "sha256_gzip": "67db9dd4517293a0ca341ad089d5e81c472907dcfb7107f434fae1b5b7b59b94",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.JavaValueDenominatorTest",
+          "counts": {
+            "tests": 7,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "file": "xml/quadratic-focus/TEST-org.sandbox.jdt.internal.corext.fix.math.MathematicalJavadocTest.xml.gz",
+          "sha256_uncompressed": "89b7c739931b00ea2175d4b26966d6380febe58651bc62843b6589217ec542e7",
+          "sha256_gzip": "019c906f67cbaf6780ca9952e6d500bed901d256ca9763c3aeead66f944441ba",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.MathematicalJavadocTest",
+          "counts": {
+            "tests": 4,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "file": "xml/quadratic-focus/TEST-org.sandbox.jdt.internal.corext.fix.math.JavaTailRecursionRewriteTest.xml.gz",
+          "sha256_uncompressed": "21d1a1139dacc2515f618c1d93836bb9d1c8d6b07f264f3676f9503f1e9115e2",
+          "sha256_gzip": "6063a2e9760a2e23eb6edabcf5cd4bbe34278a9e041c760c85936a9390fe63f6",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.JavaTailRecursionRewriteTest",
+          "counts": {
+            "tests": 26,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "file": "xml/quadratic-focus/TEST-org.sandbox.jdt.internal.corext.fix.math.JavaFixedPowerOptimizerTest.xml.gz",
+          "sha256_uncompressed": "d8c3e468e24642b266dfbe89407cc2710d82e715bcf57fa335e7b5d4d1cbc749",
+          "sha256_gzip": "c840d8350c9245e4167031d367187893b5c128c89119edd6865720a0b792ddd5",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.JavaFixedPowerOptimizerTest",
+          "counts": {
+            "tests": 9,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "file": "xml/quadratic-focus/TEST-org.sandbox.jdt.math.tests.MathematicalContractTest.xml.gz",
+          "sha256_uncompressed": "fefc28e3e7424ee73a016c909d30da06a5069316610f3c768785aa14e4859941",
+          "sha256_gzip": "5acb22ee4aa769386eda3e117354a95780b20f6b5118fd760d50d38db03f3703",
+          "class": "org.sandbox.jdt.math.tests.MathematicalContractTest",
+          "counts": {
+            "tests": 15,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "file": "xml/quadratic-focus/TEST-org.sandbox.math.qa.JavaQuadraticDenominatorTest.xml.gz",
+          "sha256_uncompressed": "f1c1793e9397ee728180ff5215763db0db4f0a25afaf49ae917a44fd46dc2432",
+          "sha256_gzip": "7485e98f87799434ee7764f04c6fb7dc206dcb5527e8f365942dd3903390891a",
+          "class": "org.sandbox.math.qa.JavaQuadraticDenominatorTest",
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 1
+          },
+          "skips": [
+            {
+              "test": "appliesTheVerifiedScheduleToPinnedUpstreamSource",
+              "reason": "System property [sandbox.math.bc.rational.upstream] does not exist"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "byte-power-focus",
+      "slice": "sandbox-byte-powers",
+      "local_source_commit": "40c5a3feecea9bcaca0ec9b5a1dfce2b95987b7d",
+      "local_source_tree": "b03a8a25cc87f73f47baa9933c8a3e86b9e1bfda",
+      "source_binding": "Exact local feature commit was checked out for this run.",
+      "selector": "JavaByteFieldPowerTest,JavaFieldInversionTest",
+      "maven_result": "SUCCESS",
+      "counts": {
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "finished_at_from_log": "2026-12-10T19:31:34+01:00",
+      "maven_total_time_from_log": "20.062 s",
+      "log": {
+        "file": "logs/sandbox-byte-field-powers-focused.log.gz",
+        "sha256_uncompressed": "6976ff7dda02b7df457e82c3902fe48fb34bbb51ee1b9ae8d0075ac756b91198",
+        "sha256_gzip": "dd6c25e0373938363683f64c90196b87fcaf0d5a38d4c5134a1d823c2a2fa868"
+      },
+      "original_xml": [
+        {
+          "file": "xml/byte-power-focus/TEST-org.sandbox.jdt.internal.corext.fix.math.JavaByteFieldPowerTest.xml.gz",
+          "sha256_uncompressed": "110df160eb4ac8f7b5d56fef7eaede78924060ebaaaf6fd52af2cd2ad6b36796",
+          "sha256_gzip": "1e720b145c87d8ea7ed85d2e6fe637b4aba48d2db11a275d14b42921bc0a8494",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.JavaByteFieldPowerTest",
+          "counts": {
+            "tests": 7,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "file": "xml/byte-power-focus/TEST-org.sandbox.jdt.internal.corext.fix.math.JavaFieldInversionTest.xml.gz",
+          "sha256_uncompressed": "c17eb5edb9f8e58ef5d6706cb054dcb7ccec35a0143c1ed94db7d3cf6c71820a",
+          "sha256_gzip": "07a998a7382fbb5c0ed2c38cc263cf72f6842b108e55e035c51f313accb4149f",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.JavaFieldInversionTest",
+          "counts": {
+            "tests": 7,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "packing-initial",
+      "slice": "sandbox-computed-packing",
+      "local_source_commit": "f9490b3c69cc1620e4d9ef441d75a37f81bf7919",
+      "local_source_tree": "df7b4c4f5068361e0692b6d1696cd6a2ffcb186e",
+      "source_binding": "Exact local feature commit was checked out for this run.",
+      "selector": "JavaComputedBytePackingTest,MathCleanUpOptionsTest,ProjectMathScanTest",
+      "maven_result": "FAILURE",
+      "counts": {
+        "tests": 30,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "finished_at_from_log": "2026-12-10T19:32:54+01:00",
+      "maven_total_time_from_log": "01:00 min",
+      "log": {
+        "file": "logs/sandbox-computed-byte-packing-focused.log.gz",
+        "sha256_uncompressed": "ad4b52af47e279ab58bf3eaab4336a6b6bf7c02d24ab11b5f3405cedb93f21a9",
+        "sha256_gzip": "21da37e2b64a36eee2dbfd210caf762b2c7e53043d0fda69e7b369d1b6477075"
+      },
+      "original_xml": [
+        {
+          "file": "xml/packing-initial/TEST-org.sandbox.jdt.internal.corext.fix.math.MathCleanUpOptionsTest.xml.gz",
+          "sha256_uncompressed": "a79f799f013d5bbd65dc6ef8331f288197030d97ddd42a683dffc788aa8563b1",
+          "sha256_gzip": "de62669add3859eb55ef6e782e48f0c8bfd8eb64b9b90354a5f25a34f05c9804",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.MathCleanUpOptionsTest",
+          "counts": {
+            "tests": 18,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        },
+        {
+          "file": "xml/packing-initial/TEST-org.sandbox.math.qa.ProjectMathScanTest.xml.gz",
+          "sha256_uncompressed": "f1ff02a25b3fa7fb061c1a5619f1586e1a2fe4928948227926527a0a37c67f90",
+          "sha256_gzip": "5207959901ca494088eba6c10ca87655381fc60f7d50e60d753e93640ba1d8c8",
+          "class": "org.sandbox.math.qa.ProjectMathScanTest",
+          "counts": {
+            "tests": 6,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        }
+      ],
+      "xml_not_retained": "Original six-case JavaComputedBytePackingTest XML was overwritten by the targeted reruns; its original failure and counts remain in the full original log.",
+      "failure": "The isolated positive seed kept an unused private initialize method; strict JDT diagnostics refused it. All other five packing tests, including effectful-receiver refusal, and the 18 options plus 6 scan tests passed."
+    },
+    {
+      "id": "packing-diagnostic",
+      "slice": "sandbox-computed-packing",
+      "local_source_commit": null,
+      "local_source_tree": null,
+      "source_binding": "Production unchanged from f9490b3c; an uncommitted assertion-message addition exposed the fixture diagnostic. No retained complete intermediate test source snapshot.",
+      "selector": "JavaComputedBytePackingTest#rejectsMutableLoopControlsAndParenthesizedStores",
+      "maven_result": "FAILURE",
+      "counts": {
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "finished_at_from_log": "2026-12-10T19:34:00+01:00",
+      "maven_total_time_from_log": "18.960 s",
+      "log": {
+        "file": "logs/sandbox-computed-byte-packing-fixture-diagnostic.log.gz",
+        "sha256_uncompressed": "8386453fad13ee1f6412a13bccd50f3208f6a8859f290b5b2612a242729aae69",
+        "sha256_gzip": "7f3a981967b9366c8e0843a3378bebe3c624e1bb5f1e3bd89de6b14baef3625c"
+      },
+      "original_xml": [],
+      "xml_not_retained": "The single-case failing XML was overwritten by the final focused replay; the original diagnostic log is retained.",
+      "failure": "GENERATED_DIAGNOSTIC_INTRODUCED: 603979894; initialize(byte[], int[], int, int, int) is never used locally."
+    },
+    {
+      "id": "packing-fixed",
+      "slice": "sandbox-computed-packing",
+      "local_source_commit": "c893f94785b4260e489fbc355126eb483ceb1885",
+      "local_source_tree": "45efa7788c1f0f5796eb118ed2f675e944995579",
+      "source_binding": "Exact local feature commit was checked out for this run.",
+      "selector": "JavaComputedBytePackingTest#rejectsMutableLoopControlsAndParenthesizedStores",
+      "maven_result": "SUCCESS",
+      "counts": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "finished_at_from_log": "2026-12-10T19:35:11+01:00",
+      "maven_total_time_from_log": "20.246 s",
+      "log": {
+        "file": "logs/sandbox-computed-byte-packing-fixture-fixed.log.gz",
+        "sha256_uncompressed": "1f63600f8b131cca104268e3c256a08860a122629fbb74ea72f21709cbfb48f9",
+        "sha256_gzip": "194de239c36400edb90e8840504736b2e7b0533e2a12efb1e8206d489d33b863"
+      },
+      "original_xml": [
+        {
+          "file": "xml/packing-fixed/TEST-org.sandbox.jdt.internal.corext.fix.math.JavaComputedBytePackingTest.xml.gz",
+          "sha256_uncompressed": "62333559e92efb4e806ecfdb485ec3aa13249d8132475ebfe4dc396e11aabf23",
+          "sha256_gzip": "7244970e5d26ea6a4a1b69a2bc32504b5cb9c1194a7cf328487f9247c8106b1c",
+          "class": "org.sandbox.jdt.internal.corext.fix.math.JavaComputedBytePackingTest",
+          "counts": {
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        }
+      ],
+      "fixture_change": "Only the isolated positive fixture entry point became public, retaining strict diagnostics and all production code. Full 30-case selector was not rerun."
+    }
+  ],
+  "linked_evidence": {
+    "scratch": {
+      "manifest": "../../../../docs/results/scratch-source-projection-2026-12-10/verification.json",
+      "manifest_sha256": "99f50b524b66569c1023f4e998aba7eee0a657a06c61448dd206750c2b07a236",
+      "published_evidence_commit": "87a7d00d842877820523a9e622175b07b27fcba8",
+      "published_code_commit_from_snapshot": "b1fe7c7334ee16e004cdd0f8c01431227efb204f",
+      "local_tested_working_tree_committed_as": "b3a2082e07d6b27b022197de843ecadd56f0c74c",
+      "local_tested_tree": "087f9fafd454d7b398434b3e857db82e080abde1",
+      "history": "Four distinct one-case failing regressions, followed by 11 passing cases. Red source-binding limits and the green working-tree-to-commit binding remain exactly as recorded in the existing manifest. No new execution.",
+      "verified_existing_logs": [
+        {
+          "file": "docs/results/scratch-source-projection-2026-12-10/scratch-control-regression-red.log.gz",
+          "sha256_uncompressed": "b82c6d90fd5636c16b431f2eba80ff33186349cc97a7b1cea8e6763172b8dedf",
+          "sha256_gzip": "a0210dbfe9ac6d62e23f4ebf2ebb03a0c0f4abd9000ee6028ebb3f7bf6005048"
+        },
+        {
+          "file": "docs/results/scratch-source-projection-2026-12-10/scratch-index-regression-red.log.gz",
+          "sha256_uncompressed": "f8d675a6fd65bbe3f4317cb1a0cddf0fbf39af3f145ecdb7d118baf23d727d54",
+          "sha256_gzip": "86c747b1357226ce1ffa78e59f383783713d63b1382711b67723ecd46220eb46"
+        },
+        {
+          "file": "docs/results/scratch-source-projection-2026-12-10/scratch-array-write-regression-red.log.gz",
+          "sha256_uncompressed": "28ae5cdf1dcb1d55e6832ebc076cadced29b1154ca347abc4dd19cf64f145481",
+          "sha256_gzip": "581324997d2e18c3303d8f7d17a1c64cd828594308188ebb3642be0f9b8a5ce2"
+        },
+        {
+          "file": "docs/results/scratch-source-projection-2026-12-10/scratch-declaration-regression-red.log.gz",
+          "sha256_uncompressed": "ad056fdaf15af4ae7a3ab4918f775ead2f5d53eba9bf70040f2a34e361b3ffe5",
+          "sha256_gzip": "5ca83777383540a5a5b912a7c12ae7d53e660a90e76d01e017b83033594ad282"
+        },
+        {
+          "file": "docs/results/scratch-source-projection-2026-12-10/scratch-final-focus-complete.log.gz",
+          "sha256_uncompressed": "ca89de18d8ef9712885b0dc01c20f83279005f73d1ac9e62222895fafff1ad36",
+          "sha256_gzip": "d783eac32caa9b9dcfc4d3849f910bf696bd7a542a4429d725f2109bb97af9e3"
+        }
+      ],
+      "original_final_xml": {
+        "file": "xml/scratch-linked-final/TEST-org.sandbox.jdt.internal.corext.fix.math.JavaScratchWorkspaceTest.xml.gz",
+        "sha256_uncompressed": "4624ac335a6ebd1d41fb60a25303acbd46e34d5474cc02f5381878a7ed9d6bb7",
+        "sha256_gzip": "c5205ff945011ffb08f5272ccd85066c8dd55754842b6c8d16da4b28b5a90e5b",
+        "class": "org.sandbox.jdt.internal.corext.fix.math.JavaScratchWorkspaceTest",
+        "counts": {
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    },
+    "sdk_pin": {
+      "manifest": "../2026-12-10-sdk-general/verification.json",
+      "manifest_sha256": "63b98641df3459362c0908d64909c9ab65da4918edaba86971378ad7ceb46f1b",
+      "receipt": "../../../../sandbox_math_cleanup/lib/qualification.json",
+      "receipt_sha256": "4160b10e9820b9fc770a691334948e7471a20a188d4eda3d60e2ef9fdda64973",
+      "source_commit": "7fed0cdb499a0cde8b0ef9ad20c61bfde7aa4f13",
+      "source_tree": "cbdc82f7769253e079336a0ccc0f43b9b68fca5c",
+      "history": "Clean build 1: 162 passing cases, then a separate unchanged four-case trace follow-up. Clean build 2: 166 passing cases. Seven JARs and eight POMs matched across both builds. Bootstrap contract tests and proxy-fetch retry remain separately documented in the historical manifest.",
+      "new_jvm_or_tests_run_for_pin_or_archive": false,
+      "verified_existing_logs": [
+        {
+          "file": "qa/math-optimization/results/2026-12-10-sdk-general/sdk-general-build-1.log.gz",
+          "sha256_uncompressed": "9d52782225247003ecf336dd8f97ae24202600ea7d26f680827d8956b336e305",
+          "sha256_gzip": "af43dcff565e5812d6c3baec70c0ffdf0860d12738f33d754461240f6ad6ec3a"
+        },
+        {
+          "file": "qa/math-optimization/results/2026-12-10-sdk-general/sdk-general-build-1-trace.log.gz",
+          "sha256_uncompressed": "0515b7e7517c862eaaf10ba6a5550fde20e9dcf324120553059e403aeede9ffb",
+          "sha256_gzip": "f5f772d43caca3b55ce483eee7c8a6aea60e005ef1432a08eefeeb920041e6c3"
+        },
+        {
+          "file": "qa/math-optimization/results/2026-12-10-sdk-general/sdk-general-build-2.log.gz",
+          "sha256_uncompressed": "46e029ed5c7ba65510eade65f7c18dfa80076396ae4a509d58c5024bf4d93206",
+          "sha256_gzip": "05c1467b41e32fe60658f4be899e9c8eda7c641f130dc6db78ae6965b1d4a3e5"
+        },
+        {
+          "file": "qa/math-optimization/results/2026-12-10-sdk-general/sdk-general-bootstrap.log.gz",
+          "sha256_uncompressed": "b1be97b18ed1366f15f23ec1d7d110c50321b57ab8fbcdde6162cb17c5305ca3",
+          "sha256_gzip": "563ce588277541407d3d465865a4ee7b07db45b79d0f0391df1a1daccefeccc5"
+        },
+        {
+          "file": "qa/math-optimization/results/2026-12-10-sdk-general/sdk-general-bootstrap-proxy.log.gz",
+          "sha256_uncompressed": "e44aca2092fc085deba985ca4dd11115048f4a07580645214ea35fda3e05a1ee",
+          "sha256_gzip": "641128eca5436127193038bad59bedb514b1ea08be2f3a1fd930083fcb518dca"
+        }
+      ],
+      "installed_files_rehashed_against_receipt": [
+        {
+          "artifact": "regelsuche-core",
+          "kind": "jar",
+          "sha256": "994de2afe0645315e24867bc32ab85597731cdf390b87f806bad7cf020248a29"
+        },
+        {
+          "artifact": "regelsuche-egraph",
+          "kind": "jar",
+          "sha256": "114f3577fd87d14a93065b871fc5e7271fa53e36b056c24041806b1407941a00"
+        },
+        {
+          "artifact": "regelsuche-search",
+          "kind": "jar",
+          "sha256": "e3e1220f4d68a564ab6c05daa73c5c99c1dedf04a627af0e22ea70337f7b5a0e"
+        },
+        {
+          "artifact": "regelsuche-validation",
+          "kind": "jar",
+          "sha256": "eb2bb7a260090829edb10e05ef45eee31c9d7ac0336a2593fcf78f3c2f27e6ad"
+        },
+        {
+          "artifact": "regelsuche-measurement-core",
+          "kind": "jar",
+          "sha256": "322303b5f564f80e885f3c963dd2fb92fc4d414aca965f1ce3ed8d47960ae644"
+        },
+        {
+          "artifact": "regelsuche-math-algorithms",
+          "kind": "jar",
+          "sha256": "64f2dc6fed0d3cc0fdee05320c9baf46a46aed3749d4ec75da8f9810d63e9fb5"
+        },
+        {
+          "artifact": "regelsuche-optimization-sdk",
+          "kind": "jar",
+          "sha256": "62e1b695b768a61a623802553b509825e48dd2b9cfc4b5777ce21358ec94f508"
+        },
+        {
+          "artifact": "regelsuche-parent",
+          "kind": "pom",
+          "sha256": "b3c7db2085202c6fcef94ff8418dc1d8ae05ee0bbc66f5f1c76383ddfbdc3076"
+        },
+        {
+          "artifact": "regelsuche-core",
+          "kind": "pom",
+          "sha256": "1a3c5f8a7e2db791203d87ad3ca47d656fd88c249144c0d26675507bfaf5b4d7"
+        },
+        {
+          "artifact": "regelsuche-egraph",
+          "kind": "pom",
+          "sha256": "8becb89790a9bd7b03b05cb505a44673f326943978d31ebe2681325e910d2b47"
+        },
+        {
+          "artifact": "regelsuche-search",
+          "kind": "pom",
+          "sha256": "838077976f68883c36ac2e2846a7932b59090817c39c207709200138671c1b90"
+        },
+        {
+          "artifact": "regelsuche-validation",
+          "kind": "pom",
+          "sha256": "76b591e8f9ca0a349e1264d5f8320c913f2295e3b209f792cff109c6a43b4501"
+        },
+        {
+          "artifact": "regelsuche-measurement-core",
+          "kind": "pom",
+          "sha256": "ef269c2f00a2af4db7b75a7694f5bad2150966d670785a3a2c8f6c0e83159f3f"
+        },
+        {
+          "artifact": "regelsuche-math-algorithms",
+          "kind": "pom",
+          "sha256": "46db604c77dd8c5e60cbaf97f4eecd2b1f4c36d24713243d1f2fc0aad04ece2f"
+        },
+        {
+          "artifact": "regelsuche-optimization-sdk",
+          "kind": "pom",
+          "sha256": "e0a2810b82bf64146311e66c39c0ad8db903a97f7d81a87304b313893a4727ed"
+        }
+      ]
+    }
+  },
+  "additional_prerequisites": {
+    "source-relative-ranking-pr-2065": {
+      "local_fix": "aed3f977f855211a8f7e6de52d8ce3dd7409f73b",
+      "publication_base": "071f6711e3b60d9e163baf8c5edb74c224b9eb86",
+      "reason": "The new SDK power search requires the independent generic ranking fix before the pin is integrated."
+    },
+    "strict-contract-metadata": {
+      "local_commit": "1546143dbc8797b4d767e45e44b6aebc96bd0e59",
+      "local_tree_checked": "04fc33226cfc55978bc7444c801e40a1c8481126",
+      "published_commit_from_snapshot": "4f24dc8eb592ea56592b3f91d4822190ee29bd0f",
+      "scope": "Eight-file strict-diagnostics mathematical-contract metadata prerequisite on the quadratic branch; not an eleventh family slice."
+    }
+  }
+}

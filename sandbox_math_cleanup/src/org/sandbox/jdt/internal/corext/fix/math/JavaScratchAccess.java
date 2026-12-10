@@ -3,6 +3,7 @@ package org.sandbox.jdt.internal.corext.fix.math;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
@@ -55,6 +56,7 @@ final class JavaScratchAccess {
                 expression(variable.getInitializer());
                 Integer value = integer(variable.getInitializer());
                 if (value != null) integers.put(key(variable.resolveBinding()), value);
+                else integers.remove(key(variable.resolveBinding()));
             }
         } else if (statement instanceof ExpressionStatement expression) {
             expression(expression.getExpression());
@@ -95,17 +97,34 @@ final class JavaScratchAccess {
         Integer step = step((Expression) loop.updaters().get(0), identity);
         if (step == null || step <= 0 || (long) end - start > 4096
                 || start < end && (long) end - 1 + step > Integer.MAX_VALUE) return false;
+        // These values were recovered from the current local bindings. The body
+        // must not change any value that controls the exact iteration sequence.
+        var controls = new HashSet<String>();
+        controls.add(identity);
+        var dependencies = new ASTVisitor() {
+            @Override public void preVisit(ASTNode node) { work.charge(1); }
+            @Override public boolean visit(SimpleName name) {
+                String variable = binding(name);
+                if (variable != null) controls.add(variable);
+                return true;
+            }
+        };
+        condition.getRightOperand().accept(dependencies);
+        ((Expression) loop.updaters().get(0)).accept(dependencies);
         loop.getBody().accept(new ASTVisitor() {
+            @Override public void preVisit(ASTNode node) { work.charge(1); }
             @Override public boolean visit(Assignment assignment) {
-                if (identity.equals(binding(assignment.getLeftHandSide()))) throw unavailable();
+                if (controls.contains(binding(assignment.getLeftHandSide()))) throw unavailable();
                 return true;
             }
             @Override public boolean visit(PrefixExpression update) {
-                if (identity.equals(binding(update.getOperand()))) throw unavailable();
+                if ((update.getOperator() == PrefixExpression.Operator.INCREMENT
+                        || update.getOperator() == PrefixExpression.Operator.DECREMENT)
+                        && controls.contains(binding(update.getOperand()))) throw unavailable();
                 return true;
             }
             @Override public boolean visit(PostfixExpression update) {
-                if (identity.equals(binding(update.getOperand()))) throw unavailable();
+                if (controls.contains(binding(update.getOperand()))) throw unavailable();
                 return true;
             }
         });
@@ -139,7 +158,7 @@ final class JavaScratchAccess {
                         if (parent instanceof ConditionalExpression || parent instanceof InfixExpression binary
                                 && (binary.getOperator() == InfixExpression.Operator.CONDITIONAL_AND
                                     || binary.getOperator() == InfixExpression.Operator.CONDITIONAL_OR)) throw unavailable();
-                    var target = (ArrayAccess) assignment.getLeftHandSide();
+                    var target = (ArrayAccess) unwrap(assignment.getLeftHandSide());
                     expression(target.getIndex());
                     if (assignment.getOperator() != Assignment.Operator.ASSIGN) read(target);
                     expression(assignment.getRightHandSide());
@@ -229,6 +248,7 @@ final class JavaScratchAccess {
     }
 
     private boolean scratchTarget(Expression expression) {
+        expression = unwrap(expression);
         return expression instanceof ArrayAccess access && isArray(access.getArray());
     }
     private boolean isArray(Expression expression) {
@@ -236,6 +256,7 @@ final class JavaScratchAccess {
             && array.isEqualTo(variable);
     }
     private static String binding(Expression expression) {
+        expression = unwrap(expression);
         return expression instanceof SimpleName name && name.resolveBinding() instanceof IVariableBinding variable ? key(variable) : null;
     }
     private static String key(IVariableBinding variable) {

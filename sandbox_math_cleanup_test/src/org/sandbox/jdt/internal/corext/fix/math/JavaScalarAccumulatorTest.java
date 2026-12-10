@@ -95,6 +95,26 @@ class JavaScalarAccumulatorTest {
             assertTrue(analyze(mutation).proposal().isEmpty(), mutation);
     }
 
+    @Test void rejectsMutableLoopControlsAndParenthesizedWrites() throws Exception {
+        String update = "acc[j] += (long)a[j] * b[j];"; //$NON-NLS-1$
+        for (String mutation : List.of(
+                SOURCE.replace(update, "(count) = 0; " + update), //$NON-NLS-1$
+                SOURCE.replace(update, "(j) = 5; " + update), //$NON-NLS-1$
+                SOURCE.replace(update, "int changed = (count = 0); " + update), //$NON-NLS-1$
+                SOURCE.replace("acc[j] +=", "((acc[j])) +="), //$NON-NLS-1$ //$NON-NLS-2$
+                SOURCE.replace("acc[j] +=", "acc[((j = 5))] +="), //$NON-NLS-1$ //$NON-NLS-2$
+                SOURCE.replace("long[] acc =", "int limit = 6; long[] acc =") //$NON-NLS-1$ //$NON-NLS-2$
+                    .replace("j < 6; ++j) { acc", "j < limit; ++j) { (limit) = 5; acc"), //$NON-NLS-1$ //$NON-NLS-2$
+                SOURCE.replace("long[] acc =", "int step = 1; long[] acc =") //$NON-NLS-1$ //$NON-NLS-2$
+                    .replace("j < 6; ++j) { acc", "j < 6; j += step) { (step) = 2; acc"))) { //$NON-NLS-1$ //$NON-NLS-2$
+            // These are valid Java programs, so refusal must come from source admission.
+            try (var compiled = compile(mutation)) {
+                compiled.loadClass("example.Reduction"); //$NON-NLS-1$
+                assertTrue(analyze(mutation).proposal().isEmpty(), mutation);
+            }
+        }
+    }
+
     @Test void chargesRepeatedIndexInspectionAndBoundsItsDepth() {
         String wide = SOURCE.replace("[6]", "[4096]").replace("< 6", "< 4096");
         var baseline = analyze(wide); assertTrue(baseline.proposal().isPresent(), baseline.reason());

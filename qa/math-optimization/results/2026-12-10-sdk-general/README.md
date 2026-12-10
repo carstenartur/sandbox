@@ -140,3 +140,32 @@ offline on this independent main-based checkout, with zero failures, errors or
 skips. All thirteen installed files still matched the receipt afterwards. These
 released-SDK results are recorded separately from the reference integration and
 do not replace its `7fed0cdb` evidence.
+
+## Independent Barrett source adapter
+
+The Barrett adapter, explicit null-binding rejection and existing four adapter
+tests were also isolated in local commit
+`4e173c819a3d8c60b73d2c35d82d9587128e4791`, tree
+`936029cca623b0135298d35df601d15879a582df`, on local preparation base
+`45b246c88f7b30f0c7e33f89d150275001214153` (checked plans, qualified SDK pin and
+the independent ranking correction). This seven-file source change contains no
+general quadratic-denominator adapter or other new optimization family.
+
+The four production files match the reference implementation. One additional
+test in `JavaImmutableValueTest` exercises the existing normal
+`MathematicalAnalysis.analyze` entry, `Analysis.newEdit().apply` and exact Undo.
+It also checks the narrowly admitted fresh-use path, the runtime metadata guard,
+the retained original body, compiled original/generated outcomes across the
+existing 65 input/fallback cases, and rejection of altered correction arithmetic.
+The test does not substitute direct adapter calls for the ordinary entry.
+
+On this isolated source and the unchanged `7fed0cdb` receipt, the offline command
+below passed **20 tests** (four adapter cases and sixteen immutable-value cases),
+with zero failures, errors or skips, in 31.903 seconds of Maven time. The existing
+Maven/Surefire memory limits were retained and an outer 300-second timeout did not
+expire. This is a standalone source test result; it adds no native SWT test claim.
+
+```bash
+./mvnw -o -f qa/math-optimization/pom.xml \
+  -Dtest=JavaBarrettSourceTest,JavaImmutableValueTest test
+```

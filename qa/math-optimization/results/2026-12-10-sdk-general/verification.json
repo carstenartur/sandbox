@@ -537,5 +537,51 @@
         }
       ]
     }
+  },
+  "independentBarrettSourceSlice": {
+    "baseCommit": "45b246c88f7b30f0c7e33f89d150275001214153",
+    "sourceLocalCommit": "4e173c819a3d8c60b73d2c35d82d9587128e4791",
+    "sourceTree": "936029cca623b0135298d35df601d15879a582df",
+    "branch": "feature/source-proved-barrett-kernels",
+    "sourceFilesChanged": 7,
+    "addedLines": 403,
+    "deletedLines": 2,
+    "sdkSourceRevision": "7fed0cdb499a0cde8b0ef9ad20c61bfde7aa4f13",
+    "sdkVersion": "0.5.5-SNAPSHOT",
+    "scope": "Isolated Barrett projection through the existing immutable-value analysis; no generic quadratic-denominator adapter or other new family. Four production files match the reference source. Includes one additional ordinary Analyze/Apply/Undo and compiled fallback test.",
+    "mavenArguments": [
+      "-o",
+      "-f",
+      "qa/math-optimization/pom.xml",
+      "-Dtest=JavaBarrettSourceTest,JavaImmutableValueTest",
+      "test"
+    ],
+    "outerTimeoutSeconds": 300,
+    "outerTimeoutExpired": false,
+    "memoryLimitsChanged": false,
+    "mavenTotalTimeSeconds": 31.903,
+    "result": "PASSED",
+    "tests": 20,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "testClasses": [
+      {
+        "class": "JavaBarrettSourceTest",
+        "tests": 4
+      },
+      {
+        "class": "JavaImmutableValueTest",
+        "tests": 16
+      }
+    ],
+    "nativeTestsExecuted": false,
+    "postRunInstalledReceiptCheck": {
+      "filesChecked": 15,
+      "allMatch": true
+    },
+    "rawLog": "barrett-isolated-source-focus.log.gz",
+    "rawLogSha256": "e06796b24b1db9a5fd759dc3d52a6af624f14678859f34c55d066b15cf25a736",
+    "compressedLogSha256": "5bbaaec02fc6be435d4cf32881132de05a67941f55a83d7eacb01dda96f81ed2"
   }
 }

@@ -199,6 +199,51 @@ class JavaComputedBytePackingTest {
             assertThrows(IllegalArgumentException.class, () -> replay(invalid, mutated));
         }
     }
+
+    @Test void rejectsMutableLoopControlsAndParenthesizedStores() throws Exception {
+        Files.writeString(directory.resolve("Arithmetic.java"), KERNEL); //$NON-NLS-1$
+        String seed = "public class Sample {\n" + SOURCE.substring(SOURCE.indexOf("private static void initialize"), //$NON-NLS-1$ //$NON-NLS-2$
+            SOURCE.indexOf("private static byte shift")) + "}\n"; //$NON-NLS-1$ //$NON-NLS-2$
+        seed = seed.replace("private static void initialize", "public static void initialize"); //$NON-NLS-1$ //$NON-NLS-2$
+        var positive = analyze(seed, true);
+        assertTrue(positive.evidence().stream().anyMatch(JavaComputedBytePacking::isRegion), positive.diagnostics().toString());
+        int fixture = 0;
+        for (String invalid : List.of(
+                seed.replace("output[column] =", "(upper) = 0; output[column] ="), //$NON-NLS-1$ //$NON-NLS-2$
+                seed.replace("output[column] =", "(column) = upper; output[column] ="), //$NON-NLS-1$ //$NON-NLS-2$
+                seed.replace("output[column] =", "((output[column])) ="), //$NON-NLS-1$ //$NON-NLS-2$
+                seed.replace("output[column] =", "output[(column = 1)] ="))) { //$NON-NLS-1$ //$NON-NLS-2$
+            try (var compiled = compile("loop-control-" + fixture++, invalid)) { //$NON-NLS-1$
+                compiled.loadClass("Sample"); //$NON-NLS-1$
+                assertFalse(analyze(invalid, true).evidence().stream().anyMatch(JavaComputedBytePacking::isRegion));
+            }
+        }
+    }
+
+    @Test void foldedConstantsCannotHideEffectfulReceiverEvaluation() throws Exception {
+        String scalar = KERNEL.replace("class Arithmetic {", //$NON-NLS-1$
+                "class Arithmetic { static final int MASK = 255; static Arithmetic receiver() { throw new IllegalStateException(); }") //$NON-NLS-1$
+            .replace("static int multiply", "@SuppressWarnings(\"static\") static int multiply") //$NON-NLS-1$ //$NON-NLS-2$
+            .replace("b &= 255;", "b &= receiver().MASK;"); //$NON-NLS-1$ //$NON-NLS-2$
+        Files.writeString(directory.resolve("Arithmetic.java"), scalar); //$NON-NLS-1$
+        try (var compiled = compile("scalar-receiver", SOURCE)) { //$NON-NLS-1$
+            compiled.loadClass("Sample"); //$NON-NLS-1$
+            assertFalse(analyze(SOURCE, true).evidence().stream().anyMatch(JavaComputedBytePacking::isRegion));
+        }
+        String packed = PACKED.replace("public static long across", "@SuppressWarnings(\"static\") public static long across") //$NON-NLS-1$ //$NON-NLS-2$
+            .replace("final long lanes = 0x0101010101010101L;", "final long lanes = receiver().LANES;"); //$NON-NLS-1$ //$NON-NLS-2$
+        String available = (KERNEL.substring(0, KERNEL.lastIndexOf('}')) + packed
+            + "static final long LANES = 0x0101010101010101L; static Arithmetic receiver() { throw new IllegalStateException(); }}") //$NON-NLS-1$
+            .replace("class Arithmetic", "public class Arithmetic"); //$NON-NLS-1$ //$NON-NLS-2$
+        Files.writeString(directory.resolve("Arithmetic.java"), available); //$NON-NLS-1$
+        try (var compiled = compile("packed-receiver", SOURCE)) { //$NON-NLS-1$
+            compiled.loadClass("Sample"); //$NON-NLS-1$
+            var result = analyze(SOURCE, true); var generated = new Document(SOURCE); result.newEdit().apply(generated);
+            assertFalse(generated.get().contains("Arithmetic.across(")); //$NON-NLS-1$
+            assertTrue(generated.get().contains("private static long mathPackedByteProduct")); //$NON-NLS-1$
+        }
+    }
+
     private void replay(String source, MathematicalAnalysis.VerifiedRegion region) {
         var original = parse(SOURCE); var after = parse(source);
         var compiler = new HashMap<String, String>(); JavaCore.setComplianceOptions("17", compiler);

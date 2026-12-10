@@ -135,6 +135,20 @@ class JavaByteFieldPowerTest {
         }
     }
 
+    @Test void rejectsMutableLoopControlsAndParenthesizedWrites() throws Exception {
+        int fixture = 0;
+        for (String invalid : List.of(
+                SOURCE.replace("sum ^= first", "(bit) = 7; sum ^= first"), //$NON-NLS-1$ //$NON-NLS-2$
+                SOURCE.replace("second >>>= 1", "(second) >>>= 1"), //$NON-NLS-1$ //$NON-NLS-2$
+                SOURCE.replace("for (int bit = 0; bit < 8; bit++) {", //$NON-NLS-1$
+                    "int limit = 8; for (int bit = 0; bit < limit; bit++) { (limit) = 7;"))) { //$NON-NLS-1$
+            try (var compiled = compile("loop-control-" + fixture++, invalid)) { //$NON-NLS-1$
+                compiled.loadClass("Sample"); //$NON-NLS-1$
+                assertFalse(analyze(invalid, options(), -1).evidence().stream().anyMatch(JavaByteFieldPowerOptimizer::isRegion));
+            }
+        }
+    }
+
     @Test void sourceBindingsAreFreshAndSmallBudgetDoesNotEmit() {
         var tooSmall = new MathCleanUpOptions(true, Set.of(NumericKind.BYTE, NumericKind.INT), SafetyProfile.PRESERVE_JAVA,
             OptimizationGoal.LOWER_ESTIMATED_RUNTIME, 1000, 100, false, 17, List.of(), true);

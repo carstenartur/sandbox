@@ -1,0 +1,75 @@
+{
+  "recorded": "2026-12-10",
+  "slices": {
+    "sandbox-pin": {
+      "branch": "chore/pin-general-optimization-sdk-20261210",
+      "sha": "8668dfb59abe6d2c11099b681a94e7bda9f11dd8",
+      "tree": "0cce46e4066da5d5d96e5b4f03b1147a3df0d4a5",
+      "local": "45b246c88f7b30f0c7e33f89d150275001214153",
+      "parent": "071f6711e3b60d9e163baf8c5edb74c224b9eb86"
+    },
+    "sandbox-budget": {
+      "branch": "fix/shared-structural-replay-budget-20261210",
+      "sha": "85f3e7f993cca8cfa607a9ff1449bb4bdc3bb87b",
+      "tree": "305429b0b2c227f2bf02c6fde46f1af9ae4b582a",
+      "local": "2ef0f220efa2f43dec2dbffca708bd198860b825",
+      "parent": "8668dfb59abe6d2c11099b681a94e7bda9f11dd8"
+    },
+    "sandbox-effect": {
+      "branch": "feature/effect-preserving-byte-reuse-20261210",
+      "sha": "66426ac89d8a09a8173300fa9f844a58b2769b88",
+      "tree": "3e76bb0f2c6f32977dc38a081a15e521bd46d2ec",
+      "local": "5d2ecd4a8147748220bafefc3f639ff02af4c13d",
+      "parent": "85f3e7f993cca8cfa607a9ff1449bb4bdc3bb87b"
+    },
+    "sandbox-power": {
+      "branch": "feature/ordered-public-power-20261210",
+      "sha": "13e61216e233724a5da9cb3a18b9dd5d2c1257ac",
+      "tree": "891b6c02cf1e0ef22c0f5555e625dcd99c68c0ef",
+      "local": "db76ee9490645f56b999a35869c778d35518bee7",
+      "parent": "8668dfb59abe6d2c11099b681a94e7bda9f11dd8"
+    },
+    "sandbox-barrett": {
+      "branch": "feature/source-proved-barrett-kernels",
+      "sha": "ea50f9a0f426a5a5f4c775931b4a7fb496d0080c",
+      "tree": "936029cca623b0135298d35df601d15879a582df",
+      "local": "4e173c819a3d8c60b73d2c35d82d9587128e4791",
+      "parent": "8668dfb59abe6d2c11099b681a94e7bda9f11dd8"
+    },
+    "sandbox-scalar": {
+      "branch": "feature/scalar-accumulator-plans-20261210",
+      "sha": "f5635181dd5a1ae3f158b4aeb92afb3791859e77",
+      "tree": "532004a93b876ffc940dfcf6274224afa2a6c679",
+      "local": "60fb838266f9c0625cae8e08c2941adbbe428a77",
+      "parent": "85f3e7f993cca8cfa607a9ff1449bb4bdc3bb87b"
+    },
+    "sandbox-quadratic": {
+      "branch": "feature/source-proved-quadratic-denominators",
+      "sha": "98f34c388f93253bd0a86f8bef848de525b166de",
+      "tree": "3ab63a449bd6e72f070b770d9bc387adda35cc02",
+      "local": "b99cb660a5b615ff21bd0f582f2583f9e64e31e4",
+      "parent": "4f24dc8eb592ea56592b3f91d4822190ee29bd0f"
+    },
+    "sandbox-scratch": {
+      "sha": "87a7d00d842877820523a9e622175b07b27fcba8",
+      "tree": "51b7f3743a2368bfbe2028016e39b8cb86073f2c",
+      "local": "4609a81cecb92fb241e81f729940088b9f8a6421",
+      "parent": "b1fe7c7334ee16e004cdd0f8c01431227efb204f",
+      "branch": "feature/private-scratch-workspaces-20261210"
+    },
+    "sandbox-byte-powers": {
+      "branch": "feature/generic-byte-field-powers-20261210",
+      "sha": "82dc3074ad092bfb4b88d5bfa3512ba2a269d7b6",
+      "tree": "b03a8a25cc87f73f47baa9933c8a3e86b9e1bfda",
+      "local": "40c5a3feecea9bcaca0ec9b5a1dfce2b95987b7d",
+      "parent": "8668dfb59abe6d2c11099b681a94e7bda9f11dd8"
+    },
+    "sandbox-computed-packing": {
+      "branch": "feature/computed-byte-packing-20261210",
+      "sha": "a0507e15fa1c4367834ca288e2eb420014ef86b8",
+      "tree": "45efa7788c1f0f5796eb118ed2f675e944995579",
+      "local": "c893f94785b4260e489fbc355126eb483ceb1885",
+      "parent": "82dc3074ad092bfb4b88d5bfa3512ba2a269d7b6"
+    }
+  }
+}
