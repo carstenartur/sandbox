@@ -23,7 +23,7 @@ import de.regelsuche.math.algorithms.polynomial.RationalDenominatorReduction.Pla
 import de.regelsuche.sdk.optimization.NumericKind;
 import de.regelsuche.sdk.optimization.OptimizationGoal;
 
-/** Projects the audited BC Java representation into the shared polynomial proof. */
+/** Legacy audited BC projection; the general direct-mod value adapter is JavaValueDenominatorOptimizer. */
 final class JavaQuadraticDenominatorOptimizer {
     private static final String BC = "org.bouncycastle.crypto.bls."; //$NON-NLS-1$
     private static final String MAP = BC + "BLS12_381G2HashToCurve"; //$NON-NLS-1$

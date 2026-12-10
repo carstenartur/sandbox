@@ -328,6 +328,9 @@ public final class MathematicalAnalysis {
       }
       JavaRationalDenominatorOptimizer.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
             compilerOptions, environment, replacements, evidence, diagnostics, valueWork);
+      JavaValueDenominatorOptimizer.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
+            compilerOptions, environment, replacements, evidence, diagnostics, valueWork, documentation);
+      // Retain the separately qualified legacy projection until its reduction source laws are generic.
       JavaQuadraticDenominatorOptimizer.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
             compilerOptions, environment, replacements, evidence, diagnostics, valueWork);
       JavaGuardedFieldOptimizer.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
@@ -989,7 +992,7 @@ public final class MathematicalAnalysis {
                remainingWork -= valueWork.used - before;
             }
             if (evidence.stream().anyMatch(region -> JavaRationalDenominatorOptimizer.isRegion(region)
-                  || JavaQuadraticDenominatorOptimizer.isRegion(region))) {
+                  || JavaQuadraticDenominatorOptimizer.isRegion(region) || JavaValueDenominatorOptimizer.isRegion(region))) {
                valueWork.charge(Math.max(0, valueWork.remaining() - Math.max(0, remainingWork)));
                long beforeDenominatorReplay = valueWork.used;
                var allEdits = new ArrayList<>(replacements);
@@ -999,6 +1002,8 @@ public final class MathematicalAnalysis {
                      JavaRationalDenominatorOptimizer.verifyCombined(combinedAst, combined.get(), region, allEdits, options, valueWork);
                   if (JavaQuadraticDenominatorOptimizer.isRegion(region))
                      JavaQuadraticDenominatorOptimizer.verifyCombined(combinedAst, combined.get(), region, allEdits, valueWork);
+                  if (JavaValueDenominatorOptimizer.isRegion(region))
+                     JavaValueDenominatorOptimizer.verifyCombined(combinedAst, combined.get(), region, allEdits, options, environment, monitor, valueWork);
                }
                remainingWork -= valueWork.used - beforeDenominatorReplay;
             }

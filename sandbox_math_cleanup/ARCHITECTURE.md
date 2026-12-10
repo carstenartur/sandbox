@@ -39,12 +39,53 @@ and nonempty native validation edit still apply. Tail transfer accounts for
 the shifted declaration offset, and repeated native cleanup reads the associated
 leading comment when protecting a previously transferred frame contract.
 
-The quadratic projection uses the same Regelsuche verifier for the two
-components of the audited Bouncy Castle G2 field implementation. It checks the
-source receipts, rebuilds the factor from the emitted literal, and retains
-one inversion with its original exceptional behavior. Both projections
-recheck their bindings and coefficients after combined Apply. Measured
-allocation and elapsed time are recorded in the integration PR.
+`JavaValueDenominatorOptimizer` is the general quadratic projection. The normal
+`MathematicalAnalysis` path (Quick Assist, explicit cleanup and CLI analysis)
+admits a closed final value with two private final `BigInteger` components,
+source-proved pure accessors/factory, canonical direct `mod(p)` arithmetic and a
+norm-based inverse. Names, packages and whole-file hashes supply no algebraic
+law. `JavaQuadraticValueSource` reuses the bounded value session, algebra and
+inverse checkers and independently binds multiplication, addition and the
+inverse operand to `(Z/pZ)[u]/(u²+1)`. It currently requires the existing public
+source-proved unit value and a square method forwarding to multiplication.
+
+The first source form is a private two-argument Horner loop over literal,
+unescaped coefficient arrays and a final six-local/two-output rational block.
+Regelsuche infers and verifies `Dx = H²` and `Dy = H³` from those coefficients.
+The generated path checks canonical exact `BigInteger` operands, static facts,
+and the actual coefficient cells: cyclic class initialization must not turn a
+historically captured null into an assumed constant. It evaluates `H` and
+requires `gcd(H.real² + H.imaginary², p) = 1` before replacing two inversions
+with one inverse, its square and its cube. This also handles composite moduli
+without assuming primality. Roots, other non-units, nulls, scalar subclasses
+and out-of-range operands use the byte-exact original block. The prefix stays
+in place; guards and speculative arithmetic are source-proved pure and total
+under their checked conditions. Mathematical mode's existing component
+identity/allocation-failure contract applies; no new caller ownership contract
+is inferred. Fresh outer value wrappers remain observable as before.
+
+Independent replay reconstructs the emitted coefficients and slot schedule,
+rechecks source laws, bindings, guards, numerators, outputs and fallback, and
+invokes the shared denominator verifier again. Discovery, preparation,
+generated-source validation and combined Apply share one work counter and
+deadline. Dependency changes invalidate the ordinary Apply checkpoint.
+`JavaValueDenominatorTest` uses independent renamed value classes, different
+moduli/degrees, direct polynomial evaluation with exhaustive inverse lookup,
+cyclic initialization, source/plan mutation and exceptional fallback cases.
+It also checks an undocumented method under strict diagnostics through the
+ordinary Analyze/Apply/Undo path. This general candidate is explicitly labelled
+**runtime unassessed**; its guards and allocations require measurement on the
+complete intended workload.
+
+The older `JavaQuadraticDenominatorOptimizer` remains a separate **legacy
+fallback** for the previously audited Bouncy Castle G2 source receipts. Its
+existing behavior is retained; its class/source whitelist is not evidence that
+arbitrary field implementations qualify. The value-summary session can admit
+other independently proved source reductions separately; this denominator
+adapter supplies no Barrett or Montgomery law by itself. Those reduction paths
+require their own range, correction and representation proofs, including limb
+bounds where applicable. Both quadratic paths recheck emitted source after
+combined Apply; measurements of the legacy case do not qualify the new path.
 
 ## Native tail and converter transaction
 
