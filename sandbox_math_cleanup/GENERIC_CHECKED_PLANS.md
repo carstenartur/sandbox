@@ -5,6 +5,62 @@ Regelsuche 0.5.5-SNAPSHOT integration. The mathematical plans belong to Regelsuc
 Sandbox proves Java bindings, effects, guards and the emitted source. Library names
 and hashes do not select these new transformations.
 
+## Ordinary modular products and fixed powers
+
+Ordinary `BigInteger.multiply(...).mod(...)` chains enter the general optimizer
+through the existing Java extractor. The qualified SDK can propose shorter fixed
+power chains while retaining multiple outputs. The independent modular checker,
+Java source/effect proof, runtime guards and final cost gate all remain required.
+No library name, private arithmetic class or source hash enables this route.
+
+Candidate selection needs the source-relative word envelope before choosing its
+frontier incumbent. The Java ranking now prepares that reference once when the
+first candidate is assessed, if the SDK has not already called the source callback.
+The first assessment charges both the completed preparation and source assessment;
+later candidates reuse the reference. This is one additional, accounted preparation
+inside the adapter, not reuse of an unexposed SDK preparation object. File budgets,
+deadlines and cancellation behavior are unchanged.
+
+For unknown operand sizes, a fused SDK `MOD_MULTIPLY` has the same Java structural
+cost as its emitted `multiply` followed by `mod`: four units each, eight together.
+The Java adapter normalizes the SDK's ten-unit fused-node weight to that emitted
+structure. This normalization applies only to the structural Java ranking. Source-specific numeric
+word costs remain unchanged, and the relative penalty for removed modular
+boundaries can still only increase the candidate estimate.
+
+Compiled consumer tests cover the original and renamed seventh-power chain,
+including its retained cube output, composite moduli, signed and large inputs,
+nulls, invalid moduli, overridden virtual calls, ordinary Apply and exact Undo.
+The checked seven-power candidate uses four products instead of six. A fourteen-
+product fifteenth-power fixture initially exhausted the ordinary search allowance;
+that negative observation is preserved in the qualification evidence. The same
+fixture now finds a checked candidate under the unchanged 2,000,000-unit file
+budget. A 1,000-unit control keeps the original source. Large opaque `modPow`
+calls remain outside this consumer qualification. These are correctness, budget
+and model-cost results; no measured JVM speedup is claimed.
+
+## Reachability of the qualified mathematical families
+
+The current receipt pins source `1f20f6f75e0bd3d68535d8d67009592c9becaa14`.
+An SDK theorem or conditional planning API alone does not establish a Java source
+adapter. This is the boundary at that exact source and the current Sandbox adapter:
+
+| Family | General optimizer / SDK | Ordinary Sandbox Analyze and Apply |
+| --- | --- | --- |
+| Modular fixed powers ([Regelsuche #1625](https://github.com/carstenartur/Regelsuche/pull/1625)) | General candidate generator and checked modular domain | Existing JDK operation extraction and emission, now with consistent early Java ranking; qualified here |
+| Immutable public-exponent portfolios and common denominators ([Regelsuche #1616](https://github.com/carstenartur/Regelsuche/pull/1616)) | Checked specialized SDK plans | Existing source-proved immutable-value and real BigInteger/Horner adapters; quadratic coefficients and composite-unit variants need a broader source contract |
+| Arbitrary table-output packing ([Regelsuche #1616](https://github.com/carstenartur/Regelsuche/pull/1616)) | Conditional packing certificate | Existing explicit, default-off packing option, two to four lanes; see below |
+| Explicit binary fields of degree 2–8 ([Regelsuche #1628](https://github.com/carstenartur/Regelsuche/pull/1628)) | General optimizer and SDK operations | No general `FIELD_*` extraction/emission; existing byte-field templates and their source contracts remain a separate adapter |
+| Scratch reuse ([Regelsuche #1622](https://github.com/carstenartur/Regelsuche/pull/1622)) | Conditional checked SDK API | Needs Java ownership, alias, escape, initialization and lifetime proofs before enabling source rewrites |
+| Ordered scalar reductions ([Regelsuche #1624](https://github.com/carstenartur/Regelsuche/pull/1624)) | Conditional checked SDK API | Needs stable inputs, bounds, disjoint owned output, effects and allocation-observation contracts |
+| Shared transport budgets ([Regelsuche #1627](https://github.com/carstenartur/Regelsuche/pull/1627)) | Core and SDK accounting fixes included | Existing compatibility calls benefit from core bounds; direct caller-budget overload wiring is a separate follow-up |
+| Barrett reduction ([Regelsuche #1626](https://github.com/carstenartur/Regelsuche/pull/1626)) | Added upstream after this qualified pin | Absent from this SDK receipt; needs a later qualified source plus typed input bounds and Java evaluation/effect proofs |
+
+The paired-allocation calibration API also remains separate from Eclipse analysis:
+analysis does not execute arbitrary application code to choose a backend.
+The SDK's newer computed byte-field packing portfolio is not the existing
+four-lane arbitrary-table source adapter.
+
 ## Fixed public exponents
 
 The immutable-value power adapter compares the binary chain with window widths two
@@ -104,7 +160,7 @@ Reproduce the production-source adapter checks with the qualified Java 25 toolch
 ```sh
 ./mvnw -f qa/regelsuche-sdk-bootstrap/pom.xml compile exec:java
 ./mvnw -f qa/math-optimization/pom.xml test \
-  '-Dtest=JavaFixedPower*Test,JavaRationalDenominatorTest,JavaValueReuseTest,JavaPackedTableOutputsTest,JavaByteTableAccumulationTest,MathCleanUpOptionsTest'
+  '-Dtest=GenericModularPowerRoundTripTest,JavaModularOperationCostTest,JavaCandidateRankingTest,JavaFixedPower*Test,JavaRationalDenominatorTest,JavaValueReuseTest,JavaPackedTableOutputsTest,JavaByteTableAccumulationTest,MathCleanUpOptionsTest'
 ```
 
 The standalone Maven suite compiles production and test code with all javac warnings
@@ -113,3 +169,6 @@ Native workbench lifecycle tests run in the existing Tycho/SWTBot gate. The
 [qualification receipt](lib/qualification.json) binds the SDK source, compiler,
 reproducible timestamp, seven runtime JARs and eight POMs. Historical performance
 reports and Eclipse captures retain their original source and artifact identities.
+The [ordinary modular-power qualification](../qa/math-optimization/results/2026-12-10-generic-modular-powers/README.md)
+records the source CI, two clean artifact builds, exact cost observations and
+the retained budget counterexample.

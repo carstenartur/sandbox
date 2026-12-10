@@ -65,12 +65,22 @@ class BigIntegerMethodExpansionTest {
                 + local + "=" + local + ".multiply(" + local + ").mod(m);\nconsume(" + local + ");\nreturn observed;");
         var analysis = analyzeCaller(original, options(true));
         assertTrue(analysis.evidence().stream().anyMatch(e -> e.original().contains("modPow")), analysis.diagnostics().toString());
-        assertTrue(analysis.evidence().stream().noneMatch(e -> e.original().contains("modPow")
-                && e.original().contains(local + ".multiply(" + local + ")")), "Do not emit a joint fourth power with a lost reduction");
+        analysis.evidence().stream().filter(e -> e.original().contains("modPow"))
+                .forEach(e -> ModularBoundaryAssertions.assertPreserved(e.original(), e.replacement()));
         String generated = qualify(original, true);
         assertTrue(generated.contains("x.multiply(x).mod(m)"), generated);
         assertTrue(generated.contains(local + "=" + local + ".multiply(" + local + ").mod(m);"), generated);
         assertOriginalFallbackOutcomes(original, generated);
+    }
+
+    @Test void emittedBoundaryCheckRejectsPostponementEvenWhenTotalReductionCountIsUnchanged() {
+        String original = "BigInteger first=x.modPow(BigInteger.TWO,m); BigInteger result=first.multiply(first).mod(m);";
+        String reduced = "if (guard) { BigInteger first=x.multiply(x).mod(m); BigInteger result=first.multiply(first).mod(m); } else {"
+                + original + "}";
+        assertEquals(2, ModularBoundaryAssertions.assertPreserved(original, reduced));
+        String postponed = "if (guard) { BigInteger first=x.multiply(x); BigInteger result=first.multiply(first).mod(m).mod(m); } else {"
+                + original + "}";
+        assertThrows(AssertionError.class, () -> ModularBoundaryAssertions.assertPreserved(original, postponed));
     }
 
     private void assertOriginalFallbackOutcomes(String original, String generated) throws Exception {

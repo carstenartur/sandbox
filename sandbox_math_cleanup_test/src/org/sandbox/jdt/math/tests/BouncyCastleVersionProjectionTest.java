@@ -19,10 +19,7 @@ import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTParser;
-import org.eclipse.jdt.core.dom.ASTVisitor;
 import org.eclipse.jdt.core.dom.CompilationUnit;
-import org.eclipse.jdt.core.dom.IfStatement;
-import org.eclipse.jdt.core.dom.MethodInvocation;
 import org.eclipse.jface.text.Document;
 import org.eclipse.text.edits.TextEdit;
 import org.junit.jupiter.api.Test;
@@ -49,31 +46,16 @@ class BouncyCastleVersionProjectionTest {
         var result = analyze(original, binary);
         var regions = result.evidence();
         assertEquals(List.of(
-                "BigInteger tv1 = u.modPow(BigInteger.valueOf(2), p);",
-                "BigInteger tv2 = tv1.modPow(BigInteger.valueOf(2), p);",
+                "BigInteger tv1 = u.modPow(BigInteger.valueOf(2), p);\n        tv1 = this.z.multiply(tv1).mod(p);\n"
+                        + "        BigInteger tv2 = tv1.modPow(BigInteger.valueOf(2), p);\n        tv2 = tv2.add(tv1).mod(p);\n"
+                        + "        BigInteger tv3 = tv2.add(BigInteger.ONE).mod(p);\n        tv3 = B.multiply(tv3).mod(p);",
                 "tv2 = tv3.modPow(BigInteger.valueOf(2), p);",
                 "BigInteger tv6 = tv4.modPow(BigInteger.valueOf(2), p);\n        BigInteger tv5 = A.multiply(tv6).mod(p);"),
                 regions.stream().map(region -> region.original()).toList(), result.diagnostics().toString());
-        int[] expectedModCalls = {1, 1, 1, 2};
+        int[] expectedModCalls = {6, 1, 2};
         for (int index = 0; index < regions.size(); index++) {
             var region = regions.get(index);
-            var parser = ASTParser.newParser(AST.getJLSLatest());
-            parser.setKind(ASTParser.K_STATEMENTS); parser.setSource(region.replacement().toCharArray());
-            int[] optimizedCalls = {-1, -1};
-            parser.createAST(null).accept(new ASTVisitor() {
-                @Override public boolean visit(IfStatement branch) {
-                    optimizedCalls[0] = 0; optimizedCalls[1] = 0;
-                    branch.getThenStatement().accept(new ASTVisitor() {
-                        @Override public boolean visit(MethodInvocation call) {
-                            if (call.getName().getIdentifier().equals("mod")) optimizedCalls[0]++;
-                            if (call.getName().getIdentifier().equals("modPow")) optimizedCalls[1]++;
-                            return true;
-                        }
-                    });
-                    return false;
-                }
-            });
-            assertArrayEquals(new int[] {expectedModCalls[index], 0}, optimizedCalls, region.replacement());
+            assertEquals(expectedModCalls[index], ModularBoundaryAssertions.assertPreserved(region.original(), region.replacement()));
             assertTrue(region.cost().estimatedRuntimeImprovement(), "Receiver checks are included in retained cost");
             assertFalse(region.proof().checkerRevision().isBlank());
         }

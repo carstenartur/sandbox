@@ -3,11 +3,11 @@
   "version": "0.5.5-SNAPSHOT",
   "distribution": "commit-pinned source build",
   "sourceRepository": "https://github.com/carstenartur/Regelsuche",
-  "sourceRevision": "5ea2e01fa92b19483bd51b322285d43860984b25",
-  "sourceTree": "00e75ebc64b9c3263ad396b6903117a866fec2fa",
+  "sourceRevision": "1f20f6f75e0bd3d68535d8d67009592c9becaa14",
+  "sourceTree": "a44808292b9f2889556c205400eb443f20250e0b",
   "javaCompiler": "Temurin 25.0.5+8",
   "buildOutputTimestamp": "2026-12-10T00:00:00Z",
-  "jarSha256": "7e23502e6a91b9cb61b62293b28b845ced3eb5aa52d38ba5f8cb2ef468f81e6f",
+  "jarSha256": "29934f7a072528474923eb1fec94c6b839e19c8cf6102ae4e5d4d7cffff19eb7",
   "artifacts": [
     {
       "artifactId": "regelsuche-core",
@@ -19,7 +19,7 @@
     },
     {
       "artifactId": "regelsuche-search",
-      "sha256": "bb4c75ebbef860ecc2ccf84c11af5bf348bf1507f6332e97a30c72ccf52bd719"
+      "sha256": "c8c9105c2e09710e2438adbaed2331a2ac73798ec5950b0fa5aa667f90aeebe4"
     },
     {
       "artifactId": "regelsuche-validation",
@@ -31,21 +31,21 @@
     },
     {
       "artifactId": "regelsuche-math-algorithms",
-      "sha256": "52f6ad0a7f2fcf93903b8d1723a1d59a6199eeeb15d9b122b6002d5a0408654f"
+      "sha256": "b9aad0c61dfb78df0978c66c458f4cd7ab628d3b30746d2c38ca92f07e1bc1d2"
     },
     {
       "artifactId": "regelsuche-optimization-sdk",
-      "sha256": "7e23502e6a91b9cb61b62293b28b845ced3eb5aa52d38ba5f8cb2ef468f81e6f"
+      "sha256": "29934f7a072528474923eb1fec94c6b839e19c8cf6102ae4e5d4d7cffff19eb7"
     }
   ],
   "pomSha256": {
-    "regelsuche-parent": "b3c7db2085202c6fcef94ff8418dc1d8ae05ee0bbc66f5f1c76383ddfbdc3076",
+    "regelsuche-parent": "ef2355fe1b0856aa682cfe7ff895ad8453a72e3e7a47e4507ba0195709b150c9",
     "regelsuche-core": "1a3c5f8a7e2db791203d87ad3ca47d656fd88c249144c0d26675507bfaf5b4d7",
     "regelsuche-egraph": "8becb89790a9bd7b03b05cb505a44673f326943978d31ebe2681325e910d2b47",
-    "regelsuche-search": "838077976f68883c36ac2e2846a7932b59090817c39c207709200138671c1b90",
+    "regelsuche-search": "57f587c2f10ba360cd4b42cd0a2d903356dcefd5d936d4de0298942aac0d3e66",
     "regelsuche-validation": "76b591e8f9ca0a349e1264d5f8320c913f2295e3b209f792cff109c6a43b4501",
     "regelsuche-measurement-core": "ef269c2f00a2af4db7b75a7694f5bad2150966d670785a3a2c8f6c0e83159f3f",
-    "regelsuche-math-algorithms": "1717f01838119ebca2d2532e1bfc1fd5c10822a82e91f8c05e7766633db903bc",
-    "regelsuche-optimization-sdk": "662bd8f03e832d0bc20c31043ff084380e21deefb997e39b7c1184a1096a16f9"
+    "regelsuche-math-algorithms": "cf3bf45067e3ff07ee13a836e3002ff0cf6b9870ea065f772c6252ca54e37f54",
+    "regelsuche-optimization-sdk": "d16af5409627f94957a8a8e0dbe620d0a8522141761f9094b1ba8b0ba4c37484"
   }
 }

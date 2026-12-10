@@ -1,0 +1,48 @@
+{
+  "sandboxBaseRevision": "712f197e5ce73afbe34867b90281f661826c4bec",
+  "sdkSourceRevision": "1f20f6f75e0bd3d68535d8d67009592c9becaa14",
+  "compiler": "Eclipse Adoptium Temurin 25.0.5+8",
+  "maven": "3.9.16",
+  "results": {
+    "sandbox": {
+      "tests": 1540,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 17,
+      "passed": 1523,
+      "xmlReports": 171
+    },
+    "bootstrap": {
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 23,
+      "xmlReports": 2
+    },
+    "sdkFirstBuild": {
+      "tests": 61,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 61,
+      "evidence": "Per-class results in sdk-build-one.log; install lifecycle later cleared standalone XML reports"
+    }
+  },
+  "modelObservation": {
+    "sourceScore": 496,
+    "candidateScore": 476,
+    "sourceProducts": 6,
+    "candidateProducts": 4,
+    "measuredJvmSpeedup": false
+  },
+  "retainedFourteenProductCase": {
+    "fileWorkBudget": 2000000,
+    "checkedCandidateFound": true
+  },
+  "lowBudgetControl": {
+    "fileWorkBudget": 1000,
+    "originalUnchanged": true
+  },
+  "bootstrapHttpResponseCookieValuesOmitted": 1
+}

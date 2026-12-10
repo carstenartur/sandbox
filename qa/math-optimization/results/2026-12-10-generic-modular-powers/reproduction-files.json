@@ -1,0 +1,77 @@
+[
+  {
+    "path": "pom.xml",
+    "sha256": "ef2355fe1b0856aa682cfe7ff895ad8453a72e3e7a47e4507ba0195709b150c9",
+    "bytes": 25440
+  },
+  {
+    "path": "regelsuche-core/pom.xml",
+    "sha256": "1a3c5f8a7e2db791203d87ad3ca47d656fd88c249144c0d26675507bfaf5b4d7",
+    "bytes": 1798
+  },
+  {
+    "path": "regelsuche-egraph/pom.xml",
+    "sha256": "8becb89790a9bd7b03b05cb505a44673f326943978d31ebe2681325e910d2b47",
+    "bytes": 1435
+  },
+  {
+    "path": "regelsuche-search/pom.xml",
+    "sha256": "57f587c2f10ba360cd4b42cd0a2d903356dcefd5d936d4de0298942aac0d3e66",
+    "bytes": 3133
+  },
+  {
+    "path": "regelsuche-validation/pom.xml",
+    "sha256": "76b591e8f9ca0a349e1264d5f8320c913f2295e3b209f792cff109c6a43b4501",
+    "bytes": 1442
+  },
+  {
+    "path": "regelsuche-measurement-core/pom.xml",
+    "sha256": "ef269c2f00a2af4db7b75a7694f5bad2150966d670785a3a2c8f6c0e83159f3f",
+    "bytes": 1288
+  },
+  {
+    "path": "regelsuche-math-algorithms/pom.xml",
+    "sha256": "cf3bf45067e3ff07ee13a836e3002ff0cf6b9870ea065f772c6252ca54e37f54",
+    "bytes": 8414
+  },
+  {
+    "path": "regelsuche-optimization-sdk/pom.xml",
+    "sha256": "d16af5409627f94957a8a8e0dbe620d0a8522141761f9094b1ba8b0ba4c37484",
+    "bytes": 7432
+  },
+  {
+    "path": "regelsuche-core/target/regelsuche-core-0.5.5-SNAPSHOT.jar",
+    "sha256": "994de2afe0645315e24867bc32ab85597731cdf390b87f806bad7cf020248a29",
+    "bytes": 1690942
+  },
+  {
+    "path": "regelsuche-egraph/target/regelsuche-egraph-0.5.5-SNAPSHOT.jar",
+    "sha256": "114f3577fd87d14a93065b871fc5e7271fa53e36b056c24041806b1407941a00",
+    "bytes": 249755
+  },
+  {
+    "path": "regelsuche-search/target/regelsuche-search-0.5.5-SNAPSHOT.jar",
+    "sha256": "c8c9105c2e09710e2438adbaed2331a2ac73798ec5950b0fa5aa667f90aeebe4",
+    "bytes": 1537472
+  },
+  {
+    "path": "regelsuche-validation/target/regelsuche-validation-0.5.5-SNAPSHOT.jar",
+    "sha256": "eb2bb7a260090829edb10e05ef45eee31c9d7ac0336a2593fcf78f3c2f27e6ad",
+    "bytes": 109040
+  },
+  {
+    "path": "regelsuche-measurement-core/target/regelsuche-measurement-core-0.5.5-SNAPSHOT.jar",
+    "sha256": "322303b5f564f80e885f3c963dd2fb92fc4d414aca965f1ce3ed8d47960ae644",
+    "bytes": 38084
+  },
+  {
+    "path": "regelsuche-math-algorithms/target/regelsuche-math-algorithms-0.5.5-SNAPSHOT.jar",
+    "sha256": "b9aad0c61dfb78df0978c66c458f4cd7ab628d3b30746d2c38ca92f07e1bc1d2",
+    "bytes": 4048110
+  },
+  {
+    "path": "regelsuche-optimization-sdk/target/regelsuche-optimization-sdk-0.5.5-SNAPSHOT.jar",
+    "sha256": "29934f7a072528474923eb1fec94c6b839e19c8cf6102ae4e5d4d7cffff19eb7",
+    "bytes": 551729
+  }
+]

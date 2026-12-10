@@ -49,19 +49,21 @@ class BouncyCastleBigIntegerTest {
                 StrictCompilerOptions.options(17));
         var result = MathematicalAnalysis.analyze(parse(original, environment), original, options, new NullProgressMonitor(), -1, 0, environment);
         assertEquals(environment.compilerOptions(), result.compilerOptions());
-        assertEquals(4, result.replacements().size(), result.diagnostics().toString());
+        assertEquals(3, result.replacements().size(), result.diagnostics().toString());
         assertEquals(List.of(
-                "BigInteger tv1 = u.modPow(BigInteger.valueOf(2), p);",
-                "BigInteger tv2 = tv1.modPow(BigInteger.valueOf(2), p);",
+                "BigInteger tv1 = u.modPow(BigInteger.valueOf(2), p);\n        tv1 = this.z.multiply(tv1).mod(p);\n"
+                        + "        BigInteger tv2 = tv1.modPow(BigInteger.valueOf(2), p);\n        tv2 = tv2.add(tv1).mod(p);\n"
+                        + "        BigInteger tv3 = tv2.add(BigInteger.ONE).mod(p);\n        tv3 = B.multiply(tv3).mod(p);",
                 "tv2 = tv3.modPow(BigInteger.valueOf(2), p);",
                 "BigInteger tv6 = tv4.modPow(BigInteger.valueOf(2), p);\n        BigInteger tv5 = A.multiply(tv6).mod(p);"),
                 result.evidence().stream().map(evidence -> evidence.original()).toList(),
-                "Keep the four reduced squares; do not postpone the first window's modular reductions");
+                "The joint prefix retains both square boundaries and all dependent outputs");
+        for (var evidence : result.evidence())
+            ModularBoundaryAssertions.assertPreserved(evidence.original(), evidence.replacement());
         Document document = new Document(original);
         var undo = result.newEdit().apply(document, org.eclipse.text.edits.TextEdit.CREATE_UNDO);
         String generated = document.get(); undo.apply(document); assertEquals(original, document.get());
         assertTrue(generated.contains("u.multiply(u).mod(p)"), generated);
-        assertTrue(generated.contains("tv1.multiply(tv1).mod(p)"), generated);
         assertTrue(generated.contains("tv1 = this.z.multiply(tv1).mod(p);"), generated);
         assertTrue(generated.contains("tv2 = tv2.add(tv1).mod(p);"), generated);
         assertEquals(original.split("/\\*\\*", -1).length, generated.split("/\\*\\*", -1).length);
@@ -75,7 +77,7 @@ class BouncyCastleBigIntegerTest {
             }
         }
         assertEquals(1, documentedContracts, "The method contract remains deduplicated in Javadoc");
-        assertEquals(4, generated.lines().filter(line -> line.stripLeading()
+        assertEquals(3, generated.lines().filter(line -> line.stripLeading()
                 .startsWith("// Verified mathematics (MATHEMATICAL).")).count(),
                 "NONTRIVIAL explanations retain each verified region's changed contract");
         assertFalse(MathematicalAnalysis.analyze(parse(generated, environment), generated, options,

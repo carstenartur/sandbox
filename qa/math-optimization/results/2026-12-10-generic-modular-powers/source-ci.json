@@ -1,0 +1,181 @@
+{
+  "sourceRevision": "1f20f6f75e0bd3d68535d8d67009592c9becaa14",
+  "sourceTree": "a44808292b9f2889556c205400eb443f20250e0b",
+  "workflowRun": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576",
+  "checks": [
+    {
+      "name": "Publish generated reports",
+      "status": "completed",
+      "conclusion": "skipped",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149488407473"
+    },
+    {
+      "name": "Checkout-local ciCheck",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149487074871"
+    },
+    {
+      "name": "Typed source-only learning comparison",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149446085217"
+    },
+    {
+      "name": "submit-gradle",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626617952/job/149442905644"
+    },
+    {
+      "name": "Complete Git-free Maven lifecycle",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149440027775"
+    },
+    {
+      "name": "Independent clean and pinned scalar reproduction",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149440027507"
+    },
+    {
+      "name": "Isolated JMH authority",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149440027435"
+    },
+    {
+      "name": "Isolated SymPy runtime authority",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149440027413"
+    },
+    {
+      "name": "Maven pinned typed polynomial study",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149440027371"
+    },
+    {
+      "name": "Maven pinned polynomial pilot",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149440027365"
+    },
+    {
+      "name": "Fresh Maven Student SDK archive qualification",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149440027361"
+    },
+    {
+      "name": "Maven pinned checked-schema polynomial study",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149440027357"
+    },
+    {
+      "name": "Maven pinned native polynomial study",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149440027333"
+    },
+    {
+      "name": "Checkout-local Gradle authority",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149440027269"
+    },
+    {
+      "name": "Complete Maven product and Docker authority",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149440027240"
+    },
+    {
+      "name": "Checked Lean and SMT proof authority",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149440027230"
+    },
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/runs/149439417666"
+    },
+    {
+      "name": "JMH precision study replica ${{ matrix.replicate }}",
+      "status": "completed",
+      "conclusion": "skipped",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149439132291"
+    },
+    {
+      "name": "Retained JMH precision study v2 analysis",
+      "status": "completed",
+      "conclusion": "skipped",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149439030442"
+    },
+    {
+      "name": "Retained JMH precision study analysis",
+      "status": "completed",
+      "conclusion": "skipped",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149439028657"
+    },
+    {
+      "name": "JMH precision study v2 replica ${{ matrix.replicate }}",
+      "status": "completed",
+      "conclusion": "skipped",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149439028543"
+    },
+    {
+      "name": "Complete encoders on ${{ matrix.runner }}",
+      "status": "completed",
+      "conclusion": "skipped",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149439027847"
+    },
+    {
+      "name": "Fast build and workflow contracts",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626629576/job/149439025084"
+    },
+    {
+      "name": "Analyze (rust)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626619912/job/149438996043"
+    },
+    {
+      "name": "Analyze (java-kotlin)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626619912/job/149438995834"
+    },
+    {
+      "name": "Analyze (python)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626619912/job/149438995719"
+    },
+    {
+      "name": "Analyze (javascript-typescript)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626619912/job/149438995710"
+    },
+    {
+      "name": "Analyze (actions)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626619912/job/149438995180"
+    },
+    {
+      "name": "submit-maven",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/carstenartur/Regelsuche/actions/runs/48626617621/job/149438988757"
+    }
+  ]
+}

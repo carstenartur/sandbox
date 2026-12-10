@@ -1,0 +1,52 @@
+{
+  "sandboxBaseRevision": "712f197e5ce73afbe34867b90281f661826c4bec",
+  "status": "locally modified adapter and tests, not a clean base build",
+  "qualifiedSdkRevision": "1f20f6f75e0bd3d68535d8d67009592c9becaa14",
+  "changedInputFiles": [
+    {
+      "path": "sandbox_math_cleanup/lib/qualification-5ea2e01f.json",
+      "sha256": "a6b932a806f38619e5c34ebcbd92079105ef9af76751b5638b0806ab4c6adf00"
+    },
+    {
+      "path": "sandbox_math_cleanup/lib/qualification.json",
+      "sha256": "31bb84a855377238a092b11dbd6d2002ac4d7d73a1640a69afa3096de106e40b"
+    },
+    {
+      "path": "sandbox_math_cleanup/src/org/sandbox/jdt/internal/corext/fix/math/JavaCandidateRanking.java",
+      "sha256": "50e2b9bcf24eab908afa44e0e85dde1517668fa17e912ffb31d490d4e19c4a3f"
+    },
+    {
+      "path": "sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/corext/fix/math/JavaCandidateRankingTest.java",
+      "sha256": "80556abebe670e5e856000c3f54468e6f3b3e735f3f46b88f32f630379fd39f2"
+    },
+    {
+      "path": "sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/corext/fix/math/JavaModularOperationCostTest.java",
+      "sha256": "d8a194267d90230a914a8235a2c15b78b7b78be9e7d0fb037d1bccc82fa6c036"
+    },
+    {
+      "path": "sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/BigIntegerMethodExpansionTest.java",
+      "sha256": "2293e7ff3e3d163e686065e9a74dde51bcf65cd1408b8a6feafb145d59ffd1ec"
+    },
+    {
+      "path": "sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/BouncyCastleBigIntegerTest.java",
+      "sha256": "000265f0ec2fb26d9bd492277484b1d9725332e3d91ae7968d5814a5150af73d"
+    },
+    {
+      "path": "sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/BouncyCastleRuntimeCorpusTest.java",
+      "sha256": "b2fb83742b391c16e5e5e65c3fc2380ba6891d2d1d91bbaeea50f8cc3ba3c7e4"
+    },
+    {
+      "path": "sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/BouncyCastleVersionProjectionTest.java",
+      "sha256": "09988bce1a0606ca622fea081a9a35b3f12d0520b3d737b6037ea8293ab3a185"
+    },
+    {
+      "path": "sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/GenericModularPowerRoundTripTest.java",
+      "sha256": "7ffec84208c04e62ff7574ee3a74661e20868ab087297eaee9d02028b6b3e05b"
+    },
+    {
+      "path": "sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/ModularBoundaryAssertions.java",
+      "sha256": "cc9278b3ea321c0e2449f9d5999a243960d5bc4c47c3381fc4e64f788f1b2fd8"
+    }
+  ],
+  "historicalReceiptByteIdenticalToBase": true
+}

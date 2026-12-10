@@ -36,7 +36,7 @@ class JavaCandidateRankingTest {
         var candidate = big(NumericOperation.MOD,
                 big(NumericOperation.MULTIPLY, x, big(NumericOperation.MULTIPLY, x, x)), p);
         var scores = scores(original, candidate, Set.of("x", "p"));
-        assertTrue(scores[2] < scores[0], "The structural-only score hides the wider multiplication: " + Arrays.toString(scores));
+        assertEquals(scores[1], scores[2], "The first candidate assessment already includes the source-relative penalty");
         assertTrue(scores[1] >= scores[0], "Relative word work and receiver checks must still qualify a removed reduction: " + Arrays.toString(scores));
     }
     @Test void eliminatingARedundantReductionCanStillImproveTheRelativeScore() {
@@ -52,13 +52,13 @@ class JavaCandidateRankingTest {
         var scores = scores(original, candidate, Set.of("x"));
         assertTrue(scores[1] < scores[0], "One modular result remains one boundary, including guarded constant-modulus support: " + Arrays.toString(scores));
     }
-    @Test void sourceCallbackInvalidatesAnEarlierStructuralCandidateCache() {
+    @Test void sourceRelativeCandidatesUseTheirReferenceFromTheFirstAssessment() {
         var x = new VariableExpr("x"); var p = new VariableExpr("p");
         var square = big(NumericOperation.MULTIPLY, x, x);
         var reduced = big(NumericOperation.MOD, square, p);
         var scores = scores(big(NumericOperation.MOD, big(NumericOperation.MULTIPLY, reduced, reduced), p),
                 big(NumericOperation.MOD, big(NumericOperation.MULTIPLY, square, square), p));
-        assertTrue(scores[1] > scores[2], "A candidate cached before the source callback must be reassessed against its envelope");
+        assertEquals(scores[1], scores[2], "Frontier selection already uses the source envelope before the final source callback");
     }
     @Test void relativeNormalizationRoundsUpAndSaturatesWithoutOverflow() {
         assertEquals(11, JavaCandidateRanking.relativeOperationWork(7, 3, 2));

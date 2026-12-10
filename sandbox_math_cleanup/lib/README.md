@@ -9,7 +9,17 @@ Central release. The unchanged [0.5.4 receipt](qualification-0.5.4.json) retains
 the previously released artifact identity. The
 [previous source receipt](qualification-716bda33.json) identifies the SDK
 used for the earlier Eclipse captures and development measurements. The five
-Bouncy Castle gallery captures retain their released 0.5.4 SDK identity.
+Bouncy Castle gallery captures retain their recorded `5ea2e01f` source identity.
+
+The current source is `1f20f6f75e0bd3d68535d8d67009592c9becaa14`, qualified by
+[upstream CI](https://github.com/carstenartur/Regelsuche/actions/runs/48626629576).
+Two independent clean Java 25 builds reproduced all fifteen receipt files byte
+for byte. The SDK JAR SHA-256 is
+`29934f7a072528474923eb1fec94c6b839e19c8cf6102ae4e5d4d7cffff19eb7`.
+The [previous 5ea2e01f receipt](qualification-5ea2e01f.json) is preserved unchanged.
+The [consumer qualification](../../qa/math-optimization/results/2026-12-10-generic-modular-powers/README.md)
+separates this source/artifact identity from Java adapter support and model cost
+from runtime measurement. Barrett reduction is not in this pinned source.
 
 Run the shared bootstrap before the first local build:
 
