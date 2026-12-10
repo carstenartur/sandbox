@@ -5,6 +5,8 @@ This reference integration implements the reusable mechanisms investigated on
 the measured candidates, rejected alternatives and their source-bound tests.
 It is a development reference branch, not an ordinary merge candidate or a
 released Bouncy Castle optimization package.
+This file preserves the original qualification cohort. Later general source
+adapters have a [separate qualification record](../2026-12-10-generic-source-integration/README.md).
 
 ## Implemented mechanisms and admission
 
@@ -21,15 +23,20 @@ released Bouncy Castle optimization package.
 | BLS window, common denominator, norm root | Reviewable current-source patches and full-call comparison harness | The norm root has the strongest local decompression result. These patches do not establish Java Montgomery field laws. |
 | BLS projective transport | Reviewable patch, independent current tests and retained negative measurement | Rejected: the measured allocation is higher. |
 
-The adapters recognize source bodies and bindings rather than library names or
-an allowlist of Bouncy Castle hashes. A current-source fixture pins a particular
-upstream commit to reproduce a result; that identity is not an admission rule.
+The new scratch, effect, ordered-power, byte-field, packing and scalar adapters
+recognize source bodies and bindings. Their current-source fixture pins reproduce
+the measured cohort and are not their admission rules. This does not describe
+every older adapter: `JavaQuadraticDenominatorOptimizer` still has a separate
+BC-name/four-source-hash admission path. The later general quadratic-value and
+bounded Barrett source projections supplement that legacy path; they do not
+remove its requirements or establish the current Montgomery/limb implementation.
 Mathematical validity, Java source admission and measured usefulness remain
 separate decisions. No machine-level constant-time proof is claimed.
 
 ## Reviewable Regelsuche changes
 
-The independent draft PRs all target `main`:
+The original independent PRs all target `main` (their live status may have
+advanced since this recorded cohort):
 
 | PR | Scope |
 | --- | --- |
@@ -55,7 +62,7 @@ remains an independent review change. Subsequent ordinary Sandbox PRs must be
 based on updated `main` after that prerequisite is merged. This large reference
 branch does not bypass the repository's review-size or dependency policy.
 
-## Final verification
+## Recorded verification
 
 The final source state is
 [`0f864f43800c`](https://github.com/carstenartur/sandbox/commit/0f864f43800c1ca3459a033539538441ad439d82),
@@ -87,10 +94,13 @@ The local display server could not open its required listeners. An attempt to
 dispatch the existing GitHub Maven workflow was also blocked by browser
 recovery errors; no new native UI run was started. Headless checks and native
 compilation therefore do not establish workbench lifecycle execution.
-The prerequisite #2064 also retains its review requirement and the
+At this recorded stage the prerequisite #2064 retained its review requirement and the
 [frozen SWT artifact download failure](https://github.com/carstenartur/sandbox/actions/runs/48538009881/job/149123763580).
 That fixture failed with HTTP 404 before candidate execution. Its pin and
 required check were not weakened.
+The later [explicit SWT release cohort](../2026-12-10-swt-release/README.md)
+records the repaired source/binary/native pins and successful hosted A/B run;
+it leaves this historical failed attempt intact.
 
 ## Evidence and selection
 
@@ -112,7 +122,8 @@ packed HQC experiment does not include the scratch-workspace change.
 
 ## Reproduce the current-source candidates
 
-Provision the pinned SDK using the repository bootstrap, then run ordinary
+To reproduce this original cohort, use the exact source revision linked above
+with its original SDK receipt. Provision that pinned SDK using the repository bootstrap, then run ordinary
 headless QA. The actual current-source fixtures additionally need a mirror of
 the pinned Bouncy Castle repository and the matching compiled baseline JAR:
 

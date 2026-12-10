@@ -11,17 +11,22 @@ the previously released artifact identity. The
 used for the earlier Eclipse captures and development measurements. The five
 Bouncy Castle gallery captures retain their released 0.5.4 SDK identity.
 
-The current source pin is the reference integration of Regelsuche review PRs
-[#1620](https://github.com/carstenartur/Regelsuche/pull/1620) through
-[#1624](https://github.com/carstenartur/Regelsuche/pull/1624). It adds checked
-effect/value reuse, byte-segment inputs, exact ordered powers, private scratch,
-binary-field arithmetic and conditional scalar schedules. The clean Java 25
-build passed 28 focused core/SDK tests. A second clean build from the published
-commit `b751986dae5df13e0171964e988319e4030518bd` reproduced all seven runtime
-JARs and eight POMs byte for byte against the receipt; both builds used the
-recorded compiler and timestamp. The integration branch is a qualification
-input; the independent PRs remain the merge candidates. The
-[previous checked-plan receipt](qualification-2026-12-10-checked-plans.json)
+The current source pin is published reference integration
+`7fed0cdb499a0cde8b0ef9ad20c61bfde7aa4f13`, tree
+`cbdc82f7769253e079336a0ccc0f43b9b68fca5c`. It includes the general fixed-power
+and explicit binary-field `Computation` routes, checked Barrett interval proofs,
+and shared-budget source traces, together with the preceding checked-plan kernels.
+The [qualification record](../../qa/math-optimization/results/2026-12-10-sdk-general/README.md)
+retains two independent clean Java 25 builds: 162 focused tests in the first,
+four additional trace-sharing tests on that unchanged checkout, and 166 tests
+in the second clean build. All seven runtime JARs and eight POMs are byte-identical.
+The integration branch is a qualification input; independent PRs remain the merge
+candidates. This seven-JAR closure is the optimization SDK; discovery-provider
+packaging has a separate consumer qualification.
+
+The [previous generic-plan receipt](qualification-2026-12-10-generic-plans.json)
+preserves the `b751986d` identity used by the earlier generic-source and Bouncy
+Castle measurements. The [previous checked-plan receipt](qualification-2026-12-10-checked-plans.json)
 preserves the identity of the genuine Help captures from Sandbox #2064.
 
 Run the shared bootstrap before the first local build:

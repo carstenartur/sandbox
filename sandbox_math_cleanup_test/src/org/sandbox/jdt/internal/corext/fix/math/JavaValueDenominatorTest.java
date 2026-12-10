@@ -170,6 +170,64 @@ class JavaValueDenominatorTest {
         }
     }
 
+    @Test void ordinaryAnalysisUsesSourceProvedRenamedBarrettKernelsAcrossPrimeAndCompositeModuli() throws Exception {
+        for (int modulus : new int[] {43, 45, 59}) {
+            String name = "CoupledResidues";
+            var base = modulus == 59 ? List.of(new NumberPair(2, 3), new NumberPair(4, 1), new NumberPair(1, 0))
+                : List.of(new NumberPair(3, 2), new NumberPair(1, 0));
+            String field = barrettSource(name, modulus).replace("reduce", "canonicalize").replace("product", "compose");
+            String source = source(name, modulus, base).replace("product", "compose");
+            Path dependency = directory.resolve(name + ".java"); Files.writeString(dependency, field);
+            var analysis = analyze(source);
+            assertTrue(analysis.evidence().stream().anyMatch(JavaValueDenominatorOptimizer::isRegion), () -> analysis.diagnostics().toString());
+            String generated = apply(source, analysis);
+            assertTrue(generated.contains(name + ".RECIPROCAL"), "Actual runtime metadata must be guarded");
+            var actual = execute(generated, name, field); assertEquals(execute(source, name, field), actual);
+            for (int i = 0; i < samples().size(); i++) {
+                var sample = samples().get(i);
+                if (sample.real().startsWith("null") || sample.real().equals("subclass") || sample.imaginary().equals("null")) continue;
+                try { assertEquals(oracle(sample, modulus, base), actual.get(i), sample.toString()); }
+                catch (ArithmeticException nonunit) { assertTrue(actual.get(i).startsWith("java.lang.ArithmeticException:")); }
+            }
+            Files.writeString(dependency, field.replace("r.compareTo(P) >= 0", "r.compareTo(P) > 0"));
+            assertThrows(IllegalArgumentException.class, analysis::newEdit, "The actual kernel source belongs to Apply freshness");
+        }
+    }
+
+    @Test void normalAnalysisRejectsOpenBarrettRangesAndAlteredMetadataOrCorrectionBodies() throws Exception {
+        String field = barrettSource("PairResidue", 43);
+        String source = source("PairResidue", 43, List.of(new NumberPair(3, 2), new NumberPair(1, 0)));
+        for (String invalid : List.of(field.replace("shiftLeft(12)", "shiftLeft(11)"), field.replace("K = 6", "K = 5"),
+                field.replace("r.compareTo(P) >= 0", "r.compareTo(P) > 0"),
+                field.replace("r = r.subtract(P)", "r = r.add(P)"),
+                field.replace("reduce(ac.add(P.multiply(P)).subtract(bd))", "reduce(ac.subtract(bd))"),
+                field.replace("a = alpha.mod(P)", "a = alpha"))) {
+            Files.writeString(directory.resolve("PairResidue.java"), invalid);
+            assertFalse(analyze(source).evidence().stream().anyMatch(JavaValueDenominatorOptimizer::isRegion));
+        }
+    }
+
+    private static String barrettSource(String name, int modulus) {
+        return valueSource(name, modulus)
+            .replace("public static final " + name + " UNIT", "public static final BigInteger RECIPROCAL = BigInteger.ONE.shiftLeft(12).divide(P);\n"
+                + "private static final int K = 6;\npublic static final " + name + " UNIT")
+            .replace("alpha.add(other.alpha).mod(P)", "reduce(alpha.mod(P).add(other.alpha.mod(P)))")
+            .replace("beta.add(other.beta).mod(P)", "reduce(beta.mod(P).add(other.beta.mod(P)))")
+            .replace("BigInteger ac = alpha.multiply(other.alpha), bd = beta.multiply(other.beta);",
+                "BigInteger a = alpha.mod(P), b = beta.mod(P), c = other.alpha.mod(P), d = other.beta.mod(P);\n"
+                    + "BigInteger ac = a.multiply(c), bd = b.multiply(d);")
+            .replace("BigInteger ad = alpha.multiply(other.beta), bc = beta.multiply(other.alpha);", "BigInteger ad = a.multiply(d), bc = b.multiply(c);")
+            .replace("ac.subtract(bd).mod(P)", "reduce(ac.add(P.multiply(P)).subtract(bd))").replace("ad.add(bc).mod(P)", "reduce(ad.add(bc))")
+            .replace("BigInteger norm = alpha.multiply(alpha).add(beta.multiply(beta)).mod(P);",
+                "BigInteger a = alpha.mod(P), b = beta.mod(P);\nBigInteger norm = reduce(a.multiply(a).add(b.multiply(b)));")
+            .replace("alpha.multiply(inverse).mod(P)", "reduce(a.multiply(inverse))")
+            .replace("beta.negate().multiply(inverse).mod(P)", "reduce(P.subtract(b).multiply(inverse))")
+            .replace("public " + name + " squared()", "private static BigInteger reduce(BigInteger x) {\n"
+                + "BigInteger q = x.multiply(RECIPROCAL).shiftRight(2 * K);\nBigInteger r = x.subtract(q.multiply(P));\n"
+                + "if (r.compareTo(P) >= 0) r = r.subtract(P);\nif (r.compareTo(P) >= 0) { r = r.subtract(P); }\nreturn r;\n}\n"
+                + "public " + name + " squared()");
+    }
+
     @Test void renamingPreservesAdmissionAndChangedSourceArithmeticOrEscapesReject() throws Exception {
         var base = List.of(new NumberPair(6, 4), new NumberPair(1, 0));
         String field = valueSource("ResiduePair", 43).replace("product", "compose").replace("plus", "join").replace("reciprocal", "undo").replace("squared", "repeat");

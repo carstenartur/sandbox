@@ -1,0 +1,111 @@
+{
+  "sourceRevision": "7fed0cdb499a0cde8b0ef9ad20c61bfde7aa4f13",
+  "sourceTree": "cbdc82f7769253e079336a0ccc0f43b9b68fca5c",
+  "artifacts": [
+    {
+      "artifactId": "regelsuche-core",
+      "sha256": "994de2afe0645315e24867bc32ab85597731cdf390b87f806bad7cf020248a29"
+    },
+    {
+      "artifactId": "regelsuche-egraph",
+      "sha256": "114f3577fd87d14a93065b871fc5e7271fa53e36b056c24041806b1407941a00"
+    },
+    {
+      "artifactId": "regelsuche-search",
+      "sha256": "e3e1220f4d68a564ab6c05daa73c5c99c1dedf04a627af0e22ea70337f7b5a0e"
+    },
+    {
+      "artifactId": "regelsuche-validation",
+      "sha256": "eb2bb7a260090829edb10e05ef45eee31c9d7ac0336a2593fcf78f3c2f27e6ad"
+    },
+    {
+      "artifactId": "regelsuche-measurement-core",
+      "sha256": "322303b5f564f80e885f3c963dd2fb92fc4d414aca965f1ce3ed8d47960ae644"
+    },
+    {
+      "artifactId": "regelsuche-math-algorithms",
+      "sha256": "64f2dc6fed0d3cc0fdee05320c9baf46a46aed3749d4ec75da8f9810d63e9fb5"
+    },
+    {
+      "artifactId": "regelsuche-optimization-sdk",
+      "sha256": "62e1b695b768a61a623802553b509825e48dd2b9cfc4b5777ce21358ec94f508"
+    }
+  ],
+  "pomSha256": {
+    "regelsuche-parent": "b3c7db2085202c6fcef94ff8418dc1d8ae05ee0bbc66f5f1c76383ddfbdc3076",
+    "regelsuche-core": "1a3c5f8a7e2db791203d87ad3ca47d656fd88c249144c0d26675507bfaf5b4d7",
+    "regelsuche-egraph": "8becb89790a9bd7b03b05cb505a44673f326943978d31ebe2681325e910d2b47",
+    "regelsuche-search": "838077976f68883c36ac2e2846a7932b59090817c39c207709200138671c1b90",
+    "regelsuche-validation": "76b591e8f9ca0a349e1264d5f8320c913f2295e3b209f792cff109c6a43b4501",
+    "regelsuche-measurement-core": "ef269c2f00a2af4db7b75a7694f5bad2150966d670785a3a2c8f6c0e83159f3f",
+    "regelsuche-math-algorithms": "46db604c77dd8c5e60cbaf97f4eecd2b1f4c36d24713243d1f2fc0aad04ece2f",
+    "regelsuche-optimization-sdk": "e0a2810b82bf64146311e66c39c0ad8db903a97f7d81a87304b313893a4727ed"
+  },
+  "scope": "Two independent clean Java 25 dependency-reactor builds of the published source revision; not a public release or Eclipse product qualification.",
+  "javaCompiler": "Temurin 25.0.5+8",
+  "maven": "3.9.16",
+  "buildOutputTimestamp": "2026-12-10T00:00:00Z",
+  "runtimeJarsCompared": 7,
+  "pomsCompared": 8,
+  "byteIdentical": true,
+  "tests": [
+    {
+      "phase": "clean-build-1",
+      "reports": 35,
+      "tests": 162,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "rawLog": "sdk-general-build-1.log.gz",
+      "rawLogSha256": "9d52782225247003ecf336dd8f97ae24202600ea7d26f680827d8956b336e305",
+      "compressedLogSha256": "af43dcff565e5812d6c3baec70c0ffdf0860d12738f33d754461240f6ad6ec3a"
+    },
+    {
+      "phase": "build-1-trace-followup",
+      "reports": 1,
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "rawLog": "sdk-general-build-1-trace.log.gz",
+      "rawLogSha256": "0515b7e7517c862eaaf10ba6a5550fde20e9dcf324120553059e403aeede9ffb",
+      "compressedLogSha256": "f5f772d43caca3b55ce483eee7c8a6aea60e005ef1432a08eefeeb920041e6c3"
+    },
+    {
+      "phase": "clean-build-2",
+      "reports": 36,
+      "tests": 166,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "rawLog": "sdk-general-build-2.log.gz",
+      "rawLogSha256": "46e029ed5c7ba65510eade65f7c18dfa80076396ae4a509d58c5024bf4d93206",
+      "compressedLogSha256": "05c1467b41e32fe60658f4be899e9c8eda7c641f130dc6db78ae6965b1d4a3e5"
+    }
+  ],
+  "firstBuildTraceFollowup": "The first clean command omitted SourceTraceSharingTest. The unchanged first checkout then passed its four cases in a separate test invocation; they are not reported as part of the clean 162-test run.",
+  "bootstrap": {
+    "result": "PASSED",
+    "contractTests": 23,
+    "contractFailures": 0,
+    "contractErrors": 0,
+    "contractSkipped": 0,
+    "installedFilesVerified": 15,
+    "normalEntryPoint": "qa/regelsuche-sdk-bootstrap/pom.xml compile exec:java",
+    "environmentNote": "The first fetch lacked a JVM HTTP proxy and failed with Unknown host github.com after all contract tests passed. The unchanged normal bootstrap then succeeded using this environment's existing HTTP proxy via JVM properties. No bootstrap source or qualification check was weakened.",
+    "logs": [
+      {
+        "role": "23 contract tests passed; the subsequent source fetch failed because this process lacked the environment HTTP proxy",
+        "rawLog": "sdk-general-bootstrap.log.gz",
+        "rawLogSha256": "b1be97b18ed1366f15f23ec1d7d110c50321b57ab8fbcdde6162cb17c5305ca3",
+        "compressedLogSha256": "563ce588277541407d3d465865a4ee7b07db45b79d0f0391df1a1daccefeccc5"
+      },
+      {
+        "role": "Normal bootstrap: exact remote commit/tree fetched, all source POMs and built JARs verified before installation, all 15 installed files verified",
+        "rawLog": "sdk-general-bootstrap-proxy.log.gz",
+        "rawLogSha256": "e44aca2092fc085deba985ca4dd11115048f4a07580645214ea35fda3e05a1ee",
+        "compressedLogSha256": "641128eca5436127193038bad59bedb514b1ea08be2f3a1fd930083fcb518dca"
+      }
+    ]
+  }
+}

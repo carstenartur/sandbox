@@ -151,7 +151,7 @@ leading comment when protecting a previously transferred frame contract.
 `JavaValueDenominatorOptimizer` is the general quadratic projection. The normal
 `MathematicalAnalysis` path (Quick Assist, explicit cleanup and CLI analysis)
 admits a closed final value with two private final `BigInteger` components,
-source-proved pure accessors/factory, canonical direct `mod(p)` arithmetic and a
+source-proved pure accessors/factory, canonical residue arithmetic and a
 norm-based inverse. Names, packages and whole-file hashes supply no algebraic
 law. `JavaQuadraticValueSource` reuses the bounded value session, algebra and
 inverse checkers and independently binds multiplication, addition and the
@@ -188,11 +188,59 @@ The older `JavaQuadraticDenominatorOptimizer` remains a separate **legacy
 fallback** for the previously audited Bouncy Castle G2 source receipts. Its
 existing behavior is retained; its class/source whitelist is not evidence that
 arbitrary field implementations qualify. General Barrett and Montgomery
-implementations still need independent source proofs of reduction ranges,
-correction steps and representation invariants (including limb bounds where
-applicable). Deleting the legacy hashes or recognizing method names would not
+implementations beyond the closed Barrett form below still need independent
+source proofs of reduction ranges, correction steps and representation invariants
+(including limb bounds where applicable). Deleting the legacy hashes or recognizing method names would not
 provide those proofs. Both quadratic paths recheck emitted source after
 combined Apply; measurements of the legacy case do not qualify the new path.
+
+### Source-proved Barrett remainder
+
+`JavaBarrettSource` supplies an additional projection through the existing
+`JavaValueSourceSummary` session. A static one-argument `BigInteger` helper must
+contain the exact bound sequence `q = (x*mu) >> (2K)`, `r = x-q*p`, two sequential
+`if (r.compareTo(p) >= 0) r = r.subtract(p)` corrections and `return r`.
+Resolved JDK bindings, local slots, the same modulus field and the complete
+five-statement control flow are inspected. No user class or method name supplies
+permission. The exception for these two private-local writes does not admit
+general assignments into the value interpreter or the fresh-use checker.
+
+`BarrettReductionSdk` proves the arithmetic in Regelsuche: `p > 1`,
+`K = bitLength(p)`, `mu = floor(2^(2K)/p)` and the actual argument's complete
+interval `0 <= x < 2p²`. Its interval projection starts with unbounded variables;
+source `mod(p)` operations and exact arithmetic can establish bounds. The
+existing canonical runtime guard is not silently supplied as an input range.
+Negative or unknown argument intervals reject the proposed optimization.
+The source metadata values are reconstructed from bounded initializers and
+retained as ordinary guarded static facts. Compile-time integer widths must
+belong to the inspected owner and are inlined without class-initialization
+effects. Changes to the kernel or its metadata invalidate Apply.
+
+Each argument receives its own SDK range/checker replay inside the request's
+existing reserved work and deadline. The resulting logical remainder enters
+the existing scalar trace; operand evaluations and partial operations are not
+erased by an interval bound. The normal Analyze entry can then prove the value
+algebra and the quadratic denominator plan, compile and re-extract the generated
+source and expose its usual Apply/Undo. The original source kernel is retained.
+`JavaBarrettSourceTest` executes independent renamed kernels at interval endpoints;
+`JavaValueDenominatorTest` reaches the ordinary path with renamed value operations,
+prime/composite moduli and an independent polynomial/inverse oracle. Wrong
+reciprocals, widths, `>` guards, mutation/effects and unproved caller intervals
+remain rejected. This is a source-proof capability, with runtime still unassessed.
+Other Barrett control flows and source-backed Montgomery carry/radix laws remain
+outside this first closed projection.
+
+The legacy `Fp2Element` receipt at Bouncy Castle revision
+`6b4f58259d2b3ee8301fda1d6c8798f816abc5ea` is explicitly different: it first
+shifts `x` by `K-1`, uses a reciprocal at width `2K+2`, shifts again, then
+corrects in a `while` loop. Its signed reduction and conditional add/subtract/
+negate helpers also require canonical caller domains. Replacing that legacy
+admission generically needs a separate bound for both quotient truncations,
+source-bound loop/branch invariants and termination, explicit valid caller
+intervals, and proved initialization/values or legal guards for private metadata.
+The present untruncated `2K` proof supplies none of those missing obligations.
+Its normal Analyze integration is a separate capability; the historical
+library-specific fallback is retained and current Montgomery source laws remain open.
 
 ## Native tail and converter transaction
 
@@ -448,7 +496,8 @@ constructor. Source definitions and transitive constants come from the existing
 request-local `JavaSourceContext`; no class or arithmetic method name selects a
 formula. A `ScalarProjector` reuses the existing typed expression decoder.
 Assignments and increment/decrement are rejected throughout each admitted method
-and every expanded helper before decoding. Native/synchronized methods, finalizers,
+and every expanded helper before decoding, except for the separately checked
+private remainder local of the closed Barrett projection above. Native/synchronized methods, finalizers,
 instance initializers, inheritance and constructor effects remain boundaries.
 
 Ordinary mathematical-mode analysis can project all BigInteger components of a
