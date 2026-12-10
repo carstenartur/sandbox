@@ -22,6 +22,65 @@ arithmetic. The resulting source plan can use the same native preview.
 The optional Bouncy Castle test applies the audited three-file G2 proposal
 and checks byte-exact undo of the group.
 
+## Repeated byte computations with retained checks
+
+`JavaEffectPreservingReuse.analyze` prepares one coordinated structural proposal
+for private, static byte-array computations. The caller must own the input
+arrays without escaping aliases; writes between the two computations prevent
+admission. The result remains a fresh array, including when the computed bytes
+are copied from an earlier result. Every original statically bound check prefix
+executes again in its original call position, so throwing checks keep their
+place in the effect sequence. A separate bounded source audit rejects frame
+inspection, unresolved callbacks and unknown class initialization in that prefix.
+This contract concerns values, calls and ordinary exceptions; stack-frame
+metadata and resource exhaustion are not identities that a source refactoring
+preserves.
+
+Regelsuche independently verifies value reuse and every retained snapshot and
+effect slot. The Java adapter separately rejects unknown calls and mutable
+state in the primitive computation, and replays the generated check prefix,
+fallback and detached result copy. The structural transaction binds all source
+text and binary dependencies through Preview, Apply and Undo. Unresolved hash
+implementations do not qualify merely because two argument lists match.
+
+Native Quick Assist registers this effect provider in
+`MathematicalStructuralDiscovery`. It requires mathematical opt-in, the `INT`
+numeric kind and the estimated-runtime goal. Every declared and promoted numeric
+kind in the proved computation must also be selected, including byte reads/casts
+and any wider local arithmetic. Only selections intersecting the proved caller
+or private helper expose a proposal. Discovery uses the existing detached source
+API with no project binary classpath; unresolved project dependencies reject the
+candidate. The structural plan then recompiles the real workspace sources and
+checks all current callers before its grouped Preview/Apply/Undo transaction.
+
+The existing background job reserves a quarter of the search allowance for
+structural discovery. This slice registers one provider, which receives that
+reservation. The effect proposal retains its original work/deadline account;
+`inspectionWork` can only debit it. Initial workspace rebinding, source reads,
+AST inspection and preview classpath fingerprints all share that account.
+Binary contents are charged in 64-byte chunks and directory entries individually.
+The preview monitor checks the same account inside JDT operations, so preview
+does not restart analysis time. Later interactive Apply/Undo uses the existing
+freshness transaction and cancellation monitor. The background cache continues
+to bind selection, source, compiler environment and profile; disabling consent
+after preview blocks Apply and Redo. This provider is not a save action.
+
+An earlier independent opportunity outside the selection is skipped before its
+ownership proof, emission and replay, so it cannot hide a later caller. All scans
+still use the same request account and deadline. A zero-length selection denotes
+the cursor and concrete ranges are half-open. The compatible headless overload
+without selection, or the explicit pair `offset=-1, length=0`, requests the first
+verified whole-file opportunity. It does not combine independent changes or
+reset budgets to enumerate the file; a subsequent analysis after Apply may find
+the next opportunity.
+
+Ordinary analysis and structural discovery apply the same configured file globs
+to the complete project path. An excluded file yields no structural proposal,
+and changing those exclusions after preview invalidates Apply and Redo through
+the profile check. Source tests cover retained checks and thrown exceptions,
+fresh result arrays, selection and shared budgets; the native assist test covers
+preview, profile consent, exclusions and grouped Apply/Undo/Redo.
+
 ## Common polynomial denominators
 
 The existing mathematics opt-in lets Regelsuche derive one polynomial whose

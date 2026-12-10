@@ -7,6 +7,7 @@
 package org.sandbox.jdt.internal.corext.fix.math;
 
 import java.nio.file.FileSystems;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -52,9 +53,15 @@ public record MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, Safety
  public static final String EXCLUSIONS = "cleanup.mathematics.exclusions";
  public static final String UNDERFLOW = "cleanup.mathematics.underflowChecks";
  public static final String MATHEMATICAL_OPT_IN = "cleanup.mathematics.mathematicalOptIn";
- public static final String MATHEMATICAL_WARNING = "Mathematical mode may change overflow behavior and BigInteger result reference identity. Proven local ranges and contract changes are documented in Javadoc.";
+ public static final String MATHEMATICAL_WARNING = "Mathematical mode may change overflow behavior, BigInteger result reference identity and allocation-failure timing. Proven local ranges and contract changes are documented in source.";
  public static final String CHECKED_WARNING = "CHECKED_THROW changes the Java contract: numerical violations may throw ArithmeticException. Both the original and replacement operations must be checked.";
  private static final Set<String> KEYS= Set.of(CLEANUP,KINDS,SAFETY,GOAL,WORK_BUDGET,MAX_STATES,CHECKED_OPT_IN,EXCLUSIONS,UNDERFLOW,MATHEMATICAL_OPT_IN,EXPLANATIONS,TIMEOUT_SECONDS,TAIL_RECURSION,VALUE_RUNTIME,FIELD_INVERSIONS,ORDERED_INPUT_PREFIX,TABLE_LOOP_INTERCHANGE,ROOT_OBSERVER_GUARD,PACKED_TABLE_OUTPUTS);
+
+ /** The same actual project path policy applies to ordinary and structural proposals. */
+ public boolean excludes(Path path) {
+  Objects.requireNonNull(path);
+  return exclusions.stream().anyMatch(pattern -> FileSystems.getDefault().getPathMatcher("glob:" + pattern).matches(path)); //$NON-NLS-1$
+ }
 
  /** Existing programmatic callers retain their explicitly comment-free output. */
  public MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, SafetyProfile safety,
