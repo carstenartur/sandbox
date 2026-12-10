@@ -13,6 +13,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.math.BigInteger;
 import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -178,7 +179,7 @@ class GenericModularPowerRoundTripTest {
     private Method compile(String source) throws Exception {
         Path directory = Files.createTempDirectory(temporary, "modular-powers-");
         Path file = directory.resolve("Calculation.java");
-        Files.writeString(file, source);
+        Files.writeString(file, source, StandardCharsets.UTF_8);
         assertNotNull(ToolProvider.getSystemJavaCompiler(), "A full JDK is required");
         assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null,
                 "--release", "17", "-Xlint:all", "-Werror", "-d", directory.toString(), file.toString()), source);
