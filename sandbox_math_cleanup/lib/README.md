@@ -9,7 +9,26 @@ Central release. The unchanged [0.5.4 receipt](qualification-0.5.4.json) retains
 the previously released artifact identity. The
 [previous source receipt](qualification-716bda33.json) identifies the SDK
 used for the earlier Eclipse captures and development measurements. The five
-Bouncy Castle gallery captures retain their released 0.5.4 SDK identity.
+Bouncy Castle Help captures retain their recorded `5ea2e01f` source-qualified
+SDK identity through the unchanged
+[checked-plan receipt](qualification-2026-12-10-checked-plans.json).
+
+The current source pin is published reference integration
+[`7fed0cdb499a0cde8b0ef9ad20c61bfde7aa4f13`](https://github.com/carstenartur/Regelsuche/commit/7fed0cdb499a0cde8b0ef9ad20c61bfde7aa4f13),
+tree `cbdc82f7769253e079336a0ccc0f43b9b68fca5c`. It contains the general
+fixed-power and explicit binary-field computation routes, checked Barrett
+interval proofs and shared-budget source traces. The retained
+[SDK qualification](../../qa/math-optimization/results/2026-12-10-sdk-general/README.md)
+records two independent clean Java 25 builds, matching bytes for all seven
+runtime JARs and eight POMs, and the normal verified bootstrap. This remains
+the existing seven-JAR optimization runtime; discovery-provider packaging
+has a separate qualification.
+
+The source-relative modular-ranking prerequisite must be integrated before
+activating this pin: the newly available power search otherwise changes the
+choice made by two existing SWU regressions. The pin update carries only
+receipts, their preserved qualification evidence and historical capture
+recognition. Source adapters remain separately reviewed changes.
 
 Run the shared bootstrap before the first local build:
 
