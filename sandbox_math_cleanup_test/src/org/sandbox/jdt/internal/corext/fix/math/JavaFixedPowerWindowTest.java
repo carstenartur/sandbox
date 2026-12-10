@@ -3,6 +3,7 @@ package org.sandbox.jdt.internal.corext.fix.math;
 
 import static org.junit.jupiter.api.Assertions.*;
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import org.eclipse.jdt.core.JavaCore;
@@ -33,8 +34,10 @@ class JavaFixedPowerWindowTest {
     }
     @Test void findsFullyQualifiedLocalValuesWithoutValueImportsFieldsOrSignatures()throws Exception {
         var fixture=new Fixture("Calculation");Files.createDirectories(fixture.root.resolve("other"));
-        Files.writeString(fixture.root.resolve("other/Lantern.java"),"package other;"+JavaFixedPowerOptimizerTest.source()
-            .replace("Calculation","Lantern").replace("private static final BigInteger P=","public static final BigInteger P="));
+        Files.writeString(fixture.root.resolve("other/Lantern.java"),
+				("package other;" + JavaFixedPowerOptimizerTest.source().replace("Calculation", "Lantern")
+						.replace("private static final BigInteger P=", "public static final BigInteger P=")),
+				StandardCharsets.UTF_8);
         String source="public final class Calculation {public static void run(){"
             +"other.Lantern value=other.Lantern.of(java.math.BigInteger.ONE,java.math.BigInteger.TWO);"
             +"java.math.BigInteger exponent=new java.math.BigInteger(\"170141183460469231731687303715884105727\");"
@@ -114,7 +117,7 @@ class JavaFixedPowerWindowTest {
         private final String name;
         Fixture(String name)throws Exception{this.name=name;root=Files.createTempDirectory(directory,"sources");}
         CompilationUnit parse(String source)throws Exception {
-            Path file=root.resolve(name+".java");Files.writeString(file,source);
+            Path file=root.resolve(name+".java");Files.writeString(file, source, StandardCharsets.UTF_8);
             var parser=ASTParser.newParser(AST.getJLSLatest());parser.setSource(source.toCharArray());parser.setUnitName(file.toString());parser.setResolveBindings(true);
             parser.setEnvironment(new String[0],new String[]{root.toString()},new String[]{"UTF-8"},true);
             var options=new HashMap<String,String>();JavaCore.setComplianceOptions("17",options);parser.setCompilerOptions(options);
@@ -129,7 +132,7 @@ class JavaFixedPowerWindowTest {
         }
     }
     private List<String> execute(String name,String source)throws Exception {
-        Path root=Files.createTempDirectory(directory,"execute");Path file=root.resolve(name+".java");Files.writeString(file,source);
+        Path root=Files.createTempDirectory(directory,"execute");Path file=root.resolve(name+".java");Files.writeString(file, source, StandardCharsets.UTF_8);
         assertEquals(0,javax.tools.ToolProvider.getSystemJavaCompiler().run(null,null,null,"--release","17","-d",root.toString(),file.toString()));
         try(var loader=new java.net.URLClassLoader(new java.net.URL[]{root.toUri().toURL()},ClassLoader.getPlatformClassLoader())) {
             var type=loader.loadClass(name);var factory=type.getMethod("of",BigInteger.class,BigInteger.class);var fixed=type.getMethod("fixed",type);var parts=type.getMethod("parts");
