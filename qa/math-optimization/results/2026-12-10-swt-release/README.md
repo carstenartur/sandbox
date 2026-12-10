@@ -32,8 +32,19 @@ each detects its deliberately wrong arithmetic mutant. This local run does not
 claim execution of the native renderer or complete upstream GTK suites.
 
 CI runs those native checks and both complete upstream modules on the matching
-release build inputs. The generated run is offline. Every test report must carry
+release build inputs. The parent POM's supported `eclipse-sdk-repo` property is
+set to the same fixed release URL; its default still names the retired I-build
+composite. The parent and target files themselves remain unchanged.
+The generated run is offline. Every test report must carry
 dependency coordinates; identical per-report coordinates and actual JAR-byte
 receipts are required between phases. The historical `record`/`inventory`
 commands still require their original 175-report, 5,012-test identity. The new
 `cohort` command never relabels a release run as that historical result.
+
+The [first hosted release attempt](https://github.com/carstenartur/sandbox/actions/runs/48579504000/job/149270607700)
+passed source qualification and all four method tests, including the actual GTK
+renderer and its wrong-result mutant. Complete upstream verification stopped
+before tests because the parent still used `4.42-I-builds`. Its original archive
+identity and both failed Maven logs are retained with this record. The explicit
+release property repairs that resolver input; a later full CI run must establish
+the complete upstream before/after result.

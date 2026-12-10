@@ -63,6 +63,7 @@ run_upstream() {
     dbus-run-session -- xvfb-run -a -s '-screen 0 1024x768x24 -noreset'
     "$MAVEN" --batch-mode --errors --no-transfer-progress --no-snapshot-updates
     -f "$REACTOR" "-Dswt.source=$(basename "$SWT_CHECKOUT")"
+    -Declipse-sdk-repo=https://download.eclipse.org/eclipse/updates/4.42/R-4.42-202611252300/
     -Pbuild-individual-bundles -DforkCount=1 -DskipNativeTests=false
     -Dtycho.baseline.replace=none --fail-at-end clean verify
   )
