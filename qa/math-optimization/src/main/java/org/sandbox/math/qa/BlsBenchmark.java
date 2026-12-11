@@ -19,6 +19,7 @@ import java.util.function.Function;
 import java.util.jar.JarFile;
 import javax.tools.ToolProvider;
 import org.openjdk.jmh.annotations.*;
+import org.openjdk.jmh.infra.BenchmarkParams;
 
 /** Complete G2 hashing or pairing, including serialization and every emitted guard/fallback. */
 @BenchmarkMode(Mode.AverageTime)
@@ -37,14 +38,29 @@ public class BlsBenchmark {
         @Param({""}) public String fixtureManifestSha256;
         @Param({""}) public String binaryArchive;
         @Param({""}) public String sourceArchive;
+        @Param({""}) public String binaryEvidenceDirectory = "";
         @Param({"G2_32", "G2_256", "PAIRING"}) public String workload;
         Function<byte[], byte[]> original, generated;
         private final byte[][] messages = new byte[16][];
         private final List<VariantLoader> loaders = new ArrayList<>();
         private Path compiled;
         private int cursor;
+        private BenchmarkRuntimeEvidence.Snapshot binaryEvidence;
 
-        @Setup(Level.Trial) public void setup() throws Exception {
+        @Setup(Level.Trial) public void setup(BenchmarkParams parameters) throws Exception {
+            setup();
+            try {
+                if (!binaryEvidenceDirectory.isBlank()) binaryEvidence = BenchmarkRuntimeEvidence.begin(
+                        Path.of(binaryEvidenceDirectory), compiled,
+                        new BenchmarkRuntimeEvidence.Trial(parameters.getBenchmark(), workload, fixtureManifestSha256),
+                        List.of(Path.of(binaryArchive), Path.of(sourceArchive)));
+            } catch (Exception | Error failure) {
+                try { cleanup(); } catch (IOException cleanupFailure) { failure.addSuppressed(cleanupFailure); }
+                throw failure;
+            }
+        }
+
+        public void setup() throws Exception {
             if (fixtureDirectory == null || fixtureDirectory.isBlank() || binaryArchive == null || binaryArchive.isBlank()
                     || sourceArchive == null || sourceArchive.isBlank() || !WORKLOADS.contains(workload))
                 throw new IllegalArgumentException("Supply a complete BLS fixture, both pinned archives and a supported workload");
@@ -139,7 +155,12 @@ public class BlsBenchmark {
         }
 
         @TearDown(Level.Trial) @Override public void close() throws IOException, URISyntaxException {
-            try { if (compiled != null) requireCurrent(); }
+            try {
+                if (compiled != null) {
+                    requireCurrent();
+                    if (binaryEvidence != null) binaryEvidence.complete();
+                }
+            }
             finally { cleanup(); }
         }
         private void cleanup() throws IOException {
@@ -148,6 +169,7 @@ public class BlsBenchmark {
                 if (failure == null) failure = stopped; else failure.addSuppressed(stopped);
             }
             loaders.clear();
+            binaryEvidence = null;
             if (compiled != null) {
                 try (var paths = Files.walk(compiled)) {
                     for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(path);

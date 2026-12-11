@@ -241,6 +241,17 @@ points, class compilation and source optimization are prepared outside timing.
 
 Two forks, three 500 ms warmups, five 500 ms measurements and GC profiling produce
 `target/bc-bls-jmh.json`. The pre-measurement fixture hash is a raw JMH parameter.
+The managed runner also creates a fresh `target/bc-bls-jmh.json.runtime` directory.
+Every fork retains the exact original/generated Java sources and compiled classes,
+the effective classpath file hashes, and the Java executable, module image and VM
+library hashes. The trial checks those bytes again after timing. Reporting requires
+all twelve completed fork receipts, matching compiled/runtime bytes across forks,
+and matching workload, benchmark and source-fixture identities. Interrupted forks
+and modified, missing or additional artifacts cannot yield `COMPLETE` evidence.
+Keep this directory with the source fixture and raw results. Older raw files remain
+readable and are explicitly marked `LEGACY_NOT_RECORDED`; their earlier measurements
+do not acquire binary evidence retroactively. These hashes do not identify the
+physical host, its load, or every operating-system library.
 `target/bc-bls-performance.json` requires all three pairs, identical settings and
 environments, and reconstructs means and 99.9% intervals from all ten samples.
 Preparation records the JVM executable, JDK version, VM name and VM version in
@@ -260,6 +271,10 @@ then timing/reporting with `exec:exec@measure-complete-bls-calls` and
 overwritten. Preserve the complete fixture and raw report together. No result
 automatically changes optimizer weights or establishes a general speedup or
 cryptographic constant-time guarantee.
+
+The [11 December measurement protocol and claim ledger](results/2026-12-11-generated-code/README.md)
+distinguishes qualified complete calls, historical comparisons and previous
+percentages whose source-bound measurement artifacts have not been recovered.
 
 ## Finite-series generated-Java measurements
 

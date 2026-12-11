@@ -35,7 +35,7 @@ public final class BlsBenchmarkReport {
             else {
                 for (String key : List.of("jvm", "jvmArgs", "jdkVersion", "vmName", "vmVersion", "jmhVersion"))
                     if (!environment.path(key).equals(row.path(key))) throw new IllegalArgumentException("Mixed measurement environment: " + key);
-                for (String key : List.of("binaryArchive", "sourceArchive"))
+                for (String key : List.of("binaryArchive", "sourceArchive", "binaryEvidenceDirectory"))
                     if (!environment.path("params").path(key).equals(parameters.path(key))) throw new IllegalArgumentException("Mixed source archives");
             }
             ((com.fasterxml.jackson.databind.node.ObjectNode) row).set("verifiedPrimaryMetric",
@@ -77,6 +77,14 @@ public final class BlsBenchmarkReport {
         report.put("classes", cohort.path("classes")); report.put("options", scan.path("options"));
         report.put("javaRuntime", scan.path("javaRuntime")); report.put("jvmArgs", environment.path("jvmArgs"));
         report.put("measurementRuntime", qualificationRuntime);
+        String binaryEvidence = environment.path("params").path("binaryEvidenceDirectory").asText();
+        if (binaryEvidence.isBlank()) report.put("binaryEvidence", Map.of("status", "LEGACY_NOT_RECORDED"));
+        else {
+            var expected = new LinkedHashMap<BenchmarkRuntimeEvidence.Trial, Integer>();
+            for (var row : measurements) expected.put(new BenchmarkRuntimeEvidence.Trial(row.path("benchmark").asText(),
+                    row.path("params").path("workload").asText(), digest), row.path("forks").asInt());
+            report.put("binaryEvidence", BenchmarkRuntimeEvidence.verify(Path.of(binaryEvidence), expected));
+        }
         report.put("comparisons", comparisons);
         report.put("interpretation", "All ten samples reconstruct the mean and 99.9% interval. Separated intervals are local directional evidence; overlap is inconclusive. Full generated guards and fallback paths remain timed. No optimizer cost weights, universal speedup or constant-time guarantee follows.");
         report.put("allocationInterpretation", "GC samples include JVM/harness work and final-trial source/runtime validation and cleanup outside primary latency timing. They cannot isolate candidate allocations. Raw samples are retained.");

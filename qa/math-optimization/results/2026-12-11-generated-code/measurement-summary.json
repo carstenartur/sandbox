@@ -1,0 +1,65 @@
+{
+   "allocationInterpretation" : "GC samples include JVM/harness work and final-trial source/runtime validation and cleanup outside primary latency timing. They cannot isolate candidate allocations. Raw samples are retained.",
+   "binaryEvidenceStatus" : "COMPLETE",
+   "comparisons" : [
+      {
+         "case" : "G2_32",
+         "changePercent" : -1.57667244613305,
+         "generatedConfidence999" : [
+            31467.9123406857,
+            36224.944463481
+         ],
+         "generatedMicros" : 33846.4284020833,
+         "generatedOverOriginal" : 0.984233275538669,
+         "originalConfidence999" : [
+            28989.5561274043,
+            39787.6926067624
+         ],
+         "originalMicros" : 34388.6243670833,
+         "timing" : "INCONCLUSIVE"
+      },
+      {
+         "case" : "G2_256",
+         "changePercent" : 0.339768278961539,
+         "generatedConfidence999" : [
+            31793.1612928608,
+            39030.3667851795
+         ],
+         "generatedMicros" : 35411.7640390201,
+         "generatedOverOriginal" : 1.00339768278962,
+         "originalConfidence999" : [
+            30583.2639808637,
+            40000.4430505687
+         ],
+         "originalMicros" : 35291.8535157162,
+         "timing" : "INCONCLUSIVE"
+      },
+      {
+         "case" : "PAIRING",
+         "changePercent" : 16.8789711480508,
+         "generatedConfidence999" : [
+            24507.0715698665,
+            27799.7716222638
+         ],
+         "generatedMicros" : 26153.4215960652,
+         "generatedOverOriginal" : 1.16878971148051,
+         "originalConfidence999" : [
+            16286.8922957583,
+            28466.1053378992
+         ],
+         "originalMicros" : 22376.4988168287,
+         "timing" : "INCONCLUSIVE"
+      }
+   ],
+   "compiledFileCount" : 24,
+   "fixtureManifestSha256" : "9a4d739905f804d574b7a5d843defff7b548f9f1fb62c112c62e4788eeef53c5",
+   "forkReceipts" : 12,
+   "measurementSourceCommit" : "b7647b1bfd4d9a789c828d02cc1f6e87a48e150c",
+   "primarySamples" : 60,
+   "rawJmhSha256" : "2e1fd6afedef1f725005e5119672991d56e56f4e44a1af02dd1ae0c8e014fcc9",
+   "runtimeFileCount" : 706,
+   "sandboxBaseCommit" : "ef84b9130b87ce64cc27ec475cf04edf4bdae879",
+   "schema" : "sandbox.complete-bls-measurement-summary/v1",
+   "sdkSourceCommit" : "1f20f6f75e0bd3d68535d8d67009592c9becaa14",
+   "timingRows" : 6
+}
