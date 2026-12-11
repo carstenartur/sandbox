@@ -229,6 +229,24 @@ compilation, including negative controls for lookup-only mode, missing fallback
 and restoring after SDK verification. No repository, dependency version, offline
 selection or quality gate changes.
 
+## Subsequent current-head CI repairs
+
+On `93533be57bdc2edcbdd11c24d8cab20504b711ab`, native Help reproduction and the full coverage reactor pass.
+Maven run `48674802266` instead encounters Central HTTP 429 for Surefire's unchanged 3.6.1 provider twice.
+The retained main build cache exists, but GitHub searches every PR-scope prefix before searching main;
+the broad scanner fallback therefore selects an incomplete PR archive first. The two Maven producers
+and shared Linux restore now retain only their qualified OS/architecture cache families. Saving and
+current-SDK identity checks are unchanged. All 59 wrapper-contract executions pass with strict Java 25.
+
+The second Maven attempt also exposes a sporadic `RepositoryImportTest` temporary-directory cleanup race.
+EGit's asynchronous JGit filesystem measurement can recreate `.git` parents while JUnit removes them;
+a cold local replay observes the probe and matching background stack, while repeated trials can pass.
+Preparing that measurement at the stable temporary-directory parent preserves all four import cases,
+cancellation assertions and mandatory cleanup. The final cold replay passes all four and leaves no paths
+after the background measurement finishes. For this local replay only, pre-existing copyright comment
+openers are normalized for strict javac; the native CI source and its acceptance gate remain authoritative.
+`ci-followup-evidence.tar.gz` retains both original job logs, source bindings, replay details and cache evidence.
+
 ## Reproduction
 
 Build the exact pinned SDK in two independent clean checkouts with the same

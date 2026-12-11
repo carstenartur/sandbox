@@ -192,6 +192,25 @@ class VerificationMavenWrapperContractTest {
     }
 
     @Test
+    void completeArchivesAreNotShadowedByBranchLocalScannerFallbacks() throws IOException {
+        String maven = workflow("maven.yml");
+        String action = repositoryFile(".github/actions/cache-maven-verification/action.yml");
+        for (String restore : new String[] { repositoryCache(job(maven, "build")),
+                repositoryCache(job(maven, "oomph")), step(action, "Restore the verified Linux Maven repository") }) {
+            assertCompleteArchivePrefixes(restore);
+            for (String partial : new String[] { "${{ runner.os }}-maven-",
+                    "${{ runner.os }}-maven-${{ hashFiles('**/pom.xml', 'sandbox_target/*.target') }}" }) {
+                assertThrows(AssertionError.class, () -> assertCompleteArchivePrefixes(restore + partial + "\n"));
+            }
+        }
+    }
+
+    private static void assertCompleteArchivePrefixes(String restore) {
+        assertFalse(restore.contains("${{ runner.os }}-maven-"),
+                "GitHub searches every PR-scope prefix before main; partial scanner caches must not shadow verified archives");
+    }
+
+    @Test
     void pinnedSwtUsesTheMatchingReleaseAndIdenticalExecutedRuntimeCohorts() throws IOException {
         assertSwtReleaseCohort(workflow("benchmark.yml"), repositoryFile("qa/math-optimization/run-swt-before-after.sh"));
     }
