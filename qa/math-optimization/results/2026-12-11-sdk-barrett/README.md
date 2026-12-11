@@ -51,6 +51,28 @@ their original source and artifact identities. This SDK source qualification
 does not establish a new Maven release, Eclipse product release, complete native
 Bouncy Castle run or measured speedup for the current Java adapter.
 
+## Native Eclipse recapture for this SDK
+
+[Run 48840214802](https://github.com/carstenartur/sandbox/actions/runs/48840214802)
+captured source `c9e9ea8e265a1b03cdc5d448e6a34621d1d72bb7` with the qualified
+SDK above. All nine selected Help SWTBot tests passed without failures, errors
+or skips, and their Maven build succeeded. The final reproducibility check
+failed because five capture receipts still described the preceding adapter/SDK.
+
+The five updated receipts were copied unchanged from verifier artifact
+`16552409244`, SHA-256
+`120ac2e9c56a7cb9d55a4b39ddf4bf998fa982a673b8821e7246fddea7ba7f0b`.
+All 44 manifest files were verified. The PNGs, profiles, source and generated text
+are byte-identical; only the actual adapter class fingerprint, SDK source revision
+and SDK JAR hash changed. These are fresh capture results, not relabeled history.
+
+The original [SWTBot report and Eclipse log](eclipse-help-swtbot-diagnostics.zip)
+are retained from artifact `16552699042`, SHA-256
+`088206683a1dc5c0fede99b8bb80340e820ff5697ee35d214852b39ff0c8f7ed`.
+This establishes the selected native UI flows for that exact source and SDK.
+The subsequent CI must independently reproduce the adopted capture baseline;
+it does not replace full product, upstream Bouncy Castle or runtime qualification.
+
 ## Source-bound Java Barrett projection
 
 The Java extractor now admits a private static, same-class BigInteger helper

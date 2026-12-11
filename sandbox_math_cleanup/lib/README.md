@@ -8,8 +8,8 @@ The bootstrap rebuilds and verifies these artifacts; this is not a new Maven
 Central release. The unchanged [0.5.4 receipt](qualification-0.5.4.json) retains
 the previously released artifact identity. The
 [previous source receipt](qualification-716bda33.json) identifies the SDK
-used for the earlier Eclipse captures and development measurements. The five
-Bouncy Castle gallery captures retain their recorded `5ea2e01f` source identity.
+used for the earlier Eclipse captures and development measurements. Each
+Bouncy Castle gallery capture records its actual source and artifact identity.
 
 The current source is `d6187057d41058ffcc3994156e245424524ca775`, qualified by
 [upstream CI](https://github.com/carstenartur/Regelsuche/actions/runs/48815780488).

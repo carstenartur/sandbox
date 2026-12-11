@@ -156,7 +156,7 @@ class JavaBarrettSourceRoundTripTest {
         return """
                 import java.math.BigInteger;
                 public class Calculation {
-                    private static final BigInteger MODULUS = new BigInteger("%s");
+                    private static final BigInteger MODULUS = new BigInteger("${modulus}");
                     public static BigInteger compute(BigInteger input) {
                         BigInteger bounded = input.mod(MODULUS);
                         BigInteger power2 = reduce(bounded.multiply(bounded));
@@ -168,15 +168,17 @@ class JavaBarrettSourceRoundTripTest {
                         return result.mod(MODULUS);
                     }
                     private static BigInteger reduce(BigInteger value) {
-                        BigInteger quotient = value.multiply(%s).shiftRight(%d);
+                        BigInteger quotient = value.multiply(${reciprocal}).shiftRight(${shift});
                         BigInteger residue = value.subtract(quotient.multiply(MODULUS));
                         if (residue.compareTo(MODULUS) >= 0) { residue = residue.subtract(MODULUS); }
                         if (residue.compareTo(MODULUS) >= 0) residue = residue.subtract(MODULUS);
                         return residue;
                     }
                 }
-                """.formatted(modulus, reciprocal.bitLength() < 63 ? "BigInteger.valueOf(" + reciprocal + ")"
-                        : "new BigInteger(\"" + reciprocal + "\")", shift);
+                """.replace("${modulus}", modulus.toString())
+                        .replace("${reciprocal}", reciprocal.bitLength() < 63 ? "BigInteger.valueOf(" + reciprocal + ")"
+                                : "new BigInteger(\"" + reciprocal + "\")")
+                        .replace("${shift}", Integer.toString(shift));
     }
 
     private static String factorySource(BigInteger modulus) {

@@ -161,16 +161,18 @@ class JavaBarrettSourceContractTest {
         return """
                 import java.math.BigInteger;
                 class Calculation {
-                    static final BigInteger MODULUS = BigInteger.valueOf(%d);
+                    static final BigInteger MODULUS = BigInteger.valueOf(${modulus});
                     static BigInteger compute(BigInteger input) { return reduce(input); }
                     private static BigInteger reduce(BigInteger value) {
-                        BigInteger quotient = value.multiply(BigInteger.valueOf(%d)).shiftRight(%d);
+                        BigInteger quotient = value.multiply(BigInteger.valueOf(${reciprocal})).shiftRight(${shift});
                         BigInteger residue = value.subtract(quotient.multiply(MODULUS));
                         if (residue.compareTo(MODULUS) >= 0) residue = residue.subtract(MODULUS);
                         if (residue.compareTo(MODULUS) >= 0) residue = residue.subtract(MODULUS);
                         return residue;
                     }
                 }
-                """.formatted(modulus, (1L << shift) / modulus, shift);
+                """.replace("${modulus}", Integer.toString(modulus))
+                        .replace("${reciprocal}", Long.toString((1L << shift) / modulus))
+                        .replace("${shift}", Integer.toString(shift));
     }
 }
