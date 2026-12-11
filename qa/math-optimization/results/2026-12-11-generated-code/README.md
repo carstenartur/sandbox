@@ -1,4 +1,10 @@
-# Complete generated-Java calls: protocol and claim ledger
+# Complete generated-Java calls: measured evidence and claim ledger
+
+**The qualified Java 25 run completed, but none of the three complete-call timing
+comparisons resolves a speedup.** All three 99.9% interval comparisons are
+`INCONCLUSIVE`; the pairing point estimate is 16.88% slower after generation.
+The exact emitted/compiled variants and runtime byte inventories are retained.
+The earlier large HQC/BLS percentages remain unverified, as detailed below.
 
 ## Question and frozen comparison
 
@@ -87,8 +93,8 @@ it would still need a separate comparison to establish today's automatic consume
 
 ## Execution record
 
-No new timing result is asserted by this protocol. The unmodified source-cohort
-baseline first failed during preparation at `BLS12_381Pairing.java` after 5,024 ms
+The unmodified source-cohort baseline first failed during preparation at
+`BLS12_381Pairing.java` after 5,024 ms
 against its unchanged five-second analysis limit while other builds were active.
 That failure is retained. One fresh repetition after deliberate parallel builds
 stopped completed all fifteen existing source-cohort tests: five complete classes,
@@ -99,6 +105,65 @@ record. All thirteen compiled-artifact controls and two existing full-call repor
 tests passed after the independent review changes, with strict Java 25
 production/test compilation (15 tests, no failures, errors or skips).
 
-A fresh export must still complete before measurement. The deadline is not relaxed
-and an older successful artifact is not substituted. No complete-code timing or
-allocation improvement follows from these qualification results.
+The harness was then frozen at commit
+`b7647b1bfd4d9a789c828d02cc1f6e87a48e150c`, tree
+`7b9150664750c467cb6542abcf3d2deade0776c4`. An offline invocation stopped before
+compilation because the existing Maven clean plugin was absent from the isolated
+cache. Its first online retry also stopped before compilation: the execution
+environment had assigned a new proxy port. A separate wrapper supplied that
+current port with the same Maven, Java, repository and JVM arguments. Both failures
+are retained; neither produced a measurement. No dependency version changed.
+
+The final `clean verify -Pbc-bls-benchmark -Dtest=BlsSourceCohortTest` completed
+successfully in 2 minutes 52 seconds on 11 December 2026 at 18:13:03 Europe/Berlin.
+All fifteen source-cohort tests passed without failures, errors or skips. A separate
+fresh export then completed with five classes, nine accepted regions and zero parse
+errors before JMH started. All six timing rows, twelve fresh forks and sixty primary
+samples completed. The report accepted twelve distinct completed runtime receipts,
+24 source/class files per fork and 706 runtime hash entries. Seven SDK jars and
+eight POMs still match the pinned qualification. The working tree stayed clean at
+the frozen commit. The existing JMH `sun.misc.Unsafe` deprecation warning remains
+visible in the log.
+
+## Complete-call measurements
+
+Means and intervals below are milliseconds per complete call, converted from the
+retained microsecond measurements. Intervals use the existing JMH 99.9% rule.
+The percentage is a point estimate of `(generated/original - 1) * 100`.
+
+| Complete call | Original mean [99.9% interval], ms | Generated mean [99.9% interval], ms | Point change | Decision |
+| --- | ---: | ---: | ---: | --- |
+| G2 hash and compressed encoding, 32-byte input | 34.389 [28.990, 39.788] | 33.846 [31.468, 36.225] | −1.58% | `INCONCLUSIVE` |
+| G2 hash and compressed encoding, 256-byte input | 35.292 [30.583, 40.000] | 35.412 [31.793, 39.030] | +0.34% | `INCONCLUSIVE` |
+| Pairing and serialization | 22.376 [16.287, 28.466] | 26.153 [24.507, 27.800] | +16.88% | `INCONCLUSIVE` |
+
+The unfavorable pairing point estimate is part of the result. Its interval still
+overlaps the original's interval under the unchanged decision rule. No samples
+were removed and no additional timing forks were collected. This one ordered local
+run (generated rows before original rows) neither establishes a resolved regression
+nor demonstrates a performance improvement. The runtime receipts bind byte identity;
+they do not control physical host load or execution order effects. No candidate
+allocation improvement follows from the GC observations.
+
+## Evidence archive
+
+[measurement-summary.json](measurement-summary.json) gives the complete numerical
+summary, sample inventory, source identities and primary hashes.
+[evidence.tar.gz](evidence.tar.gz), bound by [sha256.txt](sha256.txt), contains:
+
+- The complete ordinary-Apply source fixture and its proof, source-dependency,
+  diagnostic, input, profile and qualification receipts.
+- All six raw JMH rows, the complete checked report, twelve before/after runtime
+  receipts, and every actually compiled original/generated source and class file.
+- The built qualification jar, SDK qualification plus verified hashes of all seven
+  jars and eight POMs, Maven command/runtime details, host observations and full log.
+- Earlier baseline failures, successful focus/source tests and Surefire reports;
+  the two infrastructure failures remain separate from the successful timing run.
+- A Git bundle containing the frozen measurement commit and requiring only the
+  published `ef84b913…` base; `FILES.sha256` binds every other archived file.
+
+The archive retains original absolute paths and raw bytes. A new measurement needs
+its own fresh source/fixture/runtime identity; moving these files or publishing a
+later documentation commit does not turn them into measurements of another source
+checkout. Exact source restoration is possible with the retained Git bundle. The
+frozen measurement source precedes this results-only documentation update.
