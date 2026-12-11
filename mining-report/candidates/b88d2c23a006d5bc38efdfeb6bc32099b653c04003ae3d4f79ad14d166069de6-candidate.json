@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 4: The import org.eclipse.jface.text.source.ISourceViewer cannot be resolved",
-    "verifiedAt": "2026-12-10T02:19:08.205293601Z",
+    "verifiedAt": "2026-12-11T02:19:08.036658879Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
