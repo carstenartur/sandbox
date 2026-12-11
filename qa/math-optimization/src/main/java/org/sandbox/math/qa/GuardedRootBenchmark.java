@@ -21,6 +21,7 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import javax.tools.ToolProvider;
 import org.openjdk.jmh.annotations.*;
+import org.openjdk.jmh.infra.BenchmarkParams;
 import org.openjdk.jmh.profile.GCProfiler;
 import org.openjdk.jmh.results.format.ResultFormatType;
 import org.openjdk.jmh.runner.Runner;
@@ -41,18 +42,28 @@ public class GuardedRootBenchmark {
     private static final List<String> VARIANTS = List.of("original", "generated");
     @Param({""}) public String exportDirectory;
     @Param({""}) public String qualificationSha256;
+    @Param({""}) public String binaryEvidenceDirectory = "";
     @Param({"sqrtOrSqrtZ", "hashToCurve32", "sign32"}) public String workload;
 
     private Path scratch;
     private final List<URLClassLoader> loaders = new ArrayList<>();
     private Calls baseline;
     private Calls applied;
+    private BenchmarkRuntimeEvidence.Snapshot binaryEvidence;
 
     @Benchmark public Object original() { return baseline.timed().get(); }
     @Benchmark public Object generated() { return applied.timed().get(); }
 
     @Setup(Level.Trial)
+    public void setup(BenchmarkParams parameters) throws Exception {
+        setup(parameters.getBenchmark());
+    }
+
     public void setup() throws Exception {
+        setup(GuardedRootBenchmark.class.getName() + ".manual");
+    }
+
+    void setup(String benchmark) throws Exception {
         if (!List.of("sqrtOrSqrtZ", "hashToCurve32", "sign32").contains(workload))
             throw new IOException("Unknown guarded root workload: " + workload);
         requireCurrent(Path.of(exportDirectory), qualificationSha256);
@@ -62,6 +73,10 @@ public class GuardedRootBenchmark {
             applied = compile("generated");
             compareExactValues();
             requireCurrent(Path.of(exportDirectory), qualificationSha256);
+            if (!binaryEvidenceDirectory.isBlank()) binaryEvidence = BenchmarkRuntimeEvidence.begin(
+                    Path.of(binaryEvidenceDirectory), scratch,
+                    new BenchmarkRuntimeEvidence.Trial(benchmark, workload, qualificationSha256),
+                    qualifiedRuntimeFiles(Path.of(exportDirectory)));
         } catch (Exception | Error failure) {
             try { cleanup(); } catch (IOException cleanupFailure) { failure.addSuppressed(cleanupFailure); }
             throw failure;
@@ -74,6 +89,7 @@ public class GuardedRootBenchmark {
         try {
             compareExactValues();
             requireCurrent(Path.of(exportDirectory), qualificationSha256);
+            if (binaryEvidence != null) binaryEvidence.complete();
         } catch (Exception | Error failure) {
             try { cleanup(); } catch (IOException cleanupFailure) { failure.addSuppressed(cleanupFailure); }
             throw failure;
@@ -122,6 +138,7 @@ public class GuardedRootBenchmark {
         loaders.clear();
         baseline = null;
         applied = null;
+        binaryEvidence = null;
         try (var paths = Files.walk(scratch)) {
             for (Path path : paths.sorted(Comparator.reverseOrder()).toList())
                 try { Files.delete(path); } catch (IOException failure) { failures.add(failure); }
@@ -153,6 +170,19 @@ public class GuardedRootBenchmark {
                 throw new IOException("Qualified class files changed for " + variant);
         }
         CorpusFiles.requireHash(receipt, receiptSha256);
+    }
+
+    /** These are the exact class directories loaded above, not the SDK used to obtain the source edit. */
+    private static List<Path> qualifiedRuntimeFiles(Path export) throws IOException {
+        var files = new ArrayList<Path>();
+        files.add(export.resolve(RECEIPT));
+        for (String variant : VARIANTS) {
+            files.add(export.resolve(variant).resolve(TARGET + ".java"));
+            try (var paths = Files.walk(export.resolve(variant).resolve("classes"))) {
+                files.addAll(paths.filter(Files::isRegularFile).sorted().toList());
+            }
+        }
+        return List.copyOf(files);
     }
 
     static String classTreeSha256(Path classes) throws IOException {

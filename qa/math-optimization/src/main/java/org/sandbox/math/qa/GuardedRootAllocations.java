@@ -31,7 +31,9 @@ public final class GuardedRootAllocations {
             bench.workload = endpoint;
             bench.exportDirectory = export.toString();
             bench.qualificationSha256 = CorpusFiles.sha256(export.resolve("root-qualification.properties"));
-            bench.setup();
+            String evidence = System.getProperty("sandbox.math.bc.root.runtimeEvidence", "");
+            bench.binaryEvidenceDirectory = evidence.isBlank() ? "" : Path.of(evidence).resolve(endpoint).toString();
+            bench.setup(GuardedRootAllocations.class.getName() + "." + args[1]);
             try {
                 Supplier<Object> call = args[1].equals("original") ? bench::original : bench::generated;
                 for (int i = 0; i < 512; i++) published = call.get();
