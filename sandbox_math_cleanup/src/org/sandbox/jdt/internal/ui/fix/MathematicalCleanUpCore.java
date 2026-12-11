@@ -59,6 +59,7 @@ public final class MathematicalCleanUpCore extends AbstractCleanUp {
     if(options.safety()==SafetyProfile.CHECKED_THROW) diagnostics.addWarning(MathCleanUpOptions.CHECKED_WARNING);
     if(options.mathematicalOptIn()) diagnostics.addWarning(MathCleanUpOptions.MATHEMATICAL_WARNING);
     if(options.tailRecursion()) diagnostics.addWarning(MathCleanUpOptions.TAIL_WARNING);
+    if(options.privateArrayStorage()) diagnostics.addWarning(MathCleanUpOptions.PRIVATE_ARRAY_CONTRACT);
    }
   } catch(IllegalArgumentException | CoreException invalid) { diagnostics.addFatalError(invalid.getMessage()); }
   return diagnostics;

@@ -318,6 +318,10 @@ public final class MathematicalAnalysis {
       JavaOrderedInputPrefix.optimize(ast, source, options, monitor, selectionOffset, selectionLength, compilerOptions,
             environment, byteTables, replacements, evidence, diagnostics, valueWork);
       MathematicalJavadoc documentation = new MathematicalJavadoc();
+      JavaPrivateArrayScalars.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
+            compilerOptions, environment, replacements, evidence, diagnostics, valueWork);
+      JavaPrivateArrayReuse.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
+            compilerOptions, environment, replacements, evidence, diagnostics, valueWork);
       JavaByteArrayPrefixOptimizer.optimize(ast, source, options, monitor, selectionOffset, selectionLength,
             compilerOptions, environment, replacements, evidence, valueWork);
       sourceContext.takeWork(); // Source dependencies were charged through valueWork.
@@ -946,6 +950,17 @@ public final class MathematicalAnalysis {
             var diagnosticEdits = GeneratedSourceDiagnostics.edits(combinedEdit);
             combinedEdit.apply(combined);
             CompilationUnit combinedAst = checkGeneratedSource(ast, source, combined.get(), compilerOptions, options.targetJava(), monitor, environment, diagnosticEdits);
+            if (evidence.stream().anyMatch(region -> region.privateArray() != null)) {
+               valueWork.charge(Math.max(0, valueWork.remaining() - Math.max(0, remainingWork)));
+               long beforePrivateReplay = valueWork.used;
+               var allEdits = new ArrayList<>(replacements); allEdits.addAll(analysis.documentation());
+               for (var region : evidence) if (region.privateArray() != null) {
+                  if (region.privateArray().kind() == JavaPrivateArrayEvidence.Kind.SCALAR_LOCALS)
+                     JavaPrivateArrayScalars.verifyCombined(ast, combinedAst, source, combined.get(), region, allEdits, options, valueWork);
+                  else JavaPrivateArrayReuse.verifyCombined(ast, combinedAst, source, combined.get(), region, allEdits, options, valueWork);
+               }
+               remainingWork -= valueWork.used - beforePrivateReplay;
+            }
             if (!acceptedReceiverGuards.isEmpty()) {
                var receiverGuardEdits = new ArrayList<>(replacements); receiverGuardEdits.addAll(analysis.documentation());
                if (receiverGuardEdits.size() > source.length()) throw new IllegalArgumentException("VALUE_WORK_LIMIT"); //$NON-NLS-1$
@@ -1578,7 +1593,17 @@ public final class MathematicalAnalysis {
       LoopSchedulingEvidence scheduling, FiniteSumEvidence finiteSum, RuntimeIterationEvidence runtimeIteration,
       SourceNumericBranchEvidence sourceNumericBranch, FixedPowerEvidence fixedPower, ValueInverseEvidence valueInverse,
       FieldInversionEvidence fieldInversion, ConstructorGuardEvidence constructorGuard, FieldRootEvidence fieldRoot,
-      JavaOrderedInputPrefix.Evidence orderedInputPrefix, JavaTableLoopInterchange.Evidence tableLoopInterchange) {
+      JavaOrderedInputPrefix.Evidence orderedInputPrefix, JavaTableLoopInterchange.Evidence tableLoopInterchange,
+      JavaPrivateArrayEvidence privateArray) {
+      public VerifiedRegion(int offset, int length, VerificationEvidence proof, CostAssessment cost,
+            String original, String replacement, ComputationExplanation explanation, JavaSourceRewritePlan sourcePlan,
+            LoopSchedulingEvidence scheduling, FiniteSumEvidence finiteSum, RuntimeIterationEvidence runtimeIteration,
+            SourceNumericBranchEvidence sourceNumericBranch, FixedPowerEvidence fixedPower, ValueInverseEvidence valueInverse,
+            FieldInversionEvidence fieldInversion, ConstructorGuardEvidence constructorGuard, FieldRootEvidence fieldRoot,
+            JavaOrderedInputPrefix.Evidence orderedInputPrefix, JavaTableLoopInterchange.Evidence tableLoopInterchange) {
+         this(offset, length, proof, cost, original, replacement, explanation, sourcePlan, scheduling, finiteSum, runtimeIteration,
+               sourceNumericBranch, fixedPower, valueInverse, fieldInversion, constructorGuard, fieldRoot, orderedInputPrefix, tableLoopInterchange, null);
+      }
       public VerifiedRegion(int offset, int length, VerificationEvidence proof, CostAssessment cost,
             String original, String replacement, ComputationExplanation explanation, JavaSourceRewritePlan sourcePlan,
             LoopSchedulingEvidence scheduling, FiniteSumEvidence finiteSum, RuntimeIterationEvidence runtimeIteration,
@@ -1605,6 +1630,8 @@ public final class MathematicalAnalysis {
                runtimeIteration, sourceNumericBranch, fixedPower, valueInverse, fieldInversion, constructorGuard, null);
       }
       public VerifiedRegion {
+         if (privateArray != null && (sourcePlan == null || !sourcePlan.sourceSha256().equals(privateArray.sourceSha256())))
+            throw new IllegalArgumentException("PRIVATE_ARRAY_SOURCE_DIFFERS"); //$NON-NLS-1$
          if (tableLoopInterchange != null) {
             var region = tableLoopInterchange.source();
             if (sourcePlan == null || !sourcePlan.sourceSha256().equals(region.sourceSha256())
