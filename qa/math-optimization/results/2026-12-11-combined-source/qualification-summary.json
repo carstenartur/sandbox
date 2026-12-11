@@ -1,0 +1,32 @@
+{
+  "schema": "sandbox.combined-source-qualification/v1",
+  "completedAt": "2026-12-11T18:48:45Z",
+  "scope": "Functional standalone qualification; no runtime speed/allocation conclusion",
+  "publicSourceCommit": "2c4986f5b66a9f423f17f5b8530fac11dbd7400d",
+  "localSourceCommit": "b1dbc94073b99e57ce0c5a890581e6339a5fbcda",
+  "sourceTree": "1930a9efce241bdc9629e87a655ecdc53d5b3dbf",
+  "sdkSourceCommit": "d6187057d41058ffcc3994156e245424524ca775",
+  "javaRuntime": "25.0.5+8",
+  "mavenVersion": "3.9.16",
+  "expectedTestClasses": 178,
+  "completedTestClasses": 178,
+  "results": {
+    "tests": 1591,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 17
+  },
+  "passed": 1574,
+  "completeInventory": true,
+  "singleUninterruptedInvocation": false,
+  "parentRecoveryOptions": "-Xmx256m -XX:ActiveProcessorCount=2",
+  "testForkArgLineUnchanged": "-Xmx768m",
+  "testForks": "forkCount=1,reuseForks=false",
+  "productBudgetsAndAssertionsUnchanged": true,
+  "finalVerifyGroupsSucceeded": [
+    2,
+    3,
+    4,
+    5
+  ]
+}
