@@ -125,7 +125,7 @@ jobs:
           key: maven-wrapper-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
 
       # A smaller core build must not freeze this job's dependency cache.
-      # On a cold key, seed it from this job's previous cache or CodeQL.
+      # Branch-local scanner archives would shadow complete main-branch caches.
       - name: Cache Maven verification dependencies
         uses: actions/cache@v6
         with:
@@ -135,8 +135,6 @@ jobs:
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-
-            ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml', 'sandbox_target/*.target') }}
-            ${{ runner.os }}-maven-
 
       - name: Provision the pinned mathematics SDK
         uses: ./.github/actions/provision-regelsuche
@@ -240,8 +238,6 @@ jobs:
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-
-            ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml', 'sandbox_target/*.target') }}
-            ${{ runner.os }}-maven-
 
       - name: Provision the pinned mathematics SDK
         uses: ./.github/actions/provision-regelsuche

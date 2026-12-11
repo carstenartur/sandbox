@@ -32,7 +32,18 @@ public final class JavaCandidateRanking implements CandidateRanking {
                         && a.subject().equals(e.getKey()) && Integer.parseInt(a.parameter()) < 4096));
     }
     @Override public Assessment assess(JointComputationPlan plan, PreparedJointComputation prepared) {
-        return assess(plan, prepared, false);
+        long referenceWork = 0;
+        if (!sourceAssessed && !magnitudeModel && request.goal() == OptimizationGoal.LOWER_ESTIMATED_RUNTIME) {
+            // The SDK may call assessSource only after frontier selection. Every
+            // candidate must already use the same source-relative word envelope.
+            var source = ComputationOptimizer.prepare(request.plan());
+            var reference = assess(request.plan(), source, true);
+            sourceAssessed = true;
+            referenceWork = Math.addExact(source.cost().inspectionWork(), reference.work());
+        }
+        var result = assess(plan, prepared, false);
+        return referenceWork == 0 ? result
+                : new Assessment(result.score(), Math.addExact(referenceWork, result.work()), result.runtimeWork());
     }
     @Override public Assessment assessSource(JointComputationPlan plan, PreparedJointComputation prepared) {
         return assess(plan, prepared, true);
@@ -48,17 +59,21 @@ public final class JavaCandidateRanking implements CandidateRanking {
         boolean relative = bigInteger && !magnitudeModel && request.goal() == OptimizationGoal.LOWER_ESTIMATED_RUNTIME;
         var envelope = !relative || source && sourceAssessed ? java.util.Optional.<NumericExecutionCost.Estimate>empty()
                 : source ? NumericExecutionCost.estimateSource(request, prepared) : NumericExecutionCost.estimate(request, prepared);
-        long operations = magnitude.map(NumericExecutionCost.Estimate::operationWork).orElse(cost.operationWork());
+        long structuralWork = relative ? prepared.nodes().stream().mapToLong(JavaCandidateRanking::structuralJavaWork).sum()
+                : cost.operationWork();
+        long operations = magnitude.map(NumericExecutionCost.Estimate::operationWork).orElse(structuralWork);
         long storage = magnitude.map(NumericExecutionCost.Estimate::peakWords).orElse(cost.peakLiveStorage());
         if (source && magnitude.isEmpty()) {
             var nodeWork = new java.util.HashMap<Expr, Long>();
-            prepared.nodes().forEach(node -> nodeWork.put(node.expression(), node.operation() == null ? 0 : node.operation().work()));
+            prepared.nodes().forEach(node -> nodeWork.put(node.expression(), relative ? structuralJavaWork(node)
+                    : node.operation() == null ? 0 : node.operation().work()));
             long traced = request.sourceTrace().occurrences().stream().mapToLong(o -> nodeWork.getOrDefault(o.expression(), 1L)).sum();
             operations = Math.max(operations, traced);
         }
         long work = resolved.work() + resolved.expandedNodes() + 1L + prepared.nodes().size() * 12L
                 + request.sourceTrace().occurrences().size() + request.assumptions().size() * (long)prepared.nodes().size();
         work += envelope.map(NumericExecutionCost.Estimate::inspectionWork).orElse(0L);
+        if (relative) work += prepared.nodes().size();
         if (relative && source && !sourceAssessed) {
             sourceAssessed = true;
             sourceEnvelope = envelope.orElse(null);
@@ -119,6 +134,14 @@ public final class JavaCandidateRanking implements CandidateRanking {
                 operations + captureWork + (source ? 0 : 7L * region.receiverGuards().size()));
         if (!source && cached.size() < 1024) cached.put(resolved.expressions(), result);
         return result;
+    }
+    /** The Java emitter spells a fused residue product as multiply followed by mod. */
+    private static long structuralJavaWork(PreparedJointComputation.Node node) {
+        if (node.operation() == null) return 0;
+        if (node.type().equals(NumericKind.BIG_INTEGER.type())
+                && JavaExpressions.operationOf(node.expression()).orElse(null) == NumericOperation.MOD_MULTIPLY)
+            return 2L * de.regelsuche.math.algorithms.modular.ModularOperationCosts.ARITHMETIC_WORK;
+        return node.operation().work();
     }
     private static boolean modularBoundary(Expr expression) {
         var operation = JavaExpressions.operationOf(expression).orElse(null);

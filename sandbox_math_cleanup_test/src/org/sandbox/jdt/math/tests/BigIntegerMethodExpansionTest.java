@@ -13,6 +13,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.math.BigInteger;
 import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.EnumSet;
@@ -65,12 +66,22 @@ class BigIntegerMethodExpansionTest {
                 + local + "=" + local + ".multiply(" + local + ").mod(m);\nconsume(" + local + ");\nreturn observed;");
         var analysis = analyzeCaller(original, options(true));
         assertTrue(analysis.evidence().stream().anyMatch(e -> e.original().contains("modPow")), analysis.diagnostics().toString());
-        assertTrue(analysis.evidence().stream().noneMatch(e -> e.original().contains("modPow")
-                && e.original().contains(local + ".multiply(" + local + ")")), "Do not emit a joint fourth power with a lost reduction");
+        analysis.evidence().stream().filter(e -> e.original().contains("modPow"))
+                .forEach(e -> ModularBoundaryAssertions.assertPreserved(e.original(), e.replacement()));
         String generated = qualify(original, true);
         assertTrue(generated.contains("x.multiply(x).mod(m)"), generated);
         assertTrue(generated.contains(local + "=" + local + ".multiply(" + local + ").mod(m);"), generated);
         assertOriginalFallbackOutcomes(original, generated);
+    }
+
+    @Test void emittedBoundaryCheckRejectsPostponementEvenWhenTotalReductionCountIsUnchanged() {
+        String original = "BigInteger first=x.modPow(BigInteger.TWO,m); BigInteger result=first.multiply(first).mod(m);";
+        String reduced = "if (guard) { BigInteger first=x.multiply(x).mod(m); BigInteger result=first.multiply(first).mod(m); } else {"
+                + original + "}";
+        assertEquals(2, ModularBoundaryAssertions.assertPreserved(original, reduced));
+        String postponed = "if (guard) { BigInteger first=x.multiply(x); BigInteger result=first.multiply(first).mod(m).mod(m); } else {"
+                + original + "}";
+        assertThrows(AssertionError.class, () -> ModularBoundaryAssertions.assertPreserved(original, postponed));
     }
 
     private void assertOriginalFallbackOutcomes(String original, String generated) throws Exception {
@@ -316,7 +327,7 @@ class BigIntegerMethodExpansionTest {
     private Method compile(String source) throws Exception {
         Path output = Files.createTempDirectory(temporary, "compiled-");
         Path file = output.resolve("Calculation.java");
-        Files.writeString(file, source);
+        Files.writeString(file, source, StandardCharsets.UTF_8);
         assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null,
                 "--release", "17", "-d", output.toString(), file.toString()), source);
         try (var loader = new URLClassLoader(new java.net.URL[] {output.toUri().toURL()}, null)) {

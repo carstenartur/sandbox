@@ -192,6 +192,25 @@ class VerificationMavenWrapperContractTest {
     }
 
     @Test
+    void completeArchivesAreNotShadowedByBranchLocalScannerFallbacks() throws IOException {
+        String maven = workflow("maven.yml");
+        String action = repositoryFile(".github/actions/cache-maven-verification/action.yml");
+        for (String restore : new String[] { repositoryCache(job(maven, "build")),
+                repositoryCache(job(maven, "oomph")), step(action, "Restore the verified Linux Maven repository") }) {
+            assertCompleteArchivePrefixes(restore);
+            for (String partial : new String[] { "${{ runner.os }}-maven-",
+                    "${{ runner.os }}-maven-${{ hashFiles('**/pom.xml', 'sandbox_target/*.target') }}" }) {
+                assertThrows(AssertionError.class, () -> assertCompleteArchivePrefixes(restore + partial + "\n"));
+            }
+        }
+    }
+
+    private static void assertCompleteArchivePrefixes(String restore) {
+        assertFalse(restore.contains("${{ runner.os }}-maven-"),
+                "GitHub searches every PR-scope prefix before main; partial scanner caches must not shadow verified archives");
+    }
+
+    @Test
     void pinnedSwtUsesTheMatchingReleaseAndIdenticalExecutedRuntimeCohorts() throws IOException {
         assertSwtReleaseCohort(workflow("benchmark.yml"), repositoryFile("qa/math-optimization/run-swt-before-after.sh"));
     }
@@ -267,12 +286,20 @@ class VerificationMavenWrapperContractTest {
                 "${{ needs.guarded-root.outputs.swt-qa-cache }}", "")));
         assertThrows(AssertionError.class, () -> assertSwtMathematicsSeed(original.replace(
                 "!cancelled() && needs.benchmark-scope.result", "success() && needs.benchmark-scope.result")));
+        String seed = step(original, "Restore the successful mathematics dependency seed");
+        assertThrows(AssertionError.class, () -> assertSwtMathematicsSeed(original.replace(seed,
+                seed + "          lookup-only: true\n")));
+        assertThrows(AssertionError.class, () -> assertSwtMathematicsSeed(original.replace(seed,
+                seed.replace("restore-keys: maven-swt-qa-v1-${{ runner.os }}-${{ runner.arch }}-", ""))));
+        String provision = "      - uses: ./.github/actions/provision-regelsuche\n";
+        assertThrows(AssertionError.class, () -> assertSwtMathematicsSeed(original.replace(seed, "")
+                .replace(provision, provision + seed)));
     }
 
     private static void assertSwtMathematicsSeed(String workflow) {
         String swt = job(workflow, "swt-before-after");
         String producer = job(workflow, "guarded-root");
-        String lookup = step(producer, "Look up the SWT mathematics dependency seed");
+        String lookup = step(producer, "Restore the successful mathematics dependency seed");
         String save = step(producer, "Save resolved mathematics dependencies for SWT");
         String restore = repositoryCache(swt);
         for (String archive : new String[] { lookup, save, restore })
@@ -280,8 +307,11 @@ class VerificationMavenWrapperContractTest {
                     "The literal input path participates in the Actions cache version");
         for (String optional : new String[] { lookup, save })
             assertTrue(optional.contains("continue-on-error: true"));
-        assertTrue(lookup.contains("uses: actions/cache/restore@v6") && lookup.contains("lookup-only: true"));
+        assertTrue(lookup.contains("uses: actions/cache/restore@v6") && !lookup.contains("lookup-only: true"));
         assertTrue(lookup.contains("id: qa-seed") && lookup.contains("key: maven-swt-qa-v1-"));
+        assertTrue(lookup.contains("restore-keys: maven-swt-qa-v1-${{ runner.os }}-${{ runner.arch }}-"));
+        assertTrue(producer.indexOf(lookup) < producer.indexOf("uses: ./.github/actions/provision-regelsuche"),
+                "Restore the successful seed before verifying the current SDK and running qualification");
         assertTrue(lookup.contains("'qa/math-optimization/pom.xml'")
                 && lookup.contains("'qa/regelsuche-sdk-bootstrap/pom.xml'"));
         assertTrue(save.contains("uses: actions/cache/save@v6"));

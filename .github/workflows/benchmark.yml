@@ -57,6 +57,15 @@ jobs:
 
       - uses: ./.github/actions/cache-maven-verification
 
+      - name: Restore the successful mathematics dependency seed
+        id: qa-seed
+        uses: actions/cache/restore@v6
+        continue-on-error: true
+        with:
+          path: ~/.m2/repository
+          key: maven-swt-qa-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pom.xml', 'qa/math-optimization/pom.xml', 'qa/regelsuche-sdk-bootstrap/pom.xml', '.mvn/**', 'sandbox_math_cleanup/lib/qualification.json') }}
+          restore-keys: maven-swt-qa-v1-${{ runner.os }}-${{ runner.arch }}-
+
       - uses: ./.github/actions/provision-regelsuche
       - name: Qualify original upstream source and generated Java
         run: >-
@@ -69,14 +78,6 @@ jobs:
           ./mvnw --batch-mode --no-transfer-progress -f qa/math-optimization/pom.xml
           -Dtest=GuardedRootBenchmarkTest
           -Dsandbox.math.bc.root.benchmarkExport="${{ runner.temp }}/guarded-root" test
-      - name: Look up the SWT mathematics dependency seed
-        id: qa-seed
-        uses: actions/cache/restore@v6
-        continue-on-error: true
-        with:
-          path: ~/.m2/repository
-          key: maven-swt-qa-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pom.xml', 'qa/math-optimization/pom.xml', 'qa/regelsuche-sdk-bootstrap/pom.xml', '.mvn/**', 'sandbox_math_cleanup/lib/qualification.json') }}
-          lookup-only: true
       - name: Save resolved mathematics dependencies for SWT
         if: steps.qa-seed.outputs.cache-hit != 'true' && steps.qa-seed.outputs.cache-primary-key != ''
         uses: actions/cache/save@v6

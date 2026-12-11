@@ -1,4 +1,4 @@
-/*******************************************************************************
+/*
  * Copyright (c) 2026 Carsten Hammer and others.
  * SPDX-License-Identifier: EPL-2.0
  *******************************************************************************/
@@ -6,6 +6,7 @@ package org.sandbox.jdt.internal.ui.search.gitindex;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -13,12 +14,19 @@ import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.util.FS;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class RepositoryImportTest {
 
 	@TempDir Path directory;
+
+	@BeforeEach void prepareFileStoreAttributes() {
+		// EGit probes filesystem timing asynchronously; the parent outlives this disposable repository.
+		FS.getFileStoreAttributes(directory.getParent());
+	}
 
 	@Test void importPublishesCommittedBranchesAndTags() throws Exception {
 		try (Git source= Git.init().setDirectory(directory.resolve("source").toFile()).setInitialBranch("main").call();
@@ -71,7 +79,7 @@ class RepositoryImportTest {
 	}
 
 	private ObjectId commit(Git git, String message) throws Exception {
-		Files.writeString(git.getRepository().getWorkTree().toPath().resolve("Clock.java"), "class Clock {}\n");
+		Files.writeString(git.getRepository().getWorkTree().toPath().resolve("Clock.java"), "class Clock {}\n", StandardCharsets.UTF_8);
 		git.add().addFilepattern(".").call();
 		return git.commit().setMessage(message).setAuthor("Alice", "alice@example.test")
 				.setCommitter("Alice", "alice@example.test").call().getId();

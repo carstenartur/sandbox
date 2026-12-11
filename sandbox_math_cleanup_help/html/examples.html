@@ -77,15 +77,17 @@ order and variable names do not supply the proof.</p>
 <figure><a href="../images/04-bouncy-castle-swapped-choice.png"><img src="../images/04-bouncy-castle-swapped-choice.png" alt="Real Eclipse preview of a complementary-mask rewrite with the selector in a different operand position"></a><figcaption>Complete MD5Digest source with runtime parameters. These legacy-digest examples are not recommendations for new cryptographic designs. <a href="../images/04-bouncy-castle-swapped-choice.provenance.json">Provenance</a>.</figcaption></figure>
 <h2 id="modular-square">5. Replace modular powers by verified squares</h2>
 <pre>// SimplifiedShallueVanDeWoestijneMapToCurve.process
-BigInteger tv1 = u.modPow(BigInteger.valueOf(2), p);
+tv2 = tv3.modPow(BigInteger.valueOf(2), p);
 // Actual optimized branch
-tv1 = (u.multiply(u).mod(p));</pre>
+tv2 = tv3.multiply(tv3).mod(p);</pre>
 <p>Select <strong>Only BigInteger</strong> and explicitly enable mathematical
 optimization. The complete class contains four accepted modular squares.
+They form three guarded regions; the first jointly optimizes six source statements
+while retaining all six original modular boundaries.
 The generated Java includes exact-receiver and magnitude checks, a positive
 modulus check, and the unchanged original calculation as fallback. Signed bases
 are allowed. Generated method Javadoc documents the value-semantics contract.</p>
-<figure><a href="../images/05-bouncy-castle-modular-square.png"><img src="../images/05-bouncy-castle-modular-square.png" alt="Native Eclipse preview of the actual Bouncy Castle modular-square rewrite with receiver guards and original fallback"></a><figcaption>Complete production class, four verified changes. <a href="../images/05-bouncy-castle-modular-square.provenance.json">Source, profile and image provenance</a>.</figcaption></figure>
+<figure><a href="../images/05-bouncy-castle-modular-square.png"><img src="../images/05-bouncy-castle-modular-square.png" alt="Native Eclipse preview of the actual Bouncy Castle modular-square rewrite with receiver guards and original fallback"></a><figcaption>Complete production class, four verified squares in three guarded regions. <a href="../images/05-bouncy-castle-modular-square.provenance.json">Source, profile and image provenance</a>.</figcaption></figure>
 <p>Complete original and generated classes are compiled and compared on 100
 curve-mapping inputs. Related real-source tests compare 210 sqrt-ratio results,
 460 Tonelli–Shanks inputs, 127 inputs through three primality APIs, and 96 seeded

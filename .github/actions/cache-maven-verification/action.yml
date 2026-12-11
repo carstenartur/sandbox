@@ -27,6 +27,7 @@ runs:
 
     # The build and coverage jobs already publish these archives on success.
     # Consumers can use them without storing another multi-gigabyte Linux copy.
+    # Partial scanner prefixes would match in the PR before complete main caches.
     - name: Restore the verified Linux Maven repository
       if: runner.os == 'Linux'
       uses: actions/cache/restore@v6
@@ -37,7 +38,6 @@ runs:
           maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
           maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-
           maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-
-          ${{ runner.os }}-maven-
 
     # The distribution matrix is the producer of Windows-native dependencies.
     - name: Cache the Windows distribution Maven repository
