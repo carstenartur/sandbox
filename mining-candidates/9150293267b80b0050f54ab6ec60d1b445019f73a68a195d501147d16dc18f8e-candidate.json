@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 6: The import org.eclipse.jface.text.source.DefaultCharacterPairMatcher cannot be resolved",
-    "verifiedAt": "2026-12-10T02:19:02.206386806Z",
+    "verifiedAt": "2026-12-11T02:19:01.108721862Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

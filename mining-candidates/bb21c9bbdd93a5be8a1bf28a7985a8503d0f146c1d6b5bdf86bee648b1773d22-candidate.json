@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "NEGATIVE_PARSE",
     "message": "Java compile error at line 19: Iterator cannot be resolved to a type",
-    "verifiedAt": "2026-12-10T02:19:06.188398210Z",
+    "verifiedAt": "2026-12-11T02:19:05.731791638Z",
     "verifierVersion": "9",
     "matches": 1,
     "replacements": 1
