@@ -3,49 +3,49 @@
   "version": "0.5.5-SNAPSHOT",
   "distribution": "commit-pinned source build",
   "sourceRepository": "https://github.com/carstenartur/Regelsuche",
-  "sourceRevision": "1f20f6f75e0bd3d68535d8d67009592c9becaa14",
-  "sourceTree": "a44808292b9f2889556c205400eb443f20250e0b",
+  "sourceRevision": "d6187057d41058ffcc3994156e245424524ca775",
+  "sourceTree": "eb432d3047e4ec948517ab4c9c23439cc3a40857",
   "javaCompiler": "Temurin 25.0.5+8",
-  "buildOutputTimestamp": "2026-12-10T00:00:00Z",
-  "jarSha256": "29934f7a072528474923eb1fec94c6b839e19c8cf6102ae4e5d4d7cffff19eb7",
+  "buildOutputTimestamp": "2026-12-11T00:00:00Z",
+  "jarSha256": "92157b2f1e27fd2a123d6b2b3b9c02dc356aeb3f680dd67e79d98c5fa9619910",
   "artifacts": [
     {
       "artifactId": "regelsuche-core",
-      "sha256": "994de2afe0645315e24867bc32ab85597731cdf390b87f806bad7cf020248a29"
+      "sha256": "2ee98a92761a6027f2cf90885a0c57448fe9e8b8bb6adbadf29805412474a6ef"
     },
     {
       "artifactId": "regelsuche-egraph",
-      "sha256": "114f3577fd87d14a93065b871fc5e7271fa53e36b056c24041806b1407941a00"
+      "sha256": "6e8e14c8fc660fe2ebc1be5e73085b73890af79c3f3c4c7df6ff78d682c9441a"
     },
     {
       "artifactId": "regelsuche-search",
-      "sha256": "c8c9105c2e09710e2438adbaed2331a2ac73798ec5950b0fa5aa667f90aeebe4"
+      "sha256": "8e4625e44f8f835045c13e4dce05341ff4d53b42a1a8eb28133b0379d01d09c8"
     },
     {
       "artifactId": "regelsuche-validation",
-      "sha256": "eb2bb7a260090829edb10e05ef45eee31c9d7ac0336a2593fcf78f3c2f27e6ad"
+      "sha256": "3cf52bb0ecb4df675478758f4d4d5ef8a72cabf353c3a986d23168f2bb264845"
     },
     {
       "artifactId": "regelsuche-measurement-core",
-      "sha256": "322303b5f564f80e885f3c963dd2fb92fc4d414aca965f1ce3ed8d47960ae644"
+      "sha256": "c0045cd7d48444cc1ecca89ebf7655eedbb3493a28501d61a4d43400e9e31f1d"
     },
     {
       "artifactId": "regelsuche-math-algorithms",
-      "sha256": "b9aad0c61dfb78df0978c66c458f4cd7ab628d3b30746d2c38ca92f07e1bc1d2"
+      "sha256": "0a6d6a5234dff17ae39bd6e2b3c164fc474fce3a8b079cc8371c8158c6fc605f"
     },
     {
       "artifactId": "regelsuche-optimization-sdk",
-      "sha256": "29934f7a072528474923eb1fec94c6b839e19c8cf6102ae4e5d4d7cffff19eb7"
+      "sha256": "92157b2f1e27fd2a123d6b2b3b9c02dc356aeb3f680dd67e79d98c5fa9619910"
     }
   ],
   "pomSha256": {
-    "regelsuche-parent": "ef2355fe1b0856aa682cfe7ff895ad8453a72e3e7a47e4507ba0195709b150c9",
-    "regelsuche-core": "1a3c5f8a7e2db791203d87ad3ca47d656fd88c249144c0d26675507bfaf5b4d7",
-    "regelsuche-egraph": "8becb89790a9bd7b03b05cb505a44673f326943978d31ebe2681325e910d2b47",
-    "regelsuche-search": "57f587c2f10ba360cd4b42cd0a2d903356dcefd5d936d4de0298942aac0d3e66",
+    "regelsuche-parent": "d81d3cebbb3aa3fac3a1d5568f234bc32057e55e8506b0c239a2bddc0d2843b8",
+    "regelsuche-core": "9dd1545b07729965e6294f9818fb594b4d9dea0d7e20ce915d318653ab5e11b1",
+    "regelsuche-egraph": "ab6ba20c3ee2e9d2aadcf35e350240c9503a8fae2747c47b2af19a331413dcfa",
+    "regelsuche-search": "079caf53000964e3bd4b8f6f7d0216371b982f7619d99b3b3620a4c004553601",
     "regelsuche-validation": "76b591e8f9ca0a349e1264d5f8320c913f2295e3b209f792cff109c6a43b4501",
     "regelsuche-measurement-core": "ef269c2f00a2af4db7b75a7694f5bad2150966d670785a3a2c8f6c0e83159f3f",
-    "regelsuche-math-algorithms": "cf3bf45067e3ff07ee13a836e3002ff0cf6b9870ea065f772c6252ca54e37f54",
-    "regelsuche-optimization-sdk": "d16af5409627f94957a8a8e0dbe620d0a8522141761f9094b1ba8b0ba4c37484"
+    "regelsuche-math-algorithms": "eb577d698fb184dbbc6156d8a1107a1e053933a0f0d92ea4b5bd4d21a40ae910",
+    "regelsuche-optimization-sdk": "86e3ad8e643efa1132c42df4503ed19ac82fa7665f947b6e989aeedea6784bc5"
   }
 }

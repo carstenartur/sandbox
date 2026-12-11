@@ -1118,6 +1118,23 @@ public final class JavaComputationExtractor {
                   throw JavaComputationExtractor.reject("STATIC_CALL_EFFECTFUL_QUALIFIER", invocation);
                }
 
+               if (allowSourceHelpers && options.mathematicalOptIn() && !taskMode
+                     && resultKind == NumericKind.BIG_INTEGER) {
+                  var kernel = JavaBarrettSource.resolve(unit, invocation);
+                  if (kernel != null) {
+                     for (var constant : kernel.constants()) {
+                        if (!mathematicalField(constant) || !unshadowed(constant))
+                           throw reject("BARRETT_CONSTANT_GUARD_NOT_BOUND", invocation); //$NON-NLS-1$
+                        receiverGuards.add(constant.getName());
+                     }
+                     Expression argument = (Expression) invocation.arguments().getFirst();
+                     Expr input = expression(argument, false, depth + 1);
+                     if (!kernel.proves(unit, input, inputTypes)) throw reject("BARRETT_ARGUMENT_NOT_PROVED", invocation); //$NON-NLS-1$
+                     return operation(NumericKind.BIG_INTEGER, NumericOperation.MOD, invocation,
+                           input, JavaExpressions.literal(kernel.parameters().modulus()));
+                  }
+               }
+
                MethodDeclaration scalarMethod = allowSourceHelpers
                      ? JavaScalarMethodBody.resolve(this.unit, invocation, options.mathematicalOptIn(), taskMode) : null;
                if (scalarMethod != null) return methodInvocation(invocation, scalarMethod, depth + 1);

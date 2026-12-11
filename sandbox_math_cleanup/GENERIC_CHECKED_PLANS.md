@@ -41,7 +41,7 @@ and model-cost results; no measured JVM speedup is claimed.
 
 ## Reachability of the qualified mathematical families
 
-The current receipt pins source `1f20f6f75e0bd3d68535d8d67009592c9becaa14`.
+The current receipt pins source `d6187057d41058ffcc3994156e245424524ca775`.
 An SDK theorem or conditional planning API alone does not establish a Java source
 adapter. This is the boundary at that exact source and the current Sandbox adapter:
 
@@ -54,7 +54,7 @@ adapter. This is the boundary at that exact source and the current Sandbox adapt
 | Scratch reuse ([Regelsuche #1622](https://github.com/carstenartur/Regelsuche/pull/1622)) | Conditional checked SDK API | Needs Java ownership, alias, escape, initialization and lifetime proofs before enabling source rewrites |
 | Ordered scalar reductions ([Regelsuche #1624](https://github.com/carstenartur/Regelsuche/pull/1624)) | Conditional checked SDK API | Needs stable inputs, bounds, disjoint owned output, effects and allocation-observation contracts |
 | Shared transport budgets ([Regelsuche #1627](https://github.com/carstenartur/Regelsuche/pull/1627)) | Core and SDK accounting fixes included | Existing compatibility calls benefit from core bounds; direct caller-budget overload wiring is a separate follow-up |
-| Barrett reduction ([Regelsuche #1626](https://github.com/carstenartur/Regelsuche/pull/1626)) | Added upstream after this qualified pin | Absent from this SDK receipt; needs a later qualified source plus typed input bounds and Java evaluation/effect proofs |
+| Barrett reduction ([Regelsuche #1626](https://github.com/carstenartur/Regelsuche/pull/1626)) | Checked theorem and typed expression bounds included in this receipt | Complete private static Java kernel, two correction branches and source-derived input bounds are required before projection into ordinary modular IR; cost, source replay and runtime fallback still decide Apply |
 
 The paired-allocation calibration API also remains separate from Eclipse analysis:
 analysis does not execute arbitrary application code to choose a backend.
