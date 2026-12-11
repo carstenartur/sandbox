@@ -243,8 +243,8 @@ EGit's asynchronous JGit filesystem measurement can recreate `.git` parents whil
 a cold local replay observes the probe and matching background stack, while repeated trials can pass.
 Preparing that measurement at the stable temporary-directory parent preserves all four import cases,
 cancellation assertions and mandatory cleanup. The final cold replay passes all four and leaves no paths
-after the background measurement finishes. For this local replay only, pre-existing copyright comment
-openers are normalized for strict javac; the native CI source and its acceptance gate remain authoritative.
+after the background measurement finishes. The edited test compiles directly with strict javac; only the
+unchanged production helper's copyright opener is normalized in the isolated replay. Native CI remains authoritative.
 `ci-followup-evidence.tar.gz` retains both original job logs, source bindings, replay details and cache evidence.
 
 ## Reproduction
