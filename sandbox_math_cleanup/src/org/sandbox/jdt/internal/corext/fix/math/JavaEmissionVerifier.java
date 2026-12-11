@@ -55,6 +55,12 @@ final class JavaEmissionVerifier {
       MathCleanUpOptions options,
       CancellationToken cancellation
    ) {
+      verify(request, candidate, emission, region, options, cancellation, null, 0);
+   }
+
+   static void verify(OptimizationRequest request, Candidate candidate, JavaComputationEmitter.Emission emission,
+         JavaComputationRegion region, MathCleanUpOptions options, CancellationToken cancellation,
+         JavaSourceContext sourceContext, long remainingWork) {
       if (cancellation.isCancelled()) {
          throw new IllegalArgumentException("CANCELLED");
       }
@@ -65,7 +71,13 @@ final class JavaEmissionVerifier {
 
       // The renderer may retain a binding-checked source BigInteger factory spelling.
       // Import the actual JDK type; extraction and all three independent proofs still run.
-      StringBuilder source = new StringBuilder("import java.math.BigInteger;\nclass MathRoundTrip { static void verify(");
+      boolean field = !region.fieldBindings().isEmpty();
+      var helpers = JavaBinaryFieldSource.replayHelpers(region.fieldBindings());
+      String methodName = "verify"; //$NON-NLS-1$
+      var helperNames = new HashSet<String>();
+      region.fieldBindings().forEach(binding -> { helperNames.add(binding.multiplyName()); helperNames.add(binding.powerName()); });
+      while (helperNames.contains(methodName)) methodName += "_"; //$NON-NLS-1$
+      StringBuilder source = new StringBuilder("import java.math.BigInteger;\nclass MathRoundTrip { static void ").append(methodName).append('('); //$NON-NLS-1$
       ArrayList<String> parameters = new ArrayList<>();
       HashMap<String, String> originalInputIds = new HashMap<>();
 
@@ -97,7 +109,10 @@ final class JavaEmissionVerifier {
             .append(";\n");
       }
 
-      source.append("}}\n");
+      source.append("}\n").append(String.join("\n", helpers)).append("}\n"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+      if (field && (sourceContext == null || source.length() > remainingWork))
+         throw new IllegalArgumentException("FIELD_REPLAY_WORK_LIMIT"); //$NON-NLS-1$
+      if (field) sourceContext.reserveReplay(source.length(), remainingWork);
       ASTParser parser = ASTParser.newParser(AST.getJLSLatest());
       parser.setSource(source.toString().toCharArray());
       parser.setKind(ASTParser.K_COMPILATION_UNIT);
@@ -114,20 +129,26 @@ final class JavaEmissionVerifier {
             throw new IllegalArgumentException("EMITTED_JAVA_INVALID: " + problem.getMessage());
          }
       }
-      Block body = declarationBody(ast);
+      Block body = declarationBody(ast, methodName, helpers.size());
 
       MathCleanUpOptions extractionOptions = new MathCleanUpOptions(
          true,
          EnumSet.allOf(NumericKind.class),
-         SafetyProfile.GUARDED_FALLBACK,
+         field ? SafetyProfile.PRESERVE_JAVA : SafetyProfile.GUARDED_FALLBACK,
          options.goal(),
          options.workBudget(),
          options.maxStates(),
          false,
          options.targetJava(),
-         List.of()
+         List.of(),
+         field
       );
-      JavaComputationExtractor.Extraction extraction = new JavaComputationExtractor().extractForVerification(ast, source.toString(), extractionOptions);
+      JavaComputationExtractor.Extraction extraction;
+      if (field) {
+         try (var scope = sourceContext.replay(ast, remainingWork - source.length())) {
+            extraction = new JavaComputationExtractor().extractForVerification(scope.ast(), source.toString(), extractionOptions, body);
+         }
+      } else extraction = new JavaComputationExtractor().extractForVerification(ast, source.toString(), extractionOptions);
       // A correct output cannot excuse skipped statements or an incompletely decoded initializer.
       if (!extraction.diagnostics().isEmpty() || extraction.regions().size() != 1
             || extraction.regions().getFirst().outputs().size() != body.statements().size()) {
@@ -212,11 +233,11 @@ final class JavaEmissionVerifier {
       }
    }
 
-   private static Block declarationBody(CompilationUnit ast) {
+   private static Block declarationBody(CompilationUnit ast, String methodName, int helpers) {
       if (ast.types().size() != 1 || !(ast.types().getFirst() instanceof TypeDeclaration type)
-            || type.bodyDeclarations().size() != 1
+            || type.bodyDeclarations().size() != 1 + helpers
             || !(type.bodyDeclarations().getFirst() instanceof MethodDeclaration method)
-            || !method.getName().getIdentifier().equals("verify") || method.getBody() == null) {
+            || !method.getName().getIdentifier().equals(methodName) || method.getBody() == null) {
          throw new IllegalArgumentException("EMITTED_CONTAINER_SHAPE_CHANGED");
       }
       Block body = method.getBody();

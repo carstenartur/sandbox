@@ -32,7 +32,7 @@ final class MathSearchDerivation {
             lines.add("Search step " + (++index) + "/" + steps.size() + " [" + step.rule() + "]:");
             var plan = request.plan().withExpression(step.after());
             var emission = emitter.emit(ComputationOptimizer.prepare(plan), region.inputNames(),
-                    region.reservedNames(), options.targetJava());
+                    region.reservedNames(), options.targetJava(), java.util.Map.of(), java.util.Map.of(), region.fieldBindings());
             emission.statements().lines().filter(line -> !line.isBlank()).forEach(lines::add);
             for (var output : region.outputs()) {
                 String expression = emission.outputValues().get(output.id());

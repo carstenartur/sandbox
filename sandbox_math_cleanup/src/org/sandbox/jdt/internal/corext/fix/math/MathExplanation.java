@@ -78,7 +78,7 @@ record MathExplanation(String detail, String sourceComment, boolean nontrivial) 
             throw new IllegalArgumentException("EXPLANATION_BINDING_DIFFERS");
         }
         var original = new JavaComputationEmitter().emit(ComputationOptimizer.prepare(request.plan()),
-                region.inputNames(), region.reservedNames(), options.targetJava());
+                region.inputNames(), region.reservedNames(), options.targetJava(), java.util.Map.of(), java.util.Map.of(), region.fieldBindings());
         List<String> lines = new ArrayList<>();
         lines.add("Verified mathematics (" + (mathematicalContract == null ? options.safety() : "MATHEMATICAL") + ").");
         describeContract(lines, request, region, mathematicalContract);

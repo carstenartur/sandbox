@@ -206,6 +206,22 @@ public final class JavaComputationExtractor {
       return this.extract(unit, source, options, true, false);
    }
 
+   /** Decode exactly the emitted declarations; helper bodies are independently bound at each call. */
+   Extraction extractForVerification(CompilationUnit unit, String source, MathCleanUpOptions options, Block body) {
+      var bindings = sourceBindings(unit, amount -> {
+         if (!JavaSourceContext.chargeSourceWork(unit, amount)) throw new IllegalArgumentException("FIELD_REPLAY_WORK_LIMIT"); //$NON-NLS-1$
+      }, false);
+      var regions = new ArrayList<JavaComputationRegion>();
+      var diagnostics = new ArrayList<Diagnostic>();
+      try {
+         var builder = new Builder(unit, options, bindings.declarations(), bindings.reserved(), body, true, false, false);
+         builder.fieldBindings.addAll(JavaBinaryFieldSource.replayFields(unit));
+         for (Object statement : body.statements()) builder.statement((Statement) statement);
+         finish(builder, regions, diagnostics, bindings.uses());
+      } catch (Rejected rejected) { diagnostics.add(diagnostic(rejected)); }
+      return new Extraction(regions, diagnostics);
+   }
+
    private JavaComputationExtractor.Extraction extract(final CompilationUnit unit, String source, final MathCleanUpOptions options, final boolean includeValues, final boolean runtimeOnly) {
       return extract(unit, source, options, includeValues, runtimeOnly, Integer.MAX_VALUE);
    }
@@ -603,6 +619,7 @@ public final class JavaComputationExtractor {
       final List<JavaComputationRegion.OutputBinding> outputs = new ArrayList<>();
       final List<Occurrence> trace = new ArrayList<>();
       final List<JavaComputationRegion.ArrayRead> arrayReads = new ArrayList<>();
+      final List<JavaComputationRegion.FieldBinding> fieldBindings = new ArrayList<>();
       final Set<SemanticAssumption> assumptions = new LinkedHashSet<>();
       final Set<String> receiverGuards = new LinkedHashSet<>();
       Map<Expression, Expr> substitutions = Map.of();
@@ -650,6 +667,7 @@ public final class JavaComputationExtractor {
          copy.outputs.addAll(this.outputs);
          copy.trace.addAll(this.trace);
          copy.arrayReads.addAll(this.arrayReads);
+         copy.fieldBindings.addAll(this.fieldBindings);
          copy.taskSchedule.addAll(this.taskSchedule);
          copy.assumptions.addAll(this.assumptions);
          copy.receiverGuards.addAll(this.receiverGuards);
@@ -1044,6 +1062,19 @@ public final class JavaComputationExtractor {
                Expression operand = cast.getExpression();
                return this.cast(this.expression(operand, false, depth + 1), this.kind(operand.resolveTypeBinding(), operand), resultKind, expression);
             } else if (expression instanceof InfixExpression infix) {
+               if (options.mathematicalOptIn() && !fieldBindings.isEmpty() && !taskMode
+                     && (infix.getOperator() == InfixExpression.Operator.XOR || infix.getOperator() == InfixExpression.Operator.AND)) {
+                  if (!JavaSourceContext.chargeSourceWork(unit, expression.getLength())) throw reject("FIELD_SOURCE_WORK_LIMIT", expression); //$NON-NLS-1$
+                  boolean square = infix.getOperator() == InfixExpression.Operator.XOR;
+                  var unary = JavaBinaryFieldSource.unary(expression, fieldBindings, square);
+                  if (unary != null) {
+                     Expr field = square ? de.regelsuche.sdk.optimization.BinaryFieldExpressions.square(unary.binding().field(),
+                           expression(unary.value(), false, depth + 1))
+                           : de.regelsuche.sdk.optimization.BinaryFieldExpressions.normalize(unary.binding().field(), expression(unary.value(), false, depth + 1));
+                     return operation(NumericKind.INT, square ? NumericOperation.FIELD_SQUARE : NumericOperation.FIELD_NORMALIZE, expression,
+                           JavaExpressions.operands(field).toArray(Expr[]::new));
+                  }
+               }
                NumericOperation operation = JavaOperationRegistry.infix(infix.getOperator())
                   .orElseThrow(() -> JavaComputationExtractor.reject("UNSUPPORTED_OPERATOR", expression));
                ArrayList<Expression> operands = new ArrayList<>();
@@ -1116,6 +1147,43 @@ public final class JavaComputationExtractor {
                   && invocation.getExpression() != null
                   && (!(invocation.getExpression() instanceof Name qualifier) || !(qualifier.resolveBinding() instanceof ITypeBinding))) {
                   throw JavaComputationExtractor.reject("STATIC_CALL_EFFECTFUL_QUALIFIER", invocation);
+               }
+
+               if (allowSourceHelpers && options.mathematicalOptIn() && !taskMode
+                     && resultKind == NumericKind.INT && (options.safety() == SafetyProfile.PRESERVE_JAVA || includeValues)) {
+                  var fieldCall = JavaBinaryFieldSource.resolve(unit, invocation);
+                  if (fieldCall != null) {
+                     var arguments = new ArrayList<Expr>();
+                     int count = fieldCall.power() ? 1 : 2;
+                     for (int index = 0; index < count; index++) {
+                        Expression argument = (Expression) invocation.arguments().get(index);
+                        Expr value = expression(argument, false, depth + 1);
+                        arguments.add(cast(value, kind(argument.resolveTypeBinding(), argument), NumericKind.INT, argument));
+                     }
+                     if (!fieldBindings.contains(fieldCall.binding())) fieldBindings.add(fieldCall.binding());
+                     Expr field = fieldCall.power()
+                           ? de.regelsuche.sdk.optimization.BinaryFieldExpressions.power(fieldCall.binding().field(), arguments.getFirst(), fieldCall.exponent())
+                           : de.regelsuche.sdk.optimization.BinaryFieldExpressions.multiply(fieldCall.binding().field(), arguments.getFirst(), arguments.get(1));
+                     return operation(NumericKind.INT, JavaExpressions.operationOf(field).orElseThrow(), invocation,
+                           JavaExpressions.operands(field).toArray(Expr[]::new));
+                  }
+               }
+
+               if (allowSourceHelpers && options.mathematicalOptIn() && !taskMode
+                     && resultKind == NumericKind.BIG_INTEGER) {
+                  var kernel = JavaBarrettSource.resolve(unit, invocation);
+                  if (kernel != null) {
+                     for (var constant : kernel.constants()) {
+                        if (!mathematicalField(constant) || !unshadowed(constant))
+                           throw reject("BARRETT_CONSTANT_GUARD_NOT_BOUND", invocation); //$NON-NLS-1$
+                        receiverGuards.add(constant.getName());
+                     }
+                     Expression argument = (Expression) invocation.arguments().getFirst();
+                     Expr input = expression(argument, false, depth + 1);
+                     if (!kernel.proves(unit, input, inputTypes)) throw reject("BARRETT_ARGUMENT_NOT_PROVED", invocation); //$NON-NLS-1$
+                     return operation(NumericKind.BIG_INTEGER, NumericOperation.MOD, invocation,
+                           input, JavaExpressions.literal(kernel.parameters().modulus()));
+                  }
                }
 
                MethodDeclaration scalarMethod = allowSourceHelpers
@@ -1645,7 +1713,8 @@ public final class JavaComputationExtractor {
             this.first,
             this.end - this.first,
             List.of(),
-            this.arrayReads
+            this.arrayReads,
+            this.fieldBindings
          );
       }
 

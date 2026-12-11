@@ -20,9 +20,11 @@ public final class BlsBenchmarkRunner {
         if (Files.exists(output)) throw new IOException("Refusing to overwrite an earlier BLS measurement");
         String digest = CorpusFiles.sha256(directory.resolve("benchmark.properties"));
         BlsSourceCohort.requireCurrent(directory, binary, sources, digest);
+        Path binaryEvidence = Files.createDirectory(output.resolveSibling(output.getFileName() + ".runtime"));
         new Runner(new OptionsBuilder().include("^" + Pattern.quote(BlsBenchmark.class.getName()) + "\\..*$")
                 .param("fixtureDirectory", directory.toString()).param("fixtureManifestSha256", digest)
                 .param("binaryArchive", binary.toString()).param("sourceArchive", sources.toString())
+                .param("binaryEvidenceDirectory", binaryEvidence.toString())
                 .shouldFailOnError(true).addProfiler(GCProfiler.class)
                 .resultFormat(ResultFormatType.JSON).result(output.toString()).build()).run();
         BlsSourceCohort.requireCurrent(directory, binary, sources, digest);

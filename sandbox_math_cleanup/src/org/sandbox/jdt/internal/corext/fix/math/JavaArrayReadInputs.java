@@ -19,7 +19,9 @@ final class JavaArrayReadInputs {
     private static final Set<NumericOperation> TOTAL_OPERATIONS = Set.of(NumericOperation.ADD,
             NumericOperation.SUBTRACT, NumericOperation.MULTIPLY, NumericOperation.NEGATE, NumericOperation.NOT,
             NumericOperation.AND, NumericOperation.OR, NumericOperation.XOR, NumericOperation.SHIFT_LEFT,
-            NumericOperation.SHIFT_RIGHT, NumericOperation.UNSIGNED_SHIFT_RIGHT);
+            NumericOperation.SHIFT_RIGHT, NumericOperation.UNSIGNED_SHIFT_RIGHT,
+            NumericOperation.FIELD_NORMALIZE, NumericOperation.FIELD_MULTIPLY, NumericOperation.FIELD_SQUARE,
+            NumericOperation.FIELD_POWER, NumericOperation.FIELD_INVERSE_OR_ZERO, NumericOperation.FIELD_LINEAR_MAP);
 
     private JavaArrayReadInputs() { }
 

@@ -182,8 +182,10 @@ class BouncyCastleRuntimeCorpusTest {
         var byteTable = mapper.readTree(sdk.resolve("qualification-2026-11-28-byte-table.json").toFile());
         var sourcePin = mapper.readTree(sdk.resolve("qualification-716bda33.json").toFile());
         var checkedPlans = mapper.readTree(sdk.resolve("qualification-5ea2e01f.json").toFile());
+        var modularPowers = mapper.readTree(sdk.resolve("qualification-1f20f6f7.json").toFile());
         var released = mapper.readTree(sdk.resolve("qualification-0.5.4.json").toFile());
         return List.of(SdkIdentity.fromQualification(currentQualification), SdkIdentity.fromQualification(sourcePin),
+                SdkIdentity.fromQualification(modularPowers),
                 SdkIdentity.fromQualification(checkedPlans),
                 SdkIdentity.fromQualification(released),
                 SdkIdentity.fromQualification(byteTable),

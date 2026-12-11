@@ -68,6 +68,26 @@ public final class JavaSourceContext implements AutoCloseable {
     }
     @Override public void close() { root.setProperty(PROPERTY, null); }
     long takeWork() { long amount = work - accountedWork; accountedWork = work; return amount; }
+    void reserveReplay(long amount, long remainingWork) {
+        if (amount < 0 || amount > remainingWork) throw new IllegalArgumentException("FIELD_REPLAY_WORK_LIMIT"); //$NON-NLS-1$
+        long previous = scopedAllowance;
+        scopedAllowance = Math.min(previous, work + Math.min(remainingWork, allowance - work));
+        try { charge(amount); }
+        catch (Unavailable unavailable) { throw new IllegalArgumentException("FIELD_REPLAY_WORK_LIMIT"); } //$NON-NLS-1$
+        finally { scopedAllowance = previous; }
+    }
+    /** Re-extraction has fresh bindings but spends the original request's remaining source work. */
+    ReplayScope replay(CompilationUnit ast, long remainingWork) {
+        if (ast == root || ast.getProperty(PROPERTY) != null || root.getProperty(PROPERTY) != this || remainingWork <= 0)
+            throw new IllegalArgumentException("FIELD_REPLAY_CONTEXT_UNAVAILABLE"); //$NON-NLS-1$
+        long previous = scopedAllowance;
+        scopedAllowance = Math.min(previous, work + Math.min(remainingWork, allowance - work));
+        ast.setProperty(PROPERTY, this);
+        return new ReplayScope(this, ast, previous);
+    }
+    record ReplayScope(JavaSourceContext context, CompilationUnit ast, long previous) implements AutoCloseable {
+        @Override public void close() { ast.setProperty(PROPERTY, null); context.scopedAllowance = previous; }
+    }
     void deferPrimitiveGuards(boolean deferred) { primitiveGuardsDeferred = deferred; }
     static boolean primitiveGuardsDeferred(CompilationUnit unit) {
         return unit.getProperty(PROPERTY) instanceof JavaSourceContext context && context.primitiveGuardsDeferred;

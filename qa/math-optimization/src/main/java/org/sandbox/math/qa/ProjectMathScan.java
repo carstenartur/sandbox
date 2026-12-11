@@ -320,6 +320,7 @@ public final class ProjectMathScan {
         values.putIfAbsent(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE, "false");
         values.putIfAbsent(MathCleanUpOptions.PACKED_TABLE_OUTPUTS, "false");
         values.putIfAbsent(MathCleanUpOptions.ROOT_OBSERVER_GUARD, "false");
+        values.putIfAbsent(MathCleanUpOptions.PRIVATE_ARRAY_STORAGE, "false");
         if (!values.keySet().equals(MathCleanUpOptions.defaults(java).toMap().keySet()))
             throw new IOException("Profile must explicitly specify every required mathematics option, without extra keys");
         var options = MathCleanUpOptions.parse(values, java);

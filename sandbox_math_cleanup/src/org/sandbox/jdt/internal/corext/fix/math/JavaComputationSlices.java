@@ -278,7 +278,8 @@ final class JavaComputationSlices {
         for (var output : outputs) requireBounded(output.expression(), work, 0);
         for (var occurrence : occurrences) requireBounded(occurrence.expression(), work, 0);
         return new JavaComputationRegion(new JointComputationPlan(inputs, Map.of(), outputs), new SourceEvaluationTrace(occurrences),
-                live, names, Set.of(), reserved, Set.of(), start, end - start, internal, List.of());
+                live, names, Set.of(), reserved, Set.of(), start, end - start, internal, List.of(),
+                parts.stream().flatMap(part -> part.fieldBindings().stream()).distinct().toList());
     }
 
     private static void requireBounded(Expr expression, Work work, int depth) {

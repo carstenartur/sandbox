@@ -102,7 +102,13 @@ public final class JavaComputationEmitter {
 
    Emission emit(PreparedJointComputation plan, Map<String, String> inputNames, Set<String> reservedNames, int targetJava,
          Map<String, String> outputLocals, Map<String, NumericKind> fixedOutputKinds) {
+      return emit(plan, inputNames, reservedNames, targetJava, outputLocals, fixedOutputKinds, List.of());
+   }
+
+   Emission emit(PreparedJointComputation plan, Map<String, String> inputNames, Set<String> reservedNames, int targetJava,
+         Map<String, String> outputLocals, Map<String, NumericKind> fixedOutputKinds, List<JavaComputationRegion.FieldBinding> fields) {
       JavaComputationEmitter.State state = new JavaComputationEmitter.State(inputNames, reservedNames, targetJava, JavaComputationEmitter.Mode.PRESERVE, false, false);
+      state.fieldBindings = List.copyOf(fields);
       Map<String, String> outputs = schedule(plan, state, outputLocals, fixedOutputKinds);
       return new JavaComputationEmitter.Emission(state.code.toString(), outputs);
    }
@@ -273,7 +279,12 @@ public final class JavaComputationEmitter {
          Node node = nodes.get(index);
          if (!JavaExpressions.isLiteral(node.expression())) {
             for (int dependency : node.arguments()) {
-               uses[dependency]++;
+               // Fixed column maps spell the input repeatedly. Materialize it so
+               // an inlined source helper cannot be duplicated by the renderer.
+               var operation = JavaExpressions.operationOf(node.expression()).orElse(null);
+               uses[dependency] += dependency == node.arguments().getFirst()
+                     && (operation == NumericOperation.FIELD_SQUARE || operation == NumericOperation.FIELD_LINEAR_MAP) ? 8
+                     : dependency == node.arguments().getFirst() && operation == NumericOperation.FIELD_NORMALIZE ? 2 : 1;
                if (JavaExpressions.castSourceKind(node.expression()).isPresent()) castConsumers[dependency]=true;
             }
          }
@@ -669,6 +680,7 @@ public final class JavaComputationEmitter {
       private final StringBuilder code = new StringBuilder();
       private final String guard;
       private int nextName;
+      private List<JavaComputationRegion.FieldBinding> fieldBindings = List.of();
 
       State(Map<String, String> inputs, Set<String> reservedNames, int targetJava, JavaComputationEmitter.Mode mode, boolean checkRange, boolean finite) {
          this.inputs = Map.copyOf(inputs);
@@ -767,7 +779,9 @@ public final class JavaComputationEmitter {
             NumericOperation emittedOperation = this.mode == JavaComputationEmitter.Mode.CHECKED && this.checkRange && kind.integral()
                ? JavaComputationEmitter.checkedOperation(originalOperation)
                : originalOperation;
-            javaExpression = JavaComputationEmitter.operation(emittedOperation, kind, operands);
+            javaExpression = JavaBinaryFieldEmission.field(expression)
+                  ? JavaBinaryFieldEmission.expression(expression, operands, fieldBindings)
+                  : JavaComputationEmitter.operation(emittedOperation, kind, operands);
             if (kind.integral() && this.mode != JavaComputationEmitter.Mode.PRESERVE) {
                checks.addAll(JavaComputationEmitter.integralChecks(expression, originalOperation, kind, operands, this.checkRange || JavaComputationEmitter.exact(originalOperation)));
             }

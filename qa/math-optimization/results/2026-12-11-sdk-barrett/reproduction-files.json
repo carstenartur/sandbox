@@ -1,0 +1,85 @@
+{
+  "sourceRevision": "d6187057d41058ffcc3994156e245424524ca775",
+  "sourceTree": "eb432d3047e4ec948517ab4c9c23439cc3a40857",
+  "javaCompiler": "Temurin 25.0.5+8",
+  "maven": "3.9.16",
+  "buildOutputTimestamp": "2026-12-11T00:00:00Z",
+  "cleanSourceBuilds": 2,
+  "files": [
+    {
+      "path": "pom.xml",
+      "sha256": "d81d3cebbb3aa3fac3a1d5568f234bc32057e55e8506b0c239a2bddc0d2843b8",
+      "byteEqual": true
+    },
+    {
+      "path": "regelsuche-core/pom.xml",
+      "sha256": "9dd1545b07729965e6294f9818fb594b4d9dea0d7e20ce915d318653ab5e11b1",
+      "byteEqual": true
+    },
+    {
+      "path": "regelsuche-core/target/regelsuche-core-0.5.5-SNAPSHOT.jar",
+      "sha256": "2ee98a92761a6027f2cf90885a0c57448fe9e8b8bb6adbadf29805412474a6ef",
+      "byteEqual": true
+    },
+    {
+      "path": "regelsuche-egraph/pom.xml",
+      "sha256": "ab6ba20c3ee2e9d2aadcf35e350240c9503a8fae2747c47b2af19a331413dcfa",
+      "byteEqual": true
+    },
+    {
+      "path": "regelsuche-egraph/target/regelsuche-egraph-0.5.5-SNAPSHOT.jar",
+      "sha256": "6e8e14c8fc660fe2ebc1be5e73085b73890af79c3f3c4c7df6ff78d682c9441a",
+      "byteEqual": true
+    },
+    {
+      "path": "regelsuche-search/pom.xml",
+      "sha256": "079caf53000964e3bd4b8f6f7d0216371b982f7619d99b3b3620a4c004553601",
+      "byteEqual": true
+    },
+    {
+      "path": "regelsuche-search/target/regelsuche-search-0.5.5-SNAPSHOT.jar",
+      "sha256": "8e4625e44f8f835045c13e4dce05341ff4d53b42a1a8eb28133b0379d01d09c8",
+      "byteEqual": true
+    },
+    {
+      "path": "regelsuche-validation/pom.xml",
+      "sha256": "76b591e8f9ca0a349e1264d5f8320c913f2295e3b209f792cff109c6a43b4501",
+      "byteEqual": true
+    },
+    {
+      "path": "regelsuche-validation/target/regelsuche-validation-0.5.5-SNAPSHOT.jar",
+      "sha256": "3cf52bb0ecb4df675478758f4d4d5ef8a72cabf353c3a986d23168f2bb264845",
+      "byteEqual": true
+    },
+    {
+      "path": "regelsuche-measurement-core/pom.xml",
+      "sha256": "ef269c2f00a2af4db7b75a7694f5bad2150966d670785a3a2c8f6c0e83159f3f",
+      "byteEqual": true
+    },
+    {
+      "path": "regelsuche-measurement-core/target/regelsuche-measurement-core-0.5.5-SNAPSHOT.jar",
+      "sha256": "c0045cd7d48444cc1ecca89ebf7655eedbb3493a28501d61a4d43400e9e31f1d",
+      "byteEqual": true
+    },
+    {
+      "path": "regelsuche-math-algorithms/pom.xml",
+      "sha256": "eb577d698fb184dbbc6156d8a1107a1e053933a0f0d92ea4b5bd4d21a40ae910",
+      "byteEqual": true
+    },
+    {
+      "path": "regelsuche-math-algorithms/target/regelsuche-math-algorithms-0.5.5-SNAPSHOT.jar",
+      "sha256": "0a6d6a5234dff17ae39bd6e2b3c164fc474fce3a8b079cc8371c8158c6fc605f",
+      "byteEqual": true
+    },
+    {
+      "path": "regelsuche-optimization-sdk/pom.xml",
+      "sha256": "86e3ad8e643efa1132c42df4503ed19ac82fa7665f947b6e989aeedea6784bc5",
+      "byteEqual": true
+    },
+    {
+      "path": "regelsuche-optimization-sdk/target/regelsuche-optimization-sdk-0.5.5-SNAPSHOT.jar",
+      "sha256": "92157b2f1e27fd2a123d6b2b3b9c02dc356aeb3f680dd67e79d98c5fa9619910",
+      "byteEqual": true
+    }
+  ]
+}

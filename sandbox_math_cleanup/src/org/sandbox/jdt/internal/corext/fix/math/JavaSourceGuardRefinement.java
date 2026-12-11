@@ -29,7 +29,7 @@ final class JavaSourceGuardRefinement {
                         + primitiveFacts.get(entry.getValue()) + "; source dependencies=" + JavaSourceContext.sourceReceipts(unit)));
             }
             region = new JavaComputationRegion(region.plan(), region.trace(), region.outputs(), region.inputNames(), assumptions,
-                    region.reservedNames(), region.receiverGuards(), region.start(), region.length(), region.internalBindings(), region.arrayReads());
+                    region.reservedNames(), region.receiverGuards(), region.start(), region.length(), region.internalBindings(), region.arrayReads(), region.fieldBindings());
         }
         return region;
     }
@@ -60,6 +60,6 @@ final class JavaSourceGuardRefinement {
                     assumption.parameter(), provenance) : assumption);
         }
         return new JavaComputationRegion(region.plan(), region.trace(), region.outputs(), region.inputNames(),
-                assumptions, region.reservedNames(), guards, region.start(), region.length(), region.internalBindings(), region.arrayReads());
+                assumptions, region.reservedNames(), guards, region.start(), region.length(), region.internalBindings(), region.arrayReads(), region.fieldBindings());
     }
 }

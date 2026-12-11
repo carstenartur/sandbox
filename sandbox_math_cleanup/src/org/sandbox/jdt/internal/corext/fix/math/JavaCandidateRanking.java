@@ -53,30 +53,36 @@ public final class JavaCandidateRanking implements CandidateRanking {
         var prior = source ? null : cached.get(resolved.expressions());
         if (prior != null) return new Assessment(prior.score(), resolved.work() + resolved.expandedNodes(), prior.runtimeWork());
         var cost = prepared.cost();
+        if (!source && prepared.nodes().stream().anyMatch(node -> !JavaBinaryFieldEmission.supported(node.expression())))
+            return new Assessment(Long.MAX_VALUE / 16, resolved.work() + resolved.expandedNodes() + prepared.nodes().size(), Long.MAX_VALUE / 16);
         boolean bigInteger = prepared.nodes().stream().anyMatch(n -> n.type().equals(NumericKind.BIG_INTEGER.type()));
         var magnitude = !bigInteger || !magnitudeModel || request.goal() == OptimizationGoal.READABILITY ? java.util.Optional.<NumericExecutionCost.Estimate>empty()
                 : source ? NumericExecutionCost.estimateSource(request, prepared) : NumericExecutionCost.estimate(request, prepared);
         boolean relative = bigInteger && !magnitudeModel && request.goal() == OptimizationGoal.LOWER_ESTIMATED_RUNTIME;
         var envelope = !relative || source && sourceAssessed ? java.util.Optional.<NumericExecutionCost.Estimate>empty()
                 : source ? NumericExecutionCost.estimateSource(request, prepared) : NumericExecutionCost.estimate(request, prepared);
-        long structuralWork = relative ? prepared.nodes().stream().mapToLong(JavaCandidateRanking::structuralJavaWork).sum()
+        long structuralWork = !region.fieldBindings().isEmpty() ? prepared.nodes().stream().mapToLong(node -> javaWork(node, relative)).sum()
+                : relative ? prepared.nodes().stream().mapToLong(JavaCandidateRanking::structuralJavaWork).sum()
                 : cost.operationWork();
-        long operations = magnitude.map(NumericExecutionCost.Estimate::operationWork).orElse(structuralWork);
+        long adjustment = fieldAdjustment(prepared, source);
+        long operations = magnitude.map(estimate -> Math.max(0, estimate.operationWork() + adjustment)).orElse(structuralWork);
         long storage = magnitude.map(NumericExecutionCost.Estimate::peakWords).orElse(cost.peakLiveStorage());
         if (source && magnitude.isEmpty()) {
             var nodeWork = new java.util.HashMap<Expr, Long>();
-            prepared.nodes().forEach(node -> nodeWork.put(node.expression(), relative ? structuralJavaWork(node)
-                    : node.operation() == null ? 0 : node.operation().work()));
+            prepared.nodes().forEach(node -> nodeWork.put(node.expression(), javaWork(node, relative)));
             long traced = request.sourceTrace().occurrences().stream().mapToLong(o -> nodeWork.getOrDefault(o.expression(), 1L)).sum();
             operations = Math.max(operations, traced);
         }
         long work = resolved.work() + resolved.expandedNodes() + 1L + prepared.nodes().size() * 12L
                 + request.sourceTrace().occurrences().size() + request.assumptions().size() * (long)prepared.nodes().size();
+        if (!region.fieldBindings().isEmpty()) work += prepared.nodes().size() * (32L + 4L * region.fieldBindings().size())
+                + request.sourceTrace().occurrences().size();
         work += envelope.map(NumericExecutionCost.Estimate::inspectionWork).orElse(0L);
         if (relative) work += prepared.nodes().size();
         if (relative && source && !sourceAssessed) {
             sourceAssessed = true;
-            sourceEnvelope = envelope.orElse(null);
+            sourceEnvelope = envelope.map(estimate -> new NumericExecutionCost.Estimate(Math.max(0, estimate.operationWork() + adjustment),
+                    estimate.peakWords(), estimate.inspectionWork())).orElse(null);
             sourceStructuralWork = operations;
             for (var occurrence : request.sourceTrace().occurrences()) {
                 work += 2;
@@ -91,7 +97,8 @@ public final class JavaCandidateRanking implements CandidateRanking {
         String code = original;
         long captures = 0, captureWork = 0, addedLocals = 0;
         if (!source) {
-            var emission = new JavaComputationEmitter().emit(prepared, region.inputNames(), region.reservedNames(), options.targetJava());
+            var emission = new JavaComputationEmitter().emit(prepared, region.inputNames(), region.reservedNames(), options.targetJava(),
+                    java.util.Map.of(), java.util.Map.of(), region.fieldBindings());
             code = emission.statements() + String.join(";\n", emission.outputValues().values()); //$NON-NLS-1$
             // Source emission can duplicate an inlined operation. The scalar DAG alone misses that work.
             operations = Math.max(operations, RuntimeCalculationPolicy.arithmeticOperations(
@@ -119,7 +126,7 @@ public final class JavaCandidateRanking implements CandidateRanking {
             if (candidateBoundaries < sourceReductionBoundaries) {
                 work += 8; // Bounded arithmetic on at most two signed-long magnitudes.
                 operations = Math.max(operations, relativeOperationWork(sourceStructuralWork,
-                        envelope.orElseThrow().operationWork(), sourceEnvelope.operationWork()));
+                        Math.max(0, envelope.orElseThrow().operationWork() + adjustment), sourceEnvelope.operationWork()));
             }
         }
         long runtimeWeight = request.goal() == OptimizationGoal.LOWER_ESTIMATED_RUNTIME ? 10 : 1;
@@ -134,6 +141,24 @@ public final class JavaCandidateRanking implements CandidateRanking {
                 operations + captureWork + (source ? 0 : 7L * region.receiverGuards().size()));
         if (!source && cached.size() < 1024) cached.put(resolved.expressions(), result);
         return result;
+    }
+    private long javaWork(PreparedJointComputation.Node node, boolean relative) {
+        return JavaBinaryFieldEmission.field(node.expression()) ? JavaBinaryFieldEmission.work(node, region.fieldBindings())
+                : relative ? structuralJavaWork(node) : node.operation() == null ? 0 : node.operation().work();
+    }
+    private long fieldAdjustment(PreparedJointComputation prepared, boolean source) {
+        if (region.fieldBindings().isEmpty()) return 0;
+        var adjustments = new java.util.HashMap<Expr, Long>();
+        long nodes = 0;
+        for (var node : prepared.nodes()) if (JavaBinaryFieldEmission.field(node.expression())) {
+            long delta = JavaBinaryFieldEmission.work(node, region.fieldBindings()) - node.operation().work();
+            nodes += delta; adjustments.put(node.expression(), delta);
+        }
+        if (!source) return nodes;
+        long trace = request.sourceTrace().occurrences().stream().mapToLong(o -> adjustments.getOrDefault(o.expression(), 0L)).sum();
+        // A mixed BigInteger estimate may have selected either its DAG or trace
+        // envelope. Taking the smaller correction cannot inflate source savings.
+        return Math.min(nodes, trace);
     }
     /** The Java emitter spells a fused residue product as multiply followed by mod. */
     private static long structuralJavaWork(PreparedJointComputation.Node node) {
