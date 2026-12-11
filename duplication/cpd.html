@@ -557,6 +557,37 @@
 <th>Project</th>
 <th>Line</th></tr>
 <tr class="b">
+<td>org/sandbox/jdt/internal/corext/fix/math/JavaPrivateArrayReuse.java</td>
+<td>Sandbox Mathematics Cleanup</td>
+<td>241</td></tr>
+<tr class="a">
+<td>org/sandbox/jdt/internal/corext/fix/math/JavaPrivateArrayScalars.java</td>
+<td>Sandbox Mathematics Cleanup</td>
+<td>244</td></tr>
+<tr class="b">
+<td colspan="3">
+<pre>if (original == null) throw rejected();
+        int shift = 0;
+        for (var edit : edits) {
+            work.charge(1);
+            if (edit.offset() &lt; region.offset()) shift += edit.replacement().length() - edit.length();
+        }
+        int start = region.offset() + shift;
+        if (!generated.regionMatches(start, region.replacement(), 0, region.replacement().length())) throw rejected();
+        verify(original, after, start, region.replacement().length(), receipt, options, work);
+    }
+
+    /** Independently inspect the emitted Java envelope; the emitter is not called by this checker. */
+    private static void verify(Source source, CompilationUnit after, int start, int length,
+            JavaPrivateArrayEvidence receipt, MathCleanUpOptions options, JavaValueSourceSummary.Work work) {
+        if (!source.local().binding().getKey().equals(receipt.arrayBinding()) || source.local().cells() != receipt.cells()
+                || !source.local().elementType().equals(receipt.elementType()) || receipt.storageNames().size() != 1) throw rejected();</pre></td></tr></table>
+<table class="table table-striped">
+<tr class="a">
+<th>File</th>
+<th>Project</th>
+<th>Line</th></tr>
+<tr class="b">
 <td>org/sandbox/jdt/internal/corext/fix/helper/OutputStreamWriterExplicitEncoding.java</td>
 <td>Sandbox encoding quickfix</td>
 <td>89</td></tr>
@@ -2243,6 +2274,28 @@
 		String paramTypeName= paramTypes[0].getQualifiedName();
 		return File.class.getCanonicalName().equals(paramTypeName)
 				|| String.class.getCanonicalName().equals(paramTypeName)</pre></td></tr></table>
+<table class="table table-striped">
+<tr class="a">
+<th>File</th>
+<th>Project</th>
+<th>Line</th></tr>
+<tr class="b">
+<td>org/sandbox/jdt/internal/corext/fix/math/JavaPrivateArrayReuse.java</td>
+<td>Sandbox Mathematics Cleanup</td>
+<td>138</td></tr>
+<tr class="a">
+<td>org/sandbox/jdt/internal/corext/fix/math/JavaPrivateArrayScalars.java</td>
+<td>Sandbox Mathematics Cleanup</td>
+<td>128</td></tr>
+<tr class="b">
+<td colspan="3">
+<pre>|| variable.getInitializer() == null || !Integer.valueOf(0).equals(variable.getInitializer().resolveConstantExpressionValue())
+                || variable.resolveBinding() == null || !&quot;int&quot;.equals(variable.resolveBinding().getType().getName()) //$NON-NLS-1$
+                || !(loop.getExpression() instanceof InfixExpression bound) || bound.hasExtendedOperands()
+                || bound.getOperator() != InfixExpression.Operator.LESS || !same(bound.getLeftOperand(), variable.resolveBinding())
+                || loop.updaters().size() != 1 || !(loop.updaters().getFirst() instanceof PostfixExpression update)
+                || update.getOperator() != PostfixExpression.Operator.INCREMENT || !same(update.getOperand(), variable.resolveBinding())) return null;
+        Expression upper = bound.getRightOperand();</pre></td></tr></table>
 <table class="table table-striped">
 <tr class="a">
 <th>File</th>
