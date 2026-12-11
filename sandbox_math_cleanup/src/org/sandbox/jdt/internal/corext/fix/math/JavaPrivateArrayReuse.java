@@ -293,7 +293,7 @@ final class JavaPrivateArrayReuse {
             if (!(body.statements().get(i + 1) instanceof ExpressionStatement statement)
                     || !(statement.getExpression() instanceof Assignment reset) || reset.getOperator() != Assignment.Operator.ASSIGN
                     || !(reset.getLeftHandSide() instanceof ArrayAccess access) || !same(access.getArray(), alias.resolveBinding())
-                    || !Integer.valueOf(receipt.resetCells().get(i)).equals(access.getIndex().resolveConstantExpressionValue())
+                    || !receipt.resetCells().get(i).equals(access.getIndex().resolveConstantExpressionValue())
                     || !(reset.getRightHandSide() instanceof NumberLiteral zero) || !Integer.valueOf(0).equals(zero.resolveConstantExpressionValue())) throw rejected();
         }
         if (!matcher.safeSubtreeListMatch(source.body().statements().subList(1, source.body().statements().size()),
