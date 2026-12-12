@@ -11,12 +11,14 @@ on:
       - '.mvn/**'
       - '.github/actions/cache-maven-verification/**'
       - '.github/actions/use-runner-maven/**'
+      - '.github/actions/verify-eclipse-desktop-runtime/**'
       - '.github/patched-jdt-ui.env'
       - '.github/patches/coordinated-cleanup-descriptor.patch'
       - '.github/patched-jdt-ui-reactor.xml'
       - '.github/probes/patched-jdt-ui/**'
       - '.github/scripts/add_p2_sha256_checksums.py'
       - '.github/scripts/build_patched_jdt_ui.sh'
+      - '.github/scripts/VerifyPatchedJdtUiTestReports.java'
       - '.github/scripts/compare_patched_jdt_ui_with_target.sh'
       - '.github/scripts/publish_patched_jdt_ui_repository.sh'
       - '.github/scripts/run_patched_jdt_ui_scope_probe.sh'
@@ -36,12 +38,14 @@ on:
       - '.mvn/**'
       - '.github/actions/cache-maven-verification/**'
       - '.github/actions/use-runner-maven/**'
+      - '.github/actions/verify-eclipse-desktop-runtime/**'
       - '.github/patched-jdt-ui.env'
       - '.github/patches/coordinated-cleanup-descriptor.patch'
       - '.github/patched-jdt-ui-reactor.xml'
       - '.github/probes/patched-jdt-ui/**'
       - '.github/scripts/add_p2_sha256_checksums.py'
       - '.github/scripts/build_patched_jdt_ui.sh'
+      - '.github/scripts/VerifyPatchedJdtUiTestReports.java'
       - '.github/scripts/compare_patched_jdt_ui_with_target.sh'
       - '.github/scripts/publish_patched_jdt_ui_repository.sh'
       - '.github/scripts/run_patched_jdt_ui_scope_probe.sh'
@@ -73,12 +77,14 @@ jobs:
           cache: maven
       - name: Use runner Maven
         uses: ./.github/actions/use-runner-maven
+      - name: Verify preinstalled Eclipse desktop runtime
+        uses: ./.github/actions/verify-eclipse-desktop-runtime
       - name: Build and verify pinned replacement bundle
         id: build_bundle
         shell: bash
         run: |
           set +e
-          bash .github/scripts/build_patched_jdt_ui.sh "$RUNNER_TEMP/patched-jdt-ui" \
+          xvfb-run --auto-servernum bash .github/scripts/build_patched_jdt_ui.sh "$RUNNER_TEMP/patched-jdt-ui" \
             > patched-jdt-ui-build.log 2>&1
           status=$?
           tail -n 250 patched-jdt-ui-build.log
@@ -88,7 +94,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: patched-jdt-ui-build-log
-          path: patched-jdt-ui-build.log
+          path: |
+            patched-jdt-ui-build.log
+            ${{ runner.temp }}/patched-jdt-ui/test-results/
           retention-days: 2
           if-no-files-found: error
       - name: Upload verified bundle and provenance

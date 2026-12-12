@@ -11,6 +11,7 @@ on:
       - '.github/actions/verify-eclipse-desktop-runtime/**'
       - '.github/scripts/add_p2_sha256_checksums.py'
       - '.github/scripts/build_patched_jdt_ui.sh'
+      - '.github/scripts/VerifyPatchedJdtUiTestReports.java'
       - '.github/scripts/compare_patched_jdt_ui_with_target.sh'
       - '.github/scripts/publish_patched_jdt_ui_repository.sh'
       - '.github/scripts/VerifyAtomicPreviewScreenshotDiff.java'
@@ -97,7 +98,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash .github/scripts/build_patched_jdt_ui.sh \
+          xvfb-run --auto-servernum bash .github/scripts/build_patched_jdt_ui.sh \
             "$RUNNER_TEMP/patched-jdt-ui"
 
       - name: Verify replacement compatibility with the stock target
@@ -242,6 +243,7 @@ jobs:
             sandbox_int_to_enum_help/images/int-to-enum-coordinated-preview.png
             sandbox_junit_cleanup_help/images/junit-coordinated-preview.png
             ${{ runner.temp }}/patched-jdt-ui/provenance.json
+            ${{ runner.temp }}/patched-jdt-ui/test-results/**
             ${{ runner.temp }}/patched-jdt-ui-source/eclipse.jdt.ui/org.eclipse.jdt.ui/core extension/org/eclipse/jdt/internal/corext/fix/CoordinatedCleanUpChange.java
             ${{ runner.temp }}/patched-jdt-ui-source/eclipse.jdt.ui/org.eclipse.jdt.ui/core extension/org/eclipse/jdt/internal/corext/fix/CleanUpRefactoring.java
             ${{ runner.temp }}/patched-jdt-ui-compatibility/compatibility.json

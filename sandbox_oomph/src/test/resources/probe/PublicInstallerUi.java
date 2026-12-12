@@ -56,11 +56,11 @@ public final class PublicInstallerUi {
             select(tree, java);
             return true;
         });
-        await("choose-2026-09", () -> {
+        await("choose-2026-12", () -> {
             Combo versions=widget(Combo.class,"versionChoice");
             if(versions==null) return false;
             for(int i=0;i<versions.getItemCount();i++) {
-                if(versions.getItem(i).contains("2026-09") && !versions.getItem(i).toLowerCase().contains("latest")) {
+                if(versions.getItem(i).contains("2026-12") && !versions.getItem(i).toLowerCase().contains("latest")) {
                     versions.select(i);
                     versions.notifyListeners(SWT.Selection,new Event());
                     return true;
@@ -185,7 +185,7 @@ public final class PublicInstallerUi {
             if(finish==null || !finish.isEnabled()) return false;
             capture("bootstrap-complete");
             Files.writeString(evidence.resolve("bootstrap.log"),widget(StyledText.class,"log").getText());
-            Files.writeString(evidence.resolve("installer-complete"),"Eclipse IDE for Java Developers 2026-09 / Github Projects / Sandbox Project / Main\n");
+            Files.writeString(evidence.resolve("installer-complete"),"Eclipse IDE for Java Developers 2026-12 / Github Projects / Sandbox Project / Main\n");
             return click("finish");
         });
     }
