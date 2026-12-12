@@ -88,11 +88,11 @@ class VerificationMavenWrapperContractTest {
     @ParameterizedTest
     @ValueSource(strings = { "codacy.yml", "codeql.yml", "core-module-build.yml", "distribution-smoke.yml", "publish-cleanup-image.yml",
             "eclipse-help-screenshots.yml", "patched-jdt-ui-atomic-help-screenshot.yml", "patched-jdt-ui-bundle.yml",
-            "upstream-jdt-migration-qa.yml" })
+            "upstream-jdt-migration-qa.yml", "pr-auto-cleanup.yml", "public-epp-installer.yml", "pde-xml-upstream-corpus.yml" })
     void wrapperChangesTriggerVerification(String file) throws IOException {
         String workflow = workflow(file);
         int pathLists = switch (file) {
-            case "distribution-smoke.yml", "patched-jdt-ui-bundle.yml" -> 2;
+            case "distribution-smoke.yml", "patched-jdt-ui-bundle.yml", "public-epp-installer.yml" -> 2;
             default -> 1;
         };
         for (String path : new String[] { "mvnw", "mvnw.cmd", ".mvn/**" }) {
@@ -102,6 +102,11 @@ class VerificationMavenWrapperContractTest {
             for (String path : new String[] { "pom.xml", ".github/actions/cache-maven-verification/**" }) {
                 assertEquals(pathLists, workflow.lines().filter(line -> line.strip().equals("- '" + path + "'")).count(), path);
             }
+        }
+        if (file.equals("pr-auto-cleanup.yml") || file.equals("public-epp-installer.yml")
+                || file.equals("pde-xml-upstream-corpus.yml")) {
+            assertEquals(pathLists, workflow.lines().filter(line -> line.strip()
+                    .equals("- '.github/actions/cache-maven-verification/**'")).count());
         }
     }
 
@@ -129,7 +134,8 @@ class VerificationMavenWrapperContractTest {
 
     @ParameterizedTest
     @ValueSource(strings = { "benchmark.yml", "deploy-snapshot.yml", "distribution-smoke.yml",
-            "eclipse-help-screenshots.yml", "jdt-ui-junit4-strict-qa.yml", "pinned-platform-status-preview.yml" })
+            "eclipse-help-screenshots.yml", "jdt-ui-junit4-strict-qa.yml", "pinned-platform-status-preview.yml",
+            "patched-jdt-ui-bundle.yml", "pde-xml-upstream-corpus.yml", "upstream-jdt-migration-qa.yml" })
     void restorePrecedesEverySdkBootstrapInTheSameJob(String file) throws IOException {
         int consumers = 0;
         for (String job : workflow(file).split("(?m)^  [a-zA-Z0-9_-]+:\\s*$")) {
@@ -183,7 +189,9 @@ class VerificationMavenWrapperContractTest {
         String restoreAction = "uses: ./.github/actions/cache-maven-verification";
         for (String consumer : new String[] { workflow("core-module-build.yml"),
                 job(workflow("upstream-jdt-migration-qa.yml"), "validate-contract"),
-                job(workflow("patched-jdt-ui-bundle.yml"), "p2-repository") }) {
+                job(workflow("patched-jdt-ui-bundle.yml"), "p2-repository"),
+                job(workflow("pr-auto-cleanup.yml"), "action-contract"),
+                job(workflow("public-epp-installer.yml"), "public-epp") }) {
             assertTrue(consumer.contains(restoreAction), "Sandbox reactor consumers must use the completed reactor cache");
             assertFalse(consumer.contains("cache: maven"), "The setup-java cache uses a different archive namespace and path");
             assertFalse(consumer.contains("path: ~/.m2/repository"), "A second cache must not overwrite the verified archive");

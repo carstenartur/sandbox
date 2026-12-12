@@ -13,6 +13,8 @@ on:
       - 'mvnw'
       - '.github/cleanup-profiles/review-explicit-encoding.properties'
       - '.github/workflows/pr-auto-cleanup.yml'
+      - 'mvnw.cmd'
+      - '.mvn/**'
       - 'sandbox_common_test/pom-cleanup-review.xml'
       - 'examples/cleanup-review/**'
       - 'GITHUB_ACTIONS.md'

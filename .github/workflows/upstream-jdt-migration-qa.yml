@@ -268,7 +268,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '25.0.5+8'
-          cache: maven
+
+      - name: Reuse verified Maven dependencies
+        uses: ./sandbox/.github/actions/cache-maven-verification
+        with:
+          sandbox-directory: sandbox
 
       - name: Provision the pinned mathematics SDK
         uses: ./sandbox/.github/actions/provision-regelsuche
@@ -391,7 +395,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '25.0.5+8'
-          cache: maven
+
+      - name: Reuse verified Maven dependencies
+        uses: ./sandbox/.github/actions/cache-maven-verification
+        with:
+          sandbox-directory: sandbox
 
       - name: Provision the pinned mathematics SDK
         uses: ./sandbox/.github/actions/provision-regelsuche

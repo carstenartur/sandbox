@@ -9,6 +9,10 @@ on:
       - 'sandbox_xml_cleanup_test/**'
       - '.github/actions/verify-eclipse-desktop-runtime/**'
       - '.github/workflows/pde-xml-upstream-corpus.yml'
+      - '.github/actions/cache-maven-verification/**'
+      - 'mvnw'
+      - 'mvnw.cmd'
+      - '.mvn/**'
   workflow_dispatch:
 
 concurrency:
@@ -40,7 +44,9 @@ jobs:
         with:
           java-version: '25.0.5+8'
           distribution: temurin
-          cache: maven
+
+      - name: Reuse verified Maven dependencies
+        uses: ./.github/actions/cache-maven-verification
 
       - name: Provision the pinned mathematics SDK
         uses: ./.github/actions/provision-regelsuche
