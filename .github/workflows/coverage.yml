@@ -103,8 +103,6 @@ jobs:
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-${{ github.job }}-
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-
-            ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml', 'sandbox_target/*.target') }}
-            ${{ runner.os }}-maven-
 
       - name: Provision the pinned mathematics SDK
         if: steps.gate.outputs.run == 'true'

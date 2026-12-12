@@ -206,7 +206,8 @@ class VerificationMavenWrapperContractTest {
         String maven = workflow("maven.yml");
         String action = repositoryFile(".github/actions/cache-maven-verification/action.yml");
         for (String restore : new String[] { repositoryCache(job(maven, "build")),
-                repositoryCache(job(maven, "oomph")), step(action, "Restore the verified Linux Maven repository") }) {
+                repositoryCache(job(maven, "oomph")), repositoryCache(workflow("coverage.yml")),
+                step(action, "Restore the verified Linux Maven repository") }) {
             assertCompleteArchivePrefixes(restore);
             for (String partial : new String[] { "${{ runner.os }}-maven-",
                     "${{ runner.os }}-maven-${{ hashFiles('**/pom.xml', 'sandbox_target/*.target') }}" }) {
