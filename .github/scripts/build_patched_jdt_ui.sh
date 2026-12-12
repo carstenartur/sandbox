@@ -39,7 +39,7 @@ if [[ ! "$PATCHED_JDT_UI_RELENG_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
   exit 1
 fi
 
-for command in git mvn javap python3 sha256sum; do
+for command in "$ROOT_DIR/mvnw" git javap python3 sha256sum; do
   command -v "$command" >/dev/null || { echo "Missing required command: $command" >&2; exit 1; }
 done
 
@@ -104,7 +104,7 @@ for repo_id in tycho-snapshots eclipse-snapshots eclipse-cbi eclipse-hosted; do
   retry_options+=("-Daether.connector.http.retryHandler.intervalMax.$repo_id=5000"
                   "-Daether.transport.http.retryHandler.intervalMax.$repo_id=5000")
 done
-mvn --batch-mode --errors --update-snapshots -ntp "${retry_options[@]}" -f "$BUILD_DIR/pom.xml" \
+"$ROOT_DIR/mvnw" --batch-mode --errors --update-snapshots -ntp "${retry_options[@]}" -f "$BUILD_DIR/pom.xml" \
   -Pbuild-individual-bundles \
   -pl ":$PATCHED_JDT_UI_BUNDLE" -am \
   -Declipse-sdk-repo="$PATCHED_JDT_UI_SDK_REPOSITORY" \
@@ -176,7 +176,7 @@ DESTINATION="$OUTPUT_DIR/plugins/${PATCHED_JDT_UI_BUNDLE}_${BUNDLE_VERSION}.jar"
 cp "$BUNDLE_JAR" "$DESTINATION"
 BUNDLE_SHA256=$(sha256sum "$DESTINATION" | awk '{print $1}')
 JAVA_VERSION=$(java -version 2>&1 | head -n 1)
-MAVEN_VERSION=$(mvn --version | head -n 1)
+MAVEN_VERSION=$("$ROOT_DIR/mvnw" --version | head -n 1)
 
 export OUTPUT_DIR PATCHED_JDT_UI_REPOSITORY PATCHED_JDT_UI_COMMIT PATCHED_JDT_UI_BUNDLE
 export SYMBOLIC_NAME BUNDLE_VERSION BUNDLE_SHA256 JAVA_VERSION MAVEN_VERSION

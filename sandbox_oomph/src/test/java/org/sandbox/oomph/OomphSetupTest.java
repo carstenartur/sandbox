@@ -585,21 +585,26 @@ class OomphSetupTest {
         return Files.createDirectory(run);
     }
 
-    private void compileProbe(Path eclipse, Path classes, String source) throws Exception {
+    private void compileProbe(Path eclipse, Path classes, String source, Path... supportSources) throws Exception {
         String classpath;
         try (var files = Files.list(eclipse.resolve("plugins"))) {
             classpath = files.filter(p -> p.toString().endsWith(".jar"))
                     .filter(p -> !p.getFileName().toString().contains(".source_"))
                     .map(Path::toString).collect(Collectors.joining(File.pathSeparator));
         }
-        assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null,
+        List<String> arguments = new ArrayList<>(List.of(
                 "--release", "25", "-sourcepath", "", "-classpath", classpath, "-d", classes.toString(),
                 module.resolve("src/test/resources/probe").resolve(source).toString()));
+        for (Path supportSource : supportSources) {
+            arguments.add(supportSource.toString());
+        }
+        assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null, arguments.toArray(String[]::new)));
     }
 
     private void installProbe(Path eclipse, Path run) throws Exception {
         Path classes = Files.createDirectories(run.resolve("probe-classes"));
-        compileProbe(eclipse, classes, "SetupProbe.java");
+        compileProbe(eclipse, classes, "SetupProbe.java",
+                module.resolve("src/test/java/org/sandbox/oomph/probe/CandidateGitRevision.java"));
         Manifest manifest = new Manifest();
         Attributes a = manifest.getMainAttributes();
         a.putValue("Manifest-Version", "1.0");
