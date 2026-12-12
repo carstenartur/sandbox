@@ -29,10 +29,11 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** Exercises source staging; only the expensive Maven process is substituted. */
+/** Exercises source staging and publication; only the expensive Maven process is substituted. */
 @EnabledOnOs(OS.LINUX)
 class PatchedJdtUiBuildTest {
     private static final String SCRIPT = ".github/scripts/build_patched_jdt_ui.sh";
+    private static final String PUBLISH_SCRIPT = ".github/scripts/publish_patched_jdt_ui_repository.sh";
     private static final String PARENT = "eclipse-platform-parent/pom.xml";
     private static final String TARGET = "eclipse.platform.releng.prereqs.sdk/eclipse-sdk-prereqs.target";
     @TempDir Path temporary;
@@ -50,7 +51,7 @@ class PatchedJdtUiBuildTest {
         while (root != null && !Files.isRegularFile(root.resolve(SCRIPT))) root = root.getParent();
         assertTrue(root != null, "Cannot locate the actual build script");
         fixture = temporary.resolve("repository with spaces");
-        for (String file : List.of(SCRIPT, ".github/patched-jdt-ui-reactor.xml",
+        for (String file : List.of(SCRIPT, PUBLISH_SCRIPT, ".github/patched-jdt-ui-reactor.xml",
                 ".github/patches/coordinated-cleanup-descriptor.patch")) {
             Path destination = fixture.resolve(file);
             Files.createDirectories(destination.getParent());
@@ -171,6 +172,62 @@ class PatchedJdtUiBuildTest {
         try (Git git = Git.open(source.toFile())) { commit(git); }
         assertNotEquals(73, runRelease());
         assertFalse(Files.exists(arguments));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = { 0, 73 })
+    void publisherRetainsMavenEvaluationFailuresAndUsesTheResolvedVersion(int evaluationStatus) throws Exception {
+        write(fixture, ".github/patched-jdt-ui.env", """
+                PATCHED_JDT_UI_BUNDLE=org.eclipse.jdt.ui
+                PATCHED_JDT_UI_TARGET_FEATURE=org.eclipse.jdt
+                PATCHED_JDT_UI_TARGET_FEATURE_VERSION=3.39.0.fixture
+                """);
+        write(fixture, "pom.xml", "<project><properties><tycho-version>5.0.4</tycho-version></properties></project>");
+        Path patch = temporary.resolve("verified patch");
+        String bundle = "plugins/org.eclipse.jdt.ui_3.39.0.fixture.jar";
+        write(patch, bundle, "verified fixture bundle");
+        String sha256 = digest(patch.resolve(bundle));
+        write(patch, "provenance.json", """
+                {"bundleSymbolicName":"org.eclipse.jdt.ui","bundleVersion":"3.39.0.fixture","bundleSha256":"%s"}
+                """.formatted(sha256));
+        Path compatibility = temporary.resolve("verified compatibility");
+        write(compatibility, "compatibility.json", """
+                {"compatibleForReplacement":true,"patchedBundle":{"version":"3.39.0.fixture","sha256":"%s"}}
+                """.formatted(sha256));
+        write(fixture, "mvnw", """
+                #!/bin/sh
+                printf '%%s\\n' "$@" >> "$TEST_MAVEN_ARGUMENTS"
+                case " $* " in
+                  *" help:evaluate "*)
+                    printf '%%s\\n' 'Maven evaluation diagnostic on stdout' '5.0.4'
+                    printf '%%s\\n' 'Maven evaluation diagnostic on stderr' >&2
+                    exit %d
+                    ;;
+                esac
+                exit 74
+                """.formatted(evaluationStatus));
+        Path log = temporary.resolve("publish.log");
+        var builder = new ProcessBuilder("bash", fixture.resolve(PUBLISH_SCRIPT).toString(), patch.toString(),
+                compatibility.toString(), temporary.resolve("published repository").toString());
+        builder.environment().put("PATCHED_JDT_UI_P2_WORK_DIR", temporary.resolve("publisher work").toString());
+        builder.environment().put("TEST_MAVEN_ARGUMENTS", arguments.toString());
+        builder.environment().put("PATH", temporary.resolve("bin") + ":" + builder.environment().get("PATH"));
+        Process process = builder.redirectErrorStream(true).redirectOutput(log.toFile()).start();
+        try {
+            assertTrue(process.waitFor(30, TimeUnit.SECONDS), "Publisher staging timed out");
+            String output = Files.readString(log, StandardCharsets.UTF_8);
+            assertEquals(evaluationStatus == 0 ? 74 : evaluationStatus, process.exitValue(), output);
+            assertTrue(output.contains("Maven evaluation diagnostic on stderr"), output);
+            if (evaluationStatus != 0) {
+                assertTrue(output.contains("Maven evaluation diagnostic on stdout"), output);
+            }
+            List<String> args = Files.readAllLines(arguments, StandardCharsets.UTF_8);
+            assertTrue(args.contains("help:evaluate"));
+            assertEquals(evaluationStatus == 0,
+                    args.contains("org.eclipse.tycho.extras:tycho-p2-extras-plugin:5.0.4:publish-features-and-bundles"));
+        } finally {
+            if (process.isAlive()) process.destroyForcibly();
+        }
     }
 
     private int runRelease() throws Exception {

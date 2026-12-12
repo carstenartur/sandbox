@@ -98,6 +98,11 @@ class VerificationMavenWrapperContractTest {
         for (String path : new String[] { "mvnw", "mvnw.cmd", ".mvn/**" }) {
             assertEquals(pathLists, workflow.lines().filter(line -> line.strip().equals("- '" + path + "'")).count(), path);
         }
+        if (file.equals("patched-jdt-ui-bundle.yml")) {
+            for (String path : new String[] { "pom.xml", ".github/actions/cache-maven-verification/**" }) {
+                assertEquals(pathLists, workflow.lines().filter(line -> line.strip().equals("- '" + path + "'")).count(), path);
+            }
+        }
     }
 
     @ParameterizedTest
@@ -176,8 +181,9 @@ class VerificationMavenWrapperContractTest {
     void linuxConsumersReadTheBuildArchiveAndWindowsReusesItsOwnDistributionCache() throws IOException {
         String restoreAction = "uses: ./.github/actions/cache-maven-verification";
         for (String consumer : new String[] { workflow("core-module-build.yml"),
-                job(workflow("upstream-jdt-migration-qa.yml"), "validate-contract") }) {
-            assertTrue(consumer.contains(restoreAction), "Core and JDT contract jobs must consume the completed reactor cache");
+                job(workflow("upstream-jdt-migration-qa.yml"), "validate-contract"),
+                job(workflow("patched-jdt-ui-bundle.yml"), "p2-repository") }) {
+            assertTrue(consumer.contains(restoreAction), "Sandbox reactor consumers must use the completed reactor cache");
             assertFalse(consumer.contains("cache: maven"), "The setup-java cache uses a different archive namespace and path");
             assertFalse(consumer.contains("path: ~/.m2/repository"), "A second cache must not overwrite the verified archive");
             assertTrue(consumer.indexOf(restoreAction) < consumer.indexOf("./mvnw --batch-mode"));

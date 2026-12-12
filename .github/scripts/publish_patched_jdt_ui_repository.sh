@@ -103,8 +103,13 @@ cat > "$FEATURE_DIR/feature.xml" <<EOF
 </feature>
 EOF
 
-TYCHO_VERSION=$("$ROOT_DIR/mvnw" -q -ntp -f "$ROOT_DIR/pom.xml" help:evaluate \
-  -Dexpression=tycho-version -DforceStdout \
+TYCHO_VERSION_OUTPUT=$("$ROOT_DIR/mvnw" -q -ntp -f "$ROOT_DIR/pom.xml" help:evaluate \
+  -Dexpression=tycho-version -DforceStdout) || {
+  status=$?
+  printf '%s\n' "$TYCHO_VERSION_OUTPUT" >&2
+  exit "$status"
+}
+TYCHO_VERSION=$(printf '%s\n' "$TYCHO_VERSION_OUTPUT" \
   | sed -nE '/^[0-9]+\.[0-9]+\.[0-9]+([.-].*)?$/p' \
   | tail -n 1)
 if ! [[ "$TYCHO_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-].*)?$ ]]; then
