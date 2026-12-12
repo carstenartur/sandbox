@@ -8,18 +8,22 @@ The bootstrap rebuilds and verifies these artifacts; this is not a new Maven
 Central release. The unchanged [0.5.4 receipt](qualification-0.5.4.json) retains
 the previously released artifact identity. The
 [previous source receipt](qualification-716bda33.json) identifies the SDK
-used for the earlier Eclipse captures and development measurements. The five
-Bouncy Castle gallery captures retain their recorded `5ea2e01f` source identity.
+used for the earlier Eclipse captures and development measurements. Each
+Bouncy Castle gallery capture records its actual source and artifact identity.
 
-The current source is `1f20f6f75e0bd3d68535d8d67009592c9becaa14`, qualified by
-[upstream CI](https://github.com/carstenartur/Regelsuche/actions/runs/48626629576).
+The current source is `d6187057d41058ffcc3994156e245424524ca775`, qualified by
+[upstream CI](https://github.com/carstenartur/Regelsuche/actions/runs/48815780488).
 Two independent clean Java 25 builds reproduced all fifteen receipt files byte
 for byte. The SDK JAR SHA-256 is
-`29934f7a072528474923eb1fec94c6b839e19c8cf6102ae4e5d4d7cffff19eb7`.
+`92157b2f1e27fd2a123d6b2b3b9c02dc356aeb3f680dd67e79d98c5fa9619910`.
+The [previous 1f20f6f7 receipt](qualification-1f20f6f7.json) preserves the
+exact SDK used by the December 10 modular-power qualification.
 The [previous 5ea2e01f receipt](qualification-5ea2e01f.json) is preserved unchanged.
-The [consumer qualification](../../qa/math-optimization/results/2026-12-10-generic-modular-powers/README.md)
+The [source-build qualification](../../qa/math-optimization/results/2026-12-11-sdk-barrett/README.md)
 separates this source/artifact identity from Java adapter support and model cost
-from runtime measurement. Barrett reduction is not in this pinned source.
+from runtime measurement. The current SDK includes the checked Barrett theorem
+and typed argument bounds. Their Java consumer remains subject to a separate
+complete source-kernel proof, receiver guards and the ordinary emitted-cost gate.
 
 Run the shared bootstrap before the first local build:
 
