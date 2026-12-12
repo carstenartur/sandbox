@@ -4,6 +4,15 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Review Wrapper version and checksum together with the Java/Tycho CI.
+    # Dependabot's partial checkout omits the OSGi manifests its Wrapper goal loads.
+    # See the Maven Wrapper maintenance section in copilot-ref-build.md.
+    ignore:
+      - dependency-name: org.apache.maven:apache-maven
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
 
   - package-ecosystem: github-actions
     directory: /
