@@ -93,6 +93,10 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<version>3.6.1</version>
 				<configuration>
+					<systemPropertyVariables>
+						<sandbox.maven.localRepository>${session.localRepository.basedir}</sandbox.maven.localRepository>
+						<sandbox.jdt.core.version>${eclipse-jdt-core.version}</sandbox.jdt.core.version>
+					</systemPropertyVariables>
 					<includes>
 						<include>**/*Test.java</include>
 					</includes>

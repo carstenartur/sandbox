@@ -20,6 +20,22 @@ mvn -version
 
 An `UnsupportedClassVersionError` normally means Maven is running with Java 17 or earlier. The version shown by `mvn -version`, not only the shell's `java -version`, must be Java 25.
 
+## Maven Wrapper maintenance
+
+The Maven runtime is pinned by `.mvn/wrapper/maven-wrapper.properties`.
+Dependabot's Wrapper generator runs Maven recursively in a reduced checkout
+without OSGi manifests, so Tycho fails before the Wrapper goal can execute.
+The Maven entry in `.github/dependabot.yml` therefore excludes routine version
+updates only for `org.apache.maven:apache-maven`; ordinary Maven dependencies and
+GitHub Actions remain managed by their existing update schedules.
+
+Maintain the Wrapper through a reviewed toolchain PR. Update its distribution URL
+and SHA-256 checksum together, verify the downloaded distribution against the
+Apache release checksum, and qualify the change through the Java 25/Tycho build,
+Oomph workspace, and Linux/Windows distribution workflows before merging.
+Revisit the exception when Dependabot can generate the Wrapper without loading
+the incomplete Tycho reactor.
+
 ## Maven profiles
 
 | Profile | Purpose | Command |

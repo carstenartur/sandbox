@@ -75,10 +75,13 @@ public class JavaRuntimeConsistencyTest {
 				"Inherit the build runtime and execution environment from the parent");
 		assertEquals("1", value(pom, "count(" + SUPPORT_RELEASE + ")"));
 		assertEquals("21", value(pom, SUPPORT_RELEASE));
+		assertEquals("org.eclipse.jdt.launching.JRE_CONTAINER/org.eclipse.jdt.internal.debug.ui.launcher.StandardVMType/JavaSE-21",
+				value(xml(SUPPORT_MODULE + "/.classpath"), "/classpath/classpathentry[@kind='con' and starts-with(@path, 'org.eclipse.jdt.launching.JRE_CONTAINER')]/@path"),
+				"The support project must expose the same Java APIs as its Maven release contract");
 	}
 
 	@Test
-	void bundlesAndWorkspaceProjectsUseJava25() throws Exception {
+	void bundlesAndWorkspaceProjectsMatchTheirRuntimeContracts() throws Exception {
 		int bundles = 0;
 		for (Path module : modules()) {
 			Path manifest = module.resolve("META-INF/MANIFEST.MF");
@@ -92,15 +95,17 @@ public class JavaRuntimeConsistencyTest {
 				}
 			}
 			Path classpath = module.resolve(".classpath");
+			String workspaceRelease = SUPPORT_MODULE.equals(module.getFileName().toString()) ? "21" : "25";
 			if (Files.exists(classpath)) {
-				assertFalse(Pattern.compile("JavaSE-(?!25(?:[\"/]|$))\\d+").matcher(Files.readString(classpath)).find(), classpath.toString());
+				assertFalse(Pattern.compile("JavaSE-(?!" + workspaceRelease + "(?:[\"/]|$))\\d+")
+						.matcher(Files.readString(classpath)).find(), classpath.toString());
 			}
 			Path prefs = module.resolve(".settings/org.eclipse.jdt.core.prefs");
 			if (Files.exists(prefs)) {
 				Properties values = new Properties();
 				try (var in = Files.newInputStream(prefs)) { values.load(in); }
 				for (String key : List.of("org.eclipse.jdt.core.compiler.codegen.targetPlatform", "org.eclipse.jdt.core.compiler.compliance", "org.eclipse.jdt.core.compiler.source")) {
-					if (values.containsKey(key)) assertEquals("25", values.getProperty(key), prefs + ": " + key);
+					if (values.containsKey(key)) assertEquals(workspaceRelease, values.getProperty(key), prefs + ": " + key);
 				}
 			}
 		}

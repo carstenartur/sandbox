@@ -24,6 +24,8 @@
 		<jgit.hibernate-search.version>8.4.1.Final</jgit.hibernate-search.version>
 		<jgit-storage-hibernate.version>0.12.2</jgit-storage-hibernate.version>
 		<jackson-core.version>2.21.8</jackson-core.version>
+		<!-- Flyway database plugins must follow the core runtime release. -->
+		<flyway.version>13.13.0</flyway.version>
 	</properties>
 
     <!-- Server-owned runtime overrides keep public module consumers on one qualified stack. -->
@@ -148,24 +150,24 @@
 		<dependency>
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-core</artifactId>
-			<version>13.10.0</version>
+			<version>${flyway.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-database-postgresql</artifactId>
-			<version>13.10.0</version>
+			<version>${flyway.version}</version>
 			<scope>runtime</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-sqlserver</artifactId>
-			<version>13.13.0</version>
+			<version>${flyway.version}</version>
 			<scope>runtime</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-database-hsqldb</artifactId>
-			<version>13.10.0</version>
+			<version>${flyway.version}</version>
 			<scope>runtime</scope>
 		</dependency>
 
