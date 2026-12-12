@@ -14,16 +14,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Read bounded excerpts from the two failed jobs and a successful control
+      - name: Read bounded resource and build diagnostics from the cancelled debug attempt
         uses: actions/github-script@v9
         env:
           NODE_OPTIONS: --max-old-space-size=4096
         with:
           script: |
             const jobs = [
-              { id: 150534803638, label: 'PR2071 Windows attempt 1' },
-              { id: 150793247749, label: 'PR2071 Windows attempt 2' },
-              { id: 150795235020, label: 'PR2072 successful Windows control' }
+              { id: 150820547384, label: 'PR2071 Windows debug attempt 3 cancelled by source update' }
             ];
             const safe = line => !/token|authorization|credential|extraheader/i.test(line);
             for (const job of jobs) {
@@ -53,6 +51,9 @@ jobs:
                     if (resources.length > 40) resources.shift();
                   }
                 }
+                const resourceSamples = Array.from(log.matchAll(/^.*Runner environment resources.*$/gim), match => match[0]).filter(safe);
+                core.info('Runner resource sample count: ' + resourceSamples.length);
+                core.info(resourceSamples.slice(-60).join('\n'));
                 core.info('Last Maven/test/resource markers:');
                 core.info(markers.join('\n'));
                 core.info('Resource-error markers: ' + resources.length);
