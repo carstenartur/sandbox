@@ -75,6 +75,9 @@ xvfb-run --auto-servernum ./mvnw -f sandbox_oomph/pom.xml \
 ```
 
 Set `sandbox.oomph.ref` to the candidate branch for a setup change. Forks can also set `sandbox.oomph.repository`.
+Set `sandbox.oomph.commit` to its full commit ID for reproducible qualification. After the ordinary Oomph clone task,
+the test verifies the repository and the commit's reachability from the cloned branch, then checks out that exact commit
+before importing projects. This also covers a branch advancing during a queued or running CI job.
 The Maven/JUnit test provisions a clean SDK 4.41, resolves the development tools with p2, validates the models with EMF/Oomph,
 resolves Sandbox through the live official catalog, and executes real Oomph workspace tasks. It restarts Eclipse and repeats
 manual setup after removing a project from the workspace without deleting its files. Target resolution, project imports,

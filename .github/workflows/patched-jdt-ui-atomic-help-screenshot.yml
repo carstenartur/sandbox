@@ -8,7 +8,6 @@ on:
       - '.github/patches/coordinated-cleanup-descriptor.patch'
       - '.github/patched-jdt-ui-reactor.xml'
       - '.github/patched-ltk.properties'
-      - '.github/actions/use-runner-maven/**'
       - '.github/actions/verify-eclipse-desktop-runtime/**'
       - '.github/scripts/add_p2_sha256_checksums.py'
       - '.github/scripts/build_patched_jdt_ui.sh'
@@ -86,9 +85,6 @@ jobs:
 
       - name: Provision the pinned mathematics SDK
         uses: ./.github/actions/provision-regelsuche
-
-      - name: Use runner Maven
-        uses: ./.github/actions/use-runner-maven
 
       - name: Verify pinned Maven Wrapper
         shell: bash

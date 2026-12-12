@@ -5,9 +5,11 @@ on:
   push:
     branches: [ main ]
     paths:
+      - 'pom.xml'
       - 'mvnw'
       - 'mvnw.cmd'
       - '.mvn/**'
+      - '.github/actions/cache-maven-verification/**'
       - '.github/actions/use-runner-maven/**'
       - '.github/patched-jdt-ui.env'
       - '.github/patches/coordinated-cleanup-descriptor.patch'
@@ -28,9 +30,11 @@ on:
   pull_request:
     branches: [ main ]
     paths:
+      - 'pom.xml'
       - 'mvnw'
       - 'mvnw.cmd'
       - '.mvn/**'
+      - '.github/actions/cache-maven-verification/**'
       - '.github/actions/use-runner-maven/**'
       - '.github/patched-jdt-ui.env'
       - '.github/patches/coordinated-cleanup-descriptor.patch'
@@ -173,10 +177,10 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '25'
-          cache: maven
-      - name: Use runner Maven
-        uses: ./.github/actions/use-runner-maven
+          java-version: '25.0.5+8'
+      - uses: ./.github/actions/cache-maven-verification
+      - name: Verify pinned Maven Wrapper for p2 publication
+        run: ./mvnw --batch-mode --no-transfer-progress --version
       - name: Download verified replacement bundle
         uses: actions/download-artifact@v8
         with:

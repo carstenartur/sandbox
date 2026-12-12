@@ -13,7 +13,7 @@ PROBE_IU="$PROBE_ID/$PROBE_VERSION"
 PROBE_APPLICATION="$PROBE_ID.scopeProbe"
 INSTALLATION_JSON="$INSTALLATION_EVIDENCE/installation-verification.json"
 
-for command in find jar java javac mvn paste python3 sha256sum timeout xvfb-run; do
+for command in "$ROOT_DIR/mvnw" find jar java javac paste python3 sha256sum timeout xvfb-run; do
   command -v "$command" >/dev/null || { echo "Missing required command: $command" >&2; exit 1; }
 done
 [[ -f "$INSTALLATION_JSON" ]] || { echo "Missing patched-product evidence: $INSTALLATION_JSON" >&2; exit 1; }
@@ -91,7 +91,7 @@ grep -Fq 'org/sandbox/jdt/ui/probe/ScopeExpansionProbeApplication.class' "$EVIDE
 grep -Fq 'plugin.xml' "$EVIDENCE_DIR/probe-jar-entries.txt"
 PROBE_SHA256=$(sha256sum "$PROBE_JAR" | awk '{print $1}')
 
-TYCHO_VERSION=$(mvn -q -ntp -f "$ROOT_DIR/pom.xml" help:evaluate \
+TYCHO_VERSION=$("$ROOT_DIR/mvnw" -q -ntp -f "$ROOT_DIR/pom.xml" help:evaluate \
   -Dexpression=tycho-version -DforceStdout \
   | sed -nE '/^[0-9]+\.[0-9]+\.[0-9]+([.-].*)?$/p' \
   | tail -n 1)
@@ -130,7 +130,7 @@ cat > "$WORK_DIR/pom.xml" <<EOF
 </project>
 EOF
 
-mvn --batch-mode -ntp -f "$WORK_DIR/pom.xml" \
+"$ROOT_DIR/mvnw" --batch-mode -ntp -f "$WORK_DIR/pom.xml" \
   "org.eclipse.tycho.extras:tycho-p2-extras-plugin:${TYCHO_VERSION}:publish-features-and-bundles" \
   -Dsource.location="$SOURCE_DIR" \
   -Drepository.location="$REPOSITORY_DIR" \

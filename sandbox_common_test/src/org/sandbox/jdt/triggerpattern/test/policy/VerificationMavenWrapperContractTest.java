@@ -27,6 +27,8 @@ class VerificationMavenWrapperContractTest {
 
     static Stream<Invocation> invocations() {
         return Stream.of(
+                new Invocation("core-module-build.yml", "Build and test all core modules in one reactor",
+                        "./mvnw --batch-mode --no-transfer-progress clean verify"),
                 new Invocation("codacy.yml", "Build and run Maven analysis", "run: ./mvnw -B -DskipTests package"),
                 new Invocation("codeql.yml", "Build with Maven", "run: ./mvnw -B -DskipTests clean package"),
                 new Invocation("deploy-snapshot.yml", "Maven distribution build and verification",
@@ -84,7 +86,7 @@ class VerificationMavenWrapperContractTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "codacy.yml", "codeql.yml", "distribution-smoke.yml", "publish-cleanup-image.yml",
+    @ValueSource(strings = { "codacy.yml", "codeql.yml", "core-module-build.yml", "distribution-smoke.yml", "publish-cleanup-image.yml",
             "eclipse-help-screenshots.yml", "patched-jdt-ui-atomic-help-screenshot.yml", "patched-jdt-ui-bundle.yml",
             "upstream-jdt-migration-qa.yml" })
     void wrapperChangesTriggerVerification(String file) throws IOException {
@@ -95,6 +97,11 @@ class VerificationMavenWrapperContractTest {
         };
         for (String path : new String[] { "mvnw", "mvnw.cmd", ".mvn/**" }) {
             assertEquals(pathLists, workflow.lines().filter(line -> line.strip().equals("- '" + path + "'")).count(), path);
+        }
+        if (file.equals("patched-jdt-ui-bundle.yml")) {
+            for (String path : new String[] { "pom.xml", ".github/actions/cache-maven-verification/**" }) {
+                assertEquals(pathLists, workflow.lines().filter(line -> line.strip().equals("- '" + path + "'")).count(), path);
+            }
         }
     }
 
@@ -172,6 +179,15 @@ class VerificationMavenWrapperContractTest {
 
     @Test
     void linuxConsumersReadTheBuildArchiveAndWindowsReusesItsOwnDistributionCache() throws IOException {
+        String restoreAction = "uses: ./.github/actions/cache-maven-verification";
+        for (String consumer : new String[] { workflow("core-module-build.yml"),
+                job(workflow("upstream-jdt-migration-qa.yml"), "validate-contract"),
+                job(workflow("patched-jdt-ui-bundle.yml"), "p2-repository") }) {
+            assertTrue(consumer.contains(restoreAction), "Sandbox reactor consumers must use the completed reactor cache");
+            assertFalse(consumer.contains("cache: maven"), "The setup-java cache uses a different archive namespace and path");
+            assertFalse(consumer.contains("path: ~/.m2/repository"), "A second cache must not overwrite the verified archive");
+            assertTrue(consumer.indexOf(restoreAction) < consumer.indexOf("./mvnw --batch-mode"));
+        }
         String action = repositoryFile(".github/actions/cache-maven-verification/action.yml");
         String linux = step(action, "Restore the verified Linux Maven repository");
         String producer = repositoryCache(workflow("maven.yml"));
@@ -196,7 +212,8 @@ class VerificationMavenWrapperContractTest {
         String maven = workflow("maven.yml");
         String action = repositoryFile(".github/actions/cache-maven-verification/action.yml");
         for (String restore : new String[] { repositoryCache(job(maven, "build")),
-                repositoryCache(job(maven, "oomph")), step(action, "Restore the verified Linux Maven repository") }) {
+                repositoryCache(job(maven, "oomph")), repositoryCache(workflow("coverage.yml")),
+                step(action, "Restore the verified Linux Maven repository") }) {
             assertCompleteArchivePrefixes(restore);
             for (String partial : new String[] { "${{ runner.os }}-maven-",
                     "${{ runner.os }}-maven-${{ hashFiles('**/pom.xml', 'sandbox_target/*.target') }}" }) {
