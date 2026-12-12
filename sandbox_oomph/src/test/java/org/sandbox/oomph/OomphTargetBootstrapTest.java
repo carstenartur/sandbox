@@ -3,6 +3,7 @@ package org.sandbox.oomph;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -22,6 +23,39 @@ class OomphTargetBootstrapTest {
     private static final String BOOTSTRAP = "sandbox.target.project";
     private static final String CLONE = "${git.clone.sandbox.location}";
     private final Path module = Path.of("").toAbsolutePath();
+
+    @Test
+    void mavenJavaProjectsStartWithTheirSourceFoldersInsteadOfTheProjectRoot() throws Exception {
+        // m2e adds the Java nature before replacing a missing .classpath. JDT
+        // can then index its temporary project-root source entry concurrently
+        // with that replacement and report ELEMENT_NOT_ON_CLASSPATH (1006).
+        Set<Path> projects = new HashSet<>(Set.of(module));
+        var modules = xml(module.resolve("../pom.xml")).getElementsByTagName("module");
+        for (int i = 0; i < modules.getLength(); i++) {
+            projects.add(module.getParent().resolve(modules.item(i).getTextContent()));
+        }
+        for (Path project : projects) {
+            var packaging = xml(project.resolve("pom.xml")).getElementsByTagName("packaging");
+            if (packaging.getLength() != 0 && !"jar".equals(packaging.item(0).getTextContent())) continue;
+            Set<String> sources = new HashSet<>();
+            for (String source : Set.of("src/main/java", "src/test/java", "src/main/resources", "src/test/resources")) {
+                if (Files.isDirectory(project.resolve(source))) sources.add(source);
+            }
+            if (sources.isEmpty()) continue;
+            Path classpath = project.resolve(".classpath");
+            assertTrue(Files.isRegularFile(classpath),
+                    () -> "Maven Java project needs an initial source classpath before import: " + project);
+            Set<String> declared = new HashSet<>();
+            var entries = xml(classpath).getElementsByTagName("classpathentry");
+            for (int i = 0; i < entries.getLength(); i++) {
+                Element entry = (Element) entries.item(i);
+                if ("src".equals(entry.getAttribute("kind"))) declared.add(entry.getAttribute("path"));
+            }
+            assertFalse(declared.contains(""), () -> "Do not index the temporary project root: " + project);
+            assertTrue(declared.containsAll(sources),
+                    () -> "Initial classpath must expose Maven source folders " + sources + " in " + project);
+        }
+    }
 
     @Test
     void bootstrapImportsOnlyTheNonJavaTargetProject() throws Exception {
