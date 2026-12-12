@@ -68,6 +68,7 @@ import org.eclipse.oomph.setup.SetupTaskContext;
 import org.eclipse.oomph.setup.Trigger;
 import org.eclipse.oomph.setup.VariableTask;
 import org.eclipse.oomph.setup.git.GitCloneTask;
+import org.eclipse.oomph.setup.impl.SetupTaskImpl;
 import org.eclipse.oomph.setup.ui.wizards.SetupWizard;
 import org.eclipse.oomph.setup.ui.wizards.SetupWizardDialog;
 import org.eclipse.oomph.setup.ui.wizards.ProjectPage;
@@ -776,6 +777,26 @@ public class SetupProbe implements IApplication {
             }
         }, update ? Trigger.MANUAL : Trigger.STARTUP, context, false);
         require(performer != null, "Setup was cancelled");
+        String expectedCommit = System.getProperty("sandbox.oomph.commit", "");
+        if (!expectedCommit.isEmpty()) {
+            // The real clone task follows the candidate branch, which can advance while CI runs.
+            // Select the requested commit before any target, SDK or project import reads its files.
+            var tasks = performer.getTriggeredSetupTasks();
+            int cloneIndex = java.util.stream.IntStream.range(0, tasks.size())
+                    .filter(i -> tasks.get(i) instanceof GitCloneTask).findFirst().orElseThrow();
+            var cloneTask = (GitCloneTask) tasks.get(cloneIndex);
+            var pin = new SetupTaskImpl() {
+                @Override public int getPriority() { return cloneTask.getPriority(); }
+                @Override public boolean isNeeded(SetupTaskContext taskContext) { return true; }
+                @Override public void perform(SetupTaskContext taskContext) throws Exception {
+                    CandidateGitRevision.checkout(clone, cloneTask.getRemoteURI(), expectedCommit);
+                    taskContext.log("Checked out exact candidate commit " + expectedCommit);
+                }
+            };
+            pin.setID("sandbox.candidate.commit");
+            pin.setDescription("Select the exact verified candidate before importing its projects");
+            tasks.add(cloneIndex + 1, pin);
+        }
         // The regular wizard supplies this callback. This disposable batch
         // installation accepts development-tool licenses without a dialog.
         performer.put(ILicense.class, Confirmer.ACCEPT);
@@ -1011,9 +1032,9 @@ public class SetupProbe implements IApplication {
         try (var repository = new FileRepositoryBuilder().setGitDir(clone.resolve(".git").toFile()).build()) {
             require(System.getProperty("sandbox.oomph.repository", "https://github.com/carstenartur/sandbox.git").equals(repository.getConfig().getString("remote", "origin", "url")),
                     "Unexpected cloned repository");
-            String expectedCommit = System.getProperty("sandbox.oomph.commit", "");
             require(expectedCommit.isEmpty() || expectedCommit.equals(repository.resolve("HEAD").name()),
-                    "The clone must contain the exact candidate commit: " + expectedCommit);
+                    "The clone must contain the exact candidate commit: " + expectedCommit
+                    + "; actual HEAD: " + repository.resolve("HEAD").name());
         }
         var workingSets = PlatformUI.getWorkbench().getWorkingSetManager();
         require(workingSets.getWorkingSet("Sandbox Core") != null, "Missing dynamic working sets");

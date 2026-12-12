@@ -27,6 +27,8 @@ class VerificationMavenWrapperContractTest {
 
     static Stream<Invocation> invocations() {
         return Stream.of(
+                new Invocation("core-module-build.yml", "Build and test all core modules in one reactor",
+                        "./mvnw --batch-mode --no-transfer-progress clean verify"),
                 new Invocation("codacy.yml", "Build and run Maven analysis", "run: ./mvnw -B -DskipTests package"),
                 new Invocation("codeql.yml", "Build with Maven", "run: ./mvnw -B -DskipTests clean package"),
                 new Invocation("deploy-snapshot.yml", "Maven distribution build and verification",
@@ -84,7 +86,7 @@ class VerificationMavenWrapperContractTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "codacy.yml", "codeql.yml", "distribution-smoke.yml", "publish-cleanup-image.yml",
+    @ValueSource(strings = { "codacy.yml", "codeql.yml", "core-module-build.yml", "distribution-smoke.yml", "publish-cleanup-image.yml",
             "eclipse-help-screenshots.yml", "patched-jdt-ui-atomic-help-screenshot.yml", "patched-jdt-ui-bundle.yml",
             "upstream-jdt-migration-qa.yml" })
     void wrapperChangesTriggerVerification(String file) throws IOException {
@@ -172,6 +174,11 @@ class VerificationMavenWrapperContractTest {
 
     @Test
     void linuxConsumersReadTheBuildArchiveAndWindowsReusesItsOwnDistributionCache() throws IOException {
+        String core = workflow("core-module-build.yml");
+        String restoreAction = "uses: ./.github/actions/cache-maven-verification";
+        assertTrue(core.contains(restoreAction), "Core modules must consume the completed reactor cache");
+        assertFalse(core.contains("cache: maven"), "The setup-java cache uses a different archive namespace and path");
+        assertTrue(core.indexOf(restoreAction) < core.indexOf("./mvnw --batch-mode"));
         String action = repositoryFile(".github/actions/cache-maven-verification/action.yml");
         String linux = step(action, "Restore the verified Linux Maven repository");
         String producer = repositoryCache(workflow("maven.yml"));

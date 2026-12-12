@@ -81,6 +81,11 @@ occupying the same immutable cache key while omitting the SDK bootstrap or Oomph
 plugins. The Maven Wrapper distribution has a separate key based only on its
 properties, so changing a POM does not require downloading Maven again.
 
+The Core Module Build consumes the completed verification cache through the shared
+cache action and runs the pinned Maven Wrapper with the same Java version as the
+main build. Its PR filters include the parent POM, wrapper and shared cache action
+so changes to these inputs also execute the core-module tests.
+
 CodeQL and Codacy also restore the completed reactor and Oomph caches before
 provisioning the SDK. They prefer an exact scanner cache, then exact verification
 keys, and finally previous scanner/verification entries and legacy CodeQL keys.

@@ -9,6 +9,11 @@ on:
       - 'sandbox_common_core/**'
       - 'sandbox_mining_cli/**'
       - 'sandbox_mining_core/**'
+      - 'pom.xml'
+      - 'mvnw'
+      - 'mvnw.cmd'
+      - '.mvn/**'
+      - '.github/actions/cache-maven-verification/**'
       - '.github/workflows/core-module-build.yml'
       - '.github/workflows/post-merge-provenance.yml'
       - '.github/scripts/collect_commit_workflows.py'
@@ -28,12 +33,16 @@ jobs:
       - name: Set up JDK 25
         uses: actions/setup-java@v6
         with:
-          java-version: '25'
+          java-version: '25.0.5+8'
           distribution: temurin
-          cache: maven
+
+      - uses: ./.github/actions/cache-maven-verification
+
+      - name: Verify pinned Maven Wrapper
+        run: ./mvnw --batch-mode --no-transfer-progress --version
 
       - name: Build and test all core modules in one reactor
         run: >-
-          mvn clean verify
+          ./mvnw --batch-mode --no-transfer-progress clean verify
           -pl sandbox-functional-converter-core,sandbox_common_core,sandbox_mining_core,sandbox_mining_cli
           -am
