@@ -56,7 +56,7 @@ class AtomicPreviewScreenshotDiffTest {
         BufferedImage generated = image(width, 900);
         verify(baseline, generated, true, "Accepted 0"); //$NON-NLS-1$
         generated.setRGB(width - 350, 854, REPAINT);
-        generated.setRGB(width - 29, width == 2057 ? 327 : 438, REPAINT);
+        generated.setRGB(width - 29, width == 2057 ? 324 : 438, REPAINT);
         verify(baseline, generated, true, "Accepted 2"); //$NON-NLS-1$
     }
 
@@ -76,7 +76,7 @@ class AtomicPreviewScreenshotDiffTest {
     @ParameterizedTest
     @ValueSource(ints = { 1280, 2057 })
     void rejectsChangesJustOutsideTheMeasuredWidgets(int width) throws Exception {
-        int top = width == 2057 ? 327 : 438;
+        int top = width == 2057 ? 324 : 438;
         int[][] points = { { width - 468, 854 }, { width - 6, 854 },
                 { width - 350, 845 }, { width - 350, 891 },
                 { width - 29, top - 1 }, { width - 29, 756 } };

@@ -196,7 +196,7 @@ class VerificationMavenWrapperContractTest {
         assertTrue(linux.contains(buildKey));
         assertTrue(linux.contains("uses: actions/cache/restore@"));
         assertTrue(linux.contains("path: ~/.m2/repository"));
-        for (String job : new String[] { "build", "oomph", "quality-coverage" }) {
+        for (String job : new String[] { "build", "quality-coverage" }) {
             assertTrue(linux.contains("maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-" + job + "-\n"));
         }
         String windows = step(action, "Cache the Windows distribution Maven repository");
@@ -205,6 +205,69 @@ class VerificationMavenWrapperContractTest {
         assertTrue(windows.contains("path: ${{ steps.windows.outputs.repository }}"));
         assertTrue(windows.contains("setup-java-${{ runner.os }}-${{ steps.windows.outputs.arch }}-maven-"));
         assertTrue(windows.contains("maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-distribution-\n"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "build", "coverage", "oomph", "consumer" })
+    void fullReactorSearchFinishesAcrossBranchesBeforeTheOomphFallback(String job) throws IOException {
+        String context = cacheConfiguration(job).replace("${{ github.job }}", job);
+        String full = repositoryCache(context);
+        String prefix = "maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-";
+        assertFalse(full.contains(prefix + "oomph-"),
+                "A PR Oomph match in the first lookup would prevent searching complete main archives");
+        for (String complete : new String[] { "build", "quality-coverage" }) {
+            assertTrue(full.contains(prefix + complete + "-"), complete);
+        }
+        assertTrue(full.contains("id: maven-full"));
+        assertTrue(full.contains("uses: actions/cache/restore@"),
+                "Restoring a full archive must not automatically save a second copy");
+
+        String fallback = step(context, job.equals("oomph")
+                ? "Cache Oomph Maven dependencies after a full-cache miss"
+                : "Restore Oomph Maven dependencies after a full-cache miss");
+        String prerequisite = switch (job) {
+            case "consumer" -> "runner.os == 'Linux' && ";
+            case "coverage" -> "steps.gate.outputs.run == 'true' && ";
+            default -> "";
+        };
+        String guard = fallback.lines().map(String::strip).filter(line -> line.startsWith("if: "))
+                .findFirst().orElseThrow();
+        assertEquals("if: " + prerequisite + "steps.maven-full.outputs.cache-matched-key == ''", guard,
+                "A full prefix hit must also suppress the Oomph restore and its automatic save");
+        assertTrue(fallback.contains("uses: actions/cache" + (job.equals("oomph") ? "@" : "/restore@")));
+        assertTrue(fallback.contains("path: ~/.m2/repository"));
+        assertTrue(fallback.contains(prefix + "oomph-\n"));
+        if (!job.equals("consumer")) {
+            assertTrue(context.indexOf(fallback) < context.indexOf("uses: ./.github/actions/provision-regelsuche"));
+        }
+        if (job.equals("oomph") || job.equals("consumer")) {
+            assertFalse(context.contains("uses: actions/cache/save@"),
+                    "Only complete reactor producers save a restored full archive");
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "build", "coverage" })
+    void successfulFullReactorsRetainTheirOwnCacheProducer(String job) throws IOException {
+        String context = cacheConfiguration(job);
+        String save = step(context, "Save complete Maven verification dependencies");
+        assertTrue(save.contains("uses: actions/cache/save@"));
+        assertTrue(save.contains("path: ~/.m2/repository"));
+        assertTrue(save.contains("key: ${{ steps.maven-full.outputs.cache-primary-key }}"));
+        assertTrue(save.contains("if: success() && steps.maven-full.outputs.cache-hit != 'true'"
+                + " && steps.maven-full.outputs.cache-primary-key != ''"),
+                "Save only successful reactors with a new key captured before the build");
+        String build = step(context, job.equals("build")
+                ? "Maven Wrapper clean verify" : "Build the complete coverage reactor");
+        assertTrue(context.indexOf(save) > context.indexOf(build));
+    }
+
+    private static String cacheConfiguration(String name) throws IOException {
+        return switch (name) {
+            case "consumer" -> repositoryFile(".github/actions/cache-maven-verification/action.yml");
+            case "coverage" -> job(workflow("coverage.yml"), name);
+            default -> job(workflow("maven.yml"), name);
+        };
     }
 
     @Test

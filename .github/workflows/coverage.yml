@@ -93,15 +93,24 @@ jobs:
           path: ~/.m2/wrapper/dists
           key: maven-wrapper-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
 
-      - name: Cache quality verification Maven dependencies
+      - name: Restore complete Maven verification dependencies
         if: steps.gate.outputs.run == 'true'
-        uses: actions/cache@v6
+        id: maven-full
+        uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
           key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-${{ github.job }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/coverage.yml', '.github/actions/provision-regelsuche/action.yml') }}
           restore-keys: |
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-${{ github.job }}-
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
+
+      - name: Restore Oomph Maven dependencies after a full-cache miss
+        if: steps.gate.outputs.run == 'true' && steps.maven-full.outputs.cache-matched-key == ''
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
+          restore-keys: |
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-
 
       - name: Provision the pinned mathematics SDK
@@ -369,6 +378,13 @@ jobs:
             echo
             echo "[Workflow run and retained evidence](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save complete Maven verification dependencies
+        if: success() && steps.maven-full.outputs.cache-hit != 'true' && steps.maven-full.outputs.cache-primary-key != ''
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.maven-full.outputs.cache-primary-key }}
 
   publish-quality:
     needs: coverage

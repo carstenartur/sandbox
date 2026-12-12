@@ -25,6 +25,7 @@ It never automatically pushes to that branch, opens the helper PR or merges it.
 | `java-home` | empty | Optional host JDK mounted read-only. The example supplies Java 25 without changing target-project source levels. |
 | `scope` | `both` | `main`, `test`, or `both`. |
 | `source-mode` | `changed` | `changed` passes PR Java files; `project` broadens inputs to each affected Eclipse project. Neither adds build-system import or coordinated multi-file execution. |
+| `classpath-filter` | `false` | With an explicit `java-home` JDK and `source-mode: changed`, select local Eclipse `kind="src"` entries using their `including`/`excluding` patterns. |
 | `unmatched-files` | `error` | `error` stops if a changed Java file has no Eclipse Java project; `warn` explicitly permits incomplete coverage. |
 | `tool-name` | `sandbox-cleanup` | Name shown in the review. |
 | `artifact-name` | `sandbox-cleanup-review` | Use a distinct name for each action invocation in a workflow. |
@@ -39,7 +40,7 @@ in the integration guide. Never run fork code with a write-capable token.
 `has-changes`, `changed-file-count`, `project-count`, `skipped-file-count`,
 `patch-file`, `artifact-url`, and `analysis-status` are available. The status
 values are `changes-proposed`, `no-cleanup-changes`, `no-java-changes`,
-`no-supported-projects`, `partial-analysis`, and `failed`. A zero-change result
+`no-supported-projects`, `no-source-input`, `partial-analysis`, and `failed`. A zero-change result
 is not evidence of complete project resolution or successful compilation.
 
 ## Capture and publication guarantees
@@ -49,6 +50,14 @@ metadata is reused without generating or changing project descriptors. A
 non-Java Eclipse project is an authoritative boundary, not an invitation to
 associate its files with a Java parent. Missing metadata is reported before
 Docker starts. Existing compiler preferences and classpaths are not rewritten.
+
+Optional classpath filtering supports local source roots, `|`-separated patterns,
+`*`, `?`, `**` path segments and trailing `/` for subtrees. Linked resources,
+nonlocal roots, malformed XML and unsupported patterns fail before any cleanup.
+It requires the explicitly supplied JDK; the default consumer still needs no host JDK.
+Every excluded Java-named resource is listed in `excluded-resources.txt`, the summary
+and retained evidence, with `excluded-source-file-count`; it is not claimed as analysed.
+If all inputs are outside this source selection, `no-source-input` runs no cleanup.
 
 The runner invokes the configured cleanup once per affected project with an
 isolated temporary Eclipse workspace. Its default CLI performs a complete
