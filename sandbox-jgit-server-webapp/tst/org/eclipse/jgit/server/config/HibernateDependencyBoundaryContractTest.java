@@ -15,10 +15,13 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
 
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -29,7 +32,7 @@ import org.hibernate.search.mapper.orm.Search;
 import org.junit.Test;
 import org.w3c.dom.Document;
 
-/** Guards the supported Hibernate ORM/Search version boundaries. */
+/** Guards ORM/Search compatibility and aligned migration runtime dependencies. */
 public class HibernateDependencyBoundaryContractTest {
 
 	private static final Map<String, String> SEARCH_TO_ORM_COMPATIBILITY= Map.of(
@@ -94,6 +97,26 @@ public class HibernateDependencyBoundaryContractTest {
 				managedVersion(server, "org.hibernate.search", "hibernate-search-mapper-orm")); //$NON-NLS-1$ //$NON-NLS-2$
 		assertEquals("${jgit.hibernate-search.version}", //$NON-NLS-1$
 				managedVersion(server, "org.hibernate.search", "hibernate-search-backend-lucene")); //$NON-NLS-1$ //$NON-NLS-2$
+	}
+
+	@Test
+	public void serverFlywayPluginsShareTheCoreRelease() throws Exception {
+		Document server= pom("sandbox-jgit-server-webapp/pom.xml"); //$NON-NLS-1$
+		String version= value(server, "/project/properties/flyway.version"); //$NON-NLS-1$
+		assertFalse("The server must select one Flyway release", version.isBlank()); //$NON-NLS-1$
+		for (String artifact : List.of("flyway-core", "flyway-database-postgresql", //$NON-NLS-1$ //$NON-NLS-2$
+				"flyway-database-hsqldb", "flyway-sqlserver")) { //$NON-NLS-1$ //$NON-NLS-2$
+			assertEquals(artifact + " must use the shared Flyway release", //$NON-NLS-1$
+					"${flyway.version}", dependencyVersion(server, "org.flywaydb", artifact)); //$NON-NLS-1$ //$NON-NLS-2$
+			String metadata= "/META-INF/maven/org.flywaydb/" + artifact + "/pom.properties"; //$NON-NLS-1$ //$NON-NLS-2$
+			try (InputStream input= getClass().getResourceAsStream(metadata)) {
+				assertNotNull("Missing runtime Maven metadata for " + artifact, input); //$NON-NLS-1$
+				Properties properties= new Properties();
+				properties.load(input);
+				assertEquals(artifact + " must resolve to the selected Flyway release", //$NON-NLS-1$
+						version, properties.getProperty("version")); //$NON-NLS-1$
+			}
+		}
 	}
 
 	@Test
