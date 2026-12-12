@@ -1,6 +1,8 @@
 package org.sandbox.jdt.internal.ui.fix;
 
 import static org.junit.jupiter.api.Assertions.*;
+
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -46,8 +48,9 @@ class MathematicalReportTest {
   var file=MathematicalReport.planned("C.java",source,Map.of(),configured,new MathematicalEnvironment.Snapshot("environment",Map.of()),analysis,false);
   var report=new MathematicalReport(1,"Example","analysis",options,options,"sdk","adapter",List.of(file));
   Path output=temporary.resolve("report.json");report.write(output);
-  var json=new ObjectMapper().readTree(Files.readString(output));
-  assertEquals(1,json.path("schemaVersion").asInt());assertEquals(19,json.path("requestedOptions").size());
+  var json=new ObjectMapper().readTree(Files.readString(output, StandardCharsets.UTF_8));
+  assertEquals(1,json.path("schemaVersion").asInt());assertEquals(20,json.path("requestedOptions").size());
+  assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.PRIVATE_ARRAY_STORAGE).asText());
   assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.PACKED_TABLE_OUTPUTS).asText());
   assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.ROOT_OBSERVER_GUARD).asText());
   assertEquals("false",json.path("requestedOptions").path(MathCleanUpOptions.FIELD_INVERSIONS).asText());

@@ -172,6 +172,8 @@ public final class MathematicalCleanUpTabPage extends AbstractCleanUpTabPage {
 				new String[] { "Lower estimated runtime", "Lower allocation", "Readability" }); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         CheckboxPreference rootGuard= createCheckboxPref(group, columns, "Check both quadratic-root orientations at a downstream observer", //$NON-NLS-1$
                 MathCleanUpOptions.ROOT_OBSERVER_GUARD, FALSE_TRUE);
+        CheckboxPreference privateArrays= createCheckboxPref(group, columns, MathCleanUpOptions.PRIVATE_ARRAY_CONTRACT,
+                MathCleanUpOptions.PRIVATE_ARRAY_STORAGE, FALSE_TRUE);
 		CheckboxPreference fieldInversions= createCheckboxPref(group, columns, "Reuse verified byte-field inversions in loops", //$NON-NLS-1$
 				MathCleanUpOptions.FIELD_INVERSIONS, FALSE_TRUE);
         CheckboxPreference inputPrefix = createCheckboxPref(group, columns, "Expand the first four inputs in byte-table loops (benchmark on your workload)", //$NON-NLS-1$
@@ -230,6 +232,8 @@ public final class MathematicalCleanUpTabPage extends AbstractCleanUpTabPage {
             setEnabledIfChanged(packed, active && interchange.getChecked() && interchange.getEnabled());
             setEnabledIfChanged(rootGuard, active && safety.hasValue(SafetyProfile.PRESERVE_JAVA.name())
                     && !mathematical.getChecked() && goal.hasValue(OptimizationGoal.LOWER_ESTIMATED_RUNTIME.name()));
+            setEnabledIfChanged(privateArrays, active && safety.hasValue(SafetyProfile.PRESERVE_JAVA.name())
+                    && !mathematical.getChecked() && !goal.hasValue(OptimizationGoal.READABILITY.name()));
             setEnabledIfChanged(inputPrefix, active && safety.hasValue(SafetyProfile.PRESERVE_JAVA.name())
                     && goal.hasValue(OptimizationGoal.LOWER_ESTIMATED_RUNTIME.name()));
 			setEnabledIfChanged(fieldInversions, active && safety.hasValue(SafetyProfile.PRESERVE_JAVA.name())
@@ -257,6 +261,8 @@ public final class MathematicalCleanUpTabPage extends AbstractCleanUpTabPage {
 					|| !goal.hasValue(OptimizationGoal.LOWER_ESTIMATED_RUNTIME.name())) fieldInversions.setChecked(false);
             if (!safety.hasValue(SafetyProfile.PRESERVE_JAVA.name()) || mathematical.getChecked()
                     || !goal.hasValue(OptimizationGoal.LOWER_ESTIMATED_RUNTIME.name())) rootGuard.setChecked(false);
+            if (!safety.hasValue(SafetyProfile.PRESERVE_JAVA.name()) || mathematical.getChecked()
+                    || goal.hasValue(OptimizationGoal.READABILITY.name())) privateArrays.setChecked(false);
             if (!safety.hasValue(SafetyProfile.PRESERVE_JAVA.name()) || !goal.hasValue(OptimizationGoal.LOWER_ESTIMATED_RUNTIME.name())) {
                 inputPrefix.setChecked(false);
                 interchange.setChecked(false);
@@ -272,6 +278,7 @@ public final class MathematicalCleanUpTabPage extends AbstractCleanUpTabPage {
         });
         packed.addObserver((source, value) -> refresh.run());
         rootGuard.addObserver((source, value) -> refresh.run());
+        privateArrays.addObserver((source, value) -> refresh.run());
         inputPrefix.addObserver((source, value) -> refresh.run());
 		fieldInversions.addObserver((source, value) -> refresh.run());
 		optIn.addObserver((source, value) -> refresh.run());

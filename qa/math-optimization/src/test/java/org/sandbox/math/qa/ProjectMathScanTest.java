@@ -68,6 +68,28 @@ class ProjectMathScanTest {
         Path path = directory.resolve("partial.properties"); Files.writeString(path, "cleanup.mathematics=true\n");
         assertThrows(IOException.class, () -> ProjectMathScan.profile(path, 17));
     }
+    @Test void legacyProfileNeverGrantsPrivateStorageOrRelaxesRequiredKeys() throws Exception {
+        Path path = profile();
+        var expected = ProjectMathScan.profile(path, 17);
+        String original = Files.readString(path);
+        String flag = MathCleanUpOptions.PRIVATE_ARRAY_STORAGE + "=false\n";
+        assertTrue(original.contains(flag));
+        String legacy = original.replace(flag, "");
+        Files.writeString(path, legacy);
+        assertEquals(expected, ProjectMathScan.profile(path, 17));
+        assertFalse(ProjectMathScan.profile(path, 17).privateArrayStorage());
+        for (String invalid : java.util.List.of(
+                legacy.replace(MathCleanUpOptions.WORK_BUDGET + "=1000000\n", ""),
+                legacy + "cleanup.mathematics.privateArayStorage=true\n",
+                legacy.replace(MathCleanUpOptions.CLEANUP + "=true", MathCleanUpOptions.CLEANUP + "=false"))) {
+            Files.writeString(path, invalid);
+            assertThrows(IOException.class, () -> ProjectMathScan.profile(path, 17), invalid);
+        }
+        Files.writeString(path, legacy + MathCleanUpOptions.PRIVATE_ARRAY_STORAGE + "=yes\n");
+        assertThrows(IllegalArgumentException.class, () -> ProjectMathScan.profile(path, 17));
+        Files.writeString(path, legacy + MathCleanUpOptions.PRIVATE_ARRAY_STORAGE + "=true\n");
+        assertTrue(ProjectMathScan.profile(path, 17).privateArrayStorage());
+    }
     @Test void strictReedMullerRetainsTheVerifiedRuntimeMaskSpan() throws Exception {
         String entry = "org/bouncycastle/pqc/crypto/hqc/ReedMuller.java";
         String binary = System.getProperty("sandbox.math.bc.mavenBinary");
@@ -121,12 +143,16 @@ class ProjectMathScanTest {
     }
 
     @Test void maintainedCorpusProfilesAreCompleteAndPreserveTheirExplicitBudgets() throws Exception {
-        for (String name : java.util.List.of("bc-strict", "bc-mathematical", "swt-strict")) {
+        for (String name : java.util.List.of("bc-strict", "bc-mathematical", "swt-strict", "bc-bls", "bc-g2-observer")) {
             var options = ProjectMathScan.profile(Path.of("qa/math-optimization/profiles/" + name + ".properties"),
                     name.startsWith("swt") ? 21 : 17);
-            assertEquals(1_000_000, options.workBudget()); assertEquals(20_000, options.maxStates());
-            assertEquals(5, options.timeoutSeconds());
-            assertEquals(name.equals("bc-mathematical"), options.mathematicalOptIn());
+            boolean bls = name.equals("bc-bls"), observer = name.equals("bc-g2-observer");
+            assertEquals(bls ? 20_000_000 : observer ? 3_000_000 : 1_000_000, options.workBudget());
+            assertEquals(20_000, options.maxStates());
+            assertEquals(observer ? 15 : 5, options.timeoutSeconds());
+            assertEquals(name.equals("bc-mathematical") || bls, options.mathematicalOptIn());
+            assertEquals(observer, options.rootObserverGuard());
+            assertFalse(options.privateArrayStorage(), name);
         }
     }
     @Test void pinnedBouncyCastleVersionedSourcesAllQualify() throws Exception {

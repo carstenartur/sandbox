@@ -149,7 +149,9 @@ class MathCleanUpOptionsTest {
  }
  @Test void optionFamiliesAndHistoricalConstructorsRemainIndependent() {
   var defaults=MathCleanUpOptions.defaults(17);
-  assertEquals(19,defaults.toMap().size());
+  assertEquals(20,defaults.toMap().size());
+  assertFalse(defaults.privateArrayStorage());
+  assertEquals("false",defaults.toMap().get(MathCleanUpOptions.PRIVATE_ARRAY_STORAGE)); //$NON-NLS-1$
   assertFalse(defaults.fieldInversions());
   assertFalse(defaults.orderedInputPrefix());
   var prefix = MathCleanUpOptions.parse(Map.of(MathCleanUpOptions.ORDERED_INPUT_PREFIX, "true",
@@ -171,8 +173,10 @@ class MathCleanUpOptionsTest {
     OptimizationGoal.READABILITY,100000,2000,false,17,List.of(),true,MathCleanUpOptions.ExplanationMode.ALL);
   var timeout=new MathCleanUpOptions(true,Set.of(NumericKind.INT),SafetyProfile.PRESERVE_JAVA,
     OptimizationGoal.READABILITY,100000,2000,false,17,List.of(),true,MathCleanUpOptions.ExplanationMode.ALL,9);
-  for(var historical:List.of(legacy,mathematical,explained,combined,timeout))
+  for(var historical:List.of(legacy,mathematical,explained,combined,timeout)) {
    assertEquals(MathCleanUpOptions.ValueRuntime.UNSPECIFIED,historical.valueRuntime());
+   assertFalse(historical.privateArrayStorage());
+  }
   assertEquals(9,timeout.timeoutSeconds());
   assertFalse(legacy.mathematicalOptIn());
   assertEquals(MathCleanUpOptions.ExplanationMode.NONE,legacy.explanations());

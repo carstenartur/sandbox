@@ -51,8 +51,8 @@ adapter. This is the boundary at that exact source and the current Sandbox adapt
 | Immutable public-exponent portfolios and common denominators ([Regelsuche #1616](https://github.com/carstenartur/Regelsuche/pull/1616)) | Checked specialized SDK plans | Existing source-proved immutable-value and real BigInteger/Horner adapters; quadratic coefficients and composite-unit variants need a broader source contract |
 | Arbitrary table-output packing ([Regelsuche #1616](https://github.com/carstenartur/Regelsuche/pull/1616)) | Conditional packing certificate | Existing explicit, default-off packing option, two to four lanes; see below |
 | Explicit binary fields of degree 2–8 ([Regelsuche #1628](https://github.com/carstenartur/Regelsuche/pull/1628)) | General optimizer and SDK operations | No general `FIELD_*` extraction/emission; existing byte-field templates and their source contracts remain a separate adapter |
-| Scratch reuse ([Regelsuche #1622](https://github.com/carstenartur/Regelsuche/pull/1622)) | Conditional checked SDK API | Needs Java ownership, alias, escape, initialization and lifetime proofs before enabling source rewrites |
-| Ordered scalar reductions ([Regelsuche #1624](https://github.com/carstenartur/Regelsuche/pull/1624)) | Conditional checked SDK API | Needs stable inputs, bounds, disjoint owned output, effects and allocation-observation contracts |
+| Scratch reuse ([Regelsuche #1622](https://github.com/carstenartur/Regelsuche/pull/1622)) | Conditional checked SDK API | Source-proved private loop-local int/long arrays with constant coordinates; requires the separate allocation-failure contract described below |
+| Ordered scalar reductions ([Regelsuche #1624](https://github.com/carstenartur/Regelsuche/pull/1624)) | Conditional checked SDK API | One source-proved block of 1–8 independent int/long folds, including private input snapshots; the private-array allocation contract is explicit |
 | Shared transport budgets ([Regelsuche #1627](https://github.com/carstenartur/Regelsuche/pull/1627)) | Core and SDK accounting fixes included | Existing compatibility calls benefit from core bounds; direct caller-budget overload wiring is a separate follow-up |
 | Barrett reduction ([Regelsuche #1626](https://github.com/carstenartur/Regelsuche/pull/1626)) | Checked theorem and typed expression bounds included in this receipt | Complete private static Java kernel, two correction branches and source-derived input bounds are required before projection into ordinary modular IR; cost, source replay and runtime fallback still decide Apply |
 
@@ -60,6 +60,98 @@ The paired-allocation calibration API also remains separate from Eclipse analysi
 analysis does not execute arbitrary application code to choose a backend.
 The SDK's newer computed byte-field packing portfolio is not the existing
 four-lane arbitrary-table source adapter.
+
+## Private primitive scratch arrays
+
+The ordinary analysis can reuse a loop-local int/long array of 1–64 cells through
+the existing `ScratchReuseSdk` search and independent verifier. The consumer
+derives the complete access trace from resolved Java bindings. An array must not
+escape, be aliased, captured, reassigned or observed through reference identity.
+Each borrower is a straight-line counted-loop body; array coordinates must be
+compile-time constants in range. The loop starts at integer zero, increments once,
+and uses an unchanged local integer bound or a local array's length. Writes to its
+index are rejected. Constant zero/one-iteration loops stay unchanged; dynamic
+loops use a pure `bound > 1` guard and the complete original for shorter inputs.
+Conditional writes, nested borrowers and unknown
+coordinates remain unchanged. Other calls and accesses retain their original order,
+including exceptions; only scalar values, never the scratch reference, reach them.
+
+The kernel finds exactly which previously written cells need their initial zero
+restored. A separately implemented Java checker then verifies the actual buffer,
+alias, reset statements, unchanged loop controls and unchanged original body.
+Whole-file combinations replay these obligations after all other edits. Ordinary
+source freshness, compiler diagnostics, preview, Apply and Undo remain in force.
+
+In **Mathematics (Sandbox)** select int and/or long, **Preserve Java behavior** and
+a runtime/allocation goal. Explicitly enable **Reuse or remove proven private
+temporary arrays**:
+
+```properties
+cleanup.mathematics.privateArrayStorage=true
+```
+
+This setting defaults to false and is excluded from Select All. It permits changed
+allocation-failure behavior on the repeated-use path. Zero/one-iteration inputs
+retain the original allocation count. It grants no assumption about ownership, stable input data,
+aliasing or ordinary effects. The existing mathematical and table-packing options
+do not grant this independent contract. Structural allocation savings establish no
+general JVM speedup; JIT escape analysis may already remove an original allocation.
+For a normally completed loop with at least two iterations, the model removes all
+but one temporary allocation. A dynamic candidate adds a branch and retains its
+fallback code; a throwing first iteration may save no allocation. These tradeoffs
+are not a measured runtime ranking or a positive speed claim for short inputs.
+
+The source-consumer tests compare compiled int block-buffer and independent long
+word-mixing examples, including renamed bindings, reset-sensitive multiple
+iterations, empty/null inputs, throwing/mutating callbacks and exact Undo. The
+examples model common temporary storage patterns; they are not whole-library
+Bouncy Castle measurements. Replay rejects altered resets and changed body code.
+
+## Independent scalar accumulator lanes
+
+The same explicit private-array option also realizes `OrderedScalarReductionSdk`
+for one block of 1–8 independent int/long accumulators. Its original outer term
+loop remains in exactly the original order; exchanging the singleton block axis
+does not reorder any Java update. Each lane starts at zero and is updated once
+per term, in lane order. Pure integer temporaries may precede the updates. Replacing
+constant-index accesses by typed locals preserves overflow, shifts, repeated reads
+and noncommutative updates. The finalizer may return a scalar or a fresh primitive
+array of the computed values; the original accumulator reference must not escape.
+
+An array input must be a locally created or cloned primitive int/long array. The
+complete local binding-use check proves that no reference escapes, no alias exists
+and no writer can modify it. Its original clone/allocation stays before the region.
+The loop visits exactly indices zero through that snapshot's length minus one.
+Scalar-only loops can use a stable local integer limit. Calls, field reads, hidden
+writes, division/remainder, cross-lane dependencies, changed bounds and unowned
+input arrays remain unsupported. Accepting the allocation contract does not waive
+these source obligations.
+
+The Java replay independently binds every original coordinate to its emitted
+scalar and checks the actual zero initializers, loop and finalizer. Tests execute
+integer moments over a private snapshot and unrelated order-sensitive folds with
+empty, negative-count and overflow inputs, renamed bindings and exact Undo. Changed
+initializers, exchanged lanes and changed update expressions fail replay.
+
+This is a bounded source consumer, not a general loop-interchange or ownership
+analysis for arbitrary code. It does not automatically qualify the different
+ML-KEM/ML-DSA accumulator loops or recursive HQC workspaces. No measured speedup is
+claimed for these source fixtures. The focused Maven command is:
+
+```sh
+./mvnw -f qa/math-optimization/pom.xml test \
+  '-Dtest=JavaPrivateArrayReuseTest,JavaPrivateArrayScalarsTest,BouncyCastlePrivateArrayBoundaryTest,MathCleanUpOptionsTest'
+```
+
+The upstream boundary test reads the actual `GF2x.mul` and
+`FastFourierTransform.computeFFTRec` methods from the retained bcprov 1.85.2 source
+archive, SHA-256 `b37ac84b1d5435ab7b8d166c16ab9f75e09f68f8ec50479bae433939b241b03f`.
+It checks the matching binary archive, zero Java parser errors, complete resolved
+method bindings and absence of budget/cancellation exits before accepting that boundary.
+GF2x passes a dynamically sized buffer and changing offsets into recursive
+Karatsuba calls; FFT workspaces have dynamic dimensions and recursive/helper
+consumers. Neither method receives a private-array rewrite from this consumer.
+This negative boundary is part of qualification, not an HQC performance result.
 
 ## Fixed public exponents
 
