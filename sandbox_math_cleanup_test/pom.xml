@@ -24,8 +24,8 @@
     <artifactItem><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId><version>1.85.2</version><type>jar</type><classifier>sources</classifier><destFileName>bc-sources.jar</destFileName></artifactItem>
     <artifactItem><groupId>org.apache.commons</groupId><artifactId>commons-imaging</artifactId><version>1.0.0-alpha6</version><type>jar</type><destFileName>imaging-binary.jar</destFileName></artifactItem>
     <artifactItem><groupId>org.apache.commons</groupId><artifactId>commons-imaging</artifactId><version>1.0.0-alpha6</version><type>jar</type><classifier>sources</classifier><destFileName>imaging-sources.jar</destFileName></artifactItem>
-    <artifactItem><groupId>org.jcodec</groupId><artifactId>jcodec</artifactId><version>0.2.3</version><type>jar</type><destFileName>jcodec-binary.jar</destFileName></artifactItem>
-    <artifactItem><groupId>org.jcodec</groupId><artifactId>jcodec</artifactId><version>0.2.3</version><type>jar</type><classifier>sources</classifier><destFileName>jcodec-sources.jar</destFileName></artifactItem>
+    <artifactItem><groupId>org.jcodec</groupId><artifactId>jcodec</artifactId><version>0.2.5</version><type>jar</type><destFileName>jcodec-binary.jar</destFileName></artifactItem>
+    <artifactItem><groupId>org.jcodec</groupId><artifactId>jcodec</artifactId><version>0.2.5</version><type>jar</type><classifier>sources</classifier><destFileName>jcodec-sources.jar</destFileName></artifactItem>
    </artifactItems></configuration>
   </execution></executions>
  </plugin>
