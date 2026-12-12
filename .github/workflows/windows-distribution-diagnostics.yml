@@ -1,0 +1,67 @@
+name: Inspect Windows distribution failures
+
+on:
+  push:
+    branches: [ 'diagnostics/pr-2071-windows-20261212' ]
+    paths: [ '.github/workflows/windows-distribution-diagnostics.yml' ]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Read bounded excerpts from the two failed jobs and a successful control
+        uses: actions/github-script@v9
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        with:
+          script: |
+            const jobs = [
+              { id: 150534803638, label: 'PR2071 Windows attempt 1' },
+              { id: 150793247749, label: 'PR2071 Windows attempt 2' },
+              { id: 150795235020, label: 'PR2072 successful Windows control' }
+            ];
+            const safe = line => !/token|authorization|credential|extraheader/i.test(line);
+            for (const job of jobs) {
+              core.startGroup(job.label + ' / ' + job.id);
+              try {
+                const response = await github.request('GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs', {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  job_id: job.id
+                });
+                if (typeof response.data !== 'string') {
+                  throw new Error('Unexpected log response format');
+                }
+                const log = response.data.replace(/\u001b\[[0-9;]*m/g, '');
+                core.info('Original log bytes: ' + Buffer.byteLength(response.data, 'utf8'));
+                core.info('First runner/image lines:');
+                core.info(log.slice(0, 100000).split('\n').filter(safe).slice(0, 75).join('\n'));
+                const markers = [];
+                const resources = [];
+                for (const match of log.matchAll(/^.*(?:\[INFO\] (?:Building |---|Reactor Summary|Tests run:)|BUILD SUCCESS|BUILD FAILURE|OutOfMemory|heap space|GC overhead|No space left|not enough space|Cannot allocate memory|lost communication|Out of memory|native memory|resource exhausted).*$/gim)) {
+                  const line = match[0];
+                  if (!safe(line)) continue;
+                  markers.push(line);
+                  if (markers.length > 100) markers.shift();
+                  if (/OutOfMemory|heap space|GC overhead|No space left|not enough space|Cannot allocate memory|lost communication|Out of memory|native memory|resource exhausted/i.test(line)) {
+                    resources.push(line);
+                    if (resources.length > 40) resources.shift();
+                  }
+                }
+                core.info('Last Maven/test/resource markers:');
+                core.info(markers.join('\n'));
+                core.info('Resource-error markers: ' + resources.length);
+                core.info(resources.join('\n'));
+                core.info('Last retained log lines:');
+                core.info(log.slice(-2000000).split('\n').filter(safe).slice(-180).join('\n'));
+              } catch (error) {
+                core.warning(job.label + ' could not be read; HTTP status: ' + (error.status ?? 'unavailable'));
+              } finally {
+                core.endGroup();
+              }
+            }
