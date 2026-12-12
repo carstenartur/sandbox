@@ -1,0 +1,86 @@
+name: Inspect Coverage dependency cache
+
+on:
+  push:
+    branches: [ 'fix/coverage-cache-20261212' ]
+    paths: [ '.github/workflows/coverage-cache-diagnostics.yml' ]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Inspect the last successful main Coverage cache save
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/coverage-cache-save.log"
+          if gh api 'repos/carstenartur/sandbox/actions/jobs/150469318153/logs' > "$log"; then
+            rg -i 'cache|tar:|zstd|compress|no space' "$log" | tail -n 100
+          else
+            echo 'Historical log retrieval failed; continuing independent cache and Central observations.'
+          fi
+
+      - name: Inspect current cache metadata
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api 'repos/carstenartur/sandbox/actions/caches?per_page=100&sort=last_accessed_at&direction=desc' \
+            --jq '{total_count, actions_caches: [.actions_caches[] | {id,key,ref,version,size_in_bytes,created_at,last_accessed_at}]}'
+          gh api 'repos/carstenartur/sandbox/actions/cache/usage'
+          if ! gh api 'repos/carstenartur/sandbox/actions/cache/storage-limit'; then
+            echo 'Configured cache storage limit is unavailable with this read-only token.'
+          fi
+
+      - name: Restore the available verification cache without saving
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/repository
+          key: coverage-cache-inspection-${{ github.run_id }}
+          restore-keys: |
+            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-
+            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
+            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-
+
+      - name: Inspect the exact failed report-plugin files
+        shell: bash
+        run: |
+          set -euo pipefail
+          artifact="$HOME/.m2/repository/org/apache/maven/plugins/maven-surefire-report-plugin/3.6.0/maven-surefire-report-plugin-3.6.0"
+          for suffix in pom jar pom.lastUpdated jar.lastUpdated; do
+            file="$artifact.$suffix"
+            if [[ -f "$file" ]]; then
+              stat --format='%n %s bytes modified=%y' "$file"
+              sha256sum "$file"
+            else
+              printf 'Missing: %s\n' "$file"
+            fi
+          done
+
+      - name: Observe one bounded request to the configured Central endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          status=0
+          curl --silent --show-error --location --connect-timeout 10 --max-time 30 \
+            --dump-header "$RUNNER_TEMP/central-report.headers" \
+            --output "$RUNNER_TEMP/central-report.pom" \
+            --write-out 'central_report_pom_http=%{http_code}\n' \
+            'https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-surefire-report-plugin/3.6.0/maven-surefire-report-plugin-3.6.0.pom' \
+            || status=$?
+          printf 'curl_exit_code=%s\n' "$status"
+          if [[ -f "$RUNNER_TEMP/central-report.headers" ]]; then
+            awk 'BEGIN {IGNORECASE=1} /^HTTP\// || /^Retry-After:/ || /^Content-Type:/' "$RUNNER_TEMP/central-report.headers"
+          fi
