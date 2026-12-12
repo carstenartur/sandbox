@@ -25,6 +25,7 @@ import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.xpath.XPathFactory;
 
+import org.eclipse.jdt.core.JavaCore;
 import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
 
@@ -42,6 +43,23 @@ public class JdtCompilerVersionContractTest {
 				"ECJ must have its own published version, not reuse the JDT Core version"); //$NON-NLS-1$
 		assertEquals("${eclipse-jdt-core.version}", managedVersion(root, "org.eclipse.jdt.core")); //$NON-NLS-1$ //$NON-NLS-2$
 		assertEquals("${eclipse-ecj.version}", managedVersion(root, "ecj")); //$NON-NLS-1$ //$NON-NLS-2$
+	}
+
+	@Test
+	public void managedCompilerMatchesThePublishedJdtCoreDependency() throws Exception {
+		Document root= pom("pom.xml"); //$NON-NLS-1$
+		Path runtimeJar= Path.of(JavaCore.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+		String jarName= runtimeJar.getFileName().toString();
+		assertTrue(jarName.endsWith(".jar"), "Run the standalone test with the Maven JDT dependency"); //$NON-NLS-1$ //$NON-NLS-2$
+		Path publishedPom= runtimeJar.resolveSibling(jarName.substring(0, jarName.length() - 4) + ".pom"); //$NON-NLS-1$
+		Document published= xml(publishedPom);
+		assertEquals(value(root, "/project/properties/eclipse-jdt-core.version"), //$NON-NLS-1$
+				value(published, "/project/version"), "The test must inspect the selected JDT Core release"); //$NON-NLS-1$ //$NON-NLS-2$
+		String compilerVersion= value(published,
+				"/project/dependencies/" + JDT_DEPENDENCY.formatted("ecj") + "/version"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		assertFalse(compilerVersion.isBlank(), "The published JDT Core POM must declare its compiler dependency"); //$NON-NLS-1$
+		assertEquals(compilerVersion, value(root, "/project/properties/eclipse-ecj.version"), //$NON-NLS-1$
+				"Managed ECJ must match JDT Core's published dependency to avoid compiler linkage errors"); //$NON-NLS-1$
 	}
 
 	@Test
@@ -97,12 +115,16 @@ public class JdtCompilerVersionContractTest {
 	}
 
 	private static Document pom(String relativePath) throws Exception {
+		return xml(repositoryRoot().resolve(relativePath));
+	}
+
+	private static Document xml(Path path) throws Exception {
 		DocumentBuilderFactory factory= DocumentBuilderFactory.newInstance();
 		factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
 		factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true); //$NON-NLS-1$
 		factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, ""); //$NON-NLS-1$
 		factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, ""); //$NON-NLS-1$
-		return factory.newDocumentBuilder().parse(repositoryRoot().resolve(relativePath).toFile());
+		return factory.newDocumentBuilder().parse(path.toFile());
 	}
 
 	private static Path repositoryRoot() {
