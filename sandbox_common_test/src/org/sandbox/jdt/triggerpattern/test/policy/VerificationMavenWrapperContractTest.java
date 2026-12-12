@@ -174,11 +174,14 @@ class VerificationMavenWrapperContractTest {
 
     @Test
     void linuxConsumersReadTheBuildArchiveAndWindowsReusesItsOwnDistributionCache() throws IOException {
-        String core = workflow("core-module-build.yml");
         String restoreAction = "uses: ./.github/actions/cache-maven-verification";
-        assertTrue(core.contains(restoreAction), "Core modules must consume the completed reactor cache");
-        assertFalse(core.contains("cache: maven"), "The setup-java cache uses a different archive namespace and path");
-        assertTrue(core.indexOf(restoreAction) < core.indexOf("./mvnw --batch-mode"));
+        for (String consumer : new String[] { workflow("core-module-build.yml"),
+                job(workflow("upstream-jdt-migration-qa.yml"), "validate-contract") }) {
+            assertTrue(consumer.contains(restoreAction), "Core and JDT contract jobs must consume the completed reactor cache");
+            assertFalse(consumer.contains("cache: maven"), "The setup-java cache uses a different archive namespace and path");
+            assertFalse(consumer.contains("path: ~/.m2/repository"), "A second cache must not overwrite the verified archive");
+            assertTrue(consumer.indexOf(restoreAction) < consumer.indexOf("./mvnw --batch-mode"));
+        }
         String action = repositoryFile(".github/actions/cache-maven-verification/action.yml");
         String linux = step(action, "Restore the verified Linux Maven repository");
         String producer = repositoryCache(workflow("maven.yml"));

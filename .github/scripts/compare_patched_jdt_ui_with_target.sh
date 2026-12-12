@@ -14,7 +14,7 @@ exec > >(tee "$REPORT_DIR/compatibility-build.log") 2>&1
 source "$CONFIG_FILE"
 : "${PATCHED_JDT_UI_BUNDLE:?missing PATCHED_JDT_UI_BUNDLE}"
 
-for command in find java mvn python3; do
+for command in "$ROOT_DIR/mvnw" find java python3; do
   command -v "$command" >/dev/null || { echo "Missing required command: $command" >&2; exit 1; }
 done
 
@@ -39,7 +39,7 @@ mkdir -p "$MAVEN_REPOSITORY"
 # name it explicitly. The manifest comparison is platform-independent, while the
 # compatibility build itself runs on Linux, so cross-platform target resolution
 # would add cost without increasing the evidence produced here.
-mvn --batch-mode -ntp -f "$ROOT_DIR/pom.xml" \
+"$ROOT_DIR/mvnw" --batch-mode -ntp -f "$ROOT_DIR/pom.xml" \
   -Dmaven.repo.local="$MAVEN_REPOSITORY" \
   -Dsandbox.tycho.linux-only=true \
   -pl sandbox_target,sandbox_common -am \

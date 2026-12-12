@@ -68,7 +68,7 @@ import org.eclipse.oomph.setup.SetupTaskContext;
 import org.eclipse.oomph.setup.Trigger;
 import org.eclipse.oomph.setup.VariableTask;
 import org.eclipse.oomph.setup.git.GitCloneTask;
-import org.eclipse.oomph.setup.impl.SetupTaskImpl;
+import org.eclipse.oomph.setup.impl.CompoundTaskImpl;
 import org.eclipse.oomph.setup.ui.wizards.SetupWizard;
 import org.eclipse.oomph.setup.ui.wizards.SetupWizardDialog;
 import org.eclipse.oomph.setup.ui.wizards.ProjectPage;
@@ -785,7 +785,8 @@ public class SetupProbe implements IApplication {
             int cloneIndex = java.util.stream.IntStream.range(0, tasks.size())
                     .filter(i -> tasks.get(i) instanceof GitCloneTask).findFirst().orElseThrow();
             var cloneTask = (GitCloneTask) tasks.get(cloneIndex);
-            var pin = new SetupTaskImpl() {
+            // A concrete named task also participates in Oomph's EMF label-provider lifecycle.
+            var pin = new CompoundTaskImpl() {
                 @Override public int getPriority() { return cloneTask.getPriority(); }
                 @Override public boolean isNeeded(SetupTaskContext taskContext) { return true; }
                 @Override public void perform(SetupTaskContext taskContext) throws Exception {
@@ -794,6 +795,7 @@ public class SetupProbe implements IApplication {
                 }
             };
             pin.setID("sandbox.candidate.commit");
+            pin.setName("Select exact candidate commit");
             pin.setDescription("Select the exact verified candidate before importing its projects");
             tasks.add(cloneIndex + 1, pin);
         }

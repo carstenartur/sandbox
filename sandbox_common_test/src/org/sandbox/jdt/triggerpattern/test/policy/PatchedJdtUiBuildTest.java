@@ -36,6 +36,7 @@ class PatchedJdtUiBuildTest {
     private static final String TARGET = "eclipse.platform.releng.prereqs.sdk/eclipse-sdk-prereqs.target";
     @TempDir Path temporary;
     private Path root;
+    private Path fixture;
     private Path source;
     private Path releng;
     private Path config;
@@ -47,6 +48,13 @@ class PatchedJdtUiBuildTest {
         root = Path.of("").toAbsolutePath();
         while (root != null && !Files.isRegularFile(root.resolve(SCRIPT))) root = root.getParent();
         assertTrue(root != null, "Cannot locate the actual build script");
+        fixture = temporary.resolve("repository with spaces");
+        for (String file : List.of(SCRIPT, ".github/patched-jdt-ui-reactor.xml",
+                ".github/patches/coordinated-cleanup-descriptor.patch")) {
+            Path destination = fixture.resolve(file);
+            Files.createDirectories(destination.getParent());
+            Files.copy(root.resolve(file), destination);
+        }
         source = temporary.resolve("source");
         releng = temporary.resolve("releng");
         String parent;
@@ -89,9 +97,10 @@ class PatchedJdtUiBuildTest {
                         digest(releng.resolve(PARENT)), digest(releng.resolve(TARGET))));
         work = temporary.resolve("build with spaces");
         arguments = temporary.resolve("maven.args");
-        Path maven = temporary.resolve("bin/mvn");
-        write(temporary, "bin/mvn", "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$TEST_MAVEN_ARGUMENTS\"\nexit 73\n");
-        Files.setPosixFilePermissions(maven, PosixFilePermissions.fromString("rwx------"));
+        write(fixture, "mvnw", "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$TEST_MAVEN_ARGUMENTS\"\nexit 73\n");
+        Files.setPosixFilePermissions(fixture.resolve("mvnw"), PosixFilePermissions.fromString("rwx------"));
+        write(temporary, "bin/mvn", "#!/bin/sh\nexit 91\n");
+        Files.setPosixFilePermissions(temporary.resolve("bin/mvn"), PosixFilePermissions.fromString("rwx------"));
     }
 
     @Test
@@ -163,7 +172,7 @@ class PatchedJdtUiBuildTest {
 
     private int runRelease() throws Exception {
         var builder = new ProcessBuilder("bash", root.resolve("qa/upstream-jdt/run-jdt-ui-release-build.sh").toString(),
-                source.toString(), temporary.resolve("release build").toString(), temporary.resolve("bin/mvn").toString());
+                source.toString(), temporary.resolve("release build").toString(), fixture.resolve("mvnw").toString());
         builder.environment().put("JDT_UI_BUILD_CONFIG", config.toString());
         builder.environment().put("TEST_MAVEN_ARGUMENTS", arguments.toString());
         Process process = builder.redirectErrorStream(true).redirectOutput(temporary.resolve("release.log").toFile()).start();
@@ -174,7 +183,7 @@ class PatchedJdtUiBuildTest {
     }
 
     private int run() throws Exception {
-        var builder = new ProcessBuilder("bash", root.resolve(SCRIPT).toString(), temporary.resolve("output").toString());
+        var builder = new ProcessBuilder("bash", fixture.resolve(SCRIPT).toString(), temporary.resolve("output").toString());
         builder.environment().put("PATCHED_JDT_UI_CONFIG", config.toString());
         builder.environment().put("PATCHED_JDT_UI_WORK_DIR", work.toString());
         builder.environment().put("TEST_MAVEN_ARGUMENTS", arguments.toString());

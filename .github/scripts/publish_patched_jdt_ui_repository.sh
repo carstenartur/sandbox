@@ -15,7 +15,7 @@ source "$CONFIG_FILE"
 : "${PATCHED_JDT_UI_TARGET_FEATURE:?missing PATCHED_JDT_UI_TARGET_FEATURE}"
 : "${PATCHED_JDT_UI_TARGET_FEATURE_VERSION:?missing PATCHED_JDT_UI_TARGET_FEATURE_VERSION}"
 
-for command in awk find java mvn python3 sed sha256sum sort tail; do
+for command in "$ROOT_DIR/mvnw" awk find java python3 sed sha256sum sort tail; do
   command -v "$command" >/dev/null || { echo "Missing required command: $command" >&2; exit 1; }
 done
 
@@ -103,7 +103,7 @@ cat > "$FEATURE_DIR/feature.xml" <<EOF
 </feature>
 EOF
 
-TYCHO_VERSION=$(mvn -q -ntp -f "$ROOT_DIR/pom.xml" help:evaluate \
+TYCHO_VERSION=$("$ROOT_DIR/mvnw" -q -ntp -f "$ROOT_DIR/pom.xml" help:evaluate \
   -Dexpression=tycho-version -DforceStdout \
   | sed -nE '/^[0-9]+\.[0-9]+\.[0-9]+([.-].*)?$/p' \
   | tail -n 1)
@@ -142,7 +142,7 @@ cat > "$WORK_DIR/pom.xml" <<EOF
 </project>
 EOF
 
-mvn --batch-mode -ntp -f "$WORK_DIR/pom.xml" \
+"$ROOT_DIR/mvnw" --batch-mode -ntp -f "$WORK_DIR/pom.xml" \
   "org.eclipse.tycho.extras:tycho-p2-extras-plugin:${TYCHO_VERSION}:publish-features-and-bundles" \
   -Dsource.location="$SOURCE_DIR" \
   -Drepository.location="$REPOSITORY_DIR"

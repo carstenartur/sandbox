@@ -12,9 +12,11 @@ on:
       - 'sandbox_common_test/**'
       - 'sandbox_junit_cleanup/**'
       - 'sandbox_junit_cleanup_test/**'
+      - 'pom.xml'
       - 'mvnw'
       - 'mvnw.cmd'
       - '.mvn/**'
+      - '.github/actions/cache-maven-verification/**'
       - '.github/workflows/upstream-jdt-migration-qa.yml'
   workflow_dispatch:
     inputs:
@@ -63,23 +65,9 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '25.0.5+8'
 
-      - name: Cache Maven Wrapper distribution
-        uses: actions/cache@v6
-        with:
-          path: ~/.m2/wrapper/dists
-          key: maven-wrapper-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
-
-      - name: Cache JDT contract Maven dependencies
-        uses: actions/cache@v6
-        with:
-          path: ~/.m2/repository
-          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/upstream-jdt-migration-qa.yml', '.github/actions/provision-regelsuche/action.yml') }}
-          restore-keys: |
-            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
-            ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml', 'sandbox_target/*.target') }}
-            ${{ runner.os }}-maven-
+      - uses: ./.github/actions/cache-maven-verification
 
       - name: Verify pinned Maven Wrapper
         run: ./mvnw --batch-mode --no-transfer-progress --version
