@@ -45,6 +45,31 @@ public class JdtCompilerVersionContractTest {
 	}
 
 	@Test
+	public void managedCompilerMatchesThePublishedJdtCoreDependency() throws Exception {
+		Document root= pom("pom.xml"); //$NON-NLS-1$
+		String selectedVersion= requiredProperty("sandbox.jdt.core.version"); //$NON-NLS-1$
+		assertEquals(value(root, "/project/properties/eclipse-jdt-core.version"), selectedVersion, //$NON-NLS-1$
+				"Maven must select the centrally managed JDT Core release"); //$NON-NLS-1$
+		// Tycho may load a P2 JDT bundle without a neighboring POM. Inspect Maven's
+		// managed artifact descriptor in its effective repository, independently of that runtime.
+		Path publishedPom= Path.of(requiredProperty("sandbox.maven.localRepository")) //$NON-NLS-1$
+				.resolve("org/eclipse/jdt/org.eclipse.jdt.core").resolve(selectedVersion) //$NON-NLS-1$
+				.resolve("org.eclipse.jdt.core-" + selectedVersion + ".pom"); //$NON-NLS-1$ //$NON-NLS-2$
+		assertTrue(Files.isRegularFile(publishedPom),
+				() -> "The managed JDT Core dependency POM must be cached before running tests: " + publishedPom); //$NON-NLS-1$
+		Document published= xml(publishedPom);
+		assertEquals("org.eclipse.jdt", value(published, "/project/groupId")); //$NON-NLS-1$ //$NON-NLS-2$
+		assertEquals("org.eclipse.jdt.core", value(published, "/project/artifactId")); //$NON-NLS-1$ //$NON-NLS-2$
+		assertEquals(selectedVersion,
+				value(published, "/project/version"), "The test must inspect the selected JDT Core release"); //$NON-NLS-1$ //$NON-NLS-2$
+		String compilerVersion= value(published,
+				"/project/dependencies/" + JDT_DEPENDENCY.formatted("ecj") + "/version"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		assertFalse(compilerVersion.isBlank(), "The published JDT Core POM must declare its compiler dependency"); //$NON-NLS-1$
+		assertEquals(compilerVersion, value(root, "/project/properties/eclipse-ecj.version"), //$NON-NLS-1$
+				"Managed ECJ must match JDT Core's published dependency to avoid compiler linkage errors"); //$NON-NLS-1$
+	}
+
+	@Test
 	public void standaloneTestsInheritTheRuntimeJdtCoreVersion() throws Exception {
 		assertInheritsVersion("sandbox_common_test/pom.xml", "org.eclipse.jdt.core"); //$NON-NLS-1$ //$NON-NLS-2$
 	}
@@ -96,13 +121,23 @@ public class JdtCompilerVersionContractTest {
 		return XPathFactory.newInstance().newXPath().evaluate(expression, document).strip();
 	}
 
+	private static String requiredProperty(String name) {
+		String value= System.getProperty(name, ""); //$NON-NLS-1$
+		assertFalse(value.isBlank(), "Maven must provide the test property: " + name); //$NON-NLS-1$
+		return value;
+	}
+
 	private static Document pom(String relativePath) throws Exception {
+		return xml(repositoryRoot().resolve(relativePath));
+	}
+
+	private static Document xml(Path path) throws Exception {
 		DocumentBuilderFactory factory= DocumentBuilderFactory.newInstance();
 		factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
 		factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true); //$NON-NLS-1$
 		factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, ""); //$NON-NLS-1$
 		factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, ""); //$NON-NLS-1$
-		return factory.newDocumentBuilder().parse(repositoryRoot().resolve(relativePath).toFile());
+		return factory.newDocumentBuilder().parse(path.toFile());
 	}
 
 	private static Path repositoryRoot() {
