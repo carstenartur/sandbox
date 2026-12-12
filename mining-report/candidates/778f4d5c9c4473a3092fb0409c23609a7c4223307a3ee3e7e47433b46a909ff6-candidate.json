@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 5: The import org.eclipse.jface.resource cannot be resolved",
-    "verifiedAt": "2026-12-11T02:19:12.366571975Z",
+    "verifiedAt": "2026-12-12T02:17:36.305359497Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
