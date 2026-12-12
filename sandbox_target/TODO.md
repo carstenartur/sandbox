@@ -8,19 +8,19 @@ This roadmap tracks work that remains after establishing the current Sandbox tar
 
 | Component | Value |
 |---|---|
-| Eclipse simultaneous release | Eclipse 2026-09 |
-| Eclipse Platform | 4.41 |
+| Eclipse simultaneous release | Eclipse 2026-12 |
+| Eclipse Platform | 4.42 |
 | Java execution environment | Java 25 |
 | Tycho | 5.0.4 |
-| Orbit aggregation | 2026-09 |
+| Orbit aggregation | 2026-12 |
 | Bouncy Castle | 1.87 from Orbit maven-osgi release 4.42.0 |
 
 `main` builds and tests one active target platform. Compatibility with older Eclipse releases is not currently claimed. Every baseline change needs fresh results from the gates below; the version table is not runtime evidence.
 
 ## Completed foundation
 
-- [x] Use a named Eclipse 2026-09 repository instead of a floating Eclipse release URL.
-- [x] Align the Orbit aggregation with Eclipse 2026-09.
+- [x] Use a named Eclipse 2026-12 repository instead of a floating Eclipse release URL.
+- [x] Align the Orbit aggregation with Eclipse 2026-12.
 - [x] Pin the four Bouncy Castle bundles to 1.87.0 from the Orbit maven-osgi 4.42.0 release.
 - [x] Include JDT, PDE, the Eclipse SDK, EGit/JGit, license information, and SWTBot.
 - [x] Validate the target through Tycho before compiling dependent plug-ins.
@@ -31,7 +31,7 @@ This roadmap tracks work that remains after establishing the current Sandbox tar
 
 ### 1. Make dependency resolution fully immutable
 
-The named 2026-09 repositories constrain the release line, but installable units declared with `version="0.0.0"` may still resolve to newer qualifier builds published inside that line.
+The named 2026-12 repositories constrain the release line, but installable units declared with `version="0.0.0"` may still resolve to newer qualifier builds published inside that line.
 
 Planned work:
 

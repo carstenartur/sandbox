@@ -358,12 +358,12 @@ Close Eclipse before running either command. Set `SANDBOX_STATUS_WORKSPACE`
 to the workspace, `SANDBOX_STATUS_EVIDENCE` to a new output directory,
 `JDT_UI` to its JDT UI checkout and `SANDBOX_ECLIPSE` to the installed
 Sandbox Eclipse executable. Install the matching Oomph Targlet support in the
-Sandbox product if needed. The 1.3.10 product runs on Eclipse 2026-09, while
+Sandbox product if needed. The current product runs on Eclipse 2026-12, while
 the workspace target and JDT source remain pinned to 2026-06. For this product:
 
 ```sh
 "$SANDBOX_ECLIPSE" --launcher.suppressErrors -nosplash -application org.eclipse.equinox.p2.director \
-  -repository https://download.eclipse.org/releases/2026-09/ \
+  -repository https://download.eclipse.org/releases/2026-12/ \
   -installIU org.eclipse.oomph.targlets.feature.group
 ```
 

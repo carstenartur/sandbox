@@ -52,6 +52,7 @@ class PatchedJdtUiBuildTest {
         assertTrue(root != null, "Cannot locate the actual build script");
         fixture = temporary.resolve("repository with spaces");
         for (String file : List.of(SCRIPT, PUBLISH_SCRIPT, ".github/patched-jdt-ui-reactor.xml",
+                ".github/scripts/VerifyPatchedJdtUiTestReports.java",
                 ".github/patches/coordinated-cleanup-descriptor.patch")) {
             Path destination = fixture.resolve(file);
             Files.createDirectories(destination.getParent());
@@ -72,7 +73,11 @@ class PatchedJdtUiBuildTest {
             write(source, production.replace("CleanUpRefactoring.java", "CoordinatedCleanUpChange.java"),
                     "\n".repeat(79) + "\t\tfDelegate= new CompositeChange(name, changes);\n\t}\n");
             write(source, test, "MultiFileCleanUpScopeExpansionTest");
-            write(source, ".github/fork-specific-files.txt", production + "\n" + test);
+            String previewTest = test.replace("MultiFileCleanUpScopeExpansionTest", "CoordinatedCleanUpPreviewTest");
+            String importTest = test.replace("quickfix/MultiFileCleanUpScopeExpansionTest", "core/ImportOrganizeTest25");
+            write(source, previewTest, "CoordinatedCleanUpPreviewTest");
+            write(source, importTest, "ImportOrganizeTest25");
+            write(source, ".github/fork-specific-files.txt", String.join("\n", production, test, previewTest, importTest));
             patch = commit(git);
         }
         String relengCommit;
@@ -126,9 +131,23 @@ class PatchedJdtUiBuildTest {
         assertArrayEquals(Files.readAllBytes(releng.resolve(PARENT)), Files.readAllBytes(work.resolve(PARENT)));
         assertArrayEquals(Files.readAllBytes(releng.resolve(TARGET)), Files.readAllBytes(work.resolve(TARGET)));
         assertEquals("<extensions/>", Files.readString(work.resolve(".mvn/extensions.xml"), StandardCharsets.UTF_8));
-        assertTrue(args.contains(":org.eclipse.jdt.ui"));
+        assertTrue(args.contains(":org.eclipse.jdt.ui,:org.eclipse.jdt.ui.tests"));
         assertTrue(args.contains("-am"));
         assertTrue(args.contains("-Declipse-sdk-repo=https://download.eclipse.org/eclipse/updates/4.41/R-4.41-202608281142/"));
+        assertTrue(args.contains("-Dtest=ImportOrganizeTest25,CoordinatedCleanUpPreviewTest,MultiFileCleanUpScopeExpansionTest"));
+        assertTrue(args.contains("-DfailIfNoTests=true"));
+        assertTrue(args.contains("-DskipTests=false"));
+        assertTrue(args.contains("-Dmaven.test.skip=false"));
+        assertFalse(args.contains("-DskipTests"));
+    }
+
+    @Test
+    void successfulMavenWithoutNativeReportsCannotPublishABundle() throws Exception {
+        write(fixture, "mvnw", "#!/bin/sh\nexit 0\n");
+        assertNotEquals(0, run());
+        String output = Files.readString(temporary.resolve("build.log"), StandardCharsets.UTF_8);
+        assertTrue(output.contains("Missing native test report"), output);
+        assertFalse(Files.exists(temporary.resolve("output/provenance.json")));
     }
 
     @ParameterizedTest

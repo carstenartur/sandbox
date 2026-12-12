@@ -9,7 +9,7 @@ Sandbox is an experimental Java modernization toolkit built on Eclipse JDT. Cont
 | Component | Current baseline |
 |---|---|
 | Java | 25 |
-| Eclipse target | Eclipse 2026-09 / Platform 4.41 |
+| Eclipse target | Eclipse 2026-12 / Platform 4.42 |
 | Build system | Maven Wrapper 3.3.4, Maven 3.9.16, Tycho 5.0.4 |
 | Default branch | `main` |
 

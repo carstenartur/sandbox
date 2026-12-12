@@ -30,67 +30,74 @@ class LtkRuntimePatchTest {
 
     @Test
     void acceptsNewQualifierWithIdenticalRuntimeContract() throws Exception {
-        Path stock = bundle("stock.jar", "3.16.0.v20260702-0744", null, null);
-        Path patch = bundle("patch.jar", "3.16.0.v20260912-1900", null, null);
-        assertEquals("3.16.0.v20260912-1900", LtkRuntimePatch.validateBundle(patch, stock));
+        Path stock = bundle("stock.jar", "3.17.0.v20261023-0643", null, null);
+        Path patch = bundle("patch.jar", "3.17.0.v20261212-2057", null, null);
+        assertEquals("3.17.0.v20261212-2057", LtkRuntimePatch.validateBundle(patch, stock));
     }
 
     @Test
     void rejectsAChangedDependencyInsteadOfCallingItCompatible() throws Exception {
-        Path stock = bundle("stock.jar", "3.16.0.v20260702-0744", null, null);
-        Path patch = bundle("patch.jar", "3.16.0.v20260912-1900", "Require-Bundle", "new.dependency");
+        Path stock = bundle("stock.jar", "3.17.0.v20261023-0643", null, null);
+        Path patch = bundle("patch.jar", "3.17.0.v20261212-2057", "Require-Bundle", "new.dependency");
         assertThrows(IOException.class, () -> LtkRuntimePatch.validateBundle(patch, stock));
     }
 
     @Test
     void rejectsMissingExports() throws Exception {
-        Path stock = bundle("stock.jar", "3.16.0.v20260702-0744", null, null);
-        Path patch = bundle("patch.jar", "3.16.0.v20260912-1900", "Export-Package", "other.package");
+        Path stock = bundle("stock.jar", "3.17.0.v20261023-0643", null, null);
+        Path patch = bundle("patch.jar", "3.17.0.v20261212-2057", "Export-Package", "other.package");
         assertThrows(IOException.class, () -> LtkRuntimePatch.validateBundle(patch, stock));
     }
 
     @Test
     void rejectsAnUnchangedOrOlderVersion() throws Exception {
-        Path stock = bundle("stock.jar", "3.16.0.v20260702-0744", null, null);
-        Path unchanged = bundle("same.jar", "3.16.0.v20260702-0744", null, null);
-        Path older = bundle("older.jar", "3.16.0.v20260101-0000", null, null);
+        Path stock = bundle("stock.jar", "3.17.0.v20261023-0643", null, null);
+        Path unchanged = bundle("same.jar", "3.17.0.v20261023-0643", null, null);
+        Path older = bundle("older.jar", "3.17.0.v20260101-0000", null, null);
         assertThrows(IOException.class, () -> LtkRuntimePatch.validateBundle(unchanged, stock));
         assertThrows(IOException.class, () -> LtkRuntimePatch.validateBundle(older, stock));
     }
 
     @Test
     void rejectsADifferentReleaseEvenWhenNumericallyNewer() throws Exception {
-        Path stock = bundle("stock.jar", "3.16.0.v20260702-0744", null, null);
-        Path patch = bundle("patch.jar", "3.17.0.v20260912-1900", null, null);
+        Path stock = bundle("stock.jar", "3.17.0.v20261023-0643", null, null);
+        Path patch = bundle("patch.jar", "3.18.0.v20261212-2057", null, null);
         assertThrows(IOException.class, () -> LtkRuntimePatch.validateBundle(patch, stock));
     }
 
     @Test
-    void rejectsAnUnqualifiedVersion() throws Exception {
-        Path stock = bundle("stock.jar", "3.16.0.v20260702-0744", null, null);
-        Path patch = bundle("patch.jar", "3.16.0.qualifier", null, null);
-        assertThrows(IOException.class, () -> LtkRuntimePatch.validateBundle(patch, stock));
-    }
-
-    @Test
-    void rejectsAnUnexpectedStockTarget() throws Exception {
-        Path stock = bundle("stock.jar", "3.15.0.v20260601-0000", null, null);
+    void rejectsThePreviousReleasePatch() throws Exception {
+        Path stock = bundle("stock.jar", "3.17.0.v20261023-0643", null, null);
         Path patch = bundle("patch.jar", "3.16.0.v20260912-1900", null, null);
         assertThrows(IOException.class, () -> LtkRuntimePatch.validateBundle(patch, stock));
     }
 
     @Test
-    void rejectsADifferentBundleIdentity() throws Exception {
+    void rejectsAnUnqualifiedVersion() throws Exception {
+        Path stock = bundle("stock.jar", "3.17.0.v20261023-0643", null, null);
+        Path patch = bundle("patch.jar", "3.17.0.qualifier", null, null);
+        assertThrows(IOException.class, () -> LtkRuntimePatch.validateBundle(patch, stock));
+    }
+
+    @Test
+    void rejectsAnUnexpectedStockTarget() throws Exception {
         Path stock = bundle("stock.jar", "3.16.0.v20260702-0744", null, null);
-        Path patch = bundle("patch.jar", "3.16.0.v20260912-1900", "Bundle-SymbolicName", "other.bundle;singleton:=true");
+        Path patch = bundle("patch.jar", "3.17.0.v20261212-2057", null, null);
+        assertThrows(IOException.class, () -> LtkRuntimePatch.validateBundle(patch, stock));
+    }
+
+    @Test
+    void rejectsADifferentBundleIdentity() throws Exception {
+        Path stock = bundle("stock.jar", "3.17.0.v20261023-0643", null, null);
+        Path patch = bundle("patch.jar", "3.17.0.v20261212-2057", "Bundle-SymbolicName", "other.bundle;singleton:=true");
         assertThrows(IOException.class, () -> LtkRuntimePatch.validateBundle(patch, stock));
     }
 
     @Test
     void rejectsMissingFileCountImplementation() throws Exception {
-        Path stock = bundle("stock.jar", "3.16.0.v20260702-0744", null, null);
+        Path stock = bundle("stock.jar", "3.17.0.v20261023-0643", null, null);
         Path patch = directory.resolve("empty.jar");
-        try (var out = new JarOutputStream(Files.newOutputStream(patch), manifest("3.16.0.v20260912-1900"))) {
+        try (var out = new JarOutputStream(Files.newOutputStream(patch), manifest("3.17.0.v20261212-2057"))) {
             out.putNextEntry(new JarEntry("unrelated.txt"));
             out.write(1);
         }
@@ -119,7 +126,7 @@ class LtkRuntimePatchTest {
         headers.putValue("Bundle-Version", version);
         headers.putValue("Require-Bundle", "org.eclipse.core.runtime;bundle-version=\"[3.29.0,4.0.0)\"");
         headers.putValue("Export-Package", "org.eclipse.ltk.core.refactoring");
-        headers.putValue("Bundle-RequiredExecutionEnvironment", "JavaSE-17");
+        headers.putValue("Bundle-RequiredExecutionEnvironment", "JavaSE-25");
         return manifest;
     }
 }

@@ -181,7 +181,7 @@ class OomphTargetBootstrapTest {
         Element eclipseRelease = null;
         for (int index = 0; index < repositories.getLength(); index++) {
             Element repository = (Element) repositories.item(index);
-            if ("https://download.eclipse.org/releases/2026-09/"
+            if ("https://download.eclipse.org/releases/2026-12/"
                     .equals(repository.getAttribute("location"))) {
                 assertNull(eclipseRelease, "Only one pinned Eclipse release target location is expected");
                 eclipseRelease = (Element) repository.getParentNode();

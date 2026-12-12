@@ -44,10 +44,10 @@ import org.w3c.dom.Element;
 final class LtkRuntimePatch {
     static final String BUNDLE = "org.eclipse.ltk.core.refactoring";
     static final String CLASS = "org/eclipse/ltk/core/refactoring/CompositeChange.class";
-    static final String STOCK_VERSION = "3.16.0.v20260702-0744";
+    static final String STOCK_VERSION = "3.17.0.v20261023-0643";
     static final String FEATURE = "sandbox_patched_ltk_feature";
     static final String TARGET_FEATURE = "org.eclipse.platform";
-    static final String TARGET_VERSION = "4.41.0.v20260828-1142";
+    static final String TARGET_VERSION = "4.42.0.v20261125-2300";
     private static final List<String> CONTRACT_HEADERS = List.of("Bundle-SymbolicName",
             "Bundle-RequiredExecutionEnvironment", "Require-Bundle", "Import-Package", "Export-Package",
             "Bundle-ClassPath", "Bundle-Activator", "Fragment-Host", "Bundle-ActivationPolicy");
@@ -61,8 +61,8 @@ final class LtkRuntimePatch {
         require(STOCK_VERSION.equals(original.getValue("Bundle-Version")), "Unexpected stock LTK version");
         require(BUNDLE.equals(symbolicName(original)), "Unexpected stock bundle identity");
         String version = replacement.getValue("Bundle-Version");
-        require(version != null && version.matches("3\\.16\\.0\\.v[0-9]{8}-[0-9]{4}"),
-                "Replacement is not a qualified Eclipse 4.41 LTK bundle: " + version);
+        require(version != null && version.matches("3\\.17\\.0\\.v[0-9]{8}-[0-9]{4}"),
+                "Replacement is not a qualified Eclipse 4.42 LTK bundle: " + version);
         require(version.compareTo(STOCK_VERSION) > 0, "Replacement must be newer than stock");
         for (String header : CONTRACT_HEADERS) {
             require(normalize(original.getValue(header)).equals(normalize(replacement.getValue(header))),
@@ -91,8 +91,8 @@ final class LtkRuntimePatch {
     }
 
     static String featureVersion(String bundleVersion) throws IOException {
-        require(bundleVersion.matches("3\\.16\\.0\\.v[0-9]{8}-[0-9]{4}"), "Invalid bundle version");
-        return "1.0.0." + bundleVersion.substring("3.16.0.".length());
+        require(bundleVersion.matches("3\\.17\\.0\\.v[0-9]{8}-[0-9]{4}"), "Invalid bundle version");
+        return "1.0.0." + bundleVersion.substring("3.17.0.".length());
     }
 
     static Path prepareFeature(Path source, Path patch, String version) throws IOException {
@@ -202,8 +202,8 @@ final class LtkRuntimePatch {
                 "Target already contains an LTK patch");
         require("1".equals(value(document, "count(/target/locations)")), "Invalid target locations");
         require("1".equals(value(document,
-                "count(/target/locations/location/repository[@location='https://download.eclipse.org/releases/2026-09/'])")),
-                "The LTK patch requires the Eclipse 2026-09 target");
+                "count(/target/locations/location/repository[@location='https://download.eclipse.org/releases/2026-12/'])")),
+                "The LTK patch requires the Eclipse 2026-12 target");
         Element location = document.createElement("location");
         for (var attribute : Map.of("includeAllPlatforms", "false", "includeConfigurePhase", "true",
                 "includeMode", "planner", "includeSource", "true", "type", "InstallableUnit").entrySet()) {

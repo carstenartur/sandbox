@@ -1,6 +1,6 @@
 # Oomph maintenance
 
-Baseline: Eclipse 2026-09 / Platform 4.41, Java 25 and Tycho 5.0.4.
+Baseline: Eclipse 2026-12 / Platform 4.42, Java 25 and Tycho 5.0.4.
 
 ## Required for setup changes
 

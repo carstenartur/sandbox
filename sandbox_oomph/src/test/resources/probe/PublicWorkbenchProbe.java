@@ -110,7 +110,7 @@ public final class PublicWorkbenchProbe implements IStartup {
                     && publicEntry.equals(chosen.getFirst().eResource().getURI().toString()),
                     "Unexpected stream in installed workspace: "+chosen);
             var pv=installationModel.getProductVersion();
-            require(pv!=null && !pv.eIsProxy() && pv.getLabel().contains("2026-09"),"Wrong installed EPP product model: "+pv);
+            require(pv!=null && !pv.eIsProxy() && pv.getLabel().contains("2026-12"),"Wrong installed EPP product model: "+pv);
             Files.writeString(evidence.resolve(phase+"-identity.txt"),launcher+"\n"+pv.eResource().getURI()+" "+pv.getLabel()
                     +"\n"+chosen.getFirst().eResource().getURI()+" "+chosen.getFirst().getName()+"\n");
             if ("restart".equals(phase)) {

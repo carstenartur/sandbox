@@ -14,14 +14,14 @@ Sandbox uses the Eclipse cleanup lifecycle rather than introducing a second refa
 
 The Sandbox cleanup bundles remain compatible with stock Eclipse. Their optional multi-file bridges use JDT model objects and JDK collection types and are discovered reflectively, so an unpatched `org.eclipse.jdt.ui` host can still load the bundles.
 
-Candidate-level atomic preview selection is an **optional host capability**, not a stock-Eclipse promise. The dedicated patched-product QA path currently pins:
+The ordinary Sandbox runtime is Eclipse 2026-12 / Platform 4.42. Candidate-level atomic preview selection is an **optional host capability**, not a stock-Eclipse promise. The dedicated patched-product QA path retains these immutable source coordinates, which require separate qualification against the current target:
 
 ```text
 repository: https://github.com/carstenartur/eclipse.jdt.ui.git
-commit: 3ad88260994f8410e2c2e055d2eafc26b9ff689b
-expected parent: 54bd63e6453a7eb5db0bfc1d60f17e9568095619
-bundle: org.eclipse.jdt.ui 3.39.0.*
-runtime: Eclipse 2026-09 / Platform 4.41
+commit: a8e3cdd24b17530058a0c3785412c5f1023b6a22
+expected parent: 8494eae205031a837f182340942b7bdf1367ec51
+bundle: org.eclipse.jdt.ui 3.40.0.*
+runtime: Eclipse 2026-12 / Platform 4.42
 ```
 
 The ordinary Sandbox target and ordinary Help screenshot workflow deliberately remain on stock Eclipse. A separate read-only workflow builds the exact replacement bundle, verifies its compatibility with the stock target, publishes a local feature patch, installs it into the test target, and runs the real Workbench scenarios. Documentation and screenshots must identify this boundary instead of implying that every Eclipse installation enforces atomic candidates.

@@ -23,16 +23,16 @@ import org.xml.sax.SAXParseException;
 
 /** Negative provenance/target checks: incomplete evidence never authorizes a patch. */
 class LtkRuntimeMetadataTest {
-    private static final String VERSION = "3.16.0.v20260912-1900";
+    private static final String VERSION = "3.17.0.v20261212-2057";
     @TempDir
     Path directory;
 
     @Test
     void addsOneExactlyVersionedLocalPatchWithoutRemovingExistingTargetUnits() throws Exception {
-        Path target = target("2026-09");
+        Path target = target("2026-12");
         LtkRuntimePatch.addToTarget(target, directory.resolve("repository"), VERSION);
         var xml = LtkRuntimePatch.xml(Files.readAllBytes(target));
-        assertEquals("1.0.0.v20260912-1900", LtkRuntimePatch.value(xml,
+        assertEquals("1.0.0.v20261212-2057", LtkRuntimePatch.value(xml,
                 "//unit[@id='sandbox_patched_ltk_feature.feature.group']/@version"));
         assertEquals("1", LtkRuntimePatch.value(xml, "count(//unit[@id='existing'])"));
         assertEquals("1", LtkRuntimePatch.value(xml, "count(//unit[@id='sandbox_patched_jdt_ui_feature.feature.group'])"));
@@ -40,7 +40,7 @@ class LtkRuntimeMetadataTest {
 
     @Test
     void rejectsADifferentTargetRelease() throws Exception {
-        Path target = target("2026-06");
+        Path target = target("2026-09");
         String original = Files.readString(target);
         assertThrows(IOException.class, () -> LtkRuntimePatch.addToTarget(target, directory, VERSION));
         assertEquals(original, Files.readString(target));
@@ -48,7 +48,7 @@ class LtkRuntimeMetadataTest {
 
     @Test
     void rejectsDuplicatePatchInsertionWithoutChangingTarget() throws Exception {
-        Path target = target("2026-09");
+        Path target = target("2026-12");
         LtkRuntimePatch.addToTarget(target, directory, VERSION);
         String original = Files.readString(target);
         assertThrows(IOException.class, () -> LtkRuntimePatch.addToTarget(target, directory, VERSION));
