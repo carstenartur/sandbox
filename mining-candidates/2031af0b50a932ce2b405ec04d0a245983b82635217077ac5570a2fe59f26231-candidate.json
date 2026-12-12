@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "AFTER_PARSE",
     "message": "Java compile error at line 6: The method getPackageText() of type NewPackageWizardPage must override or implement a supertype method",
-    "verifiedAt": "2026-12-11T02:18:56.061830447Z",
+    "verifiedAt": "2026-12-12T02:17:22.987389223Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

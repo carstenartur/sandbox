@@ -20,7 +20,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 5: The import org.eclipse.jdt.internal.ui cannot be resolved",
-    "verifiedAt": "2026-12-11T02:18:57.329549609Z",
+    "verifiedAt": "2026-12-12T02:17:23.912304357Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
