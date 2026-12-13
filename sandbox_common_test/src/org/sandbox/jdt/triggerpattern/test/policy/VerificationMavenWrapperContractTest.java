@@ -326,6 +326,54 @@ class VerificationMavenWrapperContractTest {
     }
 
     @Test
+    void qualityFirstConsumersUseTheCoverageFingerprintWithoutOverlayingHits() throws IOException {
+        String action = repositoryFile(".github/actions/cache-maven-verification/action.yml");
+        String producerKey = repositoryCache(workflow("coverage.yml")).lines().map(String::strip)
+                .filter(line -> line.startsWith("key: ")).findFirst().orElseThrow()
+                .replace("${{ github.job }}", "coverage");
+        Consumer<String> verify = candidate -> {
+            assertSeparatedCacheFallbacks(candidate, "consumer");
+            assertTrue(step(candidate, "Restore the verified Linux quality Maven repository").contains(producerKey),
+                    "The optional first lookup must use the actual qualified coverage fingerprint");
+        };
+        verify.accept(action);
+        String quality = step(action, "Restore the verified Linux quality Maven repository");
+        String build = step(action, "Restore the verified Linux Maven repository");
+        String partial = step(action, "Restore partial Maven dependencies only on a complete-cache miss");
+        String qualityMiss = " && steps.quality_maven_cache.outputs.cache-matched-key == ''";
+        String prefix = "maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-";
+        for (String changed : new String[] {
+                action.replace("default: 'false'", "default: 'true'"),
+                action.replace(quality, quality.replace("inputs.prefer-quality-cache == 'true'", "true")),
+                action.replace(quality, quality.replace(".github/workflows/coverage.yml", ".github/workflows/maven.yml")),
+                action.replace(quality, quality.replace("restore-keys: " + prefix + "quality-coverage-",
+                        "restore-keys: |\n          " + prefix + "quality-coverage-\n          " + prefix + "build-")),
+                action.replace(build, build.replace(qualityMiss, "")),
+                action.replace(partial, partial.replace(qualityMiss, "")),
+                action.replace("steps.quality_maven_cache.outputs.cache-matched-key == ''",
+                        "steps.quality_maven_cache.outputs.cache-hit != 'true'"),
+                action.replace(build, "").replace(quality, build + quality) }) {
+            assertThrows(AssertionError.class, () -> verify.accept(changed));
+        }
+    }
+
+    @Test
+    void distributionEnablesQualityPriorityOnlyOnLinux() throws IOException {
+        String source = workflow("distribution-smoke.yml");
+        Consumer<String> verify = candidate -> {
+            String restore = Stream.of(candidate.split("(?m)(?=^[ ]*- (?:name|uses): )"))
+                    .filter(block -> block.contains("uses: ./.github/actions/cache-maven-verification"))
+                    .findFirst().orElseThrow();
+            assertTrue(restore.lines().map(String::strip)
+                    .anyMatch("prefer-quality-cache: ${{ runner.os == 'Linux' }}"::equals));
+            assertTrue(candidate.indexOf(restore) < candidate.indexOf(step(candidate, "Provision the pinned mathematics SDK")));
+        };
+        verify.accept(source);
+        assertThrows(AssertionError.class, () -> verify.accept(source.replace("prefer-quality-cache:", "unused-input:")));
+        assertThrows(AssertionError.class, () -> verify.accept(source.replace("runner.os == 'Linux'", "runner.os == 'Windows'")));
+    }
+
+    @Test
     void completeArchivesAreNotShadowedByBranchLocalScannerFallbacks() throws IOException {
         String maven = workflow("maven.yml");
         String action = repositoryFile(".github/actions/cache-maven-verification/action.yml");
@@ -412,7 +460,7 @@ class VerificationMavenWrapperContractTest {
             case "codeql", "codacy" -> "steps.maven_cache.outputs.cache-matched-key == '' && ";
             default -> "";
         };
-        String buildMiss = "";
+        String additionalMiss = "";
         if (consumer.equals("coverage") || consumer.equals("oomph")) {
             assertFalse(resolved.contains(prefix + "build-"),
                     "A PR build archive must not shadow coverage archives on main");
@@ -428,11 +476,14 @@ class VerificationMavenWrapperContractTest {
             assertCompleteArchivePrefixes(build);
             assertTrue(scope.indexOf(complete) < scope.indexOf(build));
             assertTrue(scope.indexOf(build) < scope.indexOf(fallback));
-            buildMiss = " && steps.build_maven_cache.outputs.cache-matched-key == ''";
+            additionalMiss = " && steps.build_maven_cache.outputs.cache-matched-key == ''";
         } else {
             assertTrue(resolved.contains(prefix + "build-"));
+            if (consumer.equals("consumer")) {
+                additionalMiss = " && steps.quality_maven_cache.outputs.cache-matched-key == ''";
+            }
         }
-        assertEquals("if: " + prerequisite + "steps.complete_maven_cache.outputs.cache-matched-key == ''" + buildMiss,
+        assertEquals("if: " + prerequisite + "steps.complete_maven_cache.outputs.cache-matched-key == ''" + additionalMiss,
                 condition(fallback),
                 "A complete prefix match is usable even though cache-hit is false");
         assertTrue(scope.indexOf(complete) < scope.indexOf(fallback));
@@ -442,7 +493,24 @@ class VerificationMavenWrapperContractTest {
         assertFalse(fallback.contains("-build-"));
         assertFalse(fallback.contains("-quality-coverage-"));
         if (consumer.equals("consumer")) {
-            assertEquals(complete, repositoryCache(scope), "The first repository restore must search complete archives");
+            var input = Pattern.compile("(?m)^  prefer-quality-cache:\\R((?: {4}.+\\R)+)").matcher(scope);
+            assertTrue(input.find(), "Quality priority must be an optional action input");
+            assertTrue(input.group(1).contains("default: 'false'"), "Existing consumers retain their default lookup order");
+            assertFalse(input.group(1).contains("required: true"));
+            String quality = step(scope, "Restore the verified Linux quality Maven repository");
+            assertEquals("if: runner.os == 'Linux' && inputs.prefer-quality-cache == 'true'", condition(quality));
+            assertTrue(quality.contains("id: quality_maven_cache"));
+            assertTrue(quality.contains("uses: actions/cache/restore@v6"));
+            assertTrue(quality.contains("path: ~/.m2/repository"));
+            assertTrue(quality.contains("restore-keys: " + prefix + "quality-coverage-"));
+            assertFalse(quality.contains(prefix + "build-"));
+            assertFalse(quality.contains(prefix + "oomph-"));
+            assertEquals("if: runner.os == 'Linux' && steps.quality_maven_cache.outputs.cache-matched-key == ''",
+                    condition(complete), "A quality prefix hit must prevent a build overlay");
+            assertEquals(quality, repositoryCache(scope), "Only the optional quality lookup may precede the build lookup");
+            assertEquals(3, scope.lines().filter(line -> line.strip().equals("path: ~/.m2/repository")).count(),
+                    "No additional Linux repository restore may overwrite a complete archive");
+            assertTrue(scope.indexOf(quality) < scope.indexOf(complete));
             assertFalse(scope.contains("uses: actions/cache/save@"), "Read-only consumers must not save restored archives");
         } else {
             assertTrue(scope.indexOf(fallback) < scope.indexOf(step(scope, "Provision the pinned mathematics SDK")),

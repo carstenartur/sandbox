@@ -73,6 +73,8 @@ jobs:
           java-version: '25.0.5+8'
 
       - uses: ./.github/actions/cache-maven-verification
+        with:
+          prefer-quality-cache: ${{ runner.os == 'Linux' }}
 
       - name: Provision the pinned mathematics SDK
         uses: ./.github/actions/provision-regelsuche
