@@ -139,6 +139,10 @@ final class MixedSupportImport implements AutoCloseable {
 				try { recover(expected, replacement, failure); }
 				catch (IOException | CoreException recovery) { failure.addSuppressed(recovery); }
 				throw failure;
+			} finally {
+				// Other workspace operations can defer POST_CHANGE beyond this write.
+				// Publish the manifest before waiting for the PDE classpath job.
+				file.getWorkspace().checkpoint(false);
 			}
 		}, rule, IWorkspace.AVOID_UPDATE, null);
 	}
