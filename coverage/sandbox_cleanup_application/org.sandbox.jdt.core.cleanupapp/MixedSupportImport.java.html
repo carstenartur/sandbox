@@ -139,74 +139,78 @@ final class MixedSupportImport implements AutoCloseable {
 <span class="fc" id="L139">				try { recover(expected, replacement, failure); }</span>
 <span class="nc" id="L140">				catch (IOException | CoreException recovery) { failure.addSuppressed(recovery); }</span>
 <span class="fc" id="L141">				throw failure;</span>
+			} finally {
+				// Other workspace operations can defer POST_CHANGE beyond this write.
+				// Publish the manifest before waiting for the PDE classpath job.
+<span class="fc" id="L145">				file.getWorkspace().checkpoint(false);</span>
 			}
-<span class="fc" id="L143">		}, rule, IWorkspace.AVOID_UPDATE, null);</span>
-<span class="fc" id="L144">	}</span>
+<span class="fc" id="L147">		}, rule, IWorkspace.AVOID_UPDATE, null);</span>
+<span class="fc" id="L148">	}</span>
 
 	private void recover(byte[] expected, byte[] replacement, CoreException failure) throws IOException, CoreException {
-<span class="fc" id="L147">		var file= descriptor.file();</span>
-<span class="fc" id="L148">		file.refreshLocal(IResource.DEPTH_ZERO, null);</span>
-<span class="fc" id="L149">		byte[] current= Files.readAllBytes(descriptor.path());</span>
+<span class="fc" id="L151">		var file= descriptor.file();</span>
+<span class="fc" id="L152">		file.refreshLocal(IResource.DEPTH_ZERO, null);</span>
+<span class="fc" id="L153">		byte[] current= Files.readAllBytes(descriptor.path());</span>
 		// A failed stream write can leave the old bytes or a prefix of its output.
 		// An out-of-sync rejection precedes the write, so it cannot own such a prefix.
-<span class="fc bfc" id="L152" title="All 2 branches covered.">		boolean wrotePrefix= failure.getStatus().getCode() != IResourceStatus.OUT_OF_SYNC_LOCAL</span>
-<span class="fc bfc" id="L153" title="All 2 branches covered.">				&amp;&amp; current.length &lt;= replacement.length</span>
-<span class="fc bfc" id="L154" title="All 2 branches covered.">				&amp;&amp; Arrays.equals(current, 0, current.length, replacement, 0, current.length);</span>
-<span class="fc bfc" id="L155" title="All 6 branches covered.">		if (!Arrays.equals(current, descriptor.before()) &amp;&amp; (Arrays.equals(current, expected) || wrotePrefix)) {</span>
-<span class="fc" id="L156">			file.setContents(new ByteArrayInputStream(descriptor.before()), IResource.NONE, null);</span>
+<span class="fc bfc" id="L156" title="All 2 branches covered.">		boolean wrotePrefix= failure.getStatus().getCode() != IResourceStatus.OUT_OF_SYNC_LOCAL</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">				&amp;&amp; current.length &lt;= replacement.length</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">				&amp;&amp; Arrays.equals(current, 0, current.length, replacement, 0, current.length);</span>
+<span class="fc bfc" id="L159" title="All 6 branches covered.">		if (!Arrays.equals(current, descriptor.before()) &amp;&amp; (Arrays.equals(current, expected) || wrotePrefix)) {</span>
+<span class="fc" id="L160">			file.setContents(new ByteArrayInputStream(descriptor.before()), IResource.NONE, null);</span>
 		}
-<span class="fc" id="L158">	}</span>
+<span class="fc" id="L162">	}</span>
 
 	@Override public void close() throws CoreException {
-<span class="fc bfc" id="L161" title="All 2 branches covered.">		if (Arrays.equals(staged, descriptor.before())) return;</span>
-<span class="fc" id="L162">		write(staged, descriptor.before());</span>
-<span class="fc" id="L163">		Target.awaitClasspath(monitor);</span>
-<span class="fc" id="L164">	}</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">		if (Arrays.equals(staged, descriptor.before())) return;</span>
+<span class="fc" id="L166">		write(staged, descriptor.before());</span>
+<span class="fc" id="L167">		Target.awaitClasspath(monitor);</span>
+<span class="fc" id="L168">	}</span>
 
 	/** Keep PDE optional for non-PDE installations of the application. */
 	private static final class Target {
 		static Exporters exporters(IJavaProject java) throws JavaModelException {
-<span class="fc" id="L169">			var model= PluginRegistry.findModel(java.getProject());</span>
-<span class="fc" id="L170">			var entry= PluginRegistry.findEntry(MigrationSupportProvider.BUNDLE);</span>
-<span class="pc bpc" id="L171" title="3 of 6 branches missed.">			if (model == null || model.getBundleDescription() == null || entry == null) return null;</span>
-<span class="fc" id="L172">			var existing= MigrationSupportProvider.binaryLocation(java, MigrationSupportProvider.FACTORY);</span>
-<span class="pc bpc" id="L173" title="2 of 4 branches missed.">			var providers= Arrays.stream(entry.getActiveModels()).filter(target -&gt; target.isEnabled() &amp;&amp; target.getInstallLocation() != null</span>
-<span class="fc bfc" id="L174" title="All 2 branches covered.">					&amp;&amp; MigrationSupportProvider.compatible(Path.of(target.getInstallLocation()))).toList();</span>
-<span class="fc" id="L175">			var support= providers.stream().filter(target -&gt; Path.of(target.getInstallLocation()).equals(existing)).findFirst()</span>
-<span class="pc" id="L176">					.or(() -&gt; providers.stream().max(Comparator.comparing(target -&gt; target.getBundleDescription().getVersion())));</span>
-<span class="fc" id="L177">			return new Exporters(api(java), support.map(target -&gt; new Exporter(MigrationSupportProvider.BUNDLE,</span>
-<span class="fc" id="L178">					target.getBundleDescription().getVersion().toString())).orElse(null));</span>
+<span class="fc" id="L173">			var model= PluginRegistry.findModel(java.getProject());</span>
+<span class="fc" id="L174">			var entry= PluginRegistry.findEntry(MigrationSupportProvider.BUNDLE);</span>
+<span class="pc bpc" id="L175" title="3 of 6 branches missed.">			if (model == null || model.getBundleDescription() == null || entry == null) return null;</span>
+<span class="fc" id="L176">			var existing= MigrationSupportProvider.binaryLocation(java, MigrationSupportProvider.FACTORY);</span>
+<span class="pc bpc" id="L177" title="2 of 4 branches missed.">			var providers= Arrays.stream(entry.getActiveModels()).filter(target -&gt; target.isEnabled() &amp;&amp; target.getInstallLocation() != null</span>
+<span class="fc bfc" id="L178" title="All 2 branches covered.">					&amp;&amp; MigrationSupportProvider.compatible(Path.of(target.getInstallLocation()))).toList();</span>
+<span class="fc" id="L179">			var support= providers.stream().filter(target -&gt; Path.of(target.getInstallLocation()).equals(existing)).findFirst()</span>
+<span class="pc" id="L180">					.or(() -&gt; providers.stream().max(Comparator.comparing(target -&gt; target.getBundleDescription().getVersion())));</span>
+<span class="fc" id="L181">			return new Exporters(api(java), support.map(target -&gt; new Exporter(MigrationSupportProvider.BUNDLE,</span>
+<span class="fc" id="L182">					target.getBundleDescription().getVersion().toString())).orElse(null));</span>
 		}
 
 		static Api api(IJavaProject java) throws JavaModelException {
-<span class="fc" id="L182">			return provider(java, List.of(&quot;org.junit.jupiter.api.Test&quot;, &quot;org.junit.jupiter.api.extension.Extension&quot;)); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L186">			return provider(java, List.of(&quot;org.junit.jupiter.api.Test&quot;, &quot;org.junit.jupiter.api.extension.Extension&quot;)); //$NON-NLS-1$ //$NON-NLS-2$</span>
 		}
 
 		static Api provider(IJavaProject java, List&lt;String&gt; types) throws JavaModelException {
-<span class="pc bpc" id="L186" title="1 of 2 branches missed.">			for (String type : types) {</span>
-<span class="fc" id="L187">				var binary= MigrationSupportProvider.binaryLocation(java, type);</span>
-<span class="pc bpc" id="L188" title="1 of 2 branches missed.">				if (binary == null) continue;</span>
-<span class="fc" id="L189">				String pkg= type.substring(0, type.lastIndexOf('.'));</span>
-<span class="pc bpc" id="L190" title="1 of 2 branches missed.">				for (var target : PluginRegistry.getActiveModels()) {</span>
-<span class="pc bpc" id="L191" title="2 of 4 branches missed.">					if (target.getInstallLocation() == null || !binary.equals(Path.of(target.getInstallLocation()))) continue;</span>
-<span class="fc" id="L192">					var supplier= target.getBundleDescription();</span>
-<span class="pc bpc" id="L193" title="2 of 4 branches missed.">					if (supplier != null &amp;&amp; Arrays.stream(supplier.getExportPackages()).anyMatch(cap -&gt; pkg.equals(cap.getName()))) {</span>
-<span class="fc" id="L194">						return new Api(new Exporter(supplier.getSymbolicName(), supplier.getVersion().toString()),</span>
-<span class="fc" id="L195">								Arrays.stream(supplier.getExportPackages()).map(cap -&gt; cap.getName()).toList());</span>
+<span class="pc bpc" id="L190" title="1 of 2 branches missed.">			for (String type : types) {</span>
+<span class="fc" id="L191">				var binary= MigrationSupportProvider.binaryLocation(java, type);</span>
+<span class="pc bpc" id="L192" title="1 of 2 branches missed.">				if (binary == null) continue;</span>
+<span class="fc" id="L193">				String pkg= type.substring(0, type.lastIndexOf('.'));</span>
+<span class="pc bpc" id="L194" title="1 of 2 branches missed.">				for (var target : PluginRegistry.getActiveModels()) {</span>
+<span class="pc bpc" id="L195" title="2 of 4 branches missed.">					if (target.getInstallLocation() == null || !binary.equals(Path.of(target.getInstallLocation()))) continue;</span>
+<span class="fc" id="L196">					var supplier= target.getBundleDescription();</span>
+<span class="pc bpc" id="L197" title="2 of 4 branches missed.">					if (supplier != null &amp;&amp; Arrays.stream(supplier.getExportPackages()).anyMatch(cap -&gt; pkg.equals(cap.getName()))) {</span>
+<span class="fc" id="L198">						return new Api(new Exporter(supplier.getSymbolicName(), supplier.getVersion().toString()),</span>
+<span class="fc" id="L199">								Arrays.stream(supplier.getExportPackages()).map(cap -&gt; cap.getName()).toList());</span>
 					}
 				}
 			}
-<span class="nc" id="L199">			return null;</span>
+<span class="nc" id="L203">			return null;</span>
 		}
 
 		static void awaitClasspath(IProgressMonitor monitor) {
 			try {
-<span class="fc" id="L204">				Job.getJobManager().join(ClasspathComputer.class, monitor);</span>
-<span class="pc" id="L205">			} catch (InterruptedException e) {</span>
-<span class="nc" id="L206">				Thread.currentThread().interrupt();</span>
-<span class="nc" id="L207">				throw new OperationCanceledException();</span>
+<span class="fc" id="L208">				Job.getJobManager().join(ClasspathComputer.class, monitor);</span>
+<span class="pc" id="L209">			} catch (InterruptedException e) {</span>
+<span class="nc" id="L210">				Thread.currentThread().interrupt();</span>
+<span class="nc" id="L211">				throw new OperationCanceledException();</span>
 			}
-<span class="fc" id="L209">		}</span>
+<span class="fc" id="L213">		}</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
