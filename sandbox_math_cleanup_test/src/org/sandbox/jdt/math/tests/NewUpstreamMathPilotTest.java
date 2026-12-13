@@ -19,6 +19,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Properties;
 import java.util.SplittableRandom;
 import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
@@ -136,7 +137,8 @@ class NewUpstreamMathPilotTest {
     void jcodecIntDctIsAnExplicitJava8PilotNotAJava6CompatibilityClaim() throws Exception {
         // Upstream declares Java 6; never silently claim that this adapter supports that target.
         assertThrows(IllegalArgumentException.class, () -> MathCleanUpOptions.defaults(6));
-        Pilot pilot = analyze("jcodec", IDCT, "org.jcodec:jcodec:0.2.3", 6);
+        Pilot pilot = analyze("jcodec", IDCT,
+                jcodecCoordinates(System.getProperty("sandbox.math.jcodec.coordinates")), 6);
         try (var before = loader(pilot.originalClasses(), pilot.binary());
                 var after = loader(pilot.generatedClasses(), pilot.binary())) {
             Class<?> oldType = before.loadClass(className(IDCT)), newType = after.loadClass(className(IDCT));
@@ -164,6 +166,35 @@ class NewUpstreamMathPilotTest {
             finish(pilot, Map.of("decodedBlocks", blocks,
                     "scope", "Complete IntDCT class under an explicit Java 8 test target; not Java 6 qualification, a codec-wide test or a timing measurement"));
         }
+    }
+
+    @Test
+    void jcodecEvidenceCoordinatesMatchBothCopiedArtifacts() throws Exception {
+        jcodecCoordinates(System.getProperty("sandbox.math.jcodec.coordinates"));
+    }
+
+    @Test
+    void jcodecEvidenceRejectsTheStaleVersionCoordinates() {
+        var failure = assertThrows(AssertionError.class, () -> jcodecCoordinates("org.jcodec:jcodec:0.2.3"));
+        assertTrue(failure.getMessage().contains("JCodec evidence must identify the copied binary archive"),
+                failure.getMessage());
+    }
+
+    private static String jcodecCoordinates(String coordinates) throws Exception {
+        assertNotNull(coordinates, "Run the existing Maven module: sandbox.math.jcodec.coordinates");
+        for (String classifier : List.of("binary", "sources")) {
+            Path archive = configured("sandbox.math.jcodec." + classifier);
+            try (var jar = new JarFile(archive.toFile())) {
+                var entry = jar.getJarEntry("META-INF/maven/org.jcodec/jcodec/pom.properties");
+                assertNotNull(entry, "Missing JCodec Maven identity: " + archive);
+                var identity = new Properties();
+                try (var input = jar.getInputStream(entry)) { identity.load(input); }
+                assertEquals(coordinates, identity.getProperty("groupId") + ":"
+                        + identity.getProperty("artifactId") + ":" + identity.getProperty("version"),
+                        "JCodec evidence must identify the copied " + classifier + " archive");
+            }
+        }
+        return coordinates;
     }
 
     private Pilot analyze(String id, String entry, String coordinates, int upstreamJava) throws Exception {

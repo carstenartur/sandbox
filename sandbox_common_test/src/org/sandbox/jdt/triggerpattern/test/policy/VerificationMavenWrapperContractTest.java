@@ -322,6 +322,22 @@ class VerificationMavenWrapperContractTest {
                 "Consumers that do not provision the SDK must also clear markers after all restores");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = { "maven.yml", "coverage.yml" })
+    void mainCacheProducersAreNotCancelledByLaterPushes(String file) throws IOException {
+        var matcher = Pattern.compile("(?m)^concurrency:\\R((?:[ \\t].*\\R|\\R)*)").matcher(workflow(file));
+        assertTrue(matcher.find(), "The cache producer must retain workflow-level serialization");
+        String concurrency = matcher.group(1);
+        String group = file.equals("maven.yml") ? "${{ github.workflow }}-${{ github.ref }}"
+                : "verified-quality-${{ github.ref }}";
+        assertTrue(concurrency.lines().anyMatch(line -> line.strip().equals("group: " + group)),
+                "Keep the existing workflow/ref group instead of running main producers in parallel");
+        assertTrue(concurrency.lines().anyMatch(line -> line.strip()
+                .equals("cancel-in-progress: ${{ github.event_name == 'pull_request' }}")),
+                "Only superseded pull-request runs may cancel an active cache producer");
+        assertFalse(concurrency.contains("queue: max"), "Only the latest pending revision needs to follow the active producer");
+    }
+
     @Test
     void completeRepositoryKeysAreSavedOnlyAfterTheirVerification() throws IOException {
         String build = job(workflow("maven.yml"), "build");
