@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<?artifactRepository version='1.1.0'?>
+<repository name='Sandbox empty native restart fixture artifacts'
+    type='org.eclipse.equinox.p2.artifact.repository.simpleRepository' version='1'>
+  <mappings size='0'/>
+  <artifacts size='0'/>
+</repository>

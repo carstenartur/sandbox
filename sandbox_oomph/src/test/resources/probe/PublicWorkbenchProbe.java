@@ -6,9 +6,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.eclipse.core.resources.IMarker;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.ResourcesPlugin;
@@ -16,10 +18,12 @@ import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.jobs.Job;
+import org.eclipse.equinox.p2.query.QueryUtil;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.launching.JavaRuntime;
 import org.eclipse.oomph.setup.Installation;
 import org.eclipse.oomph.setup.Workspace;
+import org.eclipse.oomph.p2.core.P2Util;
 import org.eclipse.oomph.setup.internal.core.SetupContext;
 import org.eclipse.oomph.setup.internal.core.util.SetupCoreUtil;
 import org.eclipse.pde.core.target.ITargetPlatformService;
@@ -40,6 +44,8 @@ import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeItem;
 import org.eclipse.ui.IPageLayout;
 import org.eclipse.ui.IStartup;
+import org.eclipse.ui.IWorkbench;
+import org.eclipse.ui.IWorkbenchListener;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.handlers.IHandlerService;
 import org.osgi.framework.FrameworkUtil;
@@ -49,6 +55,7 @@ public final class PublicWorkbenchProbe implements IStartup {
     private final Path evidence = Path.of(System.getProperty("sandbox.public.evidence"));
     private final String phase = System.getProperty("sandbox.public.phase");
     private final String expected = System.getProperty("sandbox.public.commit");
+    private final String fixture = System.getProperty("sandbox.public.p2.fixture", "");
     private final Display display = PlatformUI.getWorkbench().getDisplay();
 
     @Override public void earlyStartup() {
@@ -66,9 +73,16 @@ public final class PublicWorkbenchProbe implements IStartup {
             require(runningJdk.equals(Path.of(System.getProperty("sandbox.public.jdk")).toRealPath())
                     && Files.isExecutable(runningJdk.resolve("bin/javac")), "The Java IDE is not running the selected full JDK: " + runningJdk);
             var root = ResourcesPlugin.getWorkspace().getRoot();
+            var launcher=Path.of(System.getProperty("eclipse.launcher")).toRealPath();
+            var expectedLauncher=Path.of(System.getProperty("sandbox.public.launcher")).toRealPath();
+            require(launcher.equals(expectedLauncher),"Wrong installed Eclipse executable: "+launcher);
+            Path workspace = root.getLocation().toFile().toPath().toRealPath();
+            boolean resumeManual = PublicP2Restart.resume(evidence, phase, expected, launcher, workspace);
             boolean fresh = "fresh".equals(phase);
             var sdkLaunch = root.getProject("sandbox_target").getFile("Regelsuche-SDK.launch");
-            if (fresh || sdkLaunch.exists()) {
+            // Fresh and the first restart retain their STARTUP gates. Oomph resumes MANUAL directly
+            // only after that startup succeeded and the real P2 Finish action requested another start.
+            if (!resumeManual && (fresh || sdkLaunch.exists())) {
                 // Show the normal asynchronous startup progress so its own success receipt can be observed.
                 // A public main with the SDK bootstrap also schedules STARTUP on restart.
                 String startup = fresh ? "startup" : "restart-startup";
@@ -97,9 +111,6 @@ public final class PublicWorkbenchProbe implements IStartup {
             // Both imports previously went missing during an interrupted public STARTUP.
             await(() -> root.getProject("sandbox_oomph").isOpen() && root.getProject("sandbox_distribution_verify").isOpen(),
                     "fresh Oomph Maven imports");
-            var launcher=Path.of(System.getProperty("eclipse.launcher")).toRealPath();
-            var expectedLauncher=Path.of(System.getProperty("sandbox.public.launcher")).toRealPath();
-            require(launcher.equals(expectedLauncher),"Wrong installed Eclipse executable: "+launcher);
             var models = SetupCoreUtil.createResourceSet();
             // Demand-load the actual BOOTSTRAP files. Empty in-memory resources cannot prove the chosen stream.
             var workspaceModel = (Workspace) models.getResource(SetupContext.WORKSPACE_SETUP_URI, true).getContents().getFirst();
@@ -111,29 +122,33 @@ public final class PublicWorkbenchProbe implements IStartup {
                     "Unexpected stream in installed workspace: "+chosen);
             var pv=installationModel.getProductVersion();
             require(pv!=null && !pv.eIsProxy() && pv.getLabel().contains("2026-12"),"Wrong installed EPP product model: "+pv);
-            Files.writeString(evidence.resolve(phase+"-identity.txt"),launcher+"\n"+pv.eResource().getURI()+" "+pv.getLabel()
+            Files.writeString(evidence.resolve(phase+(resumeManual ? "-after-p2-restart" : "")+"-identity.txt"),launcher+"\n"+pv.eResource().getURI()+" "+pv.getLabel()
                     +"\n"+chosen.getFirst().eResource().getURI()+" "+chosen.getFirst().getName()+"\n");
             if ("restart".equals(phase)) {
-                command("org.eclipse.oomph.setup.editor.perform");
-                awaitUi(() -> {
-                    Button all=key(Button.class, "showAllTasks");
-                    if (all==null) return false;
-                    if (!all.getSelection()) { all.setSelection(true); press(all); }
-                    for (Tree tree: visible(Tree.class)) {
-                        if ((tree.getStyle() & SWT.CHECK)==0) continue;
-                        TreeItem task=treeItem(tree,tree.getItems(),"Sandbox Maven projects");
-                        if (task==null) continue;
-                        if (!task.getChecked()) {
-                            task.setChecked(true);
-                            Event e=new Event(); e.item=task; e.detail=SWT.CHECK; tree.notifyListeners(SWT.Selection,e);
+                if (!fixture.isEmpty()) recordFixtureProfile(resumeManual);
+                if (!resumeManual) {
+                    command("org.eclipse.oomph.setup.editor.perform");
+                    awaitUi(() -> {
+                        Button all=key(Button.class, "showAllTasks");
+                        if (all==null) return false;
+                        if (!all.getSelection()) { all.setSelection(true); press(all); }
+                        for (Tree tree: visible(Tree.class)) {
+                            if ((tree.getStyle() & SWT.CHECK)==0) continue;
+                            TreeItem task=treeItem(tree,tree.getItems(),"Sandbox Maven projects");
+                            if (task==null) continue;
+                            if (!task.getChecked()) {
+                                task.setChecked(true);
+                                Event e=new Event(); e.item=task; e.detail=SWT.CHECK; tree.notifyListeners(SWT.Selection,e);
+                            }
+                            Button confirm=key(Button.class,"finish");
+                            if (confirm==null || !confirm.isEnabled()) return false;
+                            screenshot("manual-selected");
+                            press(confirm); return true;
                         }
-                        Button confirm=key(Button.class,"finish");
-                        if (confirm==null || !confirm.isEnabled()) return false;
-                        screenshot("manual-selected");
-                        press(confirm); return true;
-                    }
-                    return false;
-                }, "manual Sandbox Maven projects task");
+                        return false;
+                    }, "manual Sandbox Maven projects task");
+                }
+                var restartRequested = new AtomicBoolean();
                 awaitUi(() -> {
                     var log=key(StyledText.class,"log");
                     if(log==null) return false;
@@ -142,10 +157,24 @@ public final class PublicWorkbenchProbe implements IStartup {
                     if (dismiss!=null && dismiss.getSelection()) { dismiss.setSelection(false); press(dismiss); }
                     Button finish=key(Button.class,"finish");
                     if(finish==null || !finish.isEnabled()) return false;
-                    if(!log.getText().contains("Sandbox Maven projects")) throw new AssertionError("Missing manual task: "+log.getText());
+                    String transcript = log.getText();
+                    if (PublicP2Restart.isRequired(transcript)) {
+                        require(log.getShell().getData("org.eclipse.oomph.setup.status") instanceof IStatus status
+                                && status.getSeverity() == IStatus.WARNING, "P2 restart dialog has no successful warning status");
+                        PublicP2Restart.request(evidence, phase, expected, launcher, workspace, transcript);
+                        if (!fixture.isEmpty()) observeNativeRestart(workspace);
+                        screenshot("manual-p2-restart");
+                        restartRequested.set(true);
+                        press(finish);
+                        return true;
+                    }
+                    PublicP2Restart.requireCompletedManual(transcript);
                     Files.writeString(evidence.resolve("manual.log"),log.getText());
                     screenshot("manual-complete"); press(finish); return true;
                 }, "completed MANUAL operation");
+                // Finish preserves Oomph's MANUAL tasks and restarts the same native launcher process.
+                // Its existing deadline stays active; only the new probe may finish the remaining gates.
+                if (restartRequested.get()) return;
                 java.util.concurrent.CountDownLatch updated=new java.util.concurrent.CountDownLatch(1);
                 try (var update = new MavenUpdateWitness(updated)) {
                     String updateCommand = "org.eclipse.m2e.core.ui.command.updateProject";
@@ -222,6 +251,42 @@ public final class PublicWorkbenchProbe implements IStartup {
             catch(Exception ignored) { failure.printStackTrace(); }
             Runtime.getRuntime().halt(71);
         }
+    }
+
+    private void recordFixtureProfile(boolean resumed) throws Exception {
+        var profile = P2Util.getAgentManager().getCurrentAgent().getCurrentProfile();
+        require(profile != null, "The native product has no P2 profile");
+        var versions = profile.query(QueryUtil.createIUQuery(fixture), null).toUnmodifiableSet().stream()
+                .map(unit -> unit.getVersion().toString()).sorted().toList();
+        require(versions.equals(resumed ? List.of("1.0.0") : List.of()), "Unexpected fixture profile state: " + versions);
+        var state = new Properties();
+        state.setProperty("iu", fixture);
+        state.setProperty("versions", String.join(",", versions));
+        state.setProperty("profile", profile.getProfileId());
+        state.setProperty("profileTimestamp", Long.toString(profile.getTimestamp()));
+        state.setProperty("jvmStart", Long.toString(java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime()));
+        try (var output = Files.newOutputStream(evidence.resolve(resumed ? "fixture-after.properties" : "fixture-before.properties"))) {
+            state.store(output, "Actual native P2 profile and JVM");
+        }
+    }
+
+    private void observeNativeRestart(Path workspace) {
+        // Oomph writes this file before invoking restart; the next startup consumes it.
+        PlatformUI.getWorkbench().addWorkbenchListener(new IWorkbenchListener() {
+            @Override public boolean preShutdown(IWorkbench workbench, boolean forced) {
+                try {
+                    Files.copy(workspace.resolve(".metadata/.plugins/org.eclipse.oomph.setup.ui/restarting"),
+                            evidence.resolve("oomph-restarting.xml"));
+                    return true;
+                } catch (Exception failure) {
+                    try (var out = new java.io.PrintWriter(Files.newBufferedWriter(evidence.resolve(phase + ".failed")))) {
+                        failure.printStackTrace(out);
+                    } catch (Exception ignored) { failure.printStackTrace(); }
+                    return false;
+                }
+            }
+            @Override public void postShutdown(IWorkbench workbench) {}
+        });
     }
 
     private void verifyUpdateProjectSelection(Shell dialog) throws Exception {

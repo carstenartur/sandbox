@@ -11,7 +11,9 @@ on:
       - 'mvnw.cmd'
       - '.mvn/**'
       - 'sandbox_oomph/src/test/java/org/sandbox/oomph/PublicEppInstallerTest.java'
+      - 'sandbox_oomph/src/test/java/org/sandbox/oomph/probe/Public*.java'
       - 'sandbox_oomph/src/test/resources/probe/Public*.java'
+      - 'sandbox_oomph/src/test/resources/public-p2-fixture/**'
   push:
     branches: [ main ]
     paths:
@@ -21,7 +23,9 @@ on:
       - 'mvnw.cmd'
       - '.mvn/**'
       - 'sandbox_oomph/src/test/java/org/sandbox/oomph/PublicEppInstallerTest.java'
+      - 'sandbox_oomph/src/test/java/org/sandbox/oomph/probe/Public*.java'
       - 'sandbox_oomph/src/test/resources/probe/Public*.java'
+      - 'sandbox_oomph/src/test/resources/public-p2-fixture/**'
       - 'sandbox_oomph/sandboxproject.setup'
       - 'qa/regelsuche-sdk-bootstrap/**'
       - 'sandbox_target/Regelsuche-SDK.launch'
@@ -79,6 +83,7 @@ jobs:
             sandbox_oomph/target/public-epp/*.ok
             sandbox_oomph/target/public-epp/*.failed
             sandbox_oomph/target/public-epp/installer-complete
+            sandbox_oomph/target/public-epp/manual-p2-fixture/**
             sandbox_oomph/target/public-epp/user-home/**/.metadata/.log
             sandbox_oomph/target/public-epp/user-home/**/org.eclipse.oomph.setup/setup.log
           include-hidden-files: true
