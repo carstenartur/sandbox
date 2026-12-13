@@ -1,7 +1,7 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
  <modelVersion>4.0.0</modelVersion><groupId>org.sandbox.qa</groupId><artifactId>math-qualification</artifactId><version>1.0.0-SNAPSHOT</version>
  <name>Standalone qualification of the production mathematics core</name>
- <properties><regelsuche.version>0.5.5-SNAPSHOT</regelsuche.version><maven.compiler.release>25</maven.compiler.release><project.build.sourceEncoding>UTF-8</project.build.sourceEncoding><repo>${project.basedir}/../..</repo><bc.binary>${settings.localRepository}/org/bouncycastle/bcprov-jdk18on/1.85.2/bcprov-jdk18on-1.85.2.jar</bc.binary><bc.sources>${settings.localRepository}/org/bouncycastle/bcprov-jdk18on/1.85.2/bcprov-jdk18on-1.85.2-sources.jar</bc.sources><bc.sources.sha256>b37ac84b1d5435ab7b8d166c16ab9f75e09f68f8ec50479bae433939b241b03f</bc.sources.sha256></properties>
+ <properties><regelsuche.version>0.5.5-SNAPSHOT</regelsuche.version><jcodec.version>0.2.5</jcodec.version><maven.compiler.release>25</maven.compiler.release><project.build.sourceEncoding>UTF-8</project.build.sourceEncoding><repo>${project.basedir}/../..</repo><bc.binary>${settings.localRepository}/org/bouncycastle/bcprov-jdk18on/1.85.2/bcprov-jdk18on-1.85.2.jar</bc.binary><bc.sources>${settings.localRepository}/org/bouncycastle/bcprov-jdk18on/1.85.2/bcprov-jdk18on-1.85.2-sources.jar</bc.sources><bc.sources.sha256>b37ac84b1d5435ab7b8d166c16ab9f75e09f68f8ec50479bae433939b241b03f</bc.sources.sha256></properties>
  <dependencies>
   <dependency><groupId>io.github.carstenartur</groupId><artifactId>regelsuche-optimization-sdk</artifactId><version>${regelsuche.version}</version></dependency>
   <dependency><groupId>org.eclipse.jdt</groupId><artifactId>org.eclipse.jdt.core</artifactId><version>3.47.0</version></dependency>
@@ -15,8 +15,8 @@
   <dependency><groupId>org.eclipse.platform</groupId><artifactId>org.eclipse.swt.gtk.linux.x86_64</artifactId><version>3.135.0</version><classifier>sources</classifier><scope>test</scope></dependency>
   <dependency><groupId>org.apache.commons</groupId><artifactId>commons-imaging</artifactId><version>1.0.0-alpha6</version><scope>test</scope></dependency>
   <dependency><groupId>org.apache.commons</groupId><artifactId>commons-imaging</artifactId><version>1.0.0-alpha6</version><classifier>sources</classifier><scope>test</scope></dependency>
-  <dependency><groupId>org.jcodec</groupId><artifactId>jcodec</artifactId><version>0.2.3</version><scope>test</scope></dependency>
-  <dependency><groupId>org.jcodec</groupId><artifactId>jcodec</artifactId><version>0.2.3</version><classifier>sources</classifier><scope>test</scope></dependency>
+  <dependency><groupId>org.jcodec</groupId><artifactId>jcodec</artifactId><version>${jcodec.version}</version><scope>test</scope></dependency>
+  <dependency><groupId>org.jcodec</groupId><artifactId>jcodec</artifactId><version>${jcodec.version}</version><classifier>sources</classifier><scope>test</scope></dependency>
   <dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version><scope>test</scope></dependency>
   <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>6.0.0</version></dependency>
   <dependency><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId><version>1.85.2</version></dependency>
@@ -46,8 +46,9 @@
    <sandbox.math.swt.sources>${settings.localRepository}/org/eclipse/platform/org.eclipse.swt.gtk.linux.x86_64/3.135.0/org.eclipse.swt.gtk.linux.x86_64-3.135.0-sources.jar</sandbox.math.swt.sources>
    <sandbox.math.imaging.binary>${settings.localRepository}/org/apache/commons/commons-imaging/1.0.0-alpha6/commons-imaging-1.0.0-alpha6.jar</sandbox.math.imaging.binary>
    <sandbox.math.imaging.sources>${settings.localRepository}/org/apache/commons/commons-imaging/1.0.0-alpha6/commons-imaging-1.0.0-alpha6-sources.jar</sandbox.math.imaging.sources>
-   <sandbox.math.jcodec.binary>${settings.localRepository}/org/jcodec/jcodec/0.2.3/jcodec-0.2.3.jar</sandbox.math.jcodec.binary>
-   <sandbox.math.jcodec.sources>${settings.localRepository}/org/jcodec/jcodec/0.2.3/jcodec-0.2.3-sources.jar</sandbox.math.jcodec.sources>
+   <sandbox.math.jcodec.binary>${settings.localRepository}/org/jcodec/jcodec/${jcodec.version}/jcodec-${jcodec.version}.jar</sandbox.math.jcodec.binary>
+   <sandbox.math.jcodec.sources>${settings.localRepository}/org/jcodec/jcodec/${jcodec.version}/jcodec-${jcodec.version}-sources.jar</sandbox.math.jcodec.sources>
+   <sandbox.math.jcodec.coordinates>org.jcodec:jcodec:${jcodec.version}</sandbox.math.jcodec.coordinates>
    <sandbox.math.corpus.evidence>${project.build.directory}/surefire-reports/practical-corpus</sandbox.math.corpus.evidence>
   </systemPropertyVariables></configuration></plugin>
  </plugins></build>

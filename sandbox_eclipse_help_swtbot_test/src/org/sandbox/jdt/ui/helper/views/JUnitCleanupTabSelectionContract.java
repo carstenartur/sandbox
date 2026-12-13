@@ -84,7 +84,13 @@ final class JUnitCleanupTabSelectionContract {
 					page.doSetAll(false);
 					assertSelection(page, checkboxes, false, iteration, "deselect-all"); //$NON-NLS-1$
 				} finally {
-					shell.dispose();
+					try {
+						// JavaPreview schedules updates asynchronously; its controls must remain alive.
+						while (shell.getDisplay().readAndDispatch()) {
+						}
+					} finally {
+						shell.dispose();
+					}
 				}
 			}
 		}, null);
