@@ -263,7 +263,9 @@ jobs:
           artifact-ids: ${{ needs.p2-repository.outputs.repository_artifact_id || '0' }}
           path: ${{ runner.temp }}/patched-jdt-ui-p2
       - name: Build the independent stock product
-        run: ./mvnw -Pproduct -T 1C --batch-mode clean package -DskipTests
+        # Tycho repairs unreadable p2 artifacts during module dependency resolution.
+        # Keep reactor module resolution serial during that shared-file repair.
+        run: ./mvnw -Pproduct --batch-mode clean package -DskipTests
       - name: Install exact patch feature and start the product
         shell: bash
         run: |
