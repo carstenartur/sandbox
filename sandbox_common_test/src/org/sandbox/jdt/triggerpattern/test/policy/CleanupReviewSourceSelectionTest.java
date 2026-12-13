@@ -30,6 +30,7 @@ class CleanupReviewSourceSelectionTest {
         var compiler = ToolProvider.getSystemJavaCompiler();
         assertNotNull(compiler);
         assertEquals(0, compiler.run(null, null, null, "--release", "25", "-Xlint:all", "-Werror",
+                "-classpath", temporary.toString(),
                 "-d", temporary.toString(), root().resolve(".github/actions/cleanup-review/SelectCleanupSources.java").toString()));
     }
 
