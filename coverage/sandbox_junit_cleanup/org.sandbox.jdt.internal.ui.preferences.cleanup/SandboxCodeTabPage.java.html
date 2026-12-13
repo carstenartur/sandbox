@@ -224,107 +224,138 @@ import org.sandbox.jdt.internal.ui.fix.JUnitCleanUp;
 <span class="nc" id="L224">				CleanUpMessages.JavaFeatureTabPage_CheckboxName_JUNIT_CLEANUP_THROWINGRUNNABLE,</span>
 <span class="nc" id="L225">				MYCleanUpConstants.JUNIT_CLEANUP_4_THROWINGRUNNABLE, FALSE_TRUE);</span>
 
-<span class="nc" id="L227">		registerSlavePreference(junit, new CheckboxPreference[] {</span>
-<span class="nc" id="L228">				bestEffort,</span>
-<span class="nc" id="L229">				junit6Compatibility,</span>
-<span class="nc" id="L230">				junitAssert,</span>
-<span class="nc" id="L231">				junitAssume,</span>
-<span class="nc" id="L232">				junitIgnore,</span>
-<span class="nc" id="L233">				junitTest,</span>
-<span class="nc" id="L234">				junitBefore,</span>
-<span class="nc" id="L235">				junitAfter,</span>
-<span class="nc" id="L236">				junitBeforeClass,</span>
-<span class="nc" id="L237">				junitAfterClass,</span>
-<span class="nc" id="L238">				junitTemporaryFolder,</span>
-<span class="nc" id="L239">				junitTestName,</span>
-<span class="nc" id="L240">				junitRuleExternalResource,</span>
-<span class="nc" id="L241">				junitExternalResource,</span>
-<span class="nc" id="L242">				junitRuleTimeout,</span>
-<span class="nc" id="L243">				junitExpectedException,</span>
-<span class="nc" id="L244">				junitErrorCollector,</span>
-<span class="nc" id="L245">				junitRunWith,</span>
-<span class="nc" id="L246">				junitCategory,</span>
-<span class="nc" id="L247">				junitFixMethodOrder,</span>
-<span class="nc" id="L248">				junitLostTests,</span>
-<span class="nc" id="L249">				junitThrowingRunnable });</span>
-
-<span class="nc" id="L251">		registerSlavePreference(junitTest, new CheckboxPreference[] {</span>
-<span class="nc" id="L252">				junitTestTimeout,</span>
-<span class="nc" id="L253">				junitTestExpected });</span>
-<span class="nc" id="L254">		registerSlavePreference(junitAssert, new CheckboxPreference[] { junitAssertOptimization });</span>
-<span class="nc" id="L255">		registerSlavePreference(junitAssume, new CheckboxPreference[] { junitAssumeOptimization });</span>
-<span class="nc" id="L256">		registerSlavePreference(junitRunWith, new CheckboxPreference[] { junitSuite, junitParameterized });</span>
-
-<span class="nc" id="L258">		Map&lt;String, CheckboxPreference&gt; junit4Preferences= Map.ofEntries(</span>
-<span class="nc" id="L259">				Map.entry(JUnitMigrationOptions.BEST_EFFORT, bestEffort),</span>
-<span class="nc" id="L260">				Map.entry(JUnitMigrationOptions.JUNIT6_COMPATIBILITY, junit6Compatibility),</span>
-<span class="nc" id="L261">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_ASSERT, junitAssert),</span>
-<span class="nc" id="L262">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_ASSERT_OPTIMIZATION, junitAssertOptimization),</span>
-<span class="nc" id="L263">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_ASSUME, junitAssume),</span>
-<span class="nc" id="L264">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_ASSUME_OPTIMIZATION, junitAssumeOptimization),</span>
-<span class="nc" id="L265">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_IGNORE, junitIgnore),</span>
-<span class="nc" id="L266">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_TEST, junitTest),</span>
-<span class="nc" id="L267">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_TEST_TIMEOUT, junitTestTimeout),</span>
-<span class="nc" id="L268">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_TEST_EXPECTED, junitTestExpected),</span>
-<span class="nc" id="L269">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_BEFORE, junitBefore),</span>
-<span class="nc" id="L270">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_AFTER, junitAfter),</span>
-<span class="nc" id="L271">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_BEFORECLASS, junitBeforeClass),</span>
-<span class="nc" id="L272">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_AFTERCLASS, junitAfterClass),</span>
-<span class="nc" id="L273">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_RULETEMPORARYFOLDER, junitTemporaryFolder),</span>
-<span class="nc" id="L274">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_RULETESTNAME, junitTestName),</span>
-<span class="nc" id="L275">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_EXTERNALRESOURCE, junitExternalResource),</span>
-<span class="nc" id="L276">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_RULEEXTERNALRESOURCE, junitRuleExternalResource),</span>
-<span class="nc" id="L277">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_RUNWITH, junitRunWith),</span>
-<span class="nc" id="L278">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_SUITE, junitSuite),</span>
-<span class="nc" id="L279">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_PARAMETERIZED, junitParameterized),</span>
-<span class="nc" id="L280">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_CATEGORY, junitCategory),</span>
-<span class="nc" id="L281">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_FIX_METHOD_ORDER, junitFixMethodOrder),</span>
-<span class="nc" id="L282">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_RULETIMEOUT, junitRuleTimeout),</span>
-<span class="nc" id="L283">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_RULEEXPECTEDEXCEPTION, junitExpectedException),</span>
-<span class="nc" id="L284">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_RULEERRORCOLLECTOR, junitErrorCollector),</span>
-<span class="nc" id="L285">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_LOST_TESTS, junitLostTests),</span>
-<span class="nc" id="L286">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_THROWINGRUNNABLE, junitThrowingRunnable));</span>
-
-<span class="nc" id="L288">		quickSelectCombo.addSelectionListener(new SelectionAdapter() {</span>
-			@Override
-			public void widgetSelected(SelectionEvent event) {
-<span class="nc" id="L291">				applyQuickSelection(quickSelectCombo.getSelectionIndex(), junit, junit4Preferences);</span>
-<span class="nc" id="L292">			}</span>
+<span class="nc" id="L227">		registerPreference(junit);</span>
+		// The root must count its checked grandchildren before disabling their masters.
+		// Deselect All must not depend on the preference HashSet's iteration order.
+<span class="nc" id="L230">		registerSlavePreference(junit, new CheckboxPreference[] {</span>
+<span class="nc" id="L231">				bestEffort,</span>
+<span class="nc" id="L232">				junit6Compatibility,</span>
+<span class="nc" id="L233">				junitAssert,</span>
+<span class="nc" id="L234">				junitAssume,</span>
+<span class="nc" id="L235">				junitIgnore,</span>
+<span class="nc" id="L236">				junitTest,</span>
+<span class="nc" id="L237">				junitBefore,</span>
+<span class="nc" id="L238">				junitAfter,</span>
+<span class="nc" id="L239">				junitBeforeClass,</span>
+<span class="nc" id="L240">				junitAfterClass,</span>
+<span class="nc" id="L241">				junitTemporaryFolder,</span>
+<span class="nc" id="L242">				junitTestName,</span>
+<span class="nc" id="L243">				junitRuleExternalResource,</span>
+<span class="nc" id="L244">				junitExternalResource,</span>
+<span class="nc" id="L245">				junitRuleTimeout,</span>
+<span class="nc" id="L246">				junitExpectedException,</span>
+<span class="nc" id="L247">				junitErrorCollector,</span>
+<span class="nc" id="L248">				junitRunWith,</span>
+<span class="nc" id="L249">				junitCategory,</span>
+<span class="nc" id="L250">				junitFixMethodOrder,</span>
+<span class="nc" id="L251">				junitLostTests,</span>
+<span class="nc" id="L252">				junitThrowingRunnable }, new CheckboxPreference[][] {</span>
+<span class="nc" id="L253">				{}, // bestEffort</span>
+<span class="nc" id="L254">				{}, // junit6Compatibility</span>
+<span class="nc" id="L255">				{ junitAssertOptimization },</span>
+<span class="nc" id="L256">				{ junitAssumeOptimization },</span>
+<span class="nc" id="L257">				{}, // junitIgnore</span>
+<span class="nc" id="L258">				{ junitTestTimeout, junitTestExpected },</span>
+<span class="nc" id="L259">				{}, // junitBefore</span>
+<span class="nc" id="L260">				{}, // junitAfter</span>
+<span class="nc" id="L261">				{}, // junitBeforeClass</span>
+<span class="nc" id="L262">				{}, // junitAfterClass</span>
+<span class="nc" id="L263">				{}, // junitTemporaryFolder</span>
+<span class="nc" id="L264">				{}, // junitTestName</span>
+<span class="nc" id="L265">				{}, // junitRuleExternalResource</span>
+<span class="nc" id="L266">				{}, // junitExternalResource</span>
+<span class="nc" id="L267">				{}, // junitRuleTimeout</span>
+<span class="nc" id="L268">				{}, // junitExpectedException</span>
+<span class="nc" id="L269">				{}, // junitErrorCollector</span>
+<span class="nc" id="L270">				{ junitSuite, junitParameterized },</span>
+<span class="nc" id="L271">				{}, // junitCategory</span>
+<span class="nc" id="L272">				{}, // junitFixMethodOrder</span>
+<span class="nc" id="L273">				{}, // junitLostTests</span>
+<span class="nc" id="L274">				{} // junitThrowingRunnable</span>
 		});
 
-<span class="nc" id="L295">		intent(junitGroup);</span>
-<span class="nc" id="L296">		registerPreference(junit);</span>
+<span class="nc" id="L277">		registerSlavePreference(junitTest, new CheckboxPreference[] {</span>
+<span class="nc" id="L278">				junitTestTimeout,</span>
+<span class="nc" id="L279">				junitTestExpected });</span>
+<span class="nc" id="L280">		registerSlavePreference(junitAssert, new CheckboxPreference[] { junitAssertOptimization });</span>
+<span class="nc" id="L281">		registerSlavePreference(junitAssume, new CheckboxPreference[] { junitAssumeOptimization });</span>
+<span class="nc" id="L282">		registerSlavePreference(junitRunWith, new CheckboxPreference[] { junitSuite, junitParameterized });</span>
+<span class="nc bnc" id="L283" title="All 4 branches missed.">		junitTestTimeout.setEnabled(junitTest.getEnabled() &amp;&amp; junitTest.getChecked());</span>
+<span class="nc bnc" id="L284" title="All 4 branches missed.">		junitTestExpected.setEnabled(junitTest.getEnabled() &amp;&amp; junitTest.getChecked());</span>
+<span class="nc bnc" id="L285" title="All 4 branches missed.">		junitAssertOptimization.setEnabled(junitAssert.getEnabled() &amp;&amp; junitAssert.getChecked());</span>
+<span class="nc bnc" id="L286" title="All 4 branches missed.">		junitAssumeOptimization.setEnabled(junitAssume.getEnabled() &amp;&amp; junitAssume.getChecked());</span>
+<span class="nc bnc" id="L287" title="All 4 branches missed.">		junitSuite.setEnabled(junitRunWith.getEnabled() &amp;&amp; junitRunWith.getChecked());</span>
+<span class="nc bnc" id="L288" title="All 4 branches missed.">		junitParameterized.setEnabled(junitRunWith.getEnabled() &amp;&amp; junitRunWith.getChecked());</span>
 
-<span class="nc" id="L298">		Group junit3Group= createGroup(numColumns, composite, CleanUpMessages.JavaFeatureTabPage_GroupName_JUnit3);</span>
-<span class="nc" id="L299">		CheckboxPreference junit3= createCheckboxPref(junit3Group, numColumns,</span>
-<span class="nc" id="L300">				CleanUpMessages.JavaFeatureTabPage_CheckboxName_JUNIT3_CLEANUP, MYCleanUpConstants.JUNIT3_CLEANUP,</span>
-<span class="nc" id="L301">				FALSE_TRUE);</span>
-<span class="nc" id="L302">		intent(junit3Group);</span>
+<span class="nc" id="L290">		Map&lt;String, CheckboxPreference&gt; junit4Preferences= Map.ofEntries(</span>
+<span class="nc" id="L291">				Map.entry(JUnitMigrationOptions.BEST_EFFORT, bestEffort),</span>
+<span class="nc" id="L292">				Map.entry(JUnitMigrationOptions.JUNIT6_COMPATIBILITY, junit6Compatibility),</span>
+<span class="nc" id="L293">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_ASSERT, junitAssert),</span>
+<span class="nc" id="L294">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_ASSERT_OPTIMIZATION, junitAssertOptimization),</span>
+<span class="nc" id="L295">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_ASSUME, junitAssume),</span>
+<span class="nc" id="L296">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_ASSUME_OPTIMIZATION, junitAssumeOptimization),</span>
+<span class="nc" id="L297">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_IGNORE, junitIgnore),</span>
+<span class="nc" id="L298">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_TEST, junitTest),</span>
+<span class="nc" id="L299">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_TEST_TIMEOUT, junitTestTimeout),</span>
+<span class="nc" id="L300">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_TEST_EXPECTED, junitTestExpected),</span>
+<span class="nc" id="L301">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_BEFORE, junitBefore),</span>
+<span class="nc" id="L302">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_AFTER, junitAfter),</span>
+<span class="nc" id="L303">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_BEFORECLASS, junitBeforeClass),</span>
+<span class="nc" id="L304">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_AFTERCLASS, junitAfterClass),</span>
+<span class="nc" id="L305">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_RULETEMPORARYFOLDER, junitTemporaryFolder),</span>
+<span class="nc" id="L306">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_RULETESTNAME, junitTestName),</span>
+<span class="nc" id="L307">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_EXTERNALRESOURCE, junitExternalResource),</span>
+<span class="nc" id="L308">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_RULEEXTERNALRESOURCE, junitRuleExternalResource),</span>
+<span class="nc" id="L309">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_RUNWITH, junitRunWith),</span>
+<span class="nc" id="L310">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_SUITE, junitSuite),</span>
+<span class="nc" id="L311">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_PARAMETERIZED, junitParameterized),</span>
+<span class="nc" id="L312">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_CATEGORY, junitCategory),</span>
+<span class="nc" id="L313">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_FIX_METHOD_ORDER, junitFixMethodOrder),</span>
+<span class="nc" id="L314">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_RULETIMEOUT, junitRuleTimeout),</span>
+<span class="nc" id="L315">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_RULEEXPECTEDEXCEPTION, junitExpectedException),</span>
+<span class="nc" id="L316">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_RULEERRORCOLLECTOR, junitErrorCollector),</span>
+<span class="nc" id="L317">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_LOST_TESTS, junitLostTests),</span>
+<span class="nc" id="L318">				Map.entry(MYCleanUpConstants.JUNIT_CLEANUP_4_THROWINGRUNNABLE, junitThrowingRunnable));</span>
 
-<span class="nc" id="L304">		CheckboxPreference junit3Test= createCheckboxPref(junit3Group, numColumns - 1,</span>
-<span class="nc" id="L305">				CleanUpMessages.JavaFeatureTabPage_CheckboxName_JUNIT3_CLEANUP_TEST,</span>
-<span class="nc" id="L306">				MYCleanUpConstants.JUNIT_CLEANUP_3_TEST, FALSE_TRUE);</span>
+<span class="nc" id="L320">		quickSelectCombo.addSelectionListener(new SelectionAdapter() {</span>
+			@Override
+			public void widgetSelected(SelectionEvent event) {
+<span class="nc" id="L323">				applyQuickSelection(quickSelectCombo.getSelectionIndex(), junit, junit4Preferences);</span>
+<span class="nc" id="L324">			}</span>
+		});
 
-<span class="nc" id="L308">		intent(junit3Group);</span>
-<span class="nc" id="L309">		registerSlavePreference(junit3, new CheckboxPreference[] { junit3Test });</span>
-<span class="nc" id="L310">		intent(junit3Group);</span>
-<span class="nc" id="L311">		registerPreference(junit3);</span>
-<span class="nc" id="L312">	}</span>
+<span class="nc" id="L327">		intent(junitGroup);</span>
+
+<span class="nc" id="L329">		Group junit3Group= createGroup(numColumns, composite, CleanUpMessages.JavaFeatureTabPage_GroupName_JUnit3);</span>
+<span class="nc" id="L330">		CheckboxPreference junit3= createCheckboxPref(junit3Group, numColumns,</span>
+<span class="nc" id="L331">				CleanUpMessages.JavaFeatureTabPage_CheckboxName_JUNIT3_CLEANUP, MYCleanUpConstants.JUNIT3_CLEANUP,</span>
+<span class="nc" id="L332">				FALSE_TRUE);</span>
+<span class="nc" id="L333">		intent(junit3Group);</span>
+
+<span class="nc" id="L335">		CheckboxPreference junit3Test= createCheckboxPref(junit3Group, numColumns - 1,</span>
+<span class="nc" id="L336">				CleanUpMessages.JavaFeatureTabPage_CheckboxName_JUNIT3_CLEANUP_TEST,</span>
+<span class="nc" id="L337">				MYCleanUpConstants.JUNIT_CLEANUP_3_TEST, FALSE_TRUE);</span>
+
+<span class="nc" id="L339">		intent(junit3Group);</span>
+<span class="nc" id="L340">		registerSlavePreference(junit3, new CheckboxPreference[] { junit3Test });</span>
+<span class="nc" id="L341">		intent(junit3Group);</span>
+<span class="nc" id="L342">		registerPreference(junit3);</span>
+<span class="nc" id="L343">	}</span>
 
 	private void applyQuickSelection(int selectionIndex, CheckboxPreference junit,
 			Map&lt;String, CheckboxPreference&gt; preferences) {
-<span class="nc" id="L316">		Preset preset= JUnit4MigrationPresets.fromSelectionIndex(selectionIndex);</span>
-<span class="nc bnc" id="L317" title="All 2 branches missed.">		if (preset == Preset.CUSTOM) {</span>
-<span class="nc" id="L318">			return;</span>
+<span class="nc" id="L347">		Preset preset= JUnit4MigrationPresets.fromSelectionIndex(selectionIndex);</span>
+<span class="nc bnc" id="L348" title="All 2 branches missed.">		if (preset == Preset.CUSTOM) {</span>
+<span class="nc" id="L349">			return;</span>
 		}
 
-<span class="nc" id="L321">		Map&lt;String, Boolean&gt; selection= JUnit4MigrationPresets.selectionFor(preset);</span>
-<span class="nc bnc" id="L322" title="All 2 branches missed.">		if (!preferences.keySet().equals(selection.keySet())) {</span>
-<span class="nc" id="L323">			throw new IllegalStateException(&quot;JUnit 4 preset bindings do not match the managed options&quot;); //$NON-NLS-1$</span>
+<span class="nc" id="L352">		Map&lt;String, Boolean&gt; selection= JUnit4MigrationPresets.selectionFor(preset);</span>
+<span class="nc bnc" id="L353" title="All 2 branches missed.">		if (!preferences.keySet().equals(selection.keySet())) {</span>
+<span class="nc" id="L354">			throw new IllegalStateException(&quot;JUnit 4 preset bindings do not match the managed options&quot;); //$NON-NLS-1$</span>
 		}
 
-<span class="nc" id="L326">		junit.setChecked(true);</span>
-<span class="nc" id="L327">		selection.forEach((option, enabled) -&gt; preferences.get(option).setChecked(enabled.booleanValue()));</span>
-<span class="nc" id="L328">	}</span>
+<span class="nc" id="L357">		junit.setChecked(true);</span>
+<span class="nc" id="L358">		selection.forEach((option, enabled) -&gt; preferences.get(option).setChecked(enabled.booleanValue()));</span>
+<span class="nc" id="L359">	}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
