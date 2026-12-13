@@ -7,8 +7,14 @@ on:
     paths:
       - '**/*.java'
       - '.github/actions/cleanup-review/**'
+      - '.github/actions/cache-maven-verification/**'
+      - 'qa/regelsuche-sdk-bootstrap/clear-restored-maven-failures.sh'
+      - '.mvn/wrapper/maven-wrapper.properties'
+      - 'mvnw'
       - '.github/cleanup-profiles/review-explicit-encoding.properties'
       - '.github/workflows/pr-auto-cleanup.yml'
+      - 'mvnw.cmd'
+      - '.mvn/**'
       - 'sandbox_common_test/pom-cleanup-review.xml'
       - 'examples/cleanup-review/**'
       - 'GITHUB_ACTIONS.md'
@@ -45,7 +51,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
+
+      - name: Restore verified Maven dependencies
+        uses: ./.github/actions/cache-maven-verification
 
       - name: Verify cleanup-review contracts through Maven and JUnit
         run: ./mvnw --batch-mode -f sandbox_common_test/pom-cleanup-review.xml test

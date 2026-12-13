@@ -7,6 +7,11 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Discard restored Maven transfer failure markers
+      shell: bash
+      working-directory: ${{ inputs.sandbox-directory }}
+      run: bash qa/regelsuche-sdk-bootstrap/clear-restored-maven-failures.sh "$HOME/.m2/repository"
+
     - name: Resolve and verify the qualified Regelsuche SDK
       shell: bash
       env:

@@ -6,12 +6,20 @@ on:
     branches: [ main ]
     paths:
       - '.github/workflows/public-epp-installer.yml'
+      - '.github/actions/cache-maven-verification/**'
+      - 'mvnw'
+      - 'mvnw.cmd'
+      - '.mvn/**'
       - 'sandbox_oomph/src/test/java/org/sandbox/oomph/PublicEppInstallerTest.java'
       - 'sandbox_oomph/src/test/resources/probe/Public*.java'
   push:
     branches: [ main ]
     paths:
       - '.github/workflows/public-epp-installer.yml'
+      - '.github/actions/cache-maven-verification/**'
+      - 'mvnw'
+      - 'mvnw.cmd'
+      - '.mvn/**'
       - 'sandbox_oomph/src/test/java/org/sandbox/oomph/PublicEppInstallerTest.java'
       - 'sandbox_oomph/src/test/resources/probe/Public*.java'
       - 'sandbox_oomph/sandboxproject.setup'
@@ -40,7 +48,8 @@ jobs:
         with:
           java-version: '25.0.5+8'
           distribution: temurin
-          cache: maven
+      - name: Reuse verified Maven dependencies
+        uses: ./.github/actions/cache-maven-verification
       - uses: ./.github/actions/verify-eclipse-desktop-runtime
       - name: Provide the SWT browser
         run: |
