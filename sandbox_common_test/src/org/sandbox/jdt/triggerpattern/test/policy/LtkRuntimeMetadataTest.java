@@ -41,18 +41,18 @@ class LtkRuntimeMetadataTest {
     @Test
     void rejectsADifferentTargetRelease() throws Exception {
         Path target = target("2026-09");
-        String original = Files.readString(target);
+        String original = Files.readString(target, StandardCharsets.UTF_8);
         assertThrows(IOException.class, () -> LtkRuntimePatch.addToTarget(target, directory, VERSION));
-        assertEquals(original, Files.readString(target));
+        assertEquals(original, Files.readString(target, StandardCharsets.UTF_8));
     }
 
     @Test
     void rejectsDuplicatePatchInsertionWithoutChangingTarget() throws Exception {
         Path target = target("2026-12");
         LtkRuntimePatch.addToTarget(target, directory, VERSION);
-        String original = Files.readString(target);
+        String original = Files.readString(target, StandardCharsets.UTF_8);
         assertThrows(IOException.class, () -> LtkRuntimePatch.addToTarget(target, directory, VERSION));
-        assertEquals(original, Files.readString(target));
+        assertEquals(original, Files.readString(target, StandardCharsets.UTF_8));
     }
 
     @Test
@@ -68,49 +68,52 @@ class LtkRuntimeMetadataTest {
 
     @Test
     void countsDistinctNewRegressionMethods() throws Exception {
-        Files.writeString(directory.resolve("TEST-AllTests.xml"), report(""));
+        Files.writeString(directory.resolve("TEST-AllTests.xml"), report(""), StandardCharsets.UTF_8);
         assertEquals(13, LtkRuntimePatch.verifyTests(directory).get("distinctNewRegressions"));
         assertEquals(13, LtkRuntimePatch.verifyTests(directory).get("testCases"));
     }
 
     @Test
     void rejectsFailureEvenWhenAllNewMethodsArePresent() throws Exception {
-        Files.writeString(directory.resolve("TEST-AllTests.xml"), report("<failure message='regression'/>"));
+        Files.writeString(directory.resolve("TEST-AllTests.xml"), report("<failure message='regression'/>"),
+				StandardCharsets.UTF_8);
         assertThrows(IOException.class, () -> LtkRuntimePatch.verifyTests(directory));
     }
 
     @Test
     void rejectsSkippedRegressionMethods() throws Exception {
-        Files.writeString(directory.resolve("TEST-AllTests.xml"), report("<skipped/>"));
+        Files.writeString(directory.resolve("TEST-AllTests.xml"), report("<skipped/>"), StandardCharsets.UTF_8);
         assertThrows(IOException.class, () -> LtkRuntimePatch.verifyTests(directory));
     }
 
     @Test
     void rejectsErrorsAndDoesNotEquateThemWithNoFailures() throws Exception {
-        Files.writeString(directory.resolve("TEST-AllTests.xml"), report("<error message='launch failed'/>"));
+        Files.writeString(directory.resolve("TEST-AllTests.xml"), report("<error message='launch failed'/>"),
+				StandardCharsets.UTF_8);
         assertThrows(IOException.class, () -> LtkRuntimePatch.verifyTests(directory));
     }
 
     @Test
     void doesNotCountDuplicateMethodsAsCoverage() throws Exception {
-        Files.writeString(directory.resolve("TEST-AllTests.xml"), report("").replace("method12", "method11"));
+        Files.writeString(directory.resolve("TEST-AllTests.xml"), report("").replace("method12", "method11"),
+				StandardCharsets.UTF_8);
         assertThrows(IOException.class, () -> LtkRuntimePatch.verifyTests(directory));
     }
 
     private Path target(String release) throws IOException {
         Path target = directory.resolve("eclipse.target");
         Files.writeString(target, """
-                <target name="test"><locations>
-                  <location type="InstallableUnit">
-                    <repository location="https://download.eclipse.org/releases/%s/"/>
-                    <unit id="existing" version="0.0.0"/>
-                  </location>
-                  <location type="InstallableUnit">
-                    <repository location="file:/jdt-patch"/>
-                    <unit id="sandbox_patched_jdt_ui_feature.feature.group" version="0.0.0"/>
-                  </location>
-                </locations></target>
-                """.formatted(release));
+				<target name="test"><locations>
+				  <location type="InstallableUnit">
+				    <repository location="https://download.eclipse.org/releases/%s/"/>
+				    <unit id="existing" version="0.0.0"/>
+				  </location>
+				  <location type="InstallableUnit">
+				    <repository location="file:/jdt-patch"/>
+				    <unit id="sandbox_patched_jdt_ui_feature.feature.group" version="0.0.0"/>
+				  </location>
+				</locations></target>
+				""".formatted(release), StandardCharsets.UTF_8);
         return target;
     }
 

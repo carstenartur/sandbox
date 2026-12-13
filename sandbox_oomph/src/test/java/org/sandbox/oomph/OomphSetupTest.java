@@ -8,6 +8,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -48,7 +49,7 @@ class OomphSetupTest {
         assertEquals("sandbox", project.getDocumentElement().getAttribute("name"));
         assertEquals("main", ((Element) project.getElementsByTagName("stream").item(0)).getAttribute("name"));
         assertTrue(project.getElementsByTagName("setupTask").getLength() > 0);
-        assertFalse(Files.readString(module.resolve("sandboxproject.setup")).contains("dialog_settings.xml"),
+        assertFalse(Files.readString(module.resolve("sandboxproject.setup"), StandardCharsets.UTF_8).contains("dialog_settings.xml"),
                 "Setup must not replace user-owned workbench state");
         var product = xml(root.resolve("sandbox_product/sandbox.product"));
         var launch = xml(root.resolve("sandbox_product/sandbox.product.launch"));
@@ -109,7 +110,7 @@ class OomphSetupTest {
         download(release + sdk, archive);
         download(release + "eclipse-4.40-checksums", sums);
         String expected = "f8c6853fef69d4feed988bb5a36b7d6479768daee0e9ca6732fdd0d1e9ec07fbcd03471b5c007d693ccabbef151d5a1f3908f60c02cfecac7645e4c8671750b3";
-        assertTrue(Files.readAllLines(sums).contains(expected + " *" + sdk), "Publisher SDK checksum");
+        assertTrue(Files.readAllLines(sums, StandardCharsets.UTF_8).contains(expected + " *" + sdk), "Publisher SDK checksum");
         var digest = java.security.MessageDigest.getInstance("SHA-512");
         try (var input = new java.security.DigestInputStream(Files.newInputStream(archive), digest)) {
             input.transferTo(java.io.OutputStream.nullOutputStream());
@@ -138,10 +139,10 @@ class OomphSetupTest {
         assertFalse(Files.exists(restart), "The pinned Oomph setup still requires a restart");
         Properties actual = new Properties();
         Properties expectedPins = new Properties();
-        try (var reader = Files.newBufferedReader(run.resolve("workspace/.sandbox-jdt-migration-qa-pins.env"))) {
+        try (var reader = Files.newBufferedReader(run.resolve("workspace/.sandbox-jdt-migration-qa-pins.env"), StandardCharsets.UTF_8)) {
             actual.load(reader);
         }
-        try (var reader = Files.newBufferedReader(root.resolve("qa/upstream-jdt/pins.env"))) {
+        try (var reader = Files.newBufferedReader(root.resolve("qa/upstream-jdt/pins.env"), StandardCharsets.UTF_8)) {
             expectedPins.load(reader);
         }
         assertEquals(expectedPins, actual);
@@ -233,7 +234,7 @@ class OomphSetupTest {
             Path checksums = run.resolve("sdk-checksums.txt");
             download("https://download.eclipse.org/eclipse/downloads/drops4/R-4.42-202611252300/eclipse-4.42-checksums",
                     checksums);
-            String expected = Files.readAllLines(checksums).stream()
+            String expected = Files.readAllLines(checksums, StandardCharsets.UTF_8).stream()
                     .filter(line -> line.endsWith("eclipse-SDK-4.42-linux-gtk-x86_64.tar.gz"))
                     .findFirst().orElseThrow().split("\\s+")[0];
             var digest = java.security.MessageDigest.getInstance("SHA-512");
@@ -299,10 +300,10 @@ class OomphSetupTest {
     void rejectsLeftoverInstallationWithoutWorkspace(@TempDir Path temporary) throws Exception {
         Path run = temporary.resolve("runtime");
         Path installation = Files.createDirectories(run.resolve("eclipse"));
-        Path executable = Files.writeString(installation.resolve("eclipse"), "old runtime");
+        Path executable = Files.writeString(installation.resolve("eclipse"), "old runtime", StandardCharsets.UTF_8);
         assertFalse(Files.exists(run.resolve("workspace/.metadata")));
         assertThrows(AssertionError.class, () -> createFreshRuntime(run));
-        assertEquals("old runtime", Files.readString(executable), "Do not delete the retained failure evidence");
+        assertEquals("old runtime", Files.readString(executable, StandardCharsets.UTF_8), "Do not delete the retained failure evidence");
     }
 
     @Test
@@ -318,11 +319,11 @@ class OomphSetupTest {
         for (String earlier : List.of("passed", "restart")) {
             Path run = Files.createDirectory(temporary.resolve(earlier));
             String previous = "result=" + earlier + "\nsource=previous\n";
-            Files.writeString(run.resolve("update.properties"), previous);
+            Files.writeString(run.resolve("update.properties"), previous, StandardCharsets.UTF_8);
             assertThrows(AssertionError.class,
                     () -> runSetupInvocation(run, "update", "update-repeat-2-0", () -> {}));
             assertFalse(Files.exists(run.resolve("update.properties")));
-            assertEquals(previous, Files.readString(run.resolve("update-repeat-2-0-previous.properties")),
+            assertEquals(previous, Files.readString(run.resolve("update-repeat-2-0-previous.properties"), StandardCharsets.UTF_8),
                     "Keep the earlier receipt as failure evidence");
         }
     }
@@ -330,18 +331,19 @@ class OomphSetupTest {
     @Test
     void readsOnlyNewReceiptAndRetainsPreviousEvidence(@TempDir Path temporary) throws Exception {
         String previous = "result=passed\nsource=previous\n";
-        Files.writeString(temporary.resolve("update.properties"), previous);
+        Files.writeString(temporary.resolve("update.properties"), previous, StandardCharsets.UTF_8);
         Properties result = runSetupInvocation(temporary, "update", "update-repeat-3-0",
                 () -> {
                     Files.writeString(temporary.resolve("update.properties"),
-                            "result=restart\nsource=current\ndeferredStartup.completed=true\n");
-                    Files.writeString(temporary.resolve("update-repeat-3-0.log"), "Restart requested\n");
+							"result=restart\nsource=current\ndeferredStartup.completed=true\n", StandardCharsets.UTF_8);
+                    Files.writeString(temporary.resolve("update-repeat-3-0.log"), "Restart requested\n",
+							StandardCharsets.UTF_8);
                 });
         assertEquals("restart", result.getProperty("result"));
         assertEquals("current", result.getProperty("source"));
         assertTrue(Files.isRegularFile(temporary.resolve("update-repeat-3-0-previous.properties")),
                 "The prior receipt must remain available for diagnosing an interrupted update");
-        assertEquals(previous, Files.readString(temporary.resolve("update-repeat-3-0-previous.properties")));
+        assertEquals(previous, Files.readString(temporary.resolve("update-repeat-3-0-previous.properties"), StandardCharsets.UTF_8));
     }
 
 
@@ -363,7 +365,7 @@ class OomphSetupTest {
                 assertTrue(failure.getMessage().contains("org.eclipse.swt.SWTError: No more handles"));
                 assertTrue(Files.isRegularFile(run.resolve("update.properties")),
                         "Keep the receipt and failing native log for diagnosis");
-                assertTrue(Files.readString(run.resolve("update-0.log")).contains("SWTError"));
+                assertTrue(Files.readString(run.resolve("update-0.log"), StandardCharsets.UTF_8).contains("SWTError"));
             }
         }
     }
@@ -388,30 +390,30 @@ class OomphSetupTest {
                 + "!MESSAGE Could not resolve artifact com.vladsch.flexmark:flexmark-util:jar:sources:0.64.8\n"
                 + "!SUBENTRY 2 org.eclipse.m2e.core 4 0 2026-10-23 00:00:00.012\n"
                 + "!MESSAGE Missing com.vladsch.flexmark:flexmark-util:jar:sources:0.64.8\n";
-        Path file = Files.writeString(temporary.resolve("optional-source.log"), log);
+        Path file = Files.writeString(temporary.resolve("optional-source.log"), log, StandardCharsets.UTF_8);
         assertDoesNotThrow(() -> verifyWorkbenchLog(file));
-        Files.writeString(file, log
-                + "!ENTRY org.eclipse.pde.core 4 0 2026-10-23 00:00:00.020\n"
-                + "!MESSAGE Classpath update failed\n");
+        Files.writeString(file, (log + "!ENTRY org.eclipse.pde.core 4 0 2026-10-23 00:00:00.020\n"
+				+ "!MESSAGE Classpath update failed\n"), StandardCharsets.UTF_8);
         assertTrue(assertThrows(java.io.IOException.class, () -> verifyWorkbenchLog(file))
                 .getMessage().contains("Classpath update failed"));
-        Files.writeString(file, log.replace("flexmark-util:jar:sources:0.64.8",
-                "flexmark-util:jar:sources:0.64.6"));
+        Files.writeString(file, log.replace("flexmark-util:jar:sources:0.64.8", "flexmark-util:jar:sources:0.64.6"),
+				StandardCharsets.UTF_8);
         assertThrows(java.io.IOException.class, () -> verifyWorkbenchLog(file));
         Files.writeString(file, log.replace("locateSource(MavenPluginSourcePathLocator.java:55)",
-                "unexpectedError(MavenPluginSourcePathLocator.java:55)"));
+				"unexpectedError(MavenPluginSourcePathLocator.java:55)"), StandardCharsets.UTF_8);
         assertThrows(java.io.IOException.class, () -> verifyWorkbenchLog(file));
     }
 
     @Test
     void nonErrorWorkbenchMessagesDoNotInvalidateSetup(@TempDir Path temporary) throws Exception {
         Properties result = runSetupInvocation(temporary, "fresh", "fresh-0", () -> {
-            Files.writeString(temporary.resolve("fresh.properties"), "result=passed\ndeferredStartup.completed=true\n");
+            Files.writeString(temporary.resolve("fresh.properties"), "result=passed\ndeferredStartup.completed=true\n",
+					StandardCharsets.UTF_8);
             Files.writeString(temporary.resolve("fresh-0.log"),
-                    "!ENTRY org.eclipse.ui 2 0 2026-10-05 17:56:53.701\n"
-                    + "!MESSAGE Ordinary warning\n"
-                    + "!ENTRY org.eclipse.ui 1 4 2026-10-05 17:56:53.702\n"
-                    + "!MESSAGE Informational entry with error-like text or code 4\n");
+					("!ENTRY org.eclipse.ui 2 0 2026-10-05 17:56:53.701\n" + "!MESSAGE Ordinary warning\n"
+							+ "!ENTRY org.eclipse.ui 1 4 2026-10-05 17:56:53.702\n"
+							+ "!MESSAGE Informational entry with error-like text or code 4\n"),
+					StandardCharsets.UTF_8);
         });
         assertEquals("passed", result.getProperty("result"));
     }
@@ -457,7 +459,7 @@ class OomphSetupTest {
         Process child = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log.toFile()).start();
         try {
             assertTrue(child.waitFor(10, TimeUnit.SECONDS), "Child JVM must terminate");
-            String output = Files.readString(log);
+            String output = Files.readString(log, StandardCharsets.UTF_8);
             assertEquals(0, child.exitValue(), output);
             assertTrue(java.util.regex.Pattern.compile("(?m)^\\s*oomph\\.p2\\.additional\\.pools = false\\s*$")
                     .matcher(output).find(), output);
@@ -482,8 +484,8 @@ class OomphSetupTest {
                         Files.writeString(run.resolve("update-0.log"), log);
                     }));
             assertTrue(failure.getMessage().contains(entry));
-            assertEquals(log, Files.readString(run.resolve("update-0.log")));
-            assertEquals("result=" + result + "\n", Files.readString(run.resolve("update.properties")));
+            assertEquals(log, Files.readString(run.resolve("update-0.log"), StandardCharsets.UTF_8));
+            assertEquals("result=" + result + "\n", Files.readString(run.resolve("update.properties"), StandardCharsets.UTF_8));
         }
     }
 
@@ -511,8 +513,8 @@ class OomphSetupTest {
             Path run = Files.createTempDirectory(temporary, "startup-");
             Properties result = runSetupInvocation(run, "fresh", "fresh-0", () -> {
                 Files.writeString(run.resolve("fresh.properties"),
-                        "result=" + status + "\ndeferredStartup.completed=true\n");
-                Files.writeString(run.resolve("fresh-0.log"), "Clean workbench log\n");
+						("result=" + status + "\ndeferredStartup.completed=true\n"), StandardCharsets.UTF_8);
+                Files.writeString(run.resolve("fresh-0.log"), "Clean workbench log\n", StandardCharsets.UTF_8);
             });
             assertEquals(status, result.getProperty("result"));
         }
@@ -540,7 +542,7 @@ class OomphSetupTest {
         // Keep the complete diagnostic entry together with its SUBENTRYs.
         // A source-attachment failure must never conceal an unrelated error
         // elsewhere in the same workbench session.
-        String content = Files.readString(log, java.nio.charset.StandardCharsets.UTF_8);
+        String content = Files.readString(log, StandardCharsets.UTF_8);
         var errorEntry = java.util.regex.Pattern.compile(
                 "(?m)^!(?:ENTRY\\s+\\S+|SUBENTRY\\s+\\d+\\s+\\S+)\\s+4\\s+.*");
         for (String section : content.split("(?m)(?=^!ENTRY |^!SESSION )")) {
@@ -713,7 +715,7 @@ class OomphSetupTest {
 
     private static String tail(Path log) {
         try {
-            var lines = Files.readAllLines(log);
+            var lines = Files.readAllLines(log, StandardCharsets.UTF_8);
             return String.join("\n", lines.subList(Math.max(0, lines.size() - 100), lines.size()));
         } catch (Exception e) {
             return e.toString();
