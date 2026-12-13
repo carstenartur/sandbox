@@ -344,6 +344,8 @@ class VerificationMavenWrapperContractTest {
         String save = step(oomph, "Save successfully verified Oomph dependencies");
         assertTrue(save.contains("key: ${{ steps.oomph_maven_key.outputs.cache-primary-key }}"),
                 "Generated POMs must not change the key between restore and save");
+        assertTrue(save.contains("steps.complete_maven_cache.outputs.cache-matched-key == ''"),
+                "A restored full cache must not be copied into an Oomph archive");
         assertFalse(save.contains("always()"));
         assertTrue(oomph.indexOf(lookup) < oomph.indexOf(step(oomph, "Provision the pinned mathematics SDK")));
         assertTrue(oomph.indexOf(step(oomph, "Verify fresh provisioning and manual setup after restart")) < oomph.indexOf(save));

@@ -298,7 +298,7 @@ jobs:
           -Dsandbox.oomph.ref="$CANDIDATE_REF" -Dsandbox.oomph.repository="$CANDIDATE_REPOSITORY"
           -Dsandbox.oomph.commit="$CANDIDATE_COMMIT" verify
       - name: Save successfully verified Oomph dependencies
-        if: steps.oomph_maven_key.outputs.cache-hit != 'true' && steps.oomph_maven_key.outputs.cache-primary-key != ''
+        if: steps.complete_maven_cache.outputs.cache-matched-key == '' && steps.oomph_maven_key.outputs.cache-hit != 'true' && steps.oomph_maven_key.outputs.cache-primary-key != ''
         uses: actions/cache/save@v6
         with:
           path: ~/.m2/repository
