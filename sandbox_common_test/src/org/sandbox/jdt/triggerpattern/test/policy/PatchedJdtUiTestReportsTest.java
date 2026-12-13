@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -40,7 +41,7 @@ class PatchedJdtUiTestReportsTest {
         assertTrue(root != null, "Cannot locate the actual native report verifier");
         Path output = verifierClasses.resolve("compile.log");
         assertEquals(0, execute(List.of(tool("javac"), "-J-Xmx128m", "-d", verifierClasses.toString(),
-                root.resolve(relative).toString()), output), Files.readString(output));
+                root.resolve(relative).toString()), output), Files.readString(output, StandardCharsets.UTF_8));
     }
 
     @BeforeEach
@@ -84,18 +85,20 @@ class PatchedJdtUiTestReportsTest {
         verify(false, "Missing or inconsistent test cases");
         write(CLASSES.get(1), List.of("nativeRegression"), "");
         Path report = report(CLASSES.get(1));
-        Files.writeString(report, Files.readString(report).replace("tests=\"1\"", "tests=\"2\""));
+        Files.writeString(report, Files.readString(report).replace("tests=\"1\"", "tests=\"2\""),
+				StandardCharsets.UTF_8);
         verify(false, "Missing or inconsistent test cases");
     }
 
     @Test
     void rejectsForeignCasesAndExternalEntities() throws Exception {
         Path report = report(IMPORTS);
-        Files.writeString(report, Files.readString(report).replace("classname=\"" + IMPORTS,
-                "classname=\"unexpected.Test"));
+        Files.writeString(report,
+				Files.readString(report).replace("classname=\"" + IMPORTS, "classname=\"unexpected.Test"),
+				StandardCharsets.UTF_8);
         verify(false, "Unexpected testcase class");
-        Files.writeString(report, "<!DOCTYPE testsuite [<!ENTITY xxe SYSTEM 'file:///unreadable'>]>"
-                + "<testsuite name='" + IMPORTS + "'>&xxe;</testsuite>");
+        Files.writeString(report, ("<!DOCTYPE testsuite [<!ENTITY xxe SYSTEM 'file:///unreadable'>]>"
+				+ "<testsuite name='" + IMPORTS + "'>&xxe;</testsuite>"), StandardCharsets.UTF_8);
         verify(false, "DOCTYPE is disallowed");
     }
 
@@ -106,7 +109,7 @@ class PatchedJdtUiTestReportsTest {
             xml.append("<testcase classname=\"").append(className).append("\" name=\"")
                     .append(method).append("\">").append(outcome).append("</testcase>");
         }
-        Files.writeString(report(className), xml.append("</testsuite>").toString());
+        Files.writeString(report(className), xml.append("</testsuite>").toString(), StandardCharsets.UTF_8);
     }
 
     private Path report(String className) {
@@ -117,7 +120,7 @@ class PatchedJdtUiTestReportsTest {
         Path log = reports.resolve("verification.log");
         int exit = execute(List.of(tool("java"), "-Xmx128m", "-cp", verifierClasses.toString(),
                 "VerifyPatchedJdtUiTestReports", reports.toString()), log);
-        String message = Files.readString(log);
+        String message = Files.readString(log, StandardCharsets.UTF_8);
         if (accepted) assertEquals(0, exit, message);
         else assertNotEquals(0, exit, message);
         assertTrue(message.contains(diagnostic), message);
