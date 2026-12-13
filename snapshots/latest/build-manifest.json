@@ -1,19 +1,19 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-13T04:29:47.603952+00:00",
+  "generated_at": "2026-12-13T05:14:38.338881+00:00",
   "repository": "carstenartur/sandbox",
-  "commit_sha": "5724fea2b921a5e9d071d101d569d729afe47e7d",
-  "commit_url": "https://github.com/carstenartur/sandbox/commit/5724fea2b921a5e9d071d101d569d729afe47e7d",
+  "commit_sha": "4e38f58ee4c579f5e435ac67dc84ce24e7694fec",
+  "commit_url": "https://github.com/carstenartur/sandbox/commit/4e38f58ee4c579f5e435ac67dc84ce24e7694fec",
   "ref": "refs/heads/main",
   "event_name": "workflow_run",
   "provenance_workflow": {
     "name": "Deploy Snapshot to GitHub Pages",
-    "run_id": "49062711149",
-    "run_number": "1101",
+    "run_id": "49065602303",
+    "run_number": "1102",
     "run_attempt": "1",
-    "run_url": "https://github.com/carstenartur/sandbox/actions/runs/49062711149",
-    "source_java_ci_run_id": "49060185789",
-    "source_java_ci_run_url": "https://github.com/carstenartur/sandbox/actions/runs/49060185789"
+    "run_url": "https://github.com/carstenartur/sandbox/actions/runs/49065602303",
+    "source_java_ci_run_id": "49062650036",
+    "source_java_ci_run_url": "https://github.com/carstenartur/sandbox/actions/runs/49062650036"
   },
   "toolchain": {
     "project_version": "1.3.12-SNAPSHOT",
@@ -46,12 +46,12 @@
   "tests": {
     "inventory": {
       "total_modules": 20,
-      "total_tests": 4448,
-      "enabled_tests": 4418,
+      "total_tests": 4452,
+      "enabled_tests": 4422,
       "disabled_tests": 30
     },
     "executed": {
-      "tests": 8988,
+      "tests": 8995,
       "failures": 0,
       "errors": 0,
       "skipped": 11,
@@ -252,42 +252,42 @@
       },
       {
         "path": "sandbox_product/target/products/sandbox.bundle.producteclipse-linux.gtk.x86_64.tar.gz",
-        "size_bytes": 335312374,
-        "sha256": "75b35976eaeb84cfeaf834a3589014b8139d01d73f805ae941153130898fa25a"
+        "size_bytes": 335314637,
+        "sha256": "9631a4f22b7f60e57438b44a3fefc9d6d4406949816f124a21e9fbb4a8b0372f"
       },
       {
         "path": "sandbox_product/target/products/sandbox.bundle.producteclipse-macosx.cocoa.x86_64.tar.gz",
-        "size_bytes": 281172821,
-        "sha256": "284549d35932c8d80e1677372fd77a26ee64dca0e8727e942f38ee9d54f808b2"
+        "size_bytes": 281176277,
+        "sha256": "d01dc612ad5eb8be1b104d2e319a5faf48fb6cfb14c0421b39b75eca7ce2de58"
       },
       {
         "path": "sandbox_product/target/products/sandbox.bundle.producteclipse-win32.win32.x86_64.zip",
-        "size_bytes": 333090740,
-        "sha256": "86cd76b1ad4f678d113b6172e58fa5741e8a54a8884928e4fa212b1a2504c3cf"
+        "size_bytes": 333090650,
+        "sha256": "b99aee4ff090f3a3cb4648e8c807f29a9423837998df4fdef3065513d9fc2ba9"
       }
     ],
     "product_tree": {
       "path": "sandbox_product/target/products",
       "file_count": 4813,
-      "total_bytes": 2139446176,
-      "sha256_tree": "efc7ea2c41630c8c6490f09901f543a945fd37e6017549806c600b8a003147e7"
+      "total_bytes": 2139451877,
+      "sha256_tree": "827f93aafc43f0978d20c93e178025802d723bd859b9a88c129d9e0c36d960ad"
     },
     "product_status": "built",
     "update_site": {
       "path": "sandbox_updatesite/target/repository",
       "file_count": 60,
-      "total_bytes": 19534954,
-      "sha256_tree": "286ede189cd0364b49402f82f5ab3002b6dc844169fa0dc1052a7ae3ef501e01",
+      "total_bytes": 19533273,
+      "sha256_tree": "c3dbba72602ad5130df8ff7d4bc0c6d84709ebaec00c1c2b7b0b681f2ea5ab3c",
       "metadata": [
         {
           "path": "sandbox_updatesite/target/repository/artifacts.jar",
-          "size_bytes": 9411,
-          "sha256": "a3285bbf7560cebdd248b4ac6529554746758ce60202a4822378c2f6a8383584"
+          "size_bytes": 9439,
+          "sha256": "d41597c7d78ee8a79d7644e336b77a77875fd6a6e7909a4397613ef8490ed695"
         },
         {
           "path": "sandbox_updatesite/target/repository/content.jar",
-          "size_bytes": 40520,
-          "sha256": "24c0f536487b733d1b9026b540cd5b040d4600b72ee838551b701db2f670c2a4"
+          "size_bytes": 38775,
+          "sha256": "e6759eaf564a2c97b0b8582c67bf37892dc6107c265f0a389ad2f7053870cd70"
         }
       ]
     },
