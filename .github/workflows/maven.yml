@@ -2,7 +2,7 @@ name: Java CI with Maven
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, diagnostics/pr-2079-maven-descriptor-20261213 ]
     paths:
       - 'mvnw'
       - 'mvnw.cmd'
@@ -110,6 +110,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Set up JDK 25
@@ -185,6 +186,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [[ "$GITHUB_REF" == 'refs/heads/diagnostics/pr-2079-maven-descriptor-20261213' ]]; then
+            export MAVEN_OPTS="${MAVEN_OPTS:-} -Dorg.slf4j.simpleLogger.log.org.apache.maven.plugin.internal.DefaultPluginDependenciesResolver=debug"
+          fi
           status=0
           log="$RUNNER_TEMP/sandbox-maven.log"
           xvfb-run --auto-servernum ./mvnw \
