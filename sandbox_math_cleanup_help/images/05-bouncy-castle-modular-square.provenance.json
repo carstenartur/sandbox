@@ -37,7 +37,7 @@
     "kinds": "BIG_INTEGER",
     "mathematicalOptIn": "true",
     "packageName": "org.bouncycastle.crypto.hash2curve.impl",
-    "screenshotSha256": "eb427e018875b0a24b80d5c12b22ed30efac64a098b4144f91a06ad86b4be04c",
+    "screenshotSha256": "38bd9f94712caa57310bc4fd5b52b52842c3dd98ddaa5e60fdae880e2ed9c64b",
     "sdkOptimizationSourceRevision": "817dbfd6dac52b7efb2db48ab205a69b4472de54",
     "sdkSha256": "5055f8b42a6e413babae1ab0f53b1ebab4d14470eba700321a2e9ee0f000df66",
     "sourceArchive": "bcprov.source-1.85.2.jar",

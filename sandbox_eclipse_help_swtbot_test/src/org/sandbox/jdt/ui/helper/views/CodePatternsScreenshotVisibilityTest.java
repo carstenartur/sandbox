@@ -292,6 +292,80 @@ class CodePatternsScreenshotVisibilityTest {
 		});
 	}
 
+	@Test
+	void smallerPreviewKeepsTheLeadingShiftExampleAndAfterCodeVisible() {
+		withPreview(preview -> {
+			String original= preview.getText();
+			Point selection= preview.getSelection();
+			int first= original.indexOf("int mask = 1 << 32;");
+			int firstLine= preview.getLineAtOffset(first);
+			assertTrue(firstLine > 0, "Other cleanup previews precede the documented shift example");
+			for (int lines : new int[] { 37, 36, 37 }) {
+				Rectangle trim= preview.computeTrim(0, 0, 900, lines * preview.getLineHeight());
+				preview.setSize(trim.width, trim.height);
+				CodePatternsConfigurationScreenshot.positionPreview(preview);
+				assertEquals(firstLine, preview.getTopIndex(), "Anchor must survive the smaller Eclipse footer viewport");
+				assertEquals("", CodePatternsConfigurationScreenshot.previewProblem(preview));
+				assertEquals(original, preview.getText(), "Framing must preserve the live preview document");
+				assertEquals(selection, preview.getSelection(), "Framing must not move the caret or select text");
+			}
+		});
+	}
+
+	@Test
+	void afterCodeAloneDoesNotAuthorizeAHiddenLeadingShiftExample() {
+		withPreview(preview -> {
+			int first= preview.getText().indexOf("int mask = 1 << 32;");
+			int line= preview.getLineAtOffset(first);
+			preview.setTopIndex(line + 1);
+			assertFalse(CodePatternsConfigurationScreenshot.previewProblem(preview).isEmpty(),
+					"A complete hidden first line must invalidate the capture");
+			preview.setTopPixel(line * preview.getLineHeight() + 1);
+			assertFalse(CodePatternsConfigurationScreenshot.previewProblem(preview).isEmpty(),
+					"Even a partially clipped first line must invalidate the capture");
+			preview.setText(preview.getText().replace("int mask = 1 << 32;", "int missing = 1;"));
+			assertTrue(CodePatternsConfigurationScreenshot.previewProblem(preview).contains("Missing preview statement"),
+					"After code must not conceal a missing leading example in the live document");
+		});
+	}
+
+	@Test
+	void showingTheLeadingExampleStillRequiresTheAfterStatements() {
+		withPreview(preview -> {
+			Rectangle trim= preview.computeTrim(0, 0, 900, 10 * preview.getLineHeight());
+			preview.setSize(trim.width, trim.height);
+			CodePatternsConfigurationScreenshot.positionPreview(preview);
+			assertTrue(CodePatternsConfigurationScreenshot.previewProblem(preview)
+					.contains("// After applying .sandbox-hint rules:"),
+					"A viewport that clips the after statements must remain a failure");
+		});
+	}
+
+	private static void withPreview(Consumer<StyledText> assertion) {
+		runOnDisplay(() -> {
+			Shell shell= new Shell(Display.getDefault());
+			try {
+				StyledText preview= new StyledText(shell, SWT.BORDER | SWT.V_SCROLL | SWT.H_SCROLL);
+				// The production page concatenates earlier cleanup previews, then the shift
+				// example and later hint-file output. Trailing blank lines affect SWT's clamp.
+				preview.setText("// Earlier cleanup preview\n".repeat(8)
+						+ "int mask = 1 << 32;  // BUG: equivalent to 1 << 0\n"
+						+ "long flag = 1L << 32; // OK for long\n"
+						+ "// Further cleanup preview\n".repeat(30)
+						+ "// After applying .sandbox-hint rules:\n"
+						+ "String s = String.valueOf(value);\n"
+						+ "boolean empty = list.isEmpty();\n\n");
+				Rectangle trim= preview.computeTrim(0, 0, 900, 36 * preview.getLineHeight());
+				preview.setBounds(10, 10, trim.width, trim.height);
+				shell.setSize(trim.width + 40, trim.height + 70);
+				shell.open();
+				assertion.accept(preview);
+			} finally {
+				shell.dispose();
+			}
+		});
+	}
+
 	private static void withGroup(int sectionY, BiConsumer<Button, ScrolledComposite> assertion) {
 		runOnDisplay(() -> {
 			Shell shell= new Shell(Display.getDefault());

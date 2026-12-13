@@ -8,7 +8,7 @@
 |---|---|
 | Java | 25 |
 | Tycho | 5.0.4 |
-| Eclipse target | Eclipse 2026-09 / Platform 4.41 |
+| Eclipse target | Eclipse 2026-12 / Platform 4.42 |
 | Target definition | `sandbox_target/eclipse.target` |
 
 ```bash
@@ -167,7 +167,7 @@ test is skipped. Current network failures still fail the build normally.
 
 ## Target platform
 
-`sandbox_target/eclipse.target` resolves Eclipse 2026-09, the matching Orbit aggregation, EGit and SWTBot. A separate Orbit maven-osgi 4.42.0 location supplies the four Bouncy Castle bundles. The target and Tycho extra requirements select OSGi version 1.87.0 for `bcutil`, `bcprov`, `bcpkix` and `bcpg`, corresponding to Maven version 1.87.
+`sandbox_target/eclipse.target` resolves Eclipse 2026-12, the matching Orbit aggregation, EGit and SWTBot. A separate Orbit maven-osgi 4.42.0 location supplies the four Bouncy Castle bundles. The target and Tycho extra requirements select OSGi version 1.87.0 for `bcutil`, `bcprov`, `bcpkix` and `bcpg`, corresponding to Maven version 1.87.
 
 Declare shared p2 build dependencies as selected units in that target. Global parent POM p2 repositories add their entire contents to each module's available target and can make p2-to-Maven dependency mapping expensive. JustJ is scoped to `sandbox_product/pom.xml`; the update site uses `addIUTargetRepositoryReferences` with `filterProvided` to publish external dependency sources. The target-only module unbinds the inherited SpotBugs `analyze-compile` execution because it has no bytecode; its target validation and packaging remain active.
 

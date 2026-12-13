@@ -59,6 +59,7 @@ public class EclipseHelpTestModuleBoundaryTest {
 			"FocusedCleanupConfigurationScreenshots.java", //$NON-NLS-1$
 			"JFaceCaptureState.java", //$NON-NLS-1$
 			"JUnitBestEffortCleanupDialogSWTBotTest.java", //$NON-NLS-1$
+			"JUnitCleanupTabSelectionContract.java", //$NON-NLS-1$
 			"MathematicsHelpScreenshots.java", //$NON-NLS-1$
 			"MathematicsHelpScreenshotsSWTBotTest.java", //$NON-NLS-1$
 			"PdeXmlQuickFixScreenshot.java", //$NON-NLS-1$

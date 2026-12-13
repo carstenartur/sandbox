@@ -236,6 +236,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          screenshot_status=0
 
           code_patterns='sandbox_triggerpattern_help/images/code-patterns-cleanup.png'
           jface_diff='sandbox_jface_cleanup_help/images/jface-cleanup-real-preview-diff-step.png'
@@ -264,7 +265,7 @@ jobs:
           if (( ${#unexpected[@]} > 0 )); then
             echo 'Regenerated Help screenshots or provenance differ from the checkout:' >&2
             printf '%s\n' "${unexpected[@]}" >&2
-            exit 1
+            screenshot_status=1
           fi
 
           # Stock LTK does not define the presentation order of sibling file
@@ -274,16 +275,17 @@ jobs:
           for image in "${row_permutations[@]}"; do
             baseline="$(mktemp --suffix=.png)"
             git show "HEAD:$image" > "$baseline"
-            java .github/scripts/VerifyHelpScreenshotRowPermutation.java "$baseline" "$image"
+            java .github/scripts/VerifyHelpScreenshotRowPermutation.java "$baseline" "$image" || screenshot_status=1
             rm -f "$baseline"
           done
 
           if [[ "$code_patterns_changed" == true ]]; then
             baseline="$(mktemp --suffix=.png)"
             git show "HEAD:$code_patterns" > "$baseline"
-            java .github/scripts/VerifyHelpScreenshotDiff.java "$baseline" "$code_patterns"
+            java .github/scripts/VerifyHelpScreenshotDiff.java "$baseline" "$code_patterns" || screenshot_status=1
             rm -f "$baseline"
           fi
+          exit "$screenshot_status"
 
       - name: Save verified Help Maven dependencies on main
         if: >-

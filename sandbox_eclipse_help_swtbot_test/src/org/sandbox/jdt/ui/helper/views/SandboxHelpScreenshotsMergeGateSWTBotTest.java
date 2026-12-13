@@ -152,6 +152,12 @@ public class SandboxHelpScreenshotsMergeGateSWTBotTest {
 		MathematicsHelpScreenshots.capture();
 	}
 
+	@Test
+	@Order(10)
+	public void verifyJUnitNestedSelectionCountsAcrossFreshPages() {
+		JUnitCleanupTabSelectionContract.verify();
+	}
+
 	private static void showView(String viewId) {
 		UIThreadRunnable.syncExec(Display.getDefault(), new VoidResult() {
 			@Override

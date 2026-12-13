@@ -35,9 +35,9 @@ import org.w3c.dom.Element;
 
 class OomphSetupTest {
     // SHA-512 of the actual SDK archive, independently matched against Eclipse's publisher checksum.
-    // Retained in Oomph artifact 10305489103 from run 34719406318, commit 16ce31b1.
+    // Published in R-4.42-202611252300/eclipse-4.42-checksums; checked for the 2026-12 upgrade.
     private static final String SDK_SHA512 =
-            "503f757a096256f719139db67e2537478542585844876e0d68f702ca51dbc1a0282d3a5fa5023d77c1013c1b35a90525cc02aeed1af17ced26bde293da46d2cf";
+            "2a0dc998b9c9a01582e1ca7f605d01947594cd8a5d2efa751186a2c6c8a7366b08c200d1d4099c01ed447b95e0b92f1ce35ac58f104592d2d7576944cb495708";
 
     private final Path module = Path.of("").toAbsolutePath();
     private final Path root = module.getParent();
@@ -92,8 +92,8 @@ class OomphSetupTest {
     }
 
     private static void verifySdkDigest(String actual, String publisher) {
-        assertEquals(SDK_SHA512, actual, "SDK archive must match the checked-in Eclipse 4.41 pin");
-        assertEquals(SDK_SHA512, publisher, "Publisher checksum must match the checked-in Eclipse 4.41 pin");
+        assertEquals(SDK_SHA512, actual, "SDK archive must match the checked-in Eclipse 4.42 pin");
+        assertEquals(SDK_SHA512, publisher, "Publisher checksum must match the checked-in Eclipse 4.42 pin");
     }
 
     @Test
@@ -228,13 +228,13 @@ class OomphSetupTest {
         Path eclipse = run.resolve("eclipse");
         if (!Files.isRegularFile(eclipse.resolve("eclipse"))) {
             Path archive = run.resolve("sdk.tar.gz");
-            download("https://download.eclipse.org/eclipse/downloads/drops4/R-4.41-202608281142/"
-                    + "eclipse-SDK-4.41-linux-gtk-x86_64.tar.gz", archive);
+            download("https://download.eclipse.org/eclipse/downloads/drops4/R-4.42-202611252300/"
+                    + "eclipse-SDK-4.42-linux-gtk-x86_64.tar.gz", archive);
             Path checksums = run.resolve("sdk-checksums.txt");
-            download("https://download.eclipse.org/eclipse/downloads/drops4/R-4.41-202608281142/eclipse-4.41-checksums",
+            download("https://download.eclipse.org/eclipse/downloads/drops4/R-4.42-202611252300/eclipse-4.42-checksums",
                     checksums);
             String expected = Files.readAllLines(checksums).stream()
-                    .filter(line -> line.endsWith("eclipse-SDK-4.41-linux-gtk-x86_64.tar.gz"))
+                    .filter(line -> line.endsWith("eclipse-SDK-4.42-linux-gtk-x86_64.tar.gz"))
                     .findFirst().orElseThrow().split("\\s+")[0];
             var digest = java.security.MessageDigest.getInstance("SHA-512");
             try (var in = new java.security.DigestInputStream(Files.newInputStream(archive), digest)) {
@@ -244,8 +244,8 @@ class OomphSetupTest {
             verifySdkDigest(actual, expected.toLowerCase(java.util.Locale.ROOT));
             // Retain the verified archive identity in the existing Oomph evidence artifact.
             Properties sdk = new Properties();
-            sdk.setProperty("archive", "eclipse-SDK-4.41-linux-gtk-x86_64.tar.gz");
-            sdk.setProperty("release", "R-4.41-202608281142");
+            sdk.setProperty("archive", "eclipse-SDK-4.42-linux-gtk-x86_64.tar.gz");
+            sdk.setProperty("release", "R-4.42-202611252300");
             sdk.setProperty("algorithm", "SHA-512");
             sdk.setProperty("archiveDigest", actual);
             sdk.setProperty("pinnedDigest", SDK_SHA512);

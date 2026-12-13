@@ -46,6 +46,7 @@ final class CodePatternsConfigurationScreenshot {
 	private static final String HINT_FILE= "Apply transformation rules from .sandbox-hint files";
 	private static final String BEFORE= "// Before applying .sandbox-hint rules:";
 	private static final String AFTER= "// After applying .sandbox-hint rules:";
+	private static final String FIRST_PREVIEW_STATEMENT= "int mask = 1 << 32;";
 	private static final List<String> BEFORE_CODE= List.of("String s = \"\" + value;", "boolean empty = list.size() == 0;");
 	private static final List<String> AFTER_CODE= List.of("String s = String.valueOf(value);", "boolean empty = list.isEmpty();");
 
@@ -79,8 +80,7 @@ final class CodePatternsConfigurationScreenshot {
 		waitForPreview(bot, shell, controls, true);
 		onUi(shell, () -> {
 			scrollToOption(controls.option());
-			StyledText preview= controls.preview();
-			preview.setTopIndex(preview.getLineAtOffset(preview.getText().indexOf(AFTER)));
+			positionPreview(controls.preview());
 			shell.display.setCursorLocation(0, 0);
 			return Boolean.TRUE;
 		});
@@ -241,15 +241,27 @@ final class CodePatternsConfigurationScreenshot {
 		throw new AssertionError("Hint File option has no scrollable configuration pane");
 	}
 
-	private static String previewProblem(StyledText preview) {
+	static void positionPreview(StyledText preview) {
+		int start= preview.getText().indexOf(FIRST_PREVIEW_STATEMENT);
+		if (start >= 0) {
+			// Scrolling to AFTER relies on SWT's viewport-dependent bottom clamp.
+			// Anchor the documented first example so a smaller preview cannot hide it.
+			preview.setTopIndex(preview.getLineAtOffset(start));
+			preview.setHorizontalPixel(0);
+		}
+	}
+
+	static String previewProblem(StyledText preview) {
 		String text= preview.getText();
-		int start= text.indexOf(AFTER);
-		for (String fact : List.of(AFTER, AFTER_CODE.get(0), AFTER_CODE.get(1))) {
+		for (String fact : List.of(FIRST_PREVIEW_STATEMENT, AFTER, AFTER_CODE.get(0), AFTER_CODE.get(1))) {
+			int start= FIRST_PREVIEW_STATEMENT.equals(fact) ? 0 : text.indexOf(AFTER);
 			int offset= start < 0 ? -1 : text.indexOf(fact, start);
 			if (offset < 0) {
-				return "Missing after-preview statement: " + fact;
+				return "Missing preview statement: " + fact;
 			}
-			Rectangle textBounds= preview.getTextBounds(offset, offset + fact.length() - 1);
+			int line= preview.getLineAtOffset(offset);
+			int lineStart= preview.getOffsetAtLine(line);
+			Rectangle textBounds= preview.getTextBounds(lineStart, lineStart + preview.getLine(line).length() - 1);
 			if (!textBounds.intersection(preview.getClientArea()).equals(textBounds)) {
 				return "Preview text " + textBounds + " is outside " + preview.getClientArea() + ": " + fact;
 			}

@@ -36,7 +36,7 @@
     "id": "01-bouncy-castle-choice",
     "kinds": "INT",
     "packageName": "org.bouncycastle.crypto.digests",
-    "screenshotSha256": "b7d41130a2b8fcbf7c80477eca4a5fca98100ac3034fe7f26ae9b90556056223",
+    "screenshotSha256": "e61fce55e2a4ee70a3eb0f8d907bb0de56dc737cf86cb365e0b62ce17e1797d4",
     "sdkOptimizationSourceRevision": "817dbfd6dac52b7efb2db48ab205a69b4472de54",
     "sdkSha256": "5055f8b42a6e413babae1ab0f53b1ebab4d14470eba700321a2e9ee0f000df66",
     "sourceArchive": "bcprov.source-1.85.2.jar",

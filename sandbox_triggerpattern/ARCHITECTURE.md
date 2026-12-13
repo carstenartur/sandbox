@@ -328,7 +328,7 @@ The TriggerPattern engine itself is tested in `sandbox_common_test`, so plugin t
 ## Version Compatibility
 
 - **Java**: 25
-- **Eclipse target**: 2026-09 / Platform 4.41
+- **Eclipse target**: 2026-12 / Platform 4.42
 - **TriggerPattern Engine**: Requires sandbox_common 1.2.2+
 
 ## Future Enhancements

@@ -1,6 +1,6 @@
 # Oomph setup architecture
 
-The contributor baseline is Eclipse 2026-09 / Platform 4.41, Java 25 and Tycho 5.0.4.
+The contributor baseline is Eclipse 2026-12 / Platform 4.42, Java 25 and Tycho 5.0.4.
 This directory contains Oomph models and a standalone Maven/JUnit acceptance test, not an Eclipse cleanup plug-in.
 
 ## Public integration contract
@@ -62,7 +62,7 @@ Formatter import is documented using the repository's existing formatter file.
 ## Acceptance tests
 
 `sandbox_oomph/pom.xml` is independent of the Tycho reactor so a setup check does not first require a built Sandbox IDE.
-JUnit owns the assertions and child-process lifecycle. The integration test downloads a fixed Eclipse SDK 4.41,
+JUnit owns the assertions and child-process lifecycle. The integration test downloads a fixed Eclipse SDK 4.42,
 installs Oomph and the actual project's p2 requirements, and compiles a small test-only Eclipse application.
 The application runs the real SetupTaskPerformer in a workbench, including JGit clone, m2e/PDE imports, target activation,
 working sets and build tasks. It validates the optional configurations with Oomph's registered EMF packages and checks

@@ -39,7 +39,7 @@ if [[ ! "$PATCHED_JDT_UI_RELENG_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
   exit 1
 fi
 
-for command in "$ROOT_DIR/mvnw" git javap python3 sha256sum; do
+for command in "$ROOT_DIR/mvnw" git java javap python3 sha256sum; do
   command -v "$command" >/dev/null || { echo "Missing required command: $command" >&2; exit 1; }
 done
 
@@ -78,14 +78,18 @@ fi
 
 PRODUCTION_SOURCE='org.eclipse.jdt.ui/core extension/org/eclipse/jdt/internal/corext/fix/CleanUpRefactoring.java'
 SCOPE_TEST='org.eclipse.jdt.ui.tests/ui/org/eclipse/jdt/ui/tests/quickfix/MultiFileCleanUpScopeExpansionTest.java'
+PREVIEW_TEST='org.eclipse.jdt.ui.tests/ui/org/eclipse/jdt/ui/tests/quickfix/CoordinatedCleanUpPreviewTest.java'
+IMPORT_TEST='org.eclipse.jdt.ui.tests/ui/org/eclipse/jdt/ui/tests/core/ImportOrganizeTest25.java'
 SYNC_MANIFEST='.github/fork-specific-files.txt'
-for path in "$PRODUCTION_SOURCE" "$SCOPE_TEST" "$SYNC_MANIFEST"; do
+for path in "$PRODUCTION_SOURCE" "$SCOPE_TEST" "$PREVIEW_TEST" "$IMPORT_TEST" "$SYNC_MANIFEST"; do
   [[ -f "$WORK_DIR/$path" ]] || { echo "Pinned source revision is missing $path" >&2; exit 1; }
 done
 grep -Fq 'EXPAND_CLEAN_UP_SCOPE_METHOD' "$WORK_DIR/$PRODUCTION_SOURCE"
 grep -Fq 'MultiFileCleanUpScopeExpansionTest' "$WORK_DIR/$SCOPE_TEST"
 grep -Fq "$PRODUCTION_SOURCE" "$WORK_DIR/$SYNC_MANIFEST"
 grep -Fq "$SCOPE_TEST" "$WORK_DIR/$SYNC_MANIFEST"
+grep -Fq "$PREVIEW_TEST" "$WORK_DIR/$SYNC_MANIFEST"
+grep -Fq "$IMPORT_TEST" "$WORK_DIR/$SYNC_MANIFEST"
 
 # Stage the Sandbox-owned descriptor hook against the verified, immutable fork checkout.
 DESCRIPTOR_PATCH="$ROOT_DIR/.github/patches/coordinated-cleanup-descriptor.patch"
@@ -104,12 +108,33 @@ for repo_id in tycho-snapshots eclipse-snapshots eclipse-cbi eclipse-hosted; do
   retry_options+=("-Daether.connector.http.retryHandler.intervalMax.$repo_id=5000"
                   "-Daether.transport.http.retryHandler.intervalMax.$repo_id=5000")
 done
+# Build and test the same patched reactor. Run under a desktop display (Xvfb in CI).
+set +e
 "$ROOT_DIR/mvnw" --batch-mode --errors --update-snapshots -ntp "${retry_options[@]}" -f "$BUILD_DIR/pom.xml" \
   -Pbuild-individual-bundles \
-  -pl ":$PATCHED_JDT_UI_BUNDLE" -am \
+  -pl ":$PATCHED_JDT_UI_BUNDLE,:org.eclipse.jdt.ui.tests" -am \
   -Declipse-sdk-repo="$PATCHED_JDT_UI_SDK_REPOSITORY" \
-  -DskipTests \
+  -Dtest=ImportOrganizeTest25,CoordinatedCleanUpPreviewTest,MultiFileCleanUpScopeExpansionTest \
+  -DfailIfNoTests=true -DskipTests=false -Dmaven.test.skip=false \
   clean verify
+build_status=$?
+set -e
+
+# Retain native diagnostics even when Maven fails; never publish an untested bundle.
+TEST_OUTPUT="$OUTPUT_DIR/test-results"
+mkdir -p "$TEST_OUTPUT"
+TEST_TARGET="$WORK_DIR/org.eclipse.jdt.ui.tests/target"
+if [[ -d "$TEST_TARGET/surefire-reports" ]]; then
+  cp -R "$TEST_TARGET/surefire-reports/." "$TEST_OUTPUT/"
+fi
+if [[ -f "$TEST_TARGET/work/data/.metadata/.log" ]]; then
+  cp "$TEST_TARGET/work/data/.metadata/.log" "$TEST_OUTPUT/workbench.log"
+fi
+if (( build_status != 0 )); then
+  exit "$build_status"
+fi
+java "$ROOT_DIR/.github/scripts/VerifyPatchedJdtUiTestReports.java" "$TEST_OUTPUT" \
+  | tee "$TEST_OUTPUT/native-regressions.txt"
 
 mapfile -t candidates < <(find "$WORK_DIR/$PATCHED_JDT_UI_BUNDLE/target" -maxdepth 1 -type f \
   -name "$PATCHED_JDT_UI_BUNDLE-*.jar" \

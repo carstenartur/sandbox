@@ -10,6 +10,7 @@
  *******************************************************************************/
 package org.sandbox.jdt.ui.helper.views;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,9 +18,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
+import org.eclipse.jdt.ui.cleanup.ICleanUpConfigurationUI;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.SashForm;
 import org.eclipse.swt.custom.ScrolledComposite;
@@ -49,6 +52,13 @@ import org.eclipse.ui.PlatformUI;
 final class FocusedCleanupConfigurationScreenshots {
 
 	private record CleanupTab(String label, String helpBundle, String fileName) {
+	}
+
+	private record CheckboxState(String label, boolean selected, boolean enabled, boolean visible) {
+	}
+
+	private record MethodReuseState(String activeTab, int globalSelected, int selected,
+			List<CheckboxState> checkboxes) {
 	}
 
 	private static final CleanupTab JUNIT_TAB= new CleanupTab("JUnit Migration (Sandbox)", "sandbox_junit_cleanup_help", //$NON-NLS-1$ //$NON-NLS-2$
@@ -137,11 +147,63 @@ final class FocusedCleanupConfigurationScreenshots {
 	}
 
 	private static void selectTabOptions(SWTWorkbenchBot bot, SWTBotShell shell, CleanupTab tab) {
+		boolean methodReuseTransition= "Platform Status (Sandbox)".equals(tab.label()); //$NON-NLS-1$
+		if (methodReuseTransition) {
+			MethodReuseState before= methodReuseState(shell, "before-deselect"); //$NON-NLS-1$
+			assertEquals("Method Reuse (Sandbox)", before.activeTab(), before::toString); //$NON-NLS-1$
+			assertEquals(2, before.selected(), before::toString);
+			assertTrue(before.checkboxes().stream().allMatch(CheckboxState::selected), before::toString);
+		}
 		clickButton(shell, "Deselect All"); //$NON-NLS-1$
+		if (methodReuseTransition) {
+			assertMethodReuseCleared(methodReuseState(shell, "after-deselect")); //$NON-NLS-1$
+		}
 		shell.bot().tabItem(tab.label()).activate();
 		bot.sleep(250);
 		int selected= selectVisibleCleanupCheckboxes(bot, shell);
+		if (methodReuseTransition) {
+			assertMethodReuseCleared(methodReuseState(shell, "after-platform-selection")); //$NON-NLS-1$
+		}
 		assertTrue(selected > 0, () -> "No enabled cleanup option was selected for " + tab.label()); //$NON-NLS-1$
+	}
+
+	private static MethodReuseState methodReuseState(SWTBotShell shell, String stage) {
+		var tab= shell.bot().tabItem("Method Reuse (Sandbox)").widget; //$NON-NLS-1$
+		MethodReuseState state= UIThreadRunnable.syncExec(shell.display, (Result<MethodReuseState>) () -> {
+			assertTrue(tab.getData() instanceof ICleanUpConfigurationUI,
+					"Method Reuse must expose its real cleanup configuration"); //$NON-NLS-1$
+			ICleanUpConfigurationUI page= (ICleanUpConfigurationUI) tab.getData();
+			List<CheckboxState> checkboxes= new ArrayList<>();
+			Deque<Control> pending= new ArrayDeque<>();
+			pending.add(tab.getControl());
+			while (!pending.isEmpty()) {
+				Control control= pending.removeFirst();
+				if (control instanceof Button button && (button.getStyle() & SWT.CHECK) != 0) {
+					checkboxes.add(new CheckboxState(button.getText(), button.getSelection(),
+							button.isEnabled(), button.isVisible()));
+				}
+				if (control instanceof Composite composite) {
+					pending.addAll(List.of(composite.getChildren()));
+				}
+			}
+			int globalSelected= 0;
+			for (var item : tab.getParent().getItems()) {
+				if (item.getData() instanceof ICleanUpConfigurationUI configuration) {
+					globalSelected+= configuration.getSelectedCleanUpCount();
+				}
+			}
+			return new MethodReuseState(tab.getParent().getSelection()[0].getText(), globalSelected,
+					page.getSelectedCleanUpCount(), List.copyOf(checkboxes));
+		});
+		System.out.println("[help-screenshots] METHOD_REUSE_TRANSITION " + stage + " " + state); //$NON-NLS-1$ //$NON-NLS-2$
+		assertEquals(2, state.checkboxes().size(), state::toString);
+		return state;
+	}
+
+	private static void assertMethodReuseCleared(MethodReuseState state) {
+		assertAll("Deselect All must clear Method Reuse and keep it cleared", //$NON-NLS-1$
+				() -> assertEquals(0, state.selected(), state::toString),
+				() -> assertTrue(state.checkboxes().stream().noneMatch(CheckboxState::selected), state::toString));
 	}
 
 	private static void captureSelectedTab(SWTBotShell shell, Path outputRoot, CleanupTab tab) throws IOException {

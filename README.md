@@ -199,11 +199,11 @@ Want to build and run the Eclipse product with bundled plugins? See the [Buildin
 
 | Branch          | Java Version | Tycho Version |
 |-----------------|--------------|---------------|
-| `main` (2026-09)| Java 25      | 5.0.4         |
+| `main` (2026-12)| Java 25      | 5.0.4         |
 
 **Legacy branches**: Older branches (`2022-06`, `2022-09`, `2022-12`) use Java 11-17 with Tycho 3.x-4.x.
 
-**Note**: Java 25 is the Sandbox project baseline. This does not assert that every Eclipse 2026-09 or Tycho 5.x installation independently requires Java 25. Cleanup targets retain their own source/compliance levels.
+**Note**: Java 25 is the Sandbox project baseline. This does not assert that every Eclipse 2026-12 or Tycho 5.x installation independently requires Java 25. Cleanup targets retain their own source/compliance levels.
 
 ---
 
@@ -358,7 +358,7 @@ Plain Java core module providing AST-independent representation of loop structur
 ---
 ### Oomph Workspace Setup (`sandbox_oomph`)
 
-Sandbox is included in the official Eclipse Installer catalog. In Advanced Mode, select Eclipse SDK 4.41 (2026-09) and **Github Projects → Sandbox Project → Main**. Oomph installs the development tools, clones the repository, imports the Maven and Eclipse projects, activates the target platform and builds the workspace. See the [setup guide](sandbox_oomph/README.md) for existing workspaces and development launches.
+Sandbox is included in the official Eclipse Installer catalog. In Advanced Mode, select Eclipse SDK 4.42 (2026-12) and **Github Projects → Sandbox Project → Main**. Oomph installs the development tools, clones the repository, imports the Maven and Eclipse projects, activates the target platform and builds the workspace. See the [setup guide](sandbox_oomph/README.md) for existing workspaces and development launches.
 
 📖 **Full Documentation**: [Plugin README](sandbox_oomph/README.md) | [Architecture](sandbox_oomph/ARCHITECTURE.md) | [TODO](sandbox_oomph/TODO.md)
 

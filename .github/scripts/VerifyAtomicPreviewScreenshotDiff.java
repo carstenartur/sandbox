@@ -118,7 +118,9 @@ public final class VerifyAtomicPreviewScreenshotDiff {
 
         // The Java compare viewer uses a six-pixel GTK overlay scrollbar. Its
         // hover/fade state changes only this narrow, fixed gutter.
-        int scrollbarTop = fullSourcePreview ? 327 : 438;
+        // Eclipse 4.42's more compact GTK toolbar places the full-source
+        // viewport, including its overlay scrollbar, three pixels higher.
+        int scrollbarTop = fullSourcePreview ? 324 : 438;
         return x >= 1250 && x <= 1257 && y >= scrollbarTop && y <= 755;
     }
 

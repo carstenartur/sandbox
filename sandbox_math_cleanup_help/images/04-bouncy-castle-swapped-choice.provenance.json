@@ -36,7 +36,7 @@
     "id": "04-bouncy-castle-swapped-choice",
     "kinds": "INT",
     "packageName": "org.bouncycastle.crypto.digests",
-    "screenshotSha256": "094362aab9b6cea4ad134d318d187159fb3aed3a966b8fd73612b21c3364b793",
+    "screenshotSha256": "331b2cb75bc726a0605c77ef72598a7940bf092c3054bcbd29f0e205270cf043",
     "sdkOptimizationSourceRevision": "817dbfd6dac52b7efb2db48ab205a69b4472de54",
     "sdkSha256": "5055f8b42a6e413babae1ab0f53b1ebab4d14470eba700321a2e9ee0f000df66",
     "sourceArchive": "bcprov.source-1.85.2.jar",

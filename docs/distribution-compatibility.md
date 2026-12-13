@@ -7,7 +7,7 @@ Sandbox is an experimental Eclipse JDT cleanup distribution. The statements belo
 | Component | Configured baseline |
 |---|---|
 | Java runtime | Java 25 |
-| Eclipse target | Eclipse 2026-09 / Platform 4.41 |
+| Eclipse target | Eclipse 2026-12 / Platform 4.42 |
 | Build system | Maven with Tycho 5.0.4 |
 | Plug-in status | Experimental; evaluate in a disposable installation or development workspace |
 

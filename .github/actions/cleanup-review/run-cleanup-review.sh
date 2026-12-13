@@ -14,6 +14,7 @@ Usage: run-cleanup-review.sh \
   [--java-home <host JDK directory>] \
   [--scope main|test|both] \
   [--source-mode changed|project] \
+  [--classpath-filter true|false] \
   [--unmatched-files error|warn] \
   [--output-dir <directory>]
 
@@ -60,6 +61,7 @@ image=
 java_home=
 scope=both
 source_mode=changed
+classpath_filter=false
 unmatched_files=error
 output_dir=${RUNNER_TEMP:-/tmp}/sandbox-cleanup-review
 
@@ -100,6 +102,11 @@ while (($# > 0)); do
       source_mode=$2
       shift 2
       ;;
+    --classpath-filter)
+      (($# >= 2)) || die "--classpath-filter requires a value"
+      classpath_filter=$2
+      shift 2
+      ;;
     --unmatched-files)
       (($# >= 2)) || die "--unmatched-files requires a value"
       unmatched_files=$2
@@ -125,6 +132,11 @@ done
 [[ -n $image ]] || die "--image is required"
 [[ $scope == main || $scope == test || $scope == both ]] || die "Invalid scope: $scope"
 [[ $source_mode == changed || $source_mode == project ]] || die "Invalid source mode: $source_mode"
+[[ $classpath_filter == true || $classpath_filter == false ]] || die "Invalid classpath-filter value: $classpath_filter"
+if [[ $classpath_filter == true ]]; then
+  [[ $source_mode == changed ]] || die "Classpath filtering requires source-mode changed"
+  [[ -n $java_home && -x $java_home/bin/javac ]] || die "Classpath filtering requires an explicit --java-home JDK"
+fi
 [[ $unmatched_files == error || $unmatched_files == warn ]] || die "Invalid unmatched-files policy: $unmatched_files"
 
 # A released image may predate the source project's Java baseline. An explicit
@@ -148,9 +160,9 @@ if [[ -n $(git status --porcelain --untracked-files=all) ]]; then
   die "The checkout is not clean before the cleanup run"
 fi
 
+action_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 config_mount=()
 if [[ -z $config_file ]]; then
-  action_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
   config_path=$action_dir/profiles/conservative-encoding.properties
   config_rel="built-in conservative encoding"
   config_container=/review-config/cleanup.properties
@@ -182,10 +194,12 @@ skipped_file=$output_dir/skipped-files.txt
 changed_file_list=$output_dir/changed-files.txt
 patch_file=$output_dir/suggestions.patch
 summary_file=$output_dir/summary.md
+excluded_file=$output_dir/excluded-resources.txt
 : > "$projects_file"
 : > "$skipped_file"
 : > "$changed_file_list"
 : > "$patch_file"
+: > "$excluded_file"
 emit_output output_dir "$output_dir"
 emit_output summary_file "$summary_file"
 
@@ -283,6 +297,25 @@ if ((skipped_count > 0)); then
   fi
   warning "$skipped_count Java file(s) not analysed; unmatched-files: warn explicitly permits incomplete coverage"
 fi
+
+# Resolve every project before allowing the first cleanup mutation. The optional
+# Java selector uses the explicitly supplied JDK; Docker-only consumers retain
+# their existing runtime contract when this option is disabled.
+selected_projects=("${!project_roots[@]}")
+if [[ $classpath_filter == true ]]; then
+  selected_projects=()
+  for project_index in "${!project_roots[@]}"; do
+    manifest=$output_dir/manifests/project-${project_index}
+    "$java_home/bin/java" "$action_dir/SelectCleanupSources.java" \
+      "$repo_root" "$repo_root/${project_roots[$project_index]}" \
+      "$manifest.files" "$manifest.selected" "$manifest.excluded"
+    cat "$manifest.excluded" >> "$excluded_file"
+    if [[ -s $manifest.selected ]]; then selected_projects+=("$project_index"); fi
+  done
+fi
+project_count=${#selected_projects[@]}
+excluded_source_count=$(wc -l < "$excluded_file")
+emit_output excluded_source_file_count "$excluded_source_count"
 docker_bin=${DOCKER_BIN:-docker}
 image_identity=$image
 
@@ -297,7 +330,7 @@ if ((project_count > 0)); then
   fi
 fi
 
-for project_index in "${!project_roots[@]}"; do
+for project_index in "${selected_projects[@]}"; do
   project_rel=${project_roots[$project_index]}
   project_container=/workspace
   if [[ $project_rel != . ]]; then
@@ -332,9 +365,11 @@ for project_index in "${!project_roots[@]}"; do
   if [[ $source_mode == project ]]; then
     command_args+=(--source "$project_container")
   else
+    source_manifest=$output_dir/manifests/project-${project_index}.files
+    if [[ $classpath_filter == true ]]; then source_manifest=$output_dir/manifests/project-${project_index}.selected; fi
     while IFS= read -r -d '' relative_path; do
       command_args+=(--source "/workspace/$relative_path")
-    done < "$output_dir/manifests/project-${project_index}.files"
+    done < "$source_manifest"
   fi
 
   note "Running Sandbox cleanup for Eclipse project $project_rel"
@@ -384,7 +419,11 @@ analysis_status=no-cleanup-changes
 if ((input_java_count == 0)); then
   analysis_status=no-java-changes
 elif ((project_count == 0)); then
-  analysis_status=no-supported-projects
+  if ((skipped_count == 0 && excluded_source_count > 0)); then
+    analysis_status=no-source-input
+  else
+    analysis_status=no-supported-projects
+  fi
 elif ((skipped_count > 0)); then
   analysis_status=partial-analysis
 elif [[ $has_changes == true ]]; then
@@ -407,6 +446,7 @@ emit_output analysis_status "$analysis_status"
   echo "| Imported Eclipse projects | $project_count |"
   echo "| Cleanup-modified Java files | $changed_file_count |"
   echo "| Skipped files outside Eclipse Java projects | $skipped_count |"
+  echo "| Java-named resources excluded from the Eclipse source model | $excluded_source_count |"
   echo
   echo "**Profile:** \`$config_rel\`  "
   echo "**Analyzed head:** \`$resolved_head\`  "
@@ -417,15 +457,28 @@ emit_output analysis_status "$analysis_status"
   if ((project_count > 0)); then
     echo "### Imported Eclipse projects"
     echo
-    for project_rel in "${project_roots[@]}"; do
+    for project_index in "${selected_projects[@]}"; do
+      project_rel=${project_roots[$project_index]}
       echo "- \`$project_rel\`"
     done
+    echo
+  fi
+  if ((excluded_source_count > 0)); then
+    echo "### Resources excluded from the Eclipse source model"
+    echo
+    echo "These files were not analysed. The existing source roots and including/excluding patterns define this selection."
+    echo
+    echo '```text'
+    cat "$excluded_file"
+    echo '```'
     echo
   fi
   if [[ $has_changes == true ]]; then
     echo "The review links to one complete cleanup commit, including edits outside the PR diff. Inspect its GitHub comparison, then open and merge the cleanup PR into the original PR branch to accept every change together. The artifact retains suggestions.patch, the captured review, and JSON reports."
     echo
     echo "The default CLI processes files separately. Choosing project source mode widens the input; it does not create a coordinated multi-file cleanup transaction."
+  elif [[ $analysis_status == no-source-input ]]; then
+    echo "No cleanup ran because no changed Java-named file belongs to the configured Eclipse source selection."
   elif ((project_count == 0 && input_java_count > 0)); then
     echo "No cleanup ran because none of the changed Java files belongs to an Eclipse Java project."
   else
