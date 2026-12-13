@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-13T10:21:16.224550+00:00",
+  "repository": "carstenartur/sandbox",
+  "commit_sha": "8aebc210b09f30553c0831bbcf2df09d3de272bc",
+  "commit_url": "https://github.com/carstenartur/sandbox/commit/8aebc210b09f30553c0831bbcf2df09d3de272bc",
+  "ref": "refs/heads/main",
+  "event_name": "workflow_run",
+  "provenance_workflow": {
+    "name": "Post-merge Build Provenance",
+    "run_id": "49097669882",
+    "run_number": "3479",
+    "run_attempt": "1",
+    "run_url": "https://github.com/carstenartur/sandbox/actions/runs/49097669882",
+    "source_java_ci_run_id": "49095378330",
+    "source_java_ci_run_url": "https://github.com/carstenartur/sandbox/actions/runs/49095378330"
+  },
+  "toolchain": {
+    "project_version": "1.3.12-SNAPSHOT",
+    "java_version": "25",
+    "java_execution_environment": "JavaSE-25",
+    "tycho_version": "5.0.4",
+    "spotbugs_maven_plugin_version": "4.10.5.0",
+    "eclipse_release": "2026-12",
+    "p2_repositories": [
+      "https://download.eclipse.org/releases/2026-12/",
+      "https://download.eclipse.org/tools/orbit/simrel/orbit-aggregation/2026-12/",
+      "https://download.eclipse.org/cbi/updates/license",
+      "https://download.eclipse.org/egit/updates-7.8.1/",
+      "https://download.eclipse.org/tools/orbit/simrel/maven-osgi/release/4.42.0",
+      "https://download.eclipse.org/technology/swtbot/releases/latest/",
+      "https://download.eclipse.org/jdtls/milestones/1.62.0/repository/",
+      "https://download.eclipse.org/justj/jres/25/updates/release/25.0.4.v20260826-0822"
+    ],
+    "runtime_python": "3.11.18",
+    "runtime_java": "openjdk version \"25.0.5.1\" 2026-11-17 LTS",
+    "runtime_maven": "Apache Maven 3.9.15 (98b2cdbfdb5f1ac8781f537ea9acccaed7922349)",
+    "target_definitions": [
+      {
+        "path": "sandbox_target/eclipse.target",
+        "size_bytes": 5311,
+        "sha256": "6b4e370935a14e4198daa9b2ea117b1ed8f7690ebebb6b6dd05e73591e9af77e"
+      }
+    ]
+  },
+  "tests": {
+    "inventory": {
+      "total_modules": 20,
+      "total_tests": 4486,
+      "enabled_tests": 4456,
+      "disabled_tests": 30
+    },
+    "executed": {
+      "tests": 8944,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 17,
+      "report_files": 865
+    }
+  },
+  "artifacts": {
+    "products": [],
+    "product_tree": null,
+    "product_status": "not_built_in_this_run",
+    "update_site": null,
+    "update_site_status": "not_built_in_this_run"
+  },
+  "related_workflows": [
+    {
+      "id": 49095378330,
+      "name": "Java CI with Maven",
+      "event": "push",
+      "head_sha": "8aebc210b09f30553c0831bbcf2df09d3de272bc",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 9966,
+      "run_attempt": 1,
+      "created_at": "2026-12-13T09:56:08Z",
+      "updated_at": "2026-12-13T10:20:33Z",
+      "html_url": "https://github.com/carstenartur/sandbox/actions/runs/49095378330"
+    },
+    {
+      "id": 49095378333,
+      "name": "Core Module Build",
+      "event": "push",
+      "head_sha": "8aebc210b09f30553c0831bbcf2df09d3de272bc",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 3319,
+      "run_attempt": 1,
+      "created_at": "2026-12-13T09:56:08Z",
+      "updated_at": "2026-12-13T09:57:57Z",
+      "html_url": "https://github.com/carstenartur/sandbox/actions/runs/49095378333"
+    },
+    {
+      "id": 49095378343,
+      "name": "CodeQL",
+      "event": "push",
+      "head_sha": "8aebc210b09f30553c0831bbcf2df09d3de272bc",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 9759,
+      "run_attempt": 1,
+      "created_at": "2026-12-13T09:56:08Z",
+      "updated_at": "2026-12-13T10:12:05Z",
+      "html_url": "https://github.com/carstenartur/sandbox/actions/runs/49095378343"
+    },
+    {
+      "id": 49095378335,
+      "name": "Codacy Security Scan",
+      "event": "push",
+      "head_sha": "8aebc210b09f30553c0831bbcf2df09d3de272bc",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 9614,
+      "run_attempt": 1,
+      "created_at": "2026-12-13T09:56:08Z",
+      "updated_at": "2026-12-13T10:07:33Z",
+      "html_url": "https://github.com/carstenartur/sandbox/actions/runs/49095378335"
+    },
+    {
+      "id": 49095378326,
+      "name": "Test Source Inventory",
+      "event": "push",
+      "head_sha": "8aebc210b09f30553c0831bbcf2df09d3de272bc",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 8258,
+      "run_attempt": 1,
+      "created_at": "2026-12-13T09:56:08Z",
+      "updated_at": "2026-12-13T09:56:22Z",
+      "html_url": "https://github.com/carstenartur/sandbox/actions/runs/49095378326"
+    }
+  ],
+  "patched_jdt_ui": {
+    "commit": null,
+    "version": null
+  }
+}
