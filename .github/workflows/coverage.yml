@@ -14,14 +14,14 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: verified-quality-${{ github.ref }}
-  # Let an active main verification finish and save its dependency cache.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   coverage:
     name: Build and verify/publish metrics
+    # A queued Pages publication must not hold the next cache producer.
+    concurrency:
+      group: verified-quality-build-${{ github.ref }}
+      # Let an active main verification finish and save its dependency cache.
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     outputs:

@@ -187,9 +187,18 @@ jobs:
         with:
           path: ~/.m2/repository
           key: maven-swt-math-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('sandbox/**/pom.xml', 'sandbox/**/.mvn/extensions.xml', 'sandbox/.mvn/**', 'sandbox/sandbox_target/*.target', 'sandbox/sandbox_math_cleanup/lib/qualification.json', 'sandbox/qa/regelsuche-sdk-bootstrap/src/main/**/*.java', 'sandbox/.github/workflows/benchmark.yml', 'sandbox/.github/actions/provision-regelsuche/action.yml') }}
+          restore-keys: maven-swt-math-v1-${{ runner.os }}-${{ runner.arch }}-
+
+      # Search complete SWT archives on main before accepting a PR-local seed.
+      # A prefix hit is complete too; only an actual miss permits this overlay.
+      - name: Restore mathematics seed only on a complete SWT cache miss
+        if: steps.swt_maven_cache.outputs.cache-matched-key == ''
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.swt_maven_cache.outputs.cache-primary-key }}
           restore-keys: |
             ${{ needs.guarded-root.outputs.swt-qa-cache }}
-            maven-swt-math-v1-${{ runner.os }}-${{ runner.arch }}-
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
             ${{ runner.os }}-maven-
 

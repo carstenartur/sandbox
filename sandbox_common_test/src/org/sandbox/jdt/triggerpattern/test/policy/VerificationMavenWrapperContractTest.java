@@ -326,6 +326,54 @@ class VerificationMavenWrapperContractTest {
     }
 
     @Test
+    void qualityFirstConsumersUseTheCoverageFingerprintWithoutOverlayingHits() throws IOException {
+        String action = repositoryFile(".github/actions/cache-maven-verification/action.yml");
+        String producerKey = repositoryCache(workflow("coverage.yml")).lines().map(String::strip)
+                .filter(line -> line.startsWith("key: ")).findFirst().orElseThrow()
+                .replace("${{ github.job }}", "coverage");
+        Consumer<String> verify = candidate -> {
+            assertSeparatedCacheFallbacks(candidate, "consumer");
+            assertTrue(step(candidate, "Restore the verified Linux quality Maven repository").contains(producerKey),
+                    "The optional first lookup must use the actual qualified coverage fingerprint");
+        };
+        verify.accept(action);
+        String quality = step(action, "Restore the verified Linux quality Maven repository");
+        String build = step(action, "Restore the verified Linux Maven repository");
+        String partial = step(action, "Restore partial Maven dependencies only on a complete-cache miss");
+        String qualityMiss = " && steps.quality_maven_cache.outputs.cache-matched-key == ''";
+        String prefix = "maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-";
+        for (String changed : new String[] {
+                action.replace("default: 'false'", "default: 'true'"),
+                action.replace(quality, quality.replace("inputs.prefer-quality-cache == 'true'", "true")),
+                action.replace(quality, quality.replace(".github/workflows/coverage.yml", ".github/workflows/maven.yml")),
+                action.replace(quality, quality.replace("restore-keys: " + prefix + "quality-coverage-",
+                        "restore-keys: |\n          " + prefix + "quality-coverage-\n          " + prefix + "build-")),
+                action.replace(build, build.replace(qualityMiss, "")),
+                action.replace(partial, partial.replace(qualityMiss, "")),
+                action.replace("steps.quality_maven_cache.outputs.cache-matched-key == ''",
+                        "steps.quality_maven_cache.outputs.cache-hit != 'true'"),
+                action.replace(build, "").replace(quality, build + quality) }) {
+            assertThrows(AssertionError.class, () -> verify.accept(changed));
+        }
+    }
+
+    @Test
+    void distributionEnablesQualityPriorityOnlyOnLinux() throws IOException {
+        String source = workflow("distribution-smoke.yml");
+        Consumer<String> verify = candidate -> {
+            String restore = Stream.of(candidate.split("(?m)(?=^[ ]*- (?:name|uses): )"))
+                    .filter(block -> block.contains("uses: ./.github/actions/cache-maven-verification"))
+                    .findFirst().orElseThrow();
+            assertTrue(restore.lines().map(String::strip)
+                    .anyMatch("prefer-quality-cache: ${{ runner.os == 'Linux' }}"::equals));
+            assertTrue(candidate.indexOf(restore) < candidate.indexOf(step(candidate, "Provision the pinned mathematics SDK")));
+        };
+        verify.accept(source);
+        assertThrows(AssertionError.class, () -> verify.accept(source.replace("prefer-quality-cache:", "unused-input:")));
+        assertThrows(AssertionError.class, () -> verify.accept(source.replace("runner.os == 'Linux'", "runner.os == 'Windows'")));
+    }
+
+    @Test
     void completeArchivesAreNotShadowedByBranchLocalScannerFallbacks() throws IOException {
         String maven = workflow("maven.yml");
         String action = repositoryFile(".github/actions/cache-maven-verification/action.yml");
@@ -412,7 +460,7 @@ class VerificationMavenWrapperContractTest {
             case "codeql", "codacy" -> "steps.maven_cache.outputs.cache-matched-key == '' && ";
             default -> "";
         };
-        String buildMiss = "";
+        String additionalMiss = "";
         if (consumer.equals("coverage") || consumer.equals("oomph")) {
             assertFalse(resolved.contains(prefix + "build-"),
                     "A PR build archive must not shadow coverage archives on main");
@@ -428,11 +476,14 @@ class VerificationMavenWrapperContractTest {
             assertCompleteArchivePrefixes(build);
             assertTrue(scope.indexOf(complete) < scope.indexOf(build));
             assertTrue(scope.indexOf(build) < scope.indexOf(fallback));
-            buildMiss = " && steps.build_maven_cache.outputs.cache-matched-key == ''";
+            additionalMiss = " && steps.build_maven_cache.outputs.cache-matched-key == ''";
         } else {
             assertTrue(resolved.contains(prefix + "build-"));
+            if (consumer.equals("consumer")) {
+                additionalMiss = " && steps.quality_maven_cache.outputs.cache-matched-key == ''";
+            }
         }
-        assertEquals("if: " + prerequisite + "steps.complete_maven_cache.outputs.cache-matched-key == ''" + buildMiss,
+        assertEquals("if: " + prerequisite + "steps.complete_maven_cache.outputs.cache-matched-key == ''" + additionalMiss,
                 condition(fallback),
                 "A complete prefix match is usable even though cache-hit is false");
         assertTrue(scope.indexOf(complete) < scope.indexOf(fallback));
@@ -442,7 +493,24 @@ class VerificationMavenWrapperContractTest {
         assertFalse(fallback.contains("-build-"));
         assertFalse(fallback.contains("-quality-coverage-"));
         if (consumer.equals("consumer")) {
-            assertEquals(complete, repositoryCache(scope), "The first repository restore must search complete archives");
+            var input = Pattern.compile("(?m)^  prefer-quality-cache:\\R((?: {4}.+\\R)+)").matcher(scope);
+            assertTrue(input.find(), "Quality priority must be an optional action input");
+            assertTrue(input.group(1).contains("default: 'false'"), "Existing consumers retain their default lookup order");
+            assertFalse(input.group(1).contains("required: true"));
+            String quality = step(scope, "Restore the verified Linux quality Maven repository");
+            assertEquals("if: runner.os == 'Linux' && inputs.prefer-quality-cache == 'true'", condition(quality));
+            assertTrue(quality.contains("id: quality_maven_cache"));
+            assertTrue(quality.contains("uses: actions/cache/restore@v6"));
+            assertTrue(quality.contains("path: ~/.m2/repository"));
+            assertTrue(quality.contains("restore-keys: " + prefix + "quality-coverage-"));
+            assertFalse(quality.contains(prefix + "build-"));
+            assertFalse(quality.contains(prefix + "oomph-"));
+            assertEquals("if: runner.os == 'Linux' && steps.quality_maven_cache.outputs.cache-matched-key == ''",
+                    condition(complete), "A quality prefix hit must prevent a build overlay");
+            assertEquals(quality, repositoryCache(scope), "Only the optional quality lookup may precede the build lookup");
+            assertEquals(3, scope.lines().filter(line -> line.strip().equals("path: ~/.m2/repository")).count(),
+                    "No additional Linux repository restore may overwrite a complete archive");
+            assertTrue(scope.indexOf(quality) < scope.indexOf(complete));
             assertFalse(scope.contains("uses: actions/cache/save@"), "Read-only consumers must not save restored archives");
         } else {
             assertTrue(scope.indexOf(fallback) < scope.indexOf(step(scope, "Provision the pinned mathematics SDK")),
@@ -507,17 +575,53 @@ class VerificationMavenWrapperContractTest {
     @ParameterizedTest
     @ValueSource(strings = { "maven.yml", "coverage.yml" })
     void mainCacheProducersAreNotCancelledByLaterPushes(String file) throws IOException {
-        var matcher = Pattern.compile("(?m)^concurrency:\\R((?:[ \\t].*\\R|\\R)*)").matcher(workflow(file));
-        assertTrue(matcher.find(), "The cache producer must retain workflow-level serialization");
+        boolean coverage = file.equals("coverage.yml");
+        String source = workflow(file);
+        String indentation = coverage ? "    " : "";
+        String scope = coverage ? job(source, "coverage") : source;
+        var matcher = Pattern.compile("(?m)^" + indentation + "concurrency:\\R((?:"
+                + indentation + "[ \\t].*\\R|\\R)*)").matcher(scope);
+        assertTrue(matcher.find(), "The cache producer must retain serialization independently of publication");
         String concurrency = matcher.group(1);
         String group = file.equals("maven.yml") ? "${{ github.workflow }}-${{ github.ref }}"
-                : "verified-quality-${{ github.ref }}";
+                : "verified-quality-build-${{ github.ref }}";
         assertTrue(concurrency.lines().anyMatch(line -> line.strip().equals("group: " + group)),
-                "Keep the existing workflow/ref group instead of running main producers in parallel");
+                "Serialize main producers in a workflow-specific branch group");
         assertTrue(concurrency.lines().anyMatch(line -> line.strip()
                 .equals("cancel-in-progress: ${{ github.event_name == 'pull_request' }}")),
                 "Only superseded pull-request runs may cancel an active cache producer");
         assertFalse(concurrency.contains("queue: max"), "Only the latest pending revision needs to follow the active producer");
+    }
+
+    @Test
+    void queuedQualityPublicationDoesNotHoldTheProducerLock() throws IOException {
+        String source = workflow("coverage.yml");
+        Consumer<String> verify = candidate -> {
+            assertFalse(Pattern.compile("(?m)^concurrency:").matcher(candidate).find(),
+                    "A queued Pages publisher must not block the next main cache producer");
+            String producer = job(candidate, "coverage");
+            String publisher = job(candidate, "publish-quality");
+            assertTrue(producer.contains("group: verified-quality-build-${{ github.ref }}"));
+            assertFalse(producer.contains("group: release-workflow"));
+            assertTrue(publisher.contains("needs: coverage"));
+            assertTrue(publisher.contains("if: needs.coverage.outputs.publish == 'true'"));
+            assertTrue(publisher.contains("group: release-workflow\n      cancel-in-progress: false\n      queue: max"),
+                    "The existing shared publication queue must remain serialized without cancellation");
+            String artifact = "name: quality-site-${{ github.run_id }}-${{ github.run_attempt }}";
+            assertTrue(step(producer, "Retain complete site for serialized publication").contains(artifact));
+            assertTrue(publisher.contains(artifact) && publisher.contains("ref: ${{ github.sha }}"),
+                    "Each publisher must retain its exact source and producer artifact");
+        };
+        verify.accept(source);
+        String publisher = job(source, "publish-quality");
+        for (String changed : new String[] {
+                source.replace("jobs:\n", "concurrency:\n  group: verified-quality-${{ github.ref }}\njobs:\n"),
+                source.replace("verified-quality-build-${{ github.ref }}", "release-workflow"),
+                source.replace(publisher, publisher.replace("queue: max", "queue: single")),
+                source.replace(publisher, publisher.replace("github.run_id", "github.run_number")),
+                source.replace(publisher, publisher.replace("if: needs.coverage.outputs.publish == 'true'", "if: always()")) }) {
+            assertThrows(AssertionError.class, () -> verify.accept(changed));
+        }
     }
 
     @ParameterizedTest
@@ -758,6 +862,26 @@ class VerificationMavenWrapperContractTest {
     }
 
     @Test
+    void completeSwtCachesAreSearchedBeforeBranchLocalSeeds() throws IOException {
+        String original = workflow("benchmark.yml");
+        assertSwtCachePriority(original);
+        String swt = job(original, "swt-before-after");
+        String complete = step(swt, "Restore SWT mathematics Maven dependencies");
+        String partial = step(swt, "Restore mathematics seed only on a complete SWT cache miss");
+        String miss = "if: steps.swt_maven_cache.outputs.cache-matched-key == ''";
+        for (String changed : new String[] {
+                original.replace(complete, complete.replace("restore-keys: ",
+                        "restore-keys: ${{ needs.guarded-root.outputs.swt-qa-cache }}\n          unused: ")),
+                original.replace(complete, complete + "          fallback: maven-verification-v1-\n"),
+                original.replace(partial, partial.replace(miss, "if: steps.swt_maven_cache.outputs.cache-hit != 'true'")),
+                original.replace(partial, partial.replace(miss, "if: always()")),
+                original.replace(partial, partial.replace("steps.swt_maven_cache.outputs.cache-primary-key", "github.sha")),
+                original.replace(partial, "").replace(complete, partial + complete) }) {
+            assertThrows(AssertionError.class, () -> assertSwtCachePriority(changed));
+        }
+    }
+
+    @Test
     void swtSeedRequiresMatchingPathsSuccessfulTestsAndColdFallback() throws IOException {
         String original = workflow("benchmark.yml");
         assertSwtMathematicsSeed(original);
@@ -785,7 +909,7 @@ class VerificationMavenWrapperContractTest {
         String producer = job(workflow, "guarded-root");
         String lookup = step(producer, "Restore the successful mathematics dependency seed");
         String save = step(producer, "Save resolved mathematics dependencies for SWT");
-        String restore = repositoryCache(swt);
+        String restore = step(swt, "Restore mathematics seed only on a complete SWT cache miss");
         for (String archive : new String[] { lookup, save, restore })
             assertTrue(archive.lines().anyMatch(line -> line.strip().equals("path: ~/.m2/repository")),
                     "The literal input path participates in the Actions cache version");
@@ -814,6 +938,30 @@ class VerificationMavenWrapperContractTest {
         assertTrue(seed >= 0 && seed < restore.indexOf("maven-verification-v1-"),
                 "Prefer the exact resolved QA seed before an incomplete generic build archive");
         assertTrue(swt.indexOf(restore) < swt.indexOf(step(swt, "Provision the pinned mathematics SDK")));
+    }
+
+    private static void assertSwtCachePriority(String workflow) {
+        String swt = job(workflow, "swt-before-after");
+        String complete = step(swt, "Restore SWT mathematics Maven dependencies");
+        String partial = step(swt, "Restore mathematics seed only on a complete SWT cache miss");
+        assertEquals(complete, repositoryCache(swt));
+        assertTrue(complete.contains("id: swt_maven_cache"));
+        assertTrue(complete.contains("key: maven-swt-math-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles("));
+        assertTrue(complete.contains("restore-keys: maven-swt-math-v1-${{ runner.os }}-${{ runner.arch }}-\n"));
+        assertFalse(complete.contains("needs.guarded-root.outputs.swt-qa-cache"),
+                "A branch seed must not prevent the complete lookup from reaching main");
+        assertFalse(complete.contains("maven-verification-v1-") || complete.contains("${{ runner.os }}-maven-"));
+        assertEquals("if: steps.swt_maven_cache.outputs.cache-matched-key == ''", condition(partial),
+                "An exact or prefix SWT hit must prevent a partial archive overlay");
+        assertTrue(partial.contains("key: ${{ steps.swt_maven_cache.outputs.cache-primary-key }}"),
+                "A failed seed producer must still leave a nonempty fallback key");
+        for (String restore : new String[] { complete, partial }) {
+            assertTrue(restore.contains("uses: actions/cache/restore@v6"));
+            assertTrue(restore.contains("path: ~/.m2/repository"));
+        }
+        assertTrue(swt.indexOf(complete) < swt.indexOf(partial));
+        assertEquals(2, swt.lines().filter(line -> line.strip().equals("uses: actions/cache/restore@v6")).count(),
+                "Only the complete lookup and its guarded partial fallback may restore SWT archives");
     }
 
     private static String job(String workflow, String name) {
