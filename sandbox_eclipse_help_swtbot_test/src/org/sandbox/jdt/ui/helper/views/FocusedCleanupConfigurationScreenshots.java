@@ -57,7 +57,7 @@ final class FocusedCleanupConfigurationScreenshots {
 	private record CheckboxState(String label, boolean selected, boolean enabled, boolean visible) {
 	}
 
-	private record MethodReuseState(String activeTab, int globalSelected, int selected,
+	private record CleanupPageState(String activeTab, int globalSelected, int selected,
 			List<CheckboxState> checkboxes) {
 	}
 
@@ -147,31 +147,54 @@ final class FocusedCleanupConfigurationScreenshots {
 	}
 
 	private static void selectTabOptions(SWTWorkbenchBot bot, SWTBotShell shell, CleanupTab tab) {
+		boolean junitTransition= "Method Reuse (Sandbox)".equals(tab.label()); //$NON-NLS-1$
 		boolean methodReuseTransition= "Platform Status (Sandbox)".equals(tab.label()); //$NON-NLS-1$
+		if (junitTransition) {
+			CleanupPageState before= cleanupPageState(shell, JUNIT_TAB.label(), "before-deselect"); //$NON-NLS-1$
+			assertEquals(JUNIT_TAB.label(), before.activeTab(), before::toString);
+			assertTrue(before.selected() > 0, before::toString);
+			assertTrue(before.checkboxes().stream().filter(box -> !BEST_EFFORT_LABEL.equals(box.label()))
+					.allMatch(CheckboxState::selected), before::toString);
+			// Clear the parent first to exercise disabled nested masters independently
+			// of the order used by JDT's Deselect All checkbox set.
+			shell.bot().checkBox("Enable JUnit migrations and compatibility rewrites").deselect(); //$NON-NLS-1$
+		}
 		if (methodReuseTransition) {
-			MethodReuseState before= methodReuseState(shell, "before-deselect"); //$NON-NLS-1$
+			CleanupPageState before= methodReuseState(shell, "before-deselect"); //$NON-NLS-1$
 			assertEquals("Method Reuse (Sandbox)", before.activeTab(), before::toString); //$NON-NLS-1$
 			assertEquals(2, before.selected(), before::toString);
 			assertTrue(before.checkboxes().stream().allMatch(CheckboxState::selected), before::toString);
 		}
 		clickButton(shell, "Deselect All"); //$NON-NLS-1$
+		if (junitTransition) {
+			assertCleanupCleared(cleanupPageState(shell, JUNIT_TAB.label(), "after-deselect")); //$NON-NLS-1$
+		}
 		if (methodReuseTransition) {
-			assertMethodReuseCleared(methodReuseState(shell, "after-deselect")); //$NON-NLS-1$
+			assertCleanupCleared(methodReuseState(shell, "after-deselect")); //$NON-NLS-1$
 		}
 		shell.bot().tabItem(tab.label()).activate();
 		bot.sleep(250);
 		int selected= selectVisibleCleanupCheckboxes(bot, shell);
+		if (junitTransition) {
+			assertCleanupCleared(cleanupPageState(shell, JUNIT_TAB.label(), "after-method-reuse-selection")); //$NON-NLS-1$
+		}
 		if (methodReuseTransition) {
-			assertMethodReuseCleared(methodReuseState(shell, "after-platform-selection")); //$NON-NLS-1$
+			assertCleanupCleared(methodReuseState(shell, "after-platform-selection")); //$NON-NLS-1$
 		}
 		assertTrue(selected > 0, () -> "No enabled cleanup option was selected for " + tab.label()); //$NON-NLS-1$
 	}
 
-	private static MethodReuseState methodReuseState(SWTBotShell shell, String stage) {
-		var tab= shell.bot().tabItem("Method Reuse (Sandbox)").widget; //$NON-NLS-1$
-		MethodReuseState state= UIThreadRunnable.syncExec(shell.display, (Result<MethodReuseState>) () -> {
+	private static CleanupPageState methodReuseState(SWTBotShell shell, String stage) {
+		CleanupPageState state= cleanupPageState(shell, "Method Reuse (Sandbox)", stage); //$NON-NLS-1$
+		assertEquals(2, state.checkboxes().size(), state::toString);
+		return state;
+	}
+
+	private static CleanupPageState cleanupPageState(SWTBotShell shell, String label, String stage) {
+		var tab= shell.bot().tabItem(label).widget;
+		CleanupPageState state= UIThreadRunnable.syncExec(shell.display, (Result<CleanupPageState>) () -> {
 			assertTrue(tab.getData() instanceof ICleanUpConfigurationUI,
-					"Method Reuse must expose its real cleanup configuration"); //$NON-NLS-1$
+					label + " must expose its real cleanup configuration"); //$NON-NLS-1$
 			ICleanUpConfigurationUI page= (ICleanUpConfigurationUI) tab.getData();
 			List<CheckboxState> checkboxes= new ArrayList<>();
 			Deque<Control> pending= new ArrayDeque<>();
@@ -192,16 +215,16 @@ final class FocusedCleanupConfigurationScreenshots {
 					globalSelected+= configuration.getSelectedCleanUpCount();
 				}
 			}
-			return new MethodReuseState(tab.getParent().getSelection()[0].getText(), globalSelected,
+			return new CleanupPageState(tab.getParent().getSelection()[0].getText(), globalSelected,
 					page.getSelectedCleanUpCount(), List.copyOf(checkboxes));
 		});
-		System.out.println("[help-screenshots] METHOD_REUSE_TRANSITION " + stage + " " + state); //$NON-NLS-1$ //$NON-NLS-2$
-		assertEquals(2, state.checkboxes().size(), state::toString);
+		String transition= JUNIT_TAB.label().equals(label) ? "JUNIT_TRANSITION " : "METHOD_REUSE_TRANSITION "; //$NON-NLS-1$ //$NON-NLS-2$
+		System.out.println("[help-screenshots] " + transition + stage + " " + state); //$NON-NLS-1$ //$NON-NLS-2$
 		return state;
 	}
 
-	private static void assertMethodReuseCleared(MethodReuseState state) {
-		assertAll("Deselect All must clear Method Reuse and keep it cleared", //$NON-NLS-1$
+	private static void assertCleanupCleared(CleanupPageState state) {
+		assertAll("Deselect All must clear the previous cleanup page and keep it cleared", //$NON-NLS-1$
 				() -> assertEquals(0, state.selected(), state::toString),
 				() -> assertTrue(state.checkboxes().stream().noneMatch(CheckboxState::selected), state::toString));
 	}
