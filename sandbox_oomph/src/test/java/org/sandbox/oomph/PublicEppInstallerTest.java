@@ -82,7 +82,8 @@ class PublicEppInstallerTest {
         Path eclipse=only(home,"eclipse",true);
         Path workspace=only(home,"workspace.setup",false).getParent().getParent().getParent().getParent();
         Path inventorySource = Path.of("src/test/java/org/sandbox/oomph/probe/PublicProjectInventory.java").toAbsolutePath();
-        Path workbenchClasses=compile("workbench",List.of(home),sources.resolve("PublicWorkbenchProbe.java"),inventorySource);
+        Path restartSource = Path.of("src/test/java/org/sandbox/oomph/probe/PublicP2Restart.java").toAbsolutePath();
+        Path workbenchClasses=compile("workbench",List.of(home),sources.resolve("PublicWorkbenchProbe.java"),inventorySource,restartSource);
         Path dropin=Files.createDirectories(eclipse.getParent().resolve("dropins")).resolve("sandbox.public.acceptance.jar");
         jar(dropin,workbenchClasses,Map.of("Bundle-ManifestVersion","2","Bundle-SymbolicName","sandbox.public.acceptance;singleton:=true",
                 "Bundle-Version","1.0.0","Bundle-RequiredExecutionEnvironment","JavaSE-25",
