@@ -178,7 +178,7 @@ selection and full Nat256-addition optimization remain outside the supported fra
 ## Current implementation and qualification
 
 The packaged dependency is
-`io.github.carstenartur:regelsuche-optimization-sdk:0.5.4` from Maven Central.
+`io.github.carstenartur:regelsuche-optimization-sdk:0.5.5` from Maven Central.
 The [qualification receipt](lib/qualification.json) records the source revision
 and SHA-256 digests of the runtime JARs and POMs. The dated qualification
 checkpoints below retain their original dependency versions and evidence.

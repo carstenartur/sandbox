@@ -1,27 +1,49 @@
 # Regelsuche optimization SDK
 
-The mathematics plug-in and headless QA use the commit-pinned Regelsuche
-0.5.5-SNAPSHOT source build. The [qualification receipt](qualification.json)
-binds seven runtime JARs and eight POMs to their SHA-256 digests, exact source
-revision and tree, Temurin 25.0.5+8 compiler and reproducible build timestamp.
-The bootstrap rebuilds and verifies these artifacts; this is not a new Maven
-Central release. The unchanged [0.5.4 receipt](qualification-0.5.4.json) retains
-the previously released artifact identity. The
+The mathematics plug-in and headless QA use the published Regelsuche 0.5.5
+runtime from Maven Central. The [qualification receipt](qualification.json)
+binds all seven runtime JARs and eight POMs to their SHA-256 digests and the
+[v0.5.5 release](https://github.com/carstenartur/Regelsuche/releases/tag/v0.5.5)
+source revision `817dbfd6dac52b7efb2db48ab205a69b4472de54` and tree.
+The bootstrap resolves these immutable coordinates through Maven and verifies
+every file; it does not rebuild Regelsuche from source. The SDK JAR SHA-256 is
+`5055f8b42a6e413babae1ab0f53b1ebab4d14470eba700321a2e9ee0f000df66`.
+
+The unchanged [previous source receipt](qualification-d6187057.json) preserves
+the exact December 11 snapshot used for the preceding Bouncy Castle gallery
+captures. The December 13 [Help screenshot capture](https://github.com/carstenartur/sandbox/actions/runs/49068882230/job/150937558678)
+reproduced all five images byte for byte with the released 0.5.5 SDK on Eclipse
+2026-09 / Platform 4.41. Its unchanged capture records remain in the
+[original artifact](https://github.com/carstenartur/sandbox/actions/runs/49068882230/artifacts/16657029834),
+bound to Sandbox commit `6d14acc38b970e7ebd3d930855695422e125ac64`.
+
+The combined integration baseline preserves the separately qualified Eclipse
+2026-12 / Platform 4.42 PNGs and their hashes from the
+[Eclipse upgrade](https://github.com/carstenartur/sandbox/pull/2082), together with
+the released SDK identity in [qualification.json](qualification.json).
+These resolved records are proposed expectations until a native capture of the
+combined checkout reproduces them. Before this combination is integrated, the
+unchanged Help workflow must reproduce every PNG and provenance record from that
+exact checkout. The resulting capture and comparison are recorded in the
+[SDK update](https://github.com/carstenartur/sandbox/pull/2086); the earlier 4.41
+archive remains evidence for its original checkout.
+The unchanged [0.5.4 receipt](qualification-0.5.4.json) retains the preceding
+released artifact identity. The
 [previous source receipt](qualification-716bda33.json) identifies the SDK
 used for the earlier Eclipse captures and development measurements. Each
 Bouncy Castle gallery capture records its actual source and artifact identity.
 
-The current source is `d6187057d41058ffcc3994156e245424524ca775`, qualified by
+The December 11 source `d6187057d41058ffcc3994156e245424524ca775` was qualified by
 [upstream CI](https://github.com/carstenartur/Regelsuche/actions/runs/48815780488).
 Two independent clean Java 25 builds reproduced all fifteen receipt files byte
-for byte. The SDK JAR SHA-256 is
+for byte. Its SDK JAR SHA-256 is
 `92157b2f1e27fd2a123d6b2b3b9c02dc356aeb3f680dd67e79d98c5fa9619910`.
 The [previous 1f20f6f7 receipt](qualification-1f20f6f7.json) preserves the
 exact SDK used by the December 10 modular-power qualification.
 The [previous 5ea2e01f receipt](qualification-5ea2e01f.json) is preserved unchanged.
 The [source-build qualification](../../qa/math-optimization/results/2026-12-11-sdk-barrett/README.md)
 separates this source/artifact identity from Java adapter support and model cost
-from runtime measurement. The current SDK includes the checked Barrett theorem
+from runtime measurement. That SDK introduced the checked Barrett theorem
 and typed argument bounds. Their Java consumer remains subject to a separate
 complete source-kernel proof, receiver guards and the ordinary emitted-cost gate.
 
@@ -33,11 +55,12 @@ Run the shared bootstrap before the first local build:
 ```
 
 The bootstrap uses Maven settings and verifies all fifteen files in the effective
-local repository. Missing source artifacts are built from the pinned commit before
-installation. When deliberately replacing an older qualified build at the same
-snapshot coordinate, set `REGELSUCHE_REFRESH_SOURCE_SNAPSHOT=true`; mismatches
-otherwise fail. CI uses this verified refresh path. Oomph uses the same bootstrap
-during workspace setup. The compiler must match the receipt exactly for a rebuild.
+local repository. Missing release artifacts are resolved from Maven Central;
+existing files with different hashes fail verification. Oomph uses the same
+bootstrap during workspace setup. Java 25 is required by the released SDK.
+The existing source-snapshot rebuild path remains available for explicitly
+qualified development receipts; its refresh flag cannot replace a mismatched
+release artifact.
 
 For an existing Eclipse workbench, create a separate Maven settings file,
 copying any existing user settings. Set `<localRepository>` to the same
