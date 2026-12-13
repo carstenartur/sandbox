@@ -8,7 +8,7 @@ The repository includes `.java-version` for version managers and every build-ori
 
 The Java 25 migration applies to development, CI, Sandbox bundles, product and
 CLI execution. Update `JAVA_HOME` and the IDE's configured JRE before importing
-the current checkout. Eclipse 2026-09 / Platform 4.41 and Tycho 5.0.4 remain the
+the current checkout. Eclipse 2026-12 / Platform 4.42 and Tycho 5.0.4 remain the
 named baseline; this project decision does not imply that those upstream
 releases universally require Java 25. Java 21 is rejected for Sandbox builds,
 and later JDKs require separate qualification.

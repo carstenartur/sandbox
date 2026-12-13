@@ -6,7 +6,7 @@
 
 `sandbox_target` defines the external Eclipse/OSGi world in which Sandbox plug-ins are compiled and tested. It is a build-configuration module, not an Eclipse bundle and not application code.
 
-The current executable baseline is Eclipse 2026-09 / Platform 4.41, Java 25, and Tycho 5.0.4.
+The current executable baseline is Eclipse 2026-12 / Platform 4.42, Java 25, and Tycho 5.0.4.
 
 ## Resolution flow
 
@@ -19,18 +19,18 @@ Every plug-in manifest is resolved against this graph. A dependency that is avai
 
 ## Repository roles
 
-### Eclipse 2026-09
+### Eclipse 2026-12
 
-Provides the SDK, Platform, JDT, PDE, executable feature, AST View, Java Element View, PDE spies, EMF Common/Ecore, and p2 user UI. The target selects these units from the named `2026-09` simultaneous-release repository. The root POM references this target artifact rather than adding the full release repository to every module.
+Provides the SDK, Platform, JDT, PDE, executable feature, AST View, Java Element View, PDE spies, EMF Common/Ecore, and p2 user UI. The target selects these units from the named `2026-12` simultaneous-release repository. The root POM references this target artifact rather than adding the full release repository to every module.
 
-### Orbit 2026-09
+### Orbit 2026-12
 
 Provides third-party OSGi bundles used by the target, including Apache Commons IO, Lang and Gson.
 Gson is an explicit target unit so PDE can resolve the generated `sandbox_common_core` bundle in development launches.
 
 ### Orbit maven-osgi 4.42.0
 
-The target selects four Bouncy Castle 1.87 bundles from this release. Each of `bcutil`, `bcprov`, `bcpkix` and `bcpg` has OSGi version 1.87.0. Other Orbit dependencies come from the 2026-09 aggregation.
+The target selects four Bouncy Castle 1.87 bundles from this release. Each of `bcutil`, `bcprov`, `bcpkix` and `bcpg` has OSGi version 1.87.0. Other Orbit dependencies come from the 2026-12 aggregation.
 
 The root POM declares Maven version 1.87 and sets the corresponding Tycho extra requirements. Distribution verification checks each bundle identifier and version against the PDE target.
 
@@ -44,7 +44,7 @@ The SWTBot repository supplies real-workbench test infrastructure used for Help 
 
 ## Version-selection policy
 
-Most Eclipse feature units use `version="0.0.0"`. This means “newest matching IU in the named repository”, not “newest Eclipse release on the internet”. The release line is fixed at 2026-09, but qualifier-only repository updates can still change resolution over time.
+Most Eclipse feature units use `version="0.0.0"`. This means “newest matching IU in the named repository”, not “newest Eclipse release on the internet”. The release line is fixed at 2026-12, but qualifier-only repository updates can still change resolution over time.
 
 Critical externally mixed bundles are pinned explicitly. A future requirement for byte-for-byte offline resolution should be met with a checked and mirrored p2 repository or complete IU qualifier pins, not with undocumented local caches.
 
@@ -62,7 +62,7 @@ The target is one part of a coordinated baseline:
 
 These files cannot be generated from one another with the current toolchain, so `RepositoryBaselineConsistencyTest` treats their agreement as an executable invariant.
 
-The frozen R4_40 source corpus and dedicated migration-QA installation are separate test inputs. Their pins, expected inventories and screenshot provenance are not relabelled when the active Sandbox runtime moves to 4.41.
+The frozen R4_40 source corpus and dedicated migration-QA installation are separate test inputs. Their pins, expected inventories and screenshot provenance are not relabelled when the active Sandbox runtime moves to 4.42.
 
 ## Build invariants
 

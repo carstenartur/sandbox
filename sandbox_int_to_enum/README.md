@@ -148,7 +148,7 @@ Local transformation may remain available as a save action. Project-wide scope e
 
 ## Requirements
 
-- Build baseline: Eclipse 2026-09 / Platform 4.41
+- Build baseline: Eclipse 2026-12 / Platform 4.42
 - Java 25
 - The patched JDT UI scope-provider integration for automatic target expansion; otherwise select the complete Java project manually
 

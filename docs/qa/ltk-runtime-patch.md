@@ -7,12 +7,16 @@ not alter the ordinary Sandbox product or claim upstream acceptance.
 ## Source and runtime identity
 
 `.github/patched-ltk.properties` identifies one advertised fork ref, its exact
-commit, the official R4_41 parent, and all three reviewed source blobs.
+commit, the official R4_42 parent, and all three reviewed source blobs.
 `PinnedLtkRuntimeIT` uses the existing JGit `PinnedGitRepository` fixture. It
 rejects a moved ref, changed parent, altered patch files or unrelated changes.
 SWTBot does not fetch any source repository.
 
-The build reuses the pinned R4_41 releng coordinates, descriptor hashes and SDK
+The 4.42 port retains the reviewed implementation and all 13 regression tests.
+Its suite registration preserves the additional 4.42 `XmlProcessorFactoryLtkTest`;
+all other release sources and manifests remain unchanged.
+
+The build reuses the pinned R4_42 releng coordinates, descriptor hashes and SDK
 repository from `.github/patched-jdt-ui.env`; it also verifies that the release
 gitlink matches the LTK source parent. Parent and target artifacts stay in the
 local reactor, independent of remote Maven snapshot retention.
@@ -20,11 +24,11 @@ local reactor, independent of remote Maven snapshot retention.
 The IT runs Maven/Tycho for the LTK core and its complete test bundle, preserving
 logs and XML before the disposable checkout closes. All 13 new regression
 methods must occur without failures, errors or skips. The bundle must retain
-the Eclipse 4.41 runtime manifest contract and be newer than the exact stock
-`3.16.0.v20260702-0744` artifact resolved by the existing isolated target build.
+the Eclipse 4.42 runtime manifest contract and be newer than the exact stock
+`3.17.0.v20261023-0643` artifact resolved by the existing isolated target build.
 
 A separate p2 feature patch targets `org.eclipse.platform` exactly at
-`4.41.0.v20260828-1142`: LTK is not owned by the JDT feature. Maven's existing
+`4.42.0.v20261125-2300`: LTK is not owned by the JDT feature. Maven's existing
 Tycho publisher generates the repository. Java verifies the exact three IUs,
 patch scope/lifecycle/replacement, bundle bytes and the two artifact identities,
 and provides SHA-256 metadata. Only then is the disposable target extended.

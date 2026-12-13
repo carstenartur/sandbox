@@ -224,6 +224,9 @@ public class SandboxCodeTabPage extends AbstractCleanUpTabPage {
 				CleanUpMessages.JavaFeatureTabPage_CheckboxName_JUNIT_CLEANUP_THROWINGRUNNABLE,
 				MYCleanUpConstants.JUNIT_CLEANUP_4_THROWINGRUNNABLE, FALSE_TRUE);
 
+		registerPreference(junit);
+		// The root must count its checked grandchildren before disabling their masters.
+		// Deselect All must not depend on the preference HashSet's iteration order.
 		registerSlavePreference(junit, new CheckboxPreference[] {
 				bestEffort,
 				junit6Compatibility,
@@ -246,7 +249,30 @@ public class SandboxCodeTabPage extends AbstractCleanUpTabPage {
 				junitCategory,
 				junitFixMethodOrder,
 				junitLostTests,
-				junitThrowingRunnable });
+				junitThrowingRunnable }, new CheckboxPreference[][] {
+				{}, // bestEffort
+				{}, // junit6Compatibility
+				{ junitAssertOptimization },
+				{ junitAssumeOptimization },
+				{}, // junitIgnore
+				{ junitTestTimeout, junitTestExpected },
+				{}, // junitBefore
+				{}, // junitAfter
+				{}, // junitBeforeClass
+				{}, // junitAfterClass
+				{}, // junitTemporaryFolder
+				{}, // junitTestName
+				{}, // junitRuleExternalResource
+				{}, // junitExternalResource
+				{}, // junitRuleTimeout
+				{}, // junitExpectedException
+				{}, // junitErrorCollector
+				{ junitSuite, junitParameterized },
+				{}, // junitCategory
+				{}, // junitFixMethodOrder
+				{}, // junitLostTests
+				{} // junitThrowingRunnable
+		});
 
 		registerSlavePreference(junitTest, new CheckboxPreference[] {
 				junitTestTimeout,
@@ -254,6 +280,12 @@ public class SandboxCodeTabPage extends AbstractCleanUpTabPage {
 		registerSlavePreference(junitAssert, new CheckboxPreference[] { junitAssertOptimization });
 		registerSlavePreference(junitAssume, new CheckboxPreference[] { junitAssumeOptimization });
 		registerSlavePreference(junitRunWith, new CheckboxPreference[] { junitSuite, junitParameterized });
+		junitTestTimeout.setEnabled(junitTest.getEnabled() && junitTest.getChecked());
+		junitTestExpected.setEnabled(junitTest.getEnabled() && junitTest.getChecked());
+		junitAssertOptimization.setEnabled(junitAssert.getEnabled() && junitAssert.getChecked());
+		junitAssumeOptimization.setEnabled(junitAssume.getEnabled() && junitAssume.getChecked());
+		junitSuite.setEnabled(junitRunWith.getEnabled() && junitRunWith.getChecked());
+		junitParameterized.setEnabled(junitRunWith.getEnabled() && junitRunWith.getChecked());
 
 		Map<String, CheckboxPreference> junit4Preferences= Map.ofEntries(
 				Map.entry(JUnitMigrationOptions.BEST_EFFORT, bestEffort),
@@ -293,7 +325,6 @@ public class SandboxCodeTabPage extends AbstractCleanUpTabPage {
 		});
 
 		intent(junitGroup);
-		registerPreference(junit);
 
 		Group junit3Group= createGroup(numColumns, composite, CleanUpMessages.JavaFeatureTabPage_GroupName_JUnit3);
 		CheckboxPreference junit3= createCheckboxPref(junit3Group, numColumns,

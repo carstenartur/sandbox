@@ -36,6 +36,10 @@ inputs:
     description: Analyze only changed Java files or each complete affected Eclipse project (changed or project).
     required: false
     default: changed
+  classpath-filter:
+    description: Opt in to local Eclipse source-root and including/excluding selection; requires java-home with a JDK and source-mode changed.
+    required: false
+    default: 'false'
   unmatched-files:
     description: Fail if any changed Java file lacks an Eclipse Java project; warn explicitly permits incomplete coverage (error or warn).
     required: false
@@ -69,6 +73,9 @@ outputs:
   skipped-file-count:
     description: Number of changed Java files without an ancestor .project file.
     value: ${{ steps.cleanup.outputs.skipped_file_count }}
+  excluded-source-file-count:
+    description: Java-named resources outside the configured Eclipse source selection, recorded without claiming analysis.
+    value: ${{ steps.cleanup.outputs.excluded_source_file_count }}
   patch-file:
     description: Path to the complete Git patch.
     value: ${{ steps.cleanup.outputs.patch_file }}
@@ -85,6 +92,7 @@ runs:
       env:
         REVIEW_UNMATCHED_FILES: ${{ inputs.unmatched-files }}
         REVIEW_JAVA_HOME: ${{ inputs.java-home }}
+        REVIEW_CLASSPATH_FILTER: ${{ inputs.classpath-filter }}
         OUTPUT_DIR: ${{ runner.temp }}/sandbox-cleanup-review-${{ github.run_id }}-${{ github.run_attempt }}
       run: |
         set -euo pipefail
@@ -98,6 +106,7 @@ runs:
           --java-home "${REVIEW_JAVA_HOME:-}" \
           --scope "${{ inputs.scope }}" \
           --source-mode "${{ inputs.source-mode }}" \
+          --classpath-filter "${REVIEW_CLASSPATH_FILTER:-false}" \
           --unmatched-files "${REVIEW_UNMATCHED_FILES:-error}" \
           --output-dir "$OUTPUT_DIR" 2>&1 | tee "$OUTPUT_DIR.log" || status=$?
         mkdir -p "$OUTPUT_DIR"
@@ -117,7 +126,7 @@ runs:
 
     - name: Upload complete cleanup evidence
       id: evidence
-      if: always() && inputs.upload-artifact == 'true' && ((steps.cleanup.outputs.has_changes == 'true' || steps.cleanup.outcome == 'failure') || (steps.cleanup.outputs.skipped_file_count != '0' && steps.cleanup.outputs.skipped_file_count != ''))
+      if: always() && inputs.upload-artifact == 'true' && ((steps.cleanup.outputs.has_changes == 'true' || steps.cleanup.outcome == 'failure') || (steps.cleanup.outputs.skipped_file_count != '0' && steps.cleanup.outputs.skipped_file_count != '') || (steps.cleanup.outputs.excluded_source_file_count != '0' && steps.cleanup.outputs.excluded_source_file_count != ''))
       uses: actions/upload-artifact@v7
       with:
         name: ${{ inputs.artifact-name }}

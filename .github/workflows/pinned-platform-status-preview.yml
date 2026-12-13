@@ -129,7 +129,7 @@ jobs:
           mkdir -p "$SANDBOX_STATUS_EVIDENCE"
           product="$GITHUB_WORKSPACE/sandbox_product/target/products/sandbox.bundle.producteclipse/linux/gtk/x86_64/eclipse"
           xvfb-run -a "$product" --launcher.suppressErrors -nosplash -consoleLog -application org.eclipse.equinox.p2.director \
-            -repository https://download.eclipse.org/releases/2026-09/ \
+            -repository https://download.eclipse.org/releases/2026-12/ \
             -installIU org.eclipse.oomph.targlets.feature.group
           xvfb-run -a ./mvnw --batch-mode --no-transfer-progress -f sandbox_oomph/pom.xml \
             '-Dtest=OomphSetupTest#installedStatusCheckReturnsChangesAndReleasesThePinnedWorkspace' \

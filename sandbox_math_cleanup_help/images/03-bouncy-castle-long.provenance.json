@@ -36,7 +36,7 @@
     "id": "03-bouncy-castle-long",
     "kinds": "LONG",
     "packageName": "org.bouncycastle.crypto.digests",
-    "screenshotSha256": "92d47a8c164483fc55fbb653ed445b789653acc3a08a6209a9279987bb86159d",
+    "screenshotSha256": "525eb5396d9f3dd33ae7264ec0297996575ca283ebb20963ddb367d0c64a6dcb",
     "sdkOptimizationSourceRevision": "d6187057d41058ffcc3994156e245424524ca775",
     "sdkSha256": "92157b2f1e27fd2a123d6b2b3b9c02dc356aeb3f680dd67e79d98c5fa9619910",
     "sourceArchive": "bcprov.source-1.85.2.jar",

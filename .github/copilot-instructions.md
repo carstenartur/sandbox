@@ -7,7 +7,7 @@ export JAVA_HOME=/usr/lib/jvm/temurin-25-jdk-amd64
 export PATH=$JAVA_HOME/bin:$PATH
 ```
 
-The executable baseline is Java 25, Tycho 5.0.4, and Eclipse 2026-09 / Platform 4.41.
+The executable baseline is Java 25, Tycho 5.0.4, and Eclipse 2026-12 / Platform 4.42.
 
 ## Running tests
 

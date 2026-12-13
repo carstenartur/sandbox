@@ -4,12 +4,12 @@ Sandbox is included in the official Eclipse Installer under **Github Projects �
 The catalog points directly to [`sandboxproject.setup`](sandboxproject.setup) in this repository.
 No custom catalog or manual setup-file import is required for that route.
 
-The contributor baseline is **Eclipse 2026-09 / Platform 4.41, Java 25, and Tycho 5.0.4**.
+The contributor baseline is **Eclipse 2026-12 / Platform 4.42, Java 25, and Tycho 5.0.4**.
 
 ## Set up a workspace
 
 1. Start the [Eclipse Installer](https://www.eclipse.org/downloads/packages/installer) in Advanced Mode.
-2. Select Eclipse Platform SDK 4.41 (2026-09), or the matching Eclipse IDE for Java Developers package, and a JDK 25.
+2. Select Eclipse Platform SDK 4.42 (2026-12), or the matching Eclipse IDE for Java Developers package, and a JDK 25.
 3. On the Projects page select **Github Projects → Sandbox Project → Main**.
 4. Choose installation, workspace and Git clone locations. Complete installation and let workspace setup finish.
 5. Check the setup log and Problems view before developing. The active target should be **target platform for sandbox**.
@@ -78,7 +78,7 @@ Set `sandbox.oomph.ref` to the candidate branch for a setup change. Forks can al
 Set `sandbox.oomph.commit` to its full commit ID for reproducible qualification. After the ordinary Oomph clone task,
 the test verifies the repository and the commit's reachability from the cloned branch, then checks out that exact commit
 before importing projects. This also covers a branch advancing during a queued or running CI job.
-The Maven/JUnit test provisions a clean SDK 4.41, resolves the development tools with p2, validates the models with EMF/Oomph,
+The Maven/JUnit test provisions a clean SDK 4.42, resolves the development tools with p2, validates the models with EMF/Oomph,
 resolves Sandbox through the live official catalog, and executes real Oomph workspace tasks. It restarts Eclipse and repeats
 manual setup after removing a project from the workspace without deleting its files. Target resolution, project imports,
 Java 25, build errors, PDE launch resolution and preservation of user-owned content are checked. Reports and logs are under `target/`.

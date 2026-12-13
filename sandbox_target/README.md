@@ -8,16 +8,16 @@
 
 | Component | Value |
 |---|---|
-| Eclipse simultaneous release | Eclipse 2026-09 |
-| Eclipse Platform | 4.41 |
+| Eclipse simultaneous release | Eclipse 2026-12 |
+| Eclipse Platform | 4.42 |
 | Java execution environment | Java 25 |
 | Tycho | 5.0.4, from the root `pom.xml` |
-| Orbit aggregation | 2026-09 |
+| Orbit aggregation | 2026-12 |
 | Bouncy Castle | 1.87 from Orbit maven-osgi release 4.42.0 |
 
 This is a named, pinned release line rather than a floating `latest` Eclipse repository. Installable units with version `0.0.0` select the newest matching IU currently published inside those named repositories, so a completely immutable build would additionally require a mirrored or qualifier-pinned repository snapshot.
 
-The active Sandbox target is Eclipse 2026-09. Compatibility must be established by the exact-revision automated gates, not by this version declaration alone. Compatibility with older Eclipse releases is not claimed by the current automated gates.
+The active Sandbox target is Eclipse 2026-12. Compatibility must be established by the exact-revision automated gates, not by this version declaration alone. Compatibility with older Eclipse releases is not claimed by the current automated gates.
 
 ## Authoritative files
 
@@ -32,8 +32,8 @@ The active Sandbox target is Eclipse 2026-09. Compatibility must be established 
 
 The target currently resolves:
 
-1. Eclipse 2026-09 SDK, JDT, PDE, executable, AST View, Java Element View, PDE spies, EMF Common/Ecore, and the p2 user interface features;
-2. the matching Orbit 2026-09 aggregation for Apache Commons and Gson bundles;
+1. Eclipse 2026-12 SDK, JDT, PDE, executable, AST View, Java Element View, PDE spies, EMF Common/Ecore, and the p2 user interface features;
+2. the matching Orbit 2026-12 aggregation for Apache Commons and Gson bundles;
 3. the Eclipse license feature;
 4. EGit and JGit;
 5. the four Bouncy Castle bundles (`bcutil`, `bcprov`, `bcpkix`, `bcpg`) at 1.87.0 from the Orbit maven-osgi 4.42.0 release;

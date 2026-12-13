@@ -88,6 +88,7 @@ jobs:
           head-sha: ${{ github.event.pull_request.head.sha }}
           image: ghcr.io/carstenartur/sandbox-cleanup:latest
           java-home: ${{ env.JAVA_HOME }}
+          classpath-filter: 'true'
           # Sandbox also contains standalone Java CI scripts outside Eclipse projects.
           unmatched-files: warn
           scope: both

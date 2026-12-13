@@ -58,7 +58,7 @@ class PinnedLtkRuntimeIT {
         Path stock = LtkRuntimePatch.findStockBundle(resolvedJars);
         Path temporary = Files.createTempDirectory("sandbox-ltk-source-");
         try (PinnedGitRepository releng = PinnedGitRepository.cloneAt(temporary.resolve("releng"),
-                URI.create(pin(buildPins, "PATCHED_JDT_UI_RELENG_REPOSITORY")), "refs/tags/R4_41",
+                URI.create(pin(buildPins, "PATCHED_JDT_UI_RELENG_REPOSITORY")), "refs/tags/R4_42",
                 pin(buildPins, "PATCHED_JDT_UI_RELENG_COMMIT"))) {
             Path reactor = releng.directory();
             try (Git git = Git.open(reactor.toFile())) {
