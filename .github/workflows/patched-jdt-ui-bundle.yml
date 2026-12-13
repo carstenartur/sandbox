@@ -71,6 +71,7 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Use runner Maven
         uses: ./.github/actions/use-runner-maven
       - name: Build and verify pinned replacement bundle
@@ -111,6 +112,7 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Use runner Maven
         uses: ./.github/actions/use-runner-maven
       - name: Prepare compatibility evidence directory

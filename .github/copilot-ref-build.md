@@ -96,7 +96,21 @@ the default branch, so merely putting a smaller fallback last can still hide a
 complete archive on `main`. The partial lookup therefore runs only when the
 complete restore's `cache-matched-key` is empty; a prefix match is already usable
 even when `cache-hit` is false. See the [GitHub cache matching contract](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#cache-key-matching).
-Each producer saves only its own namespace after its Maven gate succeeds; Oomph
+Coverage and Oomph first search only coverage archives across all available branch scopes,
+then search build archives in a separate step, and finally fall back to Oomph
+only if both complete lookups miss. A PR-local build archive must not hide a
+coverage archive on `main`, whose verified dependency set includes report plugins.
+Coverage retains the first lookup's canonical quality `cache-primary-key`, even
+when a build or Oomph archive seeds the run. Oomph retains its own lookup-only
+primary key and saves only on `main` when both complete lookups miss.
+
+Full build and coverage archives are saved only on `main` after their gates pass.
+The build producer also runs the isolated SDK-bootstrap tests before saving,
+using the same Maven command as Oomph. These PR verification jobs restore available
+archives without writing large private copies that compete
+with the shared main archives for the repository cache budget. Successful main
+prefix hits may still produce an updated archive under the new primary key.
+Each producer saves only its own namespace; Oomph
 does not publish its smaller repository under a full-build key. This prevents a small core-only build from
 occupying the same immutable cache key while omitting the SDK bootstrap or Oomph
 plugins. The Maven Wrapper distribution has a separate key based only on its
@@ -111,13 +125,23 @@ CodeQL and Codacy also restore dependencies before provisioning the SDK. They
 prefer an exact previously completed scanner cache, then search complete reactor
 archives across branch scopes. Older scanner and Oomph archives are considered
 only if neither lookup found a cache.
-CodeQL saves its completed dependency set immediately after the Maven build, so
-a later analysis failure does not discard successful dependency downloads. Its
+CodeQL saves its completed dependency set only on `main` and only when it did not
+restore a complete reactor archive. This prevents a second full copy under a
+scanner key. The save remains immediately after the Maven build, so a later
+analysis failure does not discard successful dependency downloads. Its
 key retains the `Linux-maven-` family used by downstream workflows and includes
 the SDK qualification, bootstrap sources, Maven configuration and scanner
 workflows. Codacy reuses these archives without writing a competing copy. Both
 scanners restore the shared Wrapper cache separately; a Wrapper hit alone is not
 evidence that dependencies were restored.
+
+The Help, patched-preview and SWT before/after jobs also separate repository
+restores from explicit saves on `main` after their final verification gates.
+They retain the restore step's primary key rather than recomputing it after the
+build. Patched-JDT bundle and target-compatibility jobs, and the cleanup-image
+build, use [setup-java's read-only cache mode](https://github.com/actions/setup-java#read-only-caches)
+on non-main refs. Dedicated Wrapper caches, the qualified benchmark dependency
+handoffs and the Windows distribution cache keep their existing policies.
 
 A cache hit does not establish dependency completeness or replace a Maven command.
 Declared versions are still resolved, qualified SDK hashes are still checked, and

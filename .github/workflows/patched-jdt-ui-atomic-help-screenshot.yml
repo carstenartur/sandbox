@@ -71,8 +71,9 @@ jobs:
           path: ~/.m2/wrapper/dists
           key: maven-wrapper-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
 
-      - name: Cache patched JDT preview Maven dependencies
-        uses: actions/cache@v6
+      - name: Restore patched JDT preview Maven dependencies
+        id: patched_preview_maven_cache
+        uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
           key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-patched-preview-${{ github.job }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/*.properties', '.github/patched-jdt-ui.env', '.github/patched-jdt-ui-reactor.xml', '.github/scripts/build_patched_jdt_ui.sh', '.github/scripts/publish_patched_jdt_ui_repository.sh', '.github/workflows/patched-jdt-ui-atomic-help-screenshot.yml', '.github/actions/provision-regelsuche/action.yml') }}
@@ -232,6 +233,17 @@ jobs:
             baseline="$baseline_dir/$(basename "$image")"
             java "$verifier" "$baseline" "$image"
           done
+
+      - name: Save verified patched JDT preview Maven dependencies on main
+        if: >-
+          success() && github.ref == 'refs/heads/main' &&
+          steps.patched_preview_maven_cache.outputs.cache-hit != 'true' &&
+          steps.patched_preview_maven_cache.outputs.cache-primary-key != ''
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.patched_preview_maven_cache.outputs.cache-primary-key }}
 
       - name: Upload atomic previews and patch provenance
         if: always()

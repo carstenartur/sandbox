@@ -181,8 +181,9 @@ jobs:
         with:
           sandbox-directory: sandbox
 
-      - name: Cache SWT mathematics Maven dependencies
-        uses: actions/cache@v6
+      - name: Restore SWT mathematics Maven dependencies
+        id: swt_maven_cache
+        uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
           key: maven-swt-math-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('sandbox/**/pom.xml', 'sandbox/**/.mvn/extensions.xml', 'sandbox/.mvn/**', 'sandbox/sandbox_target/*.target', 'sandbox/sandbox_math_cleanup/lib/qualification.json', 'sandbox/qa/regelsuche-sdk-bootstrap/src/main/**/*.java', 'sandbox/.github/workflows/benchmark.yml', 'sandbox/.github/actions/provision-regelsuche/action.yml') }}
@@ -256,6 +257,16 @@ jobs:
         run: >-
           bash sandbox/qa/math-optimization/run-swt-before-after.sh
           upstream/swt swt-evidence "${{ github.workspace }}/sandbox/mvnw"
+      - name: Save verified SWT mathematics Maven dependencies on main
+        if: >-
+          success() && github.ref == 'refs/heads/main' &&
+          steps.swt_maven_cache.outputs.cache-hit != 'true' &&
+          steps.swt_maven_cache.outputs.cache-primary-key != ''
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.swt_maven_cache.outputs.cache-primary-key }}
       - name: Retain source, patch and all test outcomes
         if: always()
         uses: actions/upload-artifact@v7

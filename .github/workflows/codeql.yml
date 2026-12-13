@@ -115,7 +115,7 @@ jobs:
       run: ./mvnw -B -DskipTests clean package
 
     - name: Save completed Maven dependencies
-      if: steps.maven_cache.outputs.cache-hit != 'true'
+      if: github.ref == 'refs/heads/main' && steps.complete_maven_cache.outputs.cache-matched-key == '' && steps.maven_cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6
       with:
         path: ~/.m2/repository
