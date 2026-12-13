@@ -286,7 +286,7 @@ class VerificationMavenWrapperContractTest {
     @Test
     @EnabledOnOs(OS.LINUX)
     void restoredTransferFailuresAreDiscardedWithoutDeletingArtifacts(@TempDir Path temp) throws Exception {
-        Path script = Path.of("qa/regelsuche-sdk-bootstrap/clear-restored-maven-failures.sh").toAbsolutePath();
+        Path script = repositoryPath("qa/regelsuche-sdk-bootstrap/clear-restored-maven-failures.sh");
         assertTrue(Files.isRegularFile(script), "Restore must discard stale download failures before Maven starts");
         Path repository = temp.resolve("repository with spaces");
         assertEquals(0, new ProcessBuilder("bash", script.toString(), repository.toString()).inheritIO().start().waitFor());
@@ -549,9 +549,13 @@ class VerificationMavenWrapperContractTest {
     }
 
     private static String repositoryFile(String file) throws IOException {
+        return Files.readString(repositoryPath(file), StandardCharsets.UTF_8);
+    }
+
+    private static Path repositoryPath(String file) throws IOException {
         for (Path root = Path.of("").toAbsolutePath(); root != null; root = root.getParent()) {
             Path path = root.resolve(file);
-            if (Files.isRegularFile(path)) return Files.readString(path, StandardCharsets.UTF_8);
+            if (Files.isRegularFile(path)) return path;
         }
         throw new IOException("Repository file not found: " + file);
     }
