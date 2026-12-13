@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.image.BufferedImage;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -45,7 +46,7 @@ class AtomicPreviewScreenshotDiffTest {
         Path output = classes.resolve("compile.log"); //$NON-NLS-1$
         int exit = execute(List.of(tool("javac"), "-d", classes.toString(), //$NON-NLS-1$ //$NON-NLS-2$
                 root.resolve(relative).toString()), output);
-        assertEquals(0, exit, Files.readString(output));
+        assertEquals(0, exit, Files.readString(output, StandardCharsets.UTF_8));
         verifierClasses = classes;
     }
 
@@ -139,7 +140,7 @@ class AtomicPreviewScreenshotDiffTest {
         Path output = temporary.resolve("comparison.log"); //$NON-NLS-1$
         int exit = execute(List.of(tool("java"), "-cp", verifierClasses.toString(), //$NON-NLS-1$ //$NON-NLS-2$
                 "VerifyAtomicPreviewScreenshotDiff", before.toString(), after.toString()), output); //$NON-NLS-1$
-        String message = Files.readString(output);
+        String message = Files.readString(output, StandardCharsets.UTF_8);
         assertEquals(accepted ? 0 : 1, exit, message);
         assertTrue(message.contains(diagnostic), message);
         assertArrayEquals(originalBaseline, Files.readAllBytes(before), "Baseline must be read-only"); //$NON-NLS-1$
