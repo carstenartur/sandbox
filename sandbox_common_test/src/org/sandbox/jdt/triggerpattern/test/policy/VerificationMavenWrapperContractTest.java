@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -352,6 +353,15 @@ class VerificationMavenWrapperContractTest {
             assertThrows(AssertionError.class, () -> assertSeparatedCacheFallbacks(scope.replace(build,
                     build.replace("outputs.cache-matched-key == ''", "outputs.cache-hit != 'true'")), consumer));
         }
+        if (consumer.equals("consumer")) {
+            String premature = step(scope, "Restore partial Maven dependencies only on a complete-cache miss")
+                    .replace("Restore partial Maven dependencies only on a complete-cache miss", "Premature partial restore");
+            assertThrows(AssertionError.class, () -> assertSeparatedCacheFallbacks(
+                    scope.replace(complete, premature + complete), consumer));
+        } else if (consumer.equals("build") || consumer.equals("oomph") || consumer.equals("coverage")) {
+            assertThrows(AssertionError.class, () -> assertSeparatedCacheFallbacks(scope.replace(complete,
+                    "      - uses: ./.github/actions/provision-regelsuche\n" + complete), consumer));
+        }
     }
 
     private static String completeRepositoryCache(String scope, String consumer) {
@@ -410,10 +420,15 @@ class VerificationMavenWrapperContractTest {
         assertFalse(fallback.contains("-build-"));
         assertFalse(fallback.contains("-quality-coverage-"));
         if (consumer.equals("consumer")) {
+            assertEquals(complete, repositoryCache(scope), "The first repository restore must search complete archives");
             assertFalse(scope.contains("uses: actions/cache/save@"), "Read-only consumers must not save restored archives");
         } else {
             assertTrue(scope.indexOf(fallback) < scope.indexOf(step(scope, "Provision the pinned mathematics SDK")),
                     "Both cache lookups must finish before SDK provisioning starts");
+            if (consumer.equals("build") || consumer.equals("oomph") || consumer.equals("coverage")) {
+                assertTrue(scope.indexOf(fallback) < scope.indexOf("uses: ./.github/actions/provision-regelsuche"),
+                        "No earlier SDK action may bypass dependency restoration");
+            }
         }
     }
 
@@ -514,6 +529,14 @@ class VerificationMavenWrapperContractTest {
                 assertFalse(sdk.contains("continue-on-error: true"));
                 assertTrue(build.indexOf(gate) < build.indexOf(sdk));
                 assertTrue(build.indexOf(sdk) < build.indexOf(save));
+            } else {
+                Consumer<String> assertReactorBeforeSave = candidate -> assertTrue(candidate.indexOf(
+                        step(candidate, "Build the complete coverage reactor")) < candidate.indexOf(
+                        step(candidate, "Save successfully verified Maven dependencies")));
+                assertReactorBeforeSave.accept(scope);
+                String reactor = step(scope, "Build the complete coverage reactor");
+                assertThrows(AssertionError.class, () -> assertReactorBeforeSave.accept(
+                        scope.replace(reactor, "").replace(save, save + reactor)));
             }
         }
         String lookup = step(oomph, "Locate the exact Oomph dependency cache");
