@@ -146,7 +146,16 @@ esac
 
 # apply MVNW_REPOURL and calculate MAVEN_HOME
 # maven home pattern: ~/.m2/wrapper/dists/{apache-maven-<version>,maven-mvnd-<version>-<platform>}/<hash>
-[ -z "${MVNW_REPOURL-}" ] || distributionUrl="$MVNW_REPOURL$_MVNW_REPO_PATTERN${distributionUrl#*"$_MVNW_REPO_PATTERN"}"
+if [ -n "${MVNW_REPOURL-}" ]; then
+  distributionPath="${distributionUrl#*"$_MVNW_REPO_PATTERN"}"
+  case "$distributionUrl" in
+  https://archive.apache.org/dist/maven/maven-3/*/binaries/apache-maven-*-bin.zip)
+    distributionPath="${distributionUrl#https://archive.apache.org/dist/maven/maven-3/}"
+    distributionPath="apache-maven/${distributionPath%%/*}/${distributionUrl##*/}"
+    ;;
+  esac
+  distributionUrl="$MVNW_REPOURL$_MVNW_REPO_PATTERN$distributionPath"
+fi
 distributionUrlName="${distributionUrl##*/}"
 distributionUrlNameMain="${distributionUrlName%.*}"
 distributionUrlNameMain="${distributionUrlNameMain%-bin}"

@@ -196,8 +196,11 @@ jobs:
           cp "$log" target/build-verification/maven.log
           exit "$status"
 
+      - name: Verify isolated SDK bootstrap tests before caching
+        run: ./mvnw --batch-mode --no-transfer-progress -f qa/regelsuche-sdk-bootstrap/pom.xml test
+
       - name: Save successfully verified Maven dependencies
-        if: steps.complete_maven_cache.outputs.cache-hit != 'true' && steps.complete_maven_cache.outputs.cache-primary-key != ''
+        if: github.ref == 'refs/heads/main' && steps.complete_maven_cache.outputs.cache-hit != 'true' && steps.complete_maven_cache.outputs.cache-primary-key != ''
         uses: actions/cache/save@v6
         with:
           path: ~/.m2/repository
@@ -258,14 +261,21 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
+          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/coverage.yml', '.github/actions/provision-regelsuche/action.yml') }}
+          restore-keys: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-
+
+      - name: Restore complete build dependencies only on a coverage-cache miss
+        if: steps.complete_maven_cache.outputs.cache-matched-key == ''
+        id: build_maven_cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/repository
           key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
-          restore-keys: |
-            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
-            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-
+          restore-keys: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
 
       - name: Restore partial Maven dependencies only on a complete-cache miss
         id: oomph_maven_cache
-        if: steps.complete_maven_cache.outputs.cache-matched-key == ''
+        if: steps.complete_maven_cache.outputs.cache-matched-key == '' && steps.build_maven_cache.outputs.cache-matched-key == ''
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
@@ -299,7 +309,12 @@ jobs:
           -Dsandbox.oomph.ref="$CANDIDATE_REF" -Dsandbox.oomph.repository="$CANDIDATE_REPOSITORY"
           -Dsandbox.oomph.commit="$CANDIDATE_COMMIT" verify
       - name: Save successfully verified Oomph dependencies
-        if: steps.complete_maven_cache.outputs.cache-matched-key == '' && steps.oomph_maven_key.outputs.cache-hit != 'true' && steps.oomph_maven_key.outputs.cache-primary-key != ''
+        if: >-
+          github.ref == 'refs/heads/main' &&
+          steps.complete_maven_cache.outputs.cache-matched-key == '' &&
+          steps.build_maven_cache.outputs.cache-matched-key == '' &&
+          steps.oomph_maven_key.outputs.cache-hit != 'true' &&
+          steps.oomph_maven_key.outputs.cache-primary-key != ''
         uses: actions/cache/save@v6
         with:
           path: ~/.m2/repository
