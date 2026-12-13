@@ -18,6 +18,7 @@ import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -132,6 +133,89 @@ class VerificationMavenWrapperContractTest {
                 "Restore the dependency archive before the SDK bootstrap needs its Maven plugins");
     }
 
+    @Test
+    void scannerDoesNotRepublishCompleteArchivesOrPullRequestCopies() throws IOException {
+        String scanner = workflow("codeql.yml");
+        assertScannerSaveRetention(scanner);
+        for (String guard : new String[] { "github.ref == 'refs/heads/main' && ",
+                "steps.complete_maven_cache.outputs.cache-matched-key == '' && " }) {
+            assertThrows(AssertionError.class, () -> assertScannerSaveRetention(scanner.replace(guard, "")));
+        }
+    }
+
+    private static void assertScannerSaveRetention(String scanner) {
+        String save = step(scanner, "Save completed Maven dependencies");
+        assertEquals("if: github.ref == 'refs/heads/main' && "
+                + "steps.complete_maven_cache.outputs.cache-matched-key == '' && "
+                + "steps.maven_cache.outputs.cache-hit != 'true'", condition(save));
+        assertTrue(save.contains("uses: actions/cache/save@v6"));
+        assertTrue(save.contains("path: ~/.m2/repository"));
+        assertTrue(save.contains("key: ${{ steps.maven_cache.outputs.cache-primary-key }}"));
+        assertTrue(scanner.indexOf(step(scanner, "Build with Maven")) < scanner.indexOf(save));
+        assertTrue(scanner.indexOf(save) < scanner.indexOf(step(scanner, "Perform CodeQL Analysis")));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "eclipse-help-screenshots.yml,generate,help_maven_cache,Verify committed screenshots are reproducible",
+            "patched-jdt-ui-atomic-help-screenshot.yml,atomic-preview,patched_preview_maven_cache,Verify the canonical atomic preview images",
+            "benchmark.yml,swt-before-after,swt_maven_cache,Run complete upstream Linux GTK tests before and after" })
+    void nativeRepositoryArchivesAreSavedOnlyAfterSuccessfulMainGates(String file, String jobName,
+            String cacheId, String gateName) throws IOException {
+        String scope = job(workflow(file), jobName);
+        assertNativeRepositorySave(scope, cacheId, gateName);
+        assertThrows(AssertionError.class, () -> assertNativeRepositorySave(
+                scope.replace("github.ref == 'refs/heads/main' &&", ""), cacheId, gateName));
+        assertThrows(AssertionError.class, () -> assertNativeRepositorySave(
+                scope.replace("success()", "always()"), cacheId, gateName));
+        assertThrows(AssertionError.class, () -> assertNativeRepositorySave(
+                scope.replace("key: ${{ steps." + cacheId + ".outputs.cache-primary-key }}", "key: unqualified-copy"),
+                cacheId, gateName));
+    }
+
+    private static void assertNativeRepositorySave(String scope, String cacheId, String gateName) {
+        String restore = repositoryCache(scope);
+        assertTrue(restore.contains("uses: actions/cache/restore@v6"));
+        assertTrue(restore.contains("id: " + cacheId));
+        String save = Stream.of(scope.split("(?m)(?=^[ ]*- (?:name|uses): )"))
+                .filter(block -> block.contains("uses: actions/cache/save@v6")).findFirst().orElseThrow();
+        assertEquals("if: success() && github.ref == 'refs/heads/main' && steps." + cacheId
+                + ".outputs.cache-hit != 'true' && steps." + cacheId + ".outputs.cache-primary-key != ''", condition(save));
+        assertTrue(save.contains("path: ~/.m2/repository"));
+        assertTrue(save.contains("key: ${{ steps." + cacheId + ".outputs.cache-primary-key }}"));
+        assertTrue(save.contains("continue-on-error: true"), "Cache upload must not replace the native gate result");
+        String gate = step(scope, gateName);
+        assertFalse(gate.contains("continue-on-error: true"));
+        assertTrue(scope.indexOf(restore) < scope.indexOf(step(scope, "Provision the pinned mathematics SDK")));
+        assertTrue(scope.indexOf(gate) < scope.indexOf(save));
+        String upload = Stream.of(scope.split("(?m)(?=^[ ]*- (?:name|uses): )"))
+                .filter(block -> block.contains("uses: actions/upload-artifact@")).findFirst().orElseThrow();
+        assertTrue(condition(upload).contains("always()"), "Native failure evidence must remain available");
+        assertTrue(scope.indexOf(save) < scope.indexOf(upload));
+        assertEquals(1, scope.lines().filter(line -> line.strip().startsWith("uses: actions/cache/save@")).count());
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "patched-jdt-ui-bundle.yml,build", "patched-jdt-ui-bundle.yml,target-compatibility",
+            "publish-cleanup-image.yml,build-and-publish" })
+    void setupJavaRepositoryCachesRemainReadOnlyOutsideMain(String file, String jobName) throws IOException {
+        String scope = job(workflow(file), jobName);
+        assertSetupJavaReadOnly(scope);
+        String input = "cache-read-only: ${{ github.ref != 'refs/heads/main' }}";
+        assertThrows(AssertionError.class, () -> assertSetupJavaReadOnly(scope.replace(input, "")));
+        assertThrows(AssertionError.class, () -> assertSetupJavaReadOnly(scope.replace(
+                "github.ref != 'refs/heads/main'", "github.ref == 'refs/heads/main'")));
+    }
+
+    private static void assertSetupJavaReadOnly(String scope) {
+        String setup = Stream.of(scope.split("(?m)(?=^[ ]*- (?:name|uses): )"))
+                .filter(block -> block.contains("uses: actions/setup-java@v6")).findFirst().orElseThrow();
+        assertTrue(setup.lines().map(String::strip)
+                .anyMatch(line -> line.equals("cache: maven") || line.equals("cache: 'maven'")));
+        assertTrue(setup.lines().map(String::strip)
+                .anyMatch("cache-read-only: ${{ github.ref != 'refs/heads/main' }}"::equals));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = { "benchmark.yml", "deploy-snapshot.yml", "distribution-smoke.yml",
             "eclipse-help-screenshots.yml", "jdt-ui-junit4-strict-qa.yml", "pinned-platform-status-preview.yml",
@@ -218,79 +302,6 @@ class VerificationMavenWrapperContractTest {
         assertTrue(windows.contains("maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-distribution-\n"));
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = { "build", "coverage", "oomph", "consumer" })
-    void fullReactorSearchFinishesAcrossBranchesBeforeTheOomphFallback(String job) throws IOException {
-        String context = cacheConfiguration(job).replace("${{ github.job }}", job);
-        String full = repositoryCache(context);
-        String prefix = "maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-";
-        assertFalse(full.contains(prefix + "oomph-"),
-                "A PR Oomph match in the first lookup would prevent searching complete main archives");
-        for (String complete : new String[] { "build", "quality-coverage" }) {
-            assertTrue(full.contains(prefix + complete + "-"), complete);
-        }
-        assertTrue(full.contains("id: complete_maven_cache"));
-        assertTrue(full.contains("uses: actions/cache/restore@"),
-                "Restoring a full archive must not automatically save a second copy");
-
-        String fallback = step(context, "Restore partial Maven dependencies only on a complete-cache miss");
-        String prerequisite = switch (job) {
-            case "consumer" -> "runner.os == 'Linux' && ";
-            case "coverage" -> "steps.gate.outputs.run == 'true' && ";
-            default -> "";
-        };
-        String guard = fallback.lines().map(String::strip).filter(line -> line.startsWith("if: "))
-                .findFirst().orElseThrow();
-        assertEquals("if: " + prerequisite + "steps.complete_maven_cache.outputs.cache-matched-key == ''", guard,
-                "A full prefix hit must also suppress the Oomph restore");
-        assertTrue(fallback.contains("uses: actions/cache/restore@"));
-        assertTrue(fallback.contains("path: ~/.m2/repository"));
-        assertTrue(fallback.contains(prefix + "oomph-\n"));
-        if (!job.equals("consumer")) {
-            assertTrue(context.indexOf(fallback) < context.indexOf("uses: ./.github/actions/provision-regelsuche"));
-        }
-        if (job.equals("oomph")) {
-            String save = step(context, "Save successfully verified Oomph dependencies");
-            assertTrue(save.contains("steps.complete_maven_cache.outputs.cache-matched-key == ''"),
-                    "A full prefix hit must also suppress the explicit Oomph save");
-            assertTrue(save.contains("steps.oomph_maven_key.outputs.cache-hit != 'true'"));
-            assertTrue(save.contains("steps.oomph_maven_key.outputs.cache-primary-key != ''"));
-        } else if (job.equals("consumer")) {
-            assertFalse(context.contains("uses: actions/cache/save@"),
-                    "A read-only consumer must not save a restored full archive");
-        }
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = { "build", "coverage" })
-    void successfulFullReactorsRetainTheirOwnCacheProducer(String job) throws IOException {
-        String context = cacheConfiguration(job);
-        String save = step(context, "Save successfully verified Maven dependencies");
-        assertTrue(save.contains("uses: actions/cache/save@"));
-        assertTrue(save.contains("path: ~/.m2/repository"));
-        assertTrue(save.contains("key: ${{ steps.complete_maven_cache.outputs.cache-primary-key }}"));
-        String prerequisite = job.equals("coverage") ? "steps.gate.outputs.run == 'true' && " : "";
-        String guard = save.lines().map(String::strip).filter(line -> line.startsWith("if: "))
-                .findFirst().orElseThrow();
-        // Without a status function, Actions requires success() before evaluating this condition.
-        assertEquals("if: " + prerequisite + "steps.complete_maven_cache.outputs.cache-hit != 'true'"
-                + " && steps.complete_maven_cache.outputs.cache-primary-key != ''", guard,
-                "Save only successful reactors with a new key captured before the build");
-        assertEquals(1, context.lines().filter(line -> line.strip().startsWith("uses: actions/cache/save@")).count(),
-                "Do not save a second copy after merging producer configurations");
-        String build = step(context, job.equals("build")
-                ? "Maven Wrapper clean verify" : "Build the complete coverage reactor");
-        assertTrue(context.indexOf(save) > context.indexOf(build));
-    }
-
-    private static String cacheConfiguration(String name) throws IOException {
-        return switch (name) {
-            case "consumer" -> repositoryFile(".github/actions/cache-maven-verification/action.yml");
-            case "coverage" -> job(workflow("coverage.yml"), name);
-            default -> job(workflow("maven.yml"), name);
-        };
-    }
-
     @Test
     void completeArchivesAreNotShadowedByBranchLocalScannerFallbacks() throws IOException {
         String maven = workflow("maven.yml");
@@ -325,6 +336,22 @@ class VerificationMavenWrapperContractTest {
                 complete + "          maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-\n"), consumer));
         assertThrows(AssertionError.class, () -> assertSeparatedCacheFallbacks(scope.replace(
                 "outputs.cache-matched-key == ''", "outputs.cache-hit != 'true'"), consumer));
+        if (consumer.equals("coverage") || consumer.equals("oomph")) {
+            String build = step(scope, "Restore complete build dependencies only on a coverage-cache miss");
+            String producerKey = repositoryCache(job(workflow("maven.yml"), "build")).lines().map(String::strip)
+                    .filter(line -> line.startsWith("key: ")).findFirst().orElseThrow()
+                    .replace("${{ github.job }}", "build");
+            assertTrue(build.contains(producerKey), "The secondary lookup must use the actual build producer key");
+            String coverageKey = repositoryCache(workflow("coverage.yml")).lines().map(String::strip)
+                    .filter(line -> line.startsWith("key: ")).findFirst().orElseThrow()
+                    .replace("${{ github.job }}", "coverage");
+            assertTrue(complete.replace("${{ github.job }}", "coverage").contains(coverageKey),
+                    "The first lookup must use the qualified coverage producer key");
+            assertThrows(AssertionError.class, () -> assertSeparatedCacheFallbacks(scope.replace(complete,
+                    complete + "            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-\n"), consumer));
+            assertThrows(AssertionError.class, () -> assertSeparatedCacheFallbacks(scope.replace(build,
+                    build.replace("outputs.cache-matched-key == ''", "outputs.cache-hit != 'true'")), consumer));
+        }
     }
 
     private static String completeRepositoryCache(String scope, String consumer) {
@@ -338,22 +365,67 @@ class VerificationMavenWrapperContractTest {
     private static void assertSeparatedCacheFallbacks(String scope, String consumer) {
         String complete = completeRepositoryCache(scope, consumer);
         String resolved = complete.replace("${{ github.job }}", consumer);
+        String prefix = "maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-";
         assertFalse(resolved.contains("-oomph-"),
                 "A partial PR cache must not stop GitHub from searching complete caches on main");
         assertCompleteArchivePrefixes(resolved);
         assertTrue(complete.contains("uses: actions/cache/restore@v6"),
                 "Only the restore action exports cache-matched-key and cache-primary-key");
         assertTrue(complete.contains("id: complete_maven_cache"));
-        assertTrue(resolved.contains("-build-"));
-        assertTrue(resolved.contains("-quality-coverage-"));
+        assertTrue(resolved.contains(prefix + "quality-coverage-"));
         String fallback = step(scope, "Restore partial Maven dependencies only on a complete-cache miss");
-        assertTrue(fallback.contains("steps.complete_maven_cache.outputs.cache-matched-key == ''"),
+        String prerequisite = switch (consumer) {
+            case "consumer" -> "runner.os == 'Linux' && ";
+            case "coverage" -> "steps.gate.outputs.run == 'true' && ";
+            case "codeql", "codacy" -> "steps.maven_cache.outputs.cache-matched-key == '' && ";
+            default -> "";
+        };
+        String buildMiss = "";
+        if (consumer.equals("coverage") || consumer.equals("oomph")) {
+            assertFalse(resolved.contains(prefix + "build-"),
+                    "A PR build archive must not shadow coverage archives on main");
+            String build = step(scope, "Restore complete build dependencies only on a coverage-cache miss");
+            assertEquals("if: " + prerequisite
+                    + "steps.complete_maven_cache.outputs.cache-matched-key == ''", condition(build));
+            assertTrue(build.contains("id: build_maven_cache"));
+            assertTrue(build.contains("uses: actions/cache/restore@v6"));
+            assertTrue(build.contains("path: ~/.m2/repository"));
+            assertTrue(build.contains(prefix + "build-"));
+            assertFalse(build.contains("-quality-"));
+            assertFalse(build.contains("-oomph-"));
+            assertCompleteArchivePrefixes(build);
+            assertTrue(scope.indexOf(complete) < scope.indexOf(build));
+            assertTrue(scope.indexOf(build) < scope.indexOf(fallback));
+            buildMiss = " && steps.build_maven_cache.outputs.cache-matched-key == ''";
+        } else {
+            assertTrue(resolved.contains(prefix + "build-"));
+        }
+        assertEquals("if: " + prerequisite + "steps.complete_maven_cache.outputs.cache-matched-key == ''" + buildMiss,
+                condition(fallback),
                 "A complete prefix match is usable even though cache-hit is false");
         assertTrue(scope.indexOf(complete) < scope.indexOf(fallback));
         assertTrue(fallback.contains("uses: actions/cache/restore@v6"));
-        assertTrue(fallback.contains("-oomph-"));
+        assertTrue(fallback.contains("path: ~/.m2/repository"));
+        assertTrue(fallback.contains(prefix + "oomph-\n"));
         assertFalse(fallback.contains("-build-"));
         assertFalse(fallback.contains("-quality-coverage-"));
+        if (consumer.equals("consumer")) {
+            assertFalse(scope.contains("uses: actions/cache/save@"), "Read-only consumers must not save restored archives");
+        } else {
+            assertTrue(scope.indexOf(fallback) < scope.indexOf(step(scope, "Provision the pinned mathematics SDK")),
+                    "Both cache lookups must finish before SDK provisioning starts");
+        }
+    }
+
+    private static String condition(String step) {
+        String declaration = step.lines().filter(line -> line.strip().startsWith("if: ")).findFirst().orElseThrow();
+        String condition = declaration.strip();
+        if (!condition.equals("if: >-") && !condition.equals("if: >")) return condition;
+        String indentation = " ".repeat(declaration.indexOf("if: ") + 2);
+        String continuation = step.substring(step.indexOf(declaration) + declaration.length());
+        return "if: " + String.join(" ", continuation.lines().dropWhile(String::isBlank)
+                .takeWhile(line -> line.isBlank() || line.startsWith(indentation))
+                .map(String::strip).filter(line -> !line.isEmpty()).toList());
     }
 
     @Test
@@ -415,26 +487,47 @@ class VerificationMavenWrapperContractTest {
     void completeRepositoryKeysAreSavedOnlyAfterTheirVerification() throws IOException {
         String build = job(workflow("maven.yml"), "build");
         String coverage = workflow("coverage.yml");
+        String oomph = job(workflow("maven.yml"), "oomph");
         for (String scope : new String[] { build, coverage }) {
             String save = step(scope, "Save successfully verified Maven dependencies");
             assertTrue(save.contains("uses: actions/cache/save@v6"));
+            assertTrue(save.contains("path: ~/.m2/repository"));
             assertTrue(save.contains("key: ${{ steps.complete_maven_cache.outputs.cache-primary-key }}"));
-            assertTrue(save.contains("steps.complete_maven_cache.outputs.cache-hit != 'true'"));
+            String prerequisite = "github.ref == 'refs/heads/main' && "
+                    + (scope == coverage ? "steps.gate.outputs.run == 'true' && " : "");
+            // Without a status function, Actions requires success() before evaluating this condition.
+            assertEquals("if: " + prerequisite + "steps.complete_maven_cache.outputs.cache-hit != 'true'"
+                    + " && steps.complete_maven_cache.outputs.cache-primary-key != ''", condition(save));
             assertFalse(save.contains("always()"));
             assertFalse(save.contains("failure()"));
+            assertEquals(1, scope.lines().filter(line -> line.strip().startsWith("uses: actions/cache/save@")).count(),
+                    "Each complete reactor must save at most one archive");
             String gate = step(scope, scope == build ? "Maven Wrapper clean verify"
                     : "Verify 63% JaCoCo line coverage and retain source evidence");
             assertTrue(scope.indexOf(gate) < scope.indexOf(save));
+            if (scope == build) {
+                String sdk = step(build, "Verify isolated SDK bootstrap tests before caching");
+                String command = "run: ./mvnw --batch-mode --no-transfer-progress -f qa/regelsuche-sdk-bootstrap/pom.xml test";
+                assertTrue(sdk.lines().map(String::strip).anyMatch(command::equals));
+                assertTrue(step(oomph, "Verify the isolated source SDK bootstrap").lines().map(String::strip)
+                        .anyMatch(command::equals), "Both consumers must qualify the same SDK bootstrap dependencies");
+                assertFalse(sdk.contains("continue-on-error: true"));
+                assertTrue(build.indexOf(gate) < build.indexOf(sdk));
+                assertTrue(build.indexOf(sdk) < build.indexOf(save));
+            }
         }
-        String oomph = job(workflow("maven.yml"), "oomph");
         String lookup = step(oomph, "Locate the exact Oomph dependency cache");
         assertTrue(lookup.contains("key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-"));
         assertTrue(lookup.contains("lookup-only: true"), "Do not restore the small exact key ahead of full archives");
         String save = step(oomph, "Save successfully verified Oomph dependencies");
         assertTrue(save.contains("key: ${{ steps.oomph_maven_key.outputs.cache-primary-key }}"),
                 "Generated POMs must not change the key between restore and save");
-        assertTrue(save.contains("steps.complete_maven_cache.outputs.cache-matched-key == ''"),
-                "A restored full cache must not be copied into an Oomph archive");
+        assertEquals("if: github.ref == 'refs/heads/main' && "
+                + "steps.complete_maven_cache.outputs.cache-matched-key == '' && "
+                + "steps.build_maven_cache.outputs.cache-matched-key == '' && "
+                + "steps.oomph_maven_key.outputs.cache-hit != 'true' && "
+                + "steps.oomph_maven_key.outputs.cache-primary-key != ''", condition(save),
+                "Oomph must not copy either complete archive or publish a private PR repository");
         assertFalse(save.contains("always()"));
         assertTrue(oomph.indexOf(lookup) < oomph.indexOf(step(oomph, "Provision the pinned mathematics SDK")));
         assertTrue(oomph.indexOf(step(oomph, "Verify fresh provisioning and manual setup after restart")) < oomph.indexOf(save));

@@ -10,17 +10,67 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import javax.tools.ToolProvider;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Real Git, shell and Java selection; only the Docker process boundary is substituted. */
 @EnabledOnOs(OS.LINUX)
 class CleanupReviewSourceSelectionTest {
     @TempDir Path temporary;
+
+    @Test
+    void selectorCompilesWithStrictJava25Warnings() {
+        var compiler = ToolProvider.getSystemJavaCompiler();
+        assertNotNull(compiler);
+        assertEquals(0, compiler.run(null, null, null, "--release", "25", "-Xlint:all", "-Werror",
+                "-d", temporary.toString(), root().resolve(".github/actions/cleanup-review/SelectCleanupSources.java").toString()));
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "|**||, |generated/||, false", "||, ||, true" })
+    void emptyPatternAlternativesFollowTheEclipseDecoder(String including, String excluding, boolean keepGenerated) throws Exception {
+        Fixture fixture = fixture("<classpathentry kind='src' path='' including='" + including
+                + "' excluding='" + excluding + "'/>", "Root.java", "generated/Fixture.java");
+        Run run = run(fixture);
+        assertEquals(0, run.exit(), run.log());
+        assertEquals(keepGenerated ? List.of("Root.java", "generated/Fixture.java") : List.of("Root.java"), selected(fixture));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "implicit", "explicit", "source-specific", "project" })
+    void projectSourceRootHonorsOutputLocationsWithoutExcludingTheWholeProject(String mode) throws Exception {
+        String entries = "<classpathentry kind='src' path=''"
+                + (mode.equals("source-specific") ? " output='classes'" : "") + "/>";
+        if (mode.equals("explicit")) entries += "<classpathentry kind='output' path='classes'/>";
+        if (mode.equals("project")) entries += "<classpathentry kind='output' path=''/>";
+        Fixture fixture = fixture(entries, "Root.java", "bin/Fixture.java", "classes/Fixture.java");
+        Run run = run(fixture);
+        assertEquals(0, run.exit(), run.log());
+        List<String> expected = switch (mode) {
+            case "implicit" -> List.of("Root.java", "classes/Fixture.java");
+            case "explicit" -> List.of("Root.java", "bin/Fixture.java");
+            case "source-specific" -> List.of("Root.java");
+            default -> List.of("Root.java", "bin/Fixture.java", "classes/Fixture.java");
+        };
+        assertEquals(expected, selected(fixture));
+    }
+
+    @Test
+    void separateSourceRootRemainsIndependentOfTheProjectRootsOutputExclusion() throws Exception {
+        Fixture fixture = fixture("<classpathentry kind='src' path='' excluding='bin/'/>"
+                + "<classpathentry kind='src' path='bin/generated'/><classpathentry kind='output' path='bin'/>",
+                "Root.java", "bin/generated/Real.java", "bin/Fixture.java");
+        Run run = run(fixture);
+        assertEquals(0, run.exit(), run.log());
+        assertEquals(List.of("Root.java", "bin/generated/Real.java"), selected(fixture));
+    }
 
     @Test
     void sourceIsCleanedWhileAnExcludedJavaResourceRemainsByteIdentical() throws Exception {

@@ -185,7 +185,7 @@ final class PinnedFilePreviewDriver {
                         return "Comparison does not display both expected source fragments in " + file.getName();
                     }
                 });
-                capture(shell, bot, temp);
+                capture(shell, bot, temp, () -> showVisibleDiff(shell.widget, visibleBefore, visibleAfter));
                 CleanupWizardDriver.clickButtonAsync(shell, "Finish");
                 driver.waitForShellToClose(shell, "Clean Up wizard");
                 assertArrayEquals(expected.getBytes(UTF_8), Files.readAllBytes(source));

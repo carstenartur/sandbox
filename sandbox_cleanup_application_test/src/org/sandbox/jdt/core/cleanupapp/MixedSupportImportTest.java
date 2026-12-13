@@ -28,6 +28,7 @@ import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IResourceStatus;
+import org.eclipse.core.resources.IWorkspace;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.FileLocator;
@@ -388,6 +389,7 @@ class MixedSupportImportTest {
 			}
 			return;
 		}
+		checkBatchedNotifications(java, manifest);
 		checkFailedWrites(java, manifest);
 		var originalSources= new java.util.LinkedHashMap<IFile, byte[]>();
 		for (IFile file : sources) {
@@ -485,6 +487,24 @@ class MixedSupportImportTest {
 			framework.stop();
 			framework.waitForStop(10000);
 		}
+	}
+
+	private static void checkBatchedNotifications(IJavaProject java, IFile manifest) throws Exception {
+		byte[] original= Files.readAllBytes(path(manifest));
+		var descriptor= new ResourceSnapshot(manifest, path(manifest), "META-INF/MANIFEST.MF", original); //$NON-NLS-1$
+		var sources= ProjectWideCodeCleanupApplication.snapshots(java);
+		var options= Map.of("cleanup.junitcleanup", "true", "cleanup.junitcleanup_4_ruleexternalresource", "true"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		// A pending workspace operation must not postpone either side of the temporary binding.
+		// No outer resource rule is held: PDE's classpath job must remain free to run.
+		manifest.getWorkspace().run(pm -> assertDoesNotThrow(() -> {
+			try (var staged= MixedSupportImport.stage(java, List.of(descriptor), sources, options, null)) {
+				assertNotNull(staged);
+				assertNotNull(java.findType(MigrationSupportProvider.FACTORY),
+						"Staged support must be visible before the outer workspace operation completes"); //$NON-NLS-1$
+			}
+			assertArrayEquals(original, Files.readAllBytes(path(manifest)));
+			assertInvisible(java);
+		}), null, IWorkspace.AVOID_UPDATE, null);
 	}
 
 	private enum WriteFailure { BEFORE_WRITE, PARTIAL_WRITE, AFTER_WRITE, EXTERNAL_EDIT, OUT_OF_SYNC }

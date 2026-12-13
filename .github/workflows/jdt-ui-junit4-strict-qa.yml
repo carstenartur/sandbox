@@ -140,18 +140,22 @@ jobs:
           -pl sandbox_target,sandbox_common_test -am package
 
       - name: Build and test the Sandbox product under test
+        shell: bash
         working-directory: sandbox
-        run: >-
-          xvfb-run --auto-servernum ./mvnw
-          -Pproduct
-          --no-transfer-progress
-          -e
-          -V
-          --batch-mode
-          -Dsandbox.tycho.linux-only=true
-          -Dspotbugs.skip=true
-          -Dtycho.localArtifacts=ignore
-          clean verify
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/jdt-ui-strict-evidence/logs"
+          xvfb-run --auto-servernum ./mvnw \
+            -Pproduct \
+            --no-transfer-progress \
+            -e \
+            -V \
+            --batch-mode \
+            -Dsandbox.tycho.linux-only=true \
+            -Dspotbugs.skip=true \
+            -Dtycho.localArtifacts=ignore \
+            clean verify 2>&1 \
+            | tee "$GITHUB_WORKSPACE/jdt-ui-strict-evidence/logs/sandbox-product-build.log"
 
       - name: Locate the materialized Linux product
         id: product
@@ -328,3 +332,4 @@ jobs:
     with:
       junit-artifact: jdt-ui-junit4-strict-evidence-${{ github.run_number }}
       patched-host-artifact: patched-jdt-ui-atomic-preview-${{ github.run_number }}
+

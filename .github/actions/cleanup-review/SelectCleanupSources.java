@@ -1,5 +1,6 @@
 /* Copyright (c) 2026 Carsten Hammer. SPDX-License-Identifier: EPL-2.0 */
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -15,9 +16,10 @@ import org.w3c.dom.Element;
 
 /** Local Eclipse source entries only; unsupported model features fail before cleanup. */
 public final class SelectCleanupSources {
-    private record SourceRoot(Path path, List<Pattern> includes, List<Pattern> excludes) {
+    private record SourceRoot(Path path, List<Pattern> includes, List<Pattern> excludes, List<Path> outputs) {
         boolean accepts(Path file) {
             if (!file.startsWith(path) || file.equals(path)) return false;
+            if (outputs.stream().anyMatch(output -> !output.equals(path) && file.startsWith(output))) return false;
             String relative = path.relativize(file).toString().replace('\\', '/');
             return (includes.isEmpty() || includes.stream().anyMatch(p -> p.matcher(relative).matches()))
                     && excludes.stream().noneMatch(p -> p.matcher(relative).matches());
@@ -34,6 +36,8 @@ public final class SelectCleanupSources {
             throw new IOException("Linked Eclipse resources are unsupported by classpath filtering");
         }
         List<SourceRoot> roots = new ArrayList<>();
+        List<Path> outputs = new ArrayList<>();
+        boolean explicitOutput = false;
         var entries = xml(project.resolve(".classpath"), "classpath").getDocumentElement().getChildNodes();
         for (int i = 0; i < entries.getLength(); i++) {
             if (!(entries.item(i) instanceof Element entry)) continue;
@@ -42,6 +46,12 @@ public final class SelectCleanupSources {
             if (!List.of("src", "con", "lib", "var", "output").contains(entry.getAttribute("kind"))) {
                 throw new IOException("Unsupported Eclipse classpath entry kind");
             }
+            if (entry.getAttribute("kind").equals("output")) {
+                requireRelative(entry.getAttribute("path"));
+                outputs.add(project.resolve(entry.getAttribute("path")).normalize());
+                explicitOutput = true;
+                continue;
+            }
             if (!entry.getAttribute("kind").equals("src")) continue;
             String source = entry.getAttribute("path");
             requireRelative(source);
@@ -49,10 +59,17 @@ public final class SelectCleanupSources {
             if (Files.exists(root) && (!Files.isDirectory(root) || !root.toRealPath().equals(root))) {
                 throw new IOException("Source roots must be local directories without symbolic links: " + source);
             }
+            if (entry.hasAttribute("output")) {
+                requireRelative(entry.getAttribute("output"));
+                outputs.add(project.resolve(entry.getAttribute("output")).normalize());
+            }
+            // JDT excludes nested outputs for project == source, while a
+            // separate source entry still applies its own source model.
             roots.add(new SourceRoot(root, patterns(entry.getAttribute("including")),
-                    patterns(entry.getAttribute("excluding"))));
+                    patterns(entry.getAttribute("excluding")), root.equals(project) ? outputs : List.of()));
         }
-        String input = Files.readString(Path.of(args[2]));
+        if (!explicitOutput) outputs.add(project.resolve("bin"));
+        String input = Files.readString(Path.of(args[2]), StandardCharsets.UTF_8);
         if (!input.isEmpty() && !input.endsWith("\0")) throw new IOException("Input manifest is not NUL terminated");
         StringBuilder selected = new StringBuilder();
         StringBuilder excluded = new StringBuilder();
@@ -69,14 +86,14 @@ public final class SelectCleanupSources {
                 selected.append(relative).append('\0');
             } else {
                 String reason = roots.stream().anyMatch(root -> file.startsWith(root.path()))
-                        ? "excluded by source-entry including/excluding" : "outside local source roots";
+                        ? "excluded by source-entry including/excluding or output location" : "outside local source roots";
                 excluded.append('"').append(relative.replace("\\", "\\\\").replace("\"", "\\\"")
                         .replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t"))
                         .append("\"\t").append(reason).append('\n');
             }
         }
-        Files.writeString(Path.of(args[3]), selected);
-        Files.writeString(Path.of(args[4]), excluded);
+        Files.writeString(Path.of(args[3]), selected, StandardCharsets.UTF_8);
+        Files.writeString(Path.of(args[4]), excluded, StandardCharsets.UTF_8);
     }
 
     private static Document xml(Path file, String root) throws Exception {
@@ -104,7 +121,7 @@ public final class SelectCleanupSources {
         if (value.isEmpty()) return List.of();
         List<Pattern> result = new ArrayList<>();
         for (String pattern : value.split("\\|", -1)) {
-            if (pattern.isEmpty()) throw new IOException("Empty Eclipse source pattern");
+            if (pattern.isEmpty()) continue; // JDT decodePatterns ignores empty alternatives (bug 105581).
             requireRelative(pattern);
             if (pattern.endsWith("/")) pattern += "**";
             String[] segments = pattern.split("/", -1);

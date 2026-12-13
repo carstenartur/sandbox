@@ -102,8 +102,9 @@ jobs:
 
       - uses: ./.github/actions/cache-maven-verification
 
-      - name: Cache Help Maven dependencies
-        uses: actions/cache@v6
+      - name: Restore Help Maven dependencies
+        id: help_maven_cache
+        uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
           key: maven-help-screenshots-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/eclipse-help-screenshots.yml', '.github/actions/provision-regelsuche/action.yml') }}
@@ -285,6 +286,17 @@ jobs:
             rm -f "$baseline"
           fi
           exit "$screenshot_status"
+
+      - name: Save verified Help Maven dependencies on main
+        if: >-
+          success() && github.ref == 'refs/heads/main' &&
+          steps.help_maven_cache.outputs.cache-hit != 'true' &&
+          steps.help_maven_cache.outputs.cache-primary-key != ''
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.help_maven_cache.outputs.cache-primary-key }}
 
       - name: Upload generated Help screenshot evidence
         if: always() && steps.stage_help_screenshots.outcome == 'success'
