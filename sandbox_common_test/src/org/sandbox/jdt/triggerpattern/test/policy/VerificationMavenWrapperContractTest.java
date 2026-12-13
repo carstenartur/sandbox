@@ -562,6 +562,80 @@ class VerificationMavenWrapperContractTest {
                 "JUnit publication must include the standalone Oomph results");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = { "maven.yml", "coverage.yml" })
+    void completeArchivesQualifyCleanupReviewAndRetainItsNestedReports(String file) throws IOException {
+        boolean coverage = file.equals("coverage.yml");
+        String scope = job(workflow(file), coverage ? "coverage" : "build");
+        assertCleanupReviewBeforeCache(scope, coverage);
+        String unit = step(scope, "Verify standalone Cleanup Review tests before caching");
+        String save = step(scope, "Save successfully verified Maven dependencies");
+        String reports = step(scope, coverage ? "Collect JUnit results" : "Publish JUnit annotations");
+        String upload = step(scope, coverage ? "Upload available metric evidence" : "Upload raw test reports");
+        assertThrows(AssertionError.class, () -> assertCleanupReviewBeforeCache(scope.replace(unit, ""), coverage));
+        for (String replacement : new String[] { "pom-cleanup-review.xml compile", "pom-cleanup-review.xml test -DskipTests" }) {
+            assertThrows(AssertionError.class, () -> assertCleanupReviewBeforeCache(
+                    scope.replace(unit, unit.replace("pom-cleanup-review.xml test", replacement)), coverage));
+        }
+        assertThrows(AssertionError.class, () -> assertCleanupReviewBeforeCache(
+                scope.replace(unit, unit + "        continue-on-error: true\n"), coverage));
+        assertThrows(AssertionError.class, () -> assertCleanupReviewBeforeCache(
+                scope.replace(unit, "").replace(save, save + unit), coverage));
+        assertThrows(AssertionError.class, () -> assertCleanupReviewBeforeCache(
+                scope.replace(reports, "").replace(unit, reports + unit), coverage));
+        String nested = "sandbox_common_test/target/cleanup-review/surefire-reports/";
+        assertThrows(AssertionError.class, () -> assertCleanupReviewBeforeCache(
+                scope.replace(reports, reports.replace(nested + "TEST-*.xml", "")), coverage));
+        assertThrows(AssertionError.class, () -> assertCleanupReviewBeforeCache(
+                scope.replace(upload, upload.replace(nested + "**", "")), coverage));
+        if (coverage) {
+            assertThrows(AssertionError.class, () -> assertCleanupReviewBeforeCache(
+                    scope.replace(unit, unit.replace("steps.gate.outputs.run == 'true'", "always()")), true));
+        }
+    }
+
+    private static void assertCleanupReviewBeforeCache(String scope, boolean coverage) {
+        String unit = step(scope, "Verify standalone Cleanup Review tests before caching");
+        assertTrue(unit.lines().map(String::strip).anyMatch(
+                "run: ./mvnw --batch-mode --no-transfer-progress -f sandbox_common_test/pom-cleanup-review.xml test"::equals),
+                "Qualify the alternate POM's actual test dependency closure before saving the repository");
+        assertFalse(unit.contains("continue-on-error:"), "Failed standalone tests must prevent a qualified cache save");
+        assertEquals(coverage ? "if: steps.gate.outputs.run == 'true'" : "",
+                unit.lines().map(String::strip).filter(line -> line.startsWith("if:")).findFirst().orElse(""));
+        assertTrue(scope.indexOf(step(scope, "Verify standalone Oomph unit tests before caching")) < scope.indexOf(unit));
+        assertTrue(scope.indexOf(unit) < scope.indexOf(step(scope, "Save successfully verified Maven dependencies")));
+        String reports = step(scope, coverage ? "Collect JUnit results" : "Publish JUnit annotations");
+        String upload = step(scope, coverage ? "Upload available metric evidence" : "Upload raw test reports");
+        assertTrue(scope.indexOf(unit) < scope.indexOf(reports));
+        assertTrue(scope.indexOf(unit) < scope.indexOf(upload));
+        String nested = "sandbox_common_test/target/cleanup-review/surefire-reports/";
+        assertTrue(reports.lines().map(String::strip).anyMatch((nested + "TEST-*.xml")::equals),
+                "JUnit totals must include the alternate POM's nested reports");
+        assertTrue(upload.lines().map(String::strip).anyMatch((nested + "**")::equals),
+                "Retain the nested XML and text diagnostics as source evidence");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { ".github/workflows/maven.yml", ".github/workflows/coverage.yml",
+            ".github/actions/cache-maven-verification/action.yml", ".github/workflows/codeql.yml",
+            ".github/workflows/codacy.yml", ".github/workflows/eclipse-help-screenshots.yml" })
+    void canonicalRepositoryKeysIncludeTheActiveAlternatePom(String path) throws IOException {
+        String source = repositoryFile(path);
+        assertAlternatePomInCanonicalKeys(source);
+        assertThrows(AssertionError.class, () -> assertAlternatePomInCanonicalKeys(
+                source.replace("'**/pom-cleanup-review.xml', ", "")));
+    }
+
+    private static void assertAlternatePomInCanonicalKeys(String source) {
+        var keys = source.lines().filter(line -> line.contains("maven-verification-v1-")
+                && line.contains("hashFiles(")).toList();
+        assertFalse(keys.isEmpty(), "Exercise actual canonical producer or consumer keys");
+        for (String key : keys) {
+            assertTrue(key.contains("'**/pom-cleanup-review.xml'"),
+                    "Every canonical cache lookup must include the active alternate POM: " + key);
+        }
+    }
+
     @Test
     void completeRepositoryKeysAreSavedOnlyAfterTheirVerification() throws IOException {
         String build = job(workflow("maven.yml"), "build");

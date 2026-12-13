@@ -111,6 +111,12 @@ Oomph unit tests with `./mvnw --batch-mode --no-transfer-progress -f sandbox_oom
 before collecting JUnit results and saving. That POM is outside the main reactor
 and declares its own test dependencies; executing its tests includes those dependencies
 in the verified archive. Native fresh/update and public-installer checks remain separate.
+Both producers also execute `./mvnw --batch-mode --no-transfer-progress -f sandbox_common_test/pom-cleanup-review.xml test`
+before saving, qualifying the alternate Cleanup Review POM's own test dependencies.
+Canonical producer and consumer keys include `**/pom-cleanup-review.xml` alongside standard POMs.
+The nested `sandbox_common_test/target/cleanup-review/surefire-reports` are included
+in JUnit collection, raw uploads and the build-provenance raw-report fallback.
+The `consumer-e2e` Failsafe profile remains a separate qualification.
 These PR verification jobs restore available
 archives without writing large private copies that compete
 with the shared main archives for the repository cache budget. Successful main

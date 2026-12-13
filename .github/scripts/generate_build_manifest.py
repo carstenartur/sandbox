@@ -137,9 +137,11 @@ def load_test_inventory(repo_root: Path) -> dict[str, Any] | None:
 def executed_test_totals(repo_root: Path) -> dict[str, int]:
     totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0, "report_files": 0}
     combined_reports = sorted(repo_root.glob("**/combined-tests.xml"))
-    report_paths = combined_reports or sorted(
-        repo_root.glob("**/target/surefire-reports/TEST-*.xml")
-    )
+    report_paths = combined_reports or sorted({
+        *repo_root.glob("**/target/surefire-reports/TEST-*.xml"),
+        *repo_root.glob("sandbox_common_test/target/cleanup-review/surefire-reports/TEST-*.xml"),
+        *repo_root.glob("source-java-ci-artifacts/**/sandbox_common_test/target/cleanup-review/surefire-reports/TEST-*.xml"),
+    })
     for path in report_paths:
         try:
             root = ET.parse(path).getroot()

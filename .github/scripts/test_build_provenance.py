@@ -133,6 +133,41 @@ class BuildManifestTest(unittest.TestCase):
             self.assertEqual(1, len(manifest["toolchain"]["target_definitions"]))
             self.assertEqual(7, manifest["related_workflows"][0]["id"])
 
+    def test_raw_reports_include_direct_and_downloaded_cleanup_results_only(self):
+        for prefix in ("", "source-java-ci-artifacts/test-reports-7"):
+            with self.subTest(prefix=prefix), tempfile.TemporaryDirectory() as temporary_directory:
+                root = Path(temporary_directory)
+                for relative, attributes in (
+                    (f"{prefix}/module/target/surefire-reports/TEST-reactor.xml".lstrip("/"),
+                     'tests="3" failures="0" errors="0" skipped="0"'),
+                    (f"{prefix}/sandbox_common_test/target/cleanup-review/surefire-reports/TEST-contract.xml".lstrip("/"),
+                     'tests="38" failures="1" errors="2" skipped="3"'),
+                    ("qa/archive/sandbox_common_test/target/cleanup-review/surefire-reports/TEST-old.xml", 'tests="999"'),
+                    ("unrelated/target/cleanup-review/surefire-reports/TEST-other.xml", 'tests="999"'),
+                ):
+                    report = root / relative
+                    report.parent.mkdir(parents=True, exist_ok=True)
+                    report.write_text(f"<testsuite {attributes}/>", encoding="utf-8")
+                self.assertEqual(
+                    {"tests": 41, "failures": 1, "errors": 2, "skipped": 3, "report_files": 2},
+                    manifest_module.executed_test_totals(root),
+                )
+
+    def test_combined_reports_keep_priority_over_raw_cleanup_reports(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            raw = root / "sandbox_common_test/target/cleanup-review/surefire-reports/TEST-contract.xml"
+            raw.parent.mkdir(parents=True)
+            raw.write_text('<testsuite tests="38"/>', encoding="utf-8")
+            (root / "combined-tests.xml").write_text(
+                '<testsuites><testsuite tests="41" failures="1" errors="2" skipped="3"/></testsuites>',
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                {"tests": 41, "failures": 1, "errors": 2, "skipped": 3, "report_files": 1},
+                manifest_module.executed_test_totals(root),
+            )
+
     def test_tree_digest_is_path_order_independent(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
