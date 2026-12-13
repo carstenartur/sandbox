@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 3: The import org.eclipse.jface.text.ITextViewerExtension4 cannot be resolved",
-    "verifiedAt": "2026-12-12T02:17:23.966406569Z",
+    "verifiedAt": "2026-12-13T02:17:56.089336229Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

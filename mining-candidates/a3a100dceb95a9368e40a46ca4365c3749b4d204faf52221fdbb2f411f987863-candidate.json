@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 4: The import org.eclipse.jdt.launching cannot be resolved",
-    "verifiedAt": "2026-12-12T02:17:21.440561280Z",
+    "verifiedAt": "2026-12-13T02:17:53.667682770Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

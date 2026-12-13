@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "AFTER_PARSE",
     "message": "Java compile error at line 15: org.eclipse.debug.internal.ui.DebugUIPlugin cannot be resolved to a type",
-    "verifiedAt": "2026-12-12T02:17:36.805886178Z",
+    "verifiedAt": "2026-12-13T02:18:08.874097790Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
