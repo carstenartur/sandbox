@@ -575,17 +575,53 @@ class VerificationMavenWrapperContractTest {
     @ParameterizedTest
     @ValueSource(strings = { "maven.yml", "coverage.yml" })
     void mainCacheProducersAreNotCancelledByLaterPushes(String file) throws IOException {
-        var matcher = Pattern.compile("(?m)^concurrency:\\R((?:[ \\t].*\\R|\\R)*)").matcher(workflow(file));
-        assertTrue(matcher.find(), "The cache producer must retain workflow-level serialization");
+        boolean coverage = file.equals("coverage.yml");
+        String source = workflow(file);
+        String indentation = coverage ? "    " : "";
+        String scope = coverage ? job(source, "coverage") : source;
+        var matcher = Pattern.compile("(?m)^" + indentation + "concurrency:\\R((?:"
+                + indentation + "[ \\t].*\\R|\\R)*)").matcher(scope);
+        assertTrue(matcher.find(), "The cache producer must retain serialization independently of publication");
         String concurrency = matcher.group(1);
         String group = file.equals("maven.yml") ? "${{ github.workflow }}-${{ github.ref }}"
-                : "verified-quality-${{ github.ref }}";
+                : "verified-quality-build-${{ github.ref }}";
         assertTrue(concurrency.lines().anyMatch(line -> line.strip().equals("group: " + group)),
-                "Keep the existing workflow/ref group instead of running main producers in parallel");
+                "Serialize main producers in a workflow-specific branch group");
         assertTrue(concurrency.lines().anyMatch(line -> line.strip()
                 .equals("cancel-in-progress: ${{ github.event_name == 'pull_request' }}")),
                 "Only superseded pull-request runs may cancel an active cache producer");
         assertFalse(concurrency.contains("queue: max"), "Only the latest pending revision needs to follow the active producer");
+    }
+
+    @Test
+    void queuedQualityPublicationDoesNotHoldTheProducerLock() throws IOException {
+        String source = workflow("coverage.yml");
+        Consumer<String> verify = candidate -> {
+            assertFalse(Pattern.compile("(?m)^concurrency:").matcher(candidate).find(),
+                    "A queued Pages publisher must not block the next main cache producer");
+            String producer = job(candidate, "coverage");
+            String publisher = job(candidate, "publish-quality");
+            assertTrue(producer.contains("group: verified-quality-build-${{ github.ref }}"));
+            assertFalse(producer.contains("group: release-workflow"));
+            assertTrue(publisher.contains("needs: coverage"));
+            assertTrue(publisher.contains("if: needs.coverage.outputs.publish == 'true'"));
+            assertTrue(publisher.contains("group: release-workflow\n      cancel-in-progress: false\n      queue: max"),
+                    "The existing shared publication queue must remain serialized without cancellation");
+            String artifact = "name: quality-site-${{ github.run_id }}-${{ github.run_attempt }}";
+            assertTrue(step(producer, "Retain complete site for serialized publication").contains(artifact));
+            assertTrue(publisher.contains(artifact) && publisher.contains("ref: ${{ github.sha }}"),
+                    "Each publisher must retain its exact source and producer artifact");
+        };
+        verify.accept(source);
+        String publisher = job(source, "publish-quality");
+        for (String changed : new String[] {
+                source.replace("jobs:\n", "concurrency:\n  group: verified-quality-${{ github.ref }}\njobs:\n"),
+                source.replace("verified-quality-build-${{ github.ref }}", "release-workflow"),
+                source.replace(publisher, publisher.replace("queue: max", "queue: single")),
+                source.replace(publisher, publisher.replace("github.run_id", "github.run_number")),
+                source.replace(publisher, publisher.replace("if: needs.coverage.outputs.publish == 'true'", "if: always()")) }) {
+            assertThrows(AssertionError.class, () -> verify.accept(changed));
+        }
     }
 
     @ParameterizedTest
