@@ -12,6 +12,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -69,17 +70,19 @@ class PublicEppInstallerTest {
                 digest(archive, "SHA-256"), "Archive differs from the measured 1.42.0 standalone installer");
         // The release archive is pinned by its previously measured size and SHA-256.
         // Retain a SHA-512 of the bytes used in this run as additional provenance.
-        Files.writeString(run.resolve("archive.sha512"), digest(archive, "SHA-512") + "  " + FILE + "\n");
+        Files.writeString(run.resolve("archive.sha512"), (digest(archive, "SHA-512") + "  " + FILE + "\n"),
+				StandardCharsets.UTF_8);
         exec("unpack",List.of("tar","-xf",archive.toString(),"-C",run.toString()),3);
         Path installer=only(run,"eclipse-inst",true);
-        Files.writeString(run.resolve("expected-main.txt"), expected + "\n");
+        Files.writeString(run.resolve("expected-main.txt"), (expected + "\n"), StandardCharsets.UTF_8);
         // The public catalog reads raw main, while the workbench clones the Git branch.
         // After a push those endpoints can temporarily expose different revisions.
         URI pinnedSetup = URI.create(PROJECT_SETUP.formatted(expected));
         URI publicSetup = URI.create(PROJECT_SETUP.formatted("main"));
         byte[] setup = awaitPublishedSetup(http, pinnedSetup, publicSetup, 21, Duration.ofSeconds(15));
         String setupSha256 = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(setup));
-        Files.writeString(run.resolve("public-project-setup.txt"), publicSetup + "\n" + pinnedSetup + "\n" + setupSha256 + "\n");
+        Files.writeString(run.resolve("public-project-setup.txt"),
+				(publicSetup + "\n" + pinnedSetup + "\n" + setupSha256 + "\n"), StandardCharsets.UTF_8);
         Path agentClasses=compile("agent",List.of(),sources.resolve("PublicInstallerAgent.java"));
         Path uiClasses=compile("installer-ui",List.of(installer.getParent()),sources.resolve("PublicInstallerUi.java"));
         Path agent=jar(run.resolve("public-agent.jar"),agentClasses,Map.of("Premain-Class","PublicInstallerAgent"),null);
@@ -107,7 +110,7 @@ class PublicEppInstallerTest {
         addP2Fixture(workspace.resolve(".metadata/.plugins/org.eclipse.oomph.setup/workspace.setup"), fixture);
         workbenchPhase("restart", fixture, eclipse, workspace, expected, true);
         for (String receipt : List.of("manual-p2-restart.txt", "manual-p2-restart-resumed.txt")) {
-            assertTrue(Files.readString(fixture.resolve(receipt)).startsWith("commit=" + expected + "\n"));
+            assertTrue(Files.readString(fixture.resolve(receipt), StandardCharsets.UTF_8).startsWith("commit=" + expected + "\n"));
         }
         assertManualRestartFile(fixture.resolve("oomph-restarting.xml"));
         var before = properties(fixture.resolve("fixture-before.properties"));
@@ -133,7 +136,7 @@ class PublicEppInstallerTest {
         if (fixture) arguments.add("-Dsandbox.public.p2.fixture=" + FIXTURE_IU);
         exec(phase, arguments, 115, evidence);
         assertTrue(Files.isRegularFile(evidence.resolve(phase + ".ok")), () -> "Native EPP exited without receipt: " + phase);
-        assertTrue(Files.readString(evidence.resolve(phase + ".ok")).startsWith(expected + " "));
+        assertTrue(Files.readString(evidence.resolve(phase + ".ok"), StandardCharsets.UTF_8).startsWith(expected + " "));
         assertEquals(0, Files.size(evidence.resolve(phase + "-errors.txt")), "Problems view contains errors");
         Path wlog = workspace.resolve(".metadata/.log");
         if (Files.isRegularFile(wlog)) Files.copy(wlog, evidence.resolve(phase + "-workbench.log"));
@@ -197,13 +200,14 @@ class PublicEppInstallerTest {
         Path receipt = temporary.resolve("restarting");
         String manual = "<base:Annotation xmlns:base='http://www.eclipse.org/oomph/base/1.0' source='MANUAL'>"
                 + "<reference href='file:/workspace/setup#sandbox.maven'/></base:Annotation>";
-        Files.writeString(receipt, manual);
+        Files.writeString(receipt, manual, StandardCharsets.UTF_8);
         assertManualRestartFile(receipt);
-        Files.writeString(receipt, manual.replace("MANUAL", "STARTUP"));
+        Files.writeString(receipt, manual.replace("MANUAL", "STARTUP"), StandardCharsets.UTF_8);
         assertThrows(AssertionError.class, () -> assertManualRestartFile(receipt));
-        Files.writeString(receipt, manual.replace("<reference href='file:/workspace/setup#sandbox.maven'/>", ""));
+        Files.writeString(receipt, manual.replace("<reference href='file:/workspace/setup#sandbox.maven'/>", ""),
+				StandardCharsets.UTF_8);
         assertThrows(AssertionError.class, () -> assertManualRestartFile(receipt));
-        Files.writeString(receipt, manual.replace("<reference ", "<references "));
+        Files.writeString(receipt, manual.replace("<reference ", "<references "), StandardCharsets.UTF_8);
         assertThrows(AssertionError.class, () -> assertManualRestartFile(receipt));
     }
 

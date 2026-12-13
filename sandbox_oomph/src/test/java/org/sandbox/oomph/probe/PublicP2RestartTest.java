@@ -106,7 +106,9 @@ class PublicP2RestartTest {
     void aTruncatedRequestCannotSkipStartup() throws Exception {
         request("restart", TRANSCRIPT);
         Path receipt = evidence.resolve("manual-p2-restart.txt");
-        Files.writeString(receipt, Files.readString(receipt).replace("A restart is needed for the following reasons:", ""));
+        Files.writeString(receipt,
+				Files.readString(receipt).replace("A restart is needed for the following reasons:", ""),
+				StandardCharsets.UTF_8);
         assertThrows(IllegalStateException.class, () -> resume("restart", COMMIT, launcher(), workspace()));
         assertFalse(Files.exists(evidence.resolve("manual-p2-restart-resumed.txt")));
     }
