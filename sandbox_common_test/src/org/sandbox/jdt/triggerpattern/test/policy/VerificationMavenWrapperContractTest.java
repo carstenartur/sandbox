@@ -826,6 +826,26 @@ class VerificationMavenWrapperContractTest {
     }
 
     @Test
+    void completeSwtCachesAreSearchedBeforeBranchLocalSeeds() throws IOException {
+        String original = workflow("benchmark.yml");
+        assertSwtCachePriority(original);
+        String swt = job(original, "swt-before-after");
+        String complete = step(swt, "Restore SWT mathematics Maven dependencies");
+        String partial = step(swt, "Restore mathematics seed only on a complete SWT cache miss");
+        String miss = "if: steps.swt_maven_cache.outputs.cache-matched-key == ''";
+        for (String changed : new String[] {
+                original.replace(complete, complete.replace("restore-keys: ",
+                        "restore-keys: ${{ needs.guarded-root.outputs.swt-qa-cache }}\n          unused: ")),
+                original.replace(complete, complete + "          fallback: maven-verification-v1-\n"),
+                original.replace(partial, partial.replace(miss, "if: steps.swt_maven_cache.outputs.cache-hit != 'true'")),
+                original.replace(partial, partial.replace(miss, "if: always()")),
+                original.replace(partial, partial.replace("steps.swt_maven_cache.outputs.cache-primary-key", "github.sha")),
+                original.replace(partial, "").replace(complete, partial + complete) }) {
+            assertThrows(AssertionError.class, () -> assertSwtCachePriority(changed));
+        }
+    }
+
+    @Test
     void swtSeedRequiresMatchingPathsSuccessfulTestsAndColdFallback() throws IOException {
         String original = workflow("benchmark.yml");
         assertSwtMathematicsSeed(original);
@@ -853,7 +873,7 @@ class VerificationMavenWrapperContractTest {
         String producer = job(workflow, "guarded-root");
         String lookup = step(producer, "Restore the successful mathematics dependency seed");
         String save = step(producer, "Save resolved mathematics dependencies for SWT");
-        String restore = repositoryCache(swt);
+        String restore = step(swt, "Restore mathematics seed only on a complete SWT cache miss");
         for (String archive : new String[] { lookup, save, restore })
             assertTrue(archive.lines().anyMatch(line -> line.strip().equals("path: ~/.m2/repository")),
                     "The literal input path participates in the Actions cache version");
@@ -882,6 +902,30 @@ class VerificationMavenWrapperContractTest {
         assertTrue(seed >= 0 && seed < restore.indexOf("maven-verification-v1-"),
                 "Prefer the exact resolved QA seed before an incomplete generic build archive");
         assertTrue(swt.indexOf(restore) < swt.indexOf(step(swt, "Provision the pinned mathematics SDK")));
+    }
+
+    private static void assertSwtCachePriority(String workflow) {
+        String swt = job(workflow, "swt-before-after");
+        String complete = step(swt, "Restore SWT mathematics Maven dependencies");
+        String partial = step(swt, "Restore mathematics seed only on a complete SWT cache miss");
+        assertEquals(complete, repositoryCache(swt));
+        assertTrue(complete.contains("id: swt_maven_cache"));
+        assertTrue(complete.contains("key: maven-swt-math-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles("));
+        assertTrue(complete.contains("restore-keys: maven-swt-math-v1-${{ runner.os }}-${{ runner.arch }}-\n"));
+        assertFalse(complete.contains("needs.guarded-root.outputs.swt-qa-cache"),
+                "A branch seed must not prevent the complete lookup from reaching main");
+        assertFalse(complete.contains("maven-verification-v1-") || complete.contains("${{ runner.os }}-maven-"));
+        assertEquals("if: steps.swt_maven_cache.outputs.cache-matched-key == ''", condition(partial),
+                "An exact or prefix SWT hit must prevent a partial archive overlay");
+        assertTrue(partial.contains("key: ${{ steps.swt_maven_cache.outputs.cache-primary-key }}"),
+                "A failed seed producer must still leave a nonempty fallback key");
+        for (String restore : new String[] { complete, partial }) {
+            assertTrue(restore.contains("uses: actions/cache/restore@v6"));
+            assertTrue(restore.contains("path: ~/.m2/repository"));
+        }
+        assertTrue(swt.indexOf(complete) < swt.indexOf(partial));
+        assertEquals(2, swt.lines().filter(line -> line.strip().equals("uses: actions/cache/restore@v6")).count(),
+                "Only the complete lookup and its guarded partial fallback may restore SWT archives");
     }
 
     private static String job(String workflow, String name) {
