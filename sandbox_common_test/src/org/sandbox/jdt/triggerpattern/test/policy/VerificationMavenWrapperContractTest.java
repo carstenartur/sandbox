@@ -197,7 +197,7 @@ class VerificationMavenWrapperContractTest {
     }
 
     @ParameterizedTest
-    @CsvSource({ "patched-jdt-ui-bundle.yml,build", "patched-jdt-ui-bundle.yml,target-compatibility",
+    @CsvSource({ "patched-jdt-ui-bundle.yml,target-compatibility",
             "publish-cleanup-image.yml,build-and-publish" })
     void setupJavaRepositoryCachesRemainReadOnlyOutsideMain(String file, String jobName) throws IOException {
         String scope = job(workflow(file), jobName);
@@ -215,6 +215,28 @@ class VerificationMavenWrapperContractTest {
                 .anyMatch(line -> line.equals("cache: maven") || line.equals("cache: 'maven'")));
         assertTrue(setup.lines().map(String::strip)
                 .anyMatch("cache-read-only: ${{ github.ref != 'refs/heads/main' }}"::equals));
+    }
+
+    @Test
+    void patchedBundleBuildRestoresVerifiedDependenciesBeforeRunnerMaven() throws IOException {
+        String scope = job(workflow("patched-jdt-ui-bundle.yml"), "build");
+        assertPatchedBundleRestore(scope);
+        String restore = step(scope, "Reuse verified Maven dependencies");
+        String build = step(scope, "Build and verify pinned replacement bundle");
+        assertThrows(AssertionError.class, () -> assertPatchedBundleRestore(scope.replace(restore, "")));
+        assertThrows(AssertionError.class, () -> assertPatchedBundleRestore(
+                scope.replace(restore, "").replace(build, build + restore)));
+        assertThrows(AssertionError.class, () -> assertPatchedBundleRestore(
+                scope.replace("java-version: '25'", "java-version: '25'\n          cache: maven")));
+    }
+
+    private static void assertPatchedBundleRestore(String scope) {
+        String restore = step(scope, "Reuse verified Maven dependencies");
+        assertTrue(restore.contains("uses: ./.github/actions/cache-maven-verification"));
+        assertFalse(scope.contains("cache: maven"), "Do not publish a second setup-java Maven archive");
+        assertFalse(scope.contains("path: ~/.m2/repository"), "The shared action owns the repository restore");
+        assertTrue(scope.indexOf(restore) < scope.indexOf(step(scope, "Use runner Maven")));
+        assertTrue(scope.indexOf(restore) < scope.indexOf(step(scope, "Build and verify pinned replacement bundle")));
     }
 
     @ParameterizedTest
@@ -496,6 +518,48 @@ class VerificationMavenWrapperContractTest {
                 .equals("cancel-in-progress: ${{ github.event_name == 'pull_request' }}")),
                 "Only superseded pull-request runs may cancel an active cache producer");
         assertFalse(concurrency.contains("queue: max"), "Only the latest pending revision needs to follow the active producer");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "maven.yml", "coverage.yml" })
+    void completeArchivesQualifyStandaloneOomphBeforeSavingAndPublishingTests(String file) throws IOException {
+        boolean coverage = file.equals("coverage.yml");
+        String scope = job(workflow(file), coverage ? "coverage" : "build");
+        assertStandaloneOomphBeforeCache(scope, coverage);
+        String unit = step(scope, "Verify standalone Oomph unit tests before caching");
+        String save = step(scope, "Save successfully verified Maven dependencies");
+        String reports = step(scope, coverage ? "Collect JUnit results" : "Publish JUnit annotations");
+        assertThrows(AssertionError.class, () -> assertStandaloneOomphBeforeCache(scope.replace(unit, ""), coverage));
+        for (String replacement : new String[] { "pom.xml compile", "pom.xml test -DskipTests" }) {
+            assertThrows(AssertionError.class, () -> assertStandaloneOomphBeforeCache(
+                    scope.replace(unit, unit.replace("pom.xml test", replacement)), coverage));
+        }
+        assertThrows(AssertionError.class, () -> assertStandaloneOomphBeforeCache(
+                scope.replace(unit, unit + "        continue-on-error: true\n"), coverage));
+        assertThrows(AssertionError.class, () -> assertStandaloneOomphBeforeCache(
+                scope.replace(unit, "").replace(save, save + unit), coverage));
+        assertThrows(AssertionError.class, () -> assertStandaloneOomphBeforeCache(
+                scope.replace(reports, "").replace(unit, reports + unit), coverage));
+        if (coverage) {
+            assertThrows(AssertionError.class, () -> assertStandaloneOomphBeforeCache(
+                    scope.replace(unit, unit.replace("steps.gate.outputs.run == 'true'", "always()")), true));
+        }
+    }
+
+    private static void assertStandaloneOomphBeforeCache(String scope, boolean coverage) {
+        String unit = step(scope, "Verify standalone Oomph unit tests before caching");
+        assertTrue(unit.lines().map(String::strip).anyMatch(
+                "run: ./mvnw --batch-mode --no-transfer-progress -f sandbox_oomph/pom.xml test"::equals),
+                "The standalone Oomph POM must resolve and execute its own declared test dependencies");
+        assertFalse(unit.contains("continue-on-error:"), "An incomplete repository must not be saved");
+        assertEquals(coverage ? "if: steps.gate.outputs.run == 'true'" : "",
+                unit.lines().map(String::strip).filter(line -> line.startsWith("if:")).findFirst().orElse(""));
+        assertTrue(scope.indexOf(step(scope, coverage ? "Build the complete coverage reactor"
+                : "Maven Wrapper clean verify")) < scope.indexOf(unit));
+        assertTrue(scope.indexOf(unit) < scope.indexOf(step(scope, "Save successfully verified Maven dependencies")));
+        assertTrue(scope.indexOf(unit) < scope.indexOf(step(scope,
+                coverage ? "Collect JUnit results" : "Publish JUnit annotations")),
+                "JUnit publication must include the standalone Oomph results");
     }
 
     @Test

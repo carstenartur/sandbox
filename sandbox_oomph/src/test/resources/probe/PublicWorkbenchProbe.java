@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
@@ -17,10 +18,12 @@ import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.jobs.Job;
+import org.eclipse.equinox.p2.query.QueryUtil;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.launching.JavaRuntime;
 import org.eclipse.oomph.setup.Installation;
 import org.eclipse.oomph.setup.Workspace;
+import org.eclipse.oomph.p2.core.P2Util;
 import org.eclipse.oomph.setup.internal.core.SetupContext;
 import org.eclipse.oomph.setup.internal.core.util.SetupCoreUtil;
 import org.eclipse.pde.core.target.ITargetPlatformService;
@@ -41,6 +44,8 @@ import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeItem;
 import org.eclipse.ui.IPageLayout;
 import org.eclipse.ui.IStartup;
+import org.eclipse.ui.IWorkbench;
+import org.eclipse.ui.IWorkbenchListener;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.handlers.IHandlerService;
 import org.osgi.framework.FrameworkUtil;
@@ -50,6 +55,7 @@ public final class PublicWorkbenchProbe implements IStartup {
     private final Path evidence = Path.of(System.getProperty("sandbox.public.evidence"));
     private final String phase = System.getProperty("sandbox.public.phase");
     private final String expected = System.getProperty("sandbox.public.commit");
+    private final String fixture = System.getProperty("sandbox.public.p2.fixture", "");
     private final Display display = PlatformUI.getWorkbench().getDisplay();
 
     @Override public void earlyStartup() {
@@ -119,6 +125,7 @@ public final class PublicWorkbenchProbe implements IStartup {
             Files.writeString(evidence.resolve(phase+(resumeManual ? "-after-p2-restart" : "")+"-identity.txt"),launcher+"\n"+pv.eResource().getURI()+" "+pv.getLabel()
                     +"\n"+chosen.getFirst().eResource().getURI()+" "+chosen.getFirst().getName()+"\n");
             if ("restart".equals(phase)) {
+                if (!fixture.isEmpty()) recordFixtureProfile(resumeManual);
                 if (!resumeManual) {
                     command("org.eclipse.oomph.setup.editor.perform");
                     awaitUi(() -> {
@@ -155,6 +162,7 @@ public final class PublicWorkbenchProbe implements IStartup {
                         require(log.getShell().getData("org.eclipse.oomph.setup.status") instanceof IStatus status
                                 && status.getSeverity() == IStatus.WARNING, "P2 restart dialog has no successful warning status");
                         PublicP2Restart.request(evidence, phase, expected, launcher, workspace, transcript);
+                        if (!fixture.isEmpty()) observeNativeRestart(workspace);
                         screenshot("manual-p2-restart");
                         restartRequested.set(true);
                         press(finish);
@@ -243,6 +251,42 @@ public final class PublicWorkbenchProbe implements IStartup {
             catch(Exception ignored) { failure.printStackTrace(); }
             Runtime.getRuntime().halt(71);
         }
+    }
+
+    private void recordFixtureProfile(boolean resumed) throws Exception {
+        var profile = P2Util.getAgentManager().getCurrentAgent().getCurrentProfile();
+        require(profile != null, "The native product has no P2 profile");
+        var versions = profile.query(QueryUtil.createIUQuery(fixture), null).toUnmodifiableSet().stream()
+                .map(unit -> unit.getVersion().toString()).sorted().toList();
+        require(versions.equals(resumed ? List.of("1.0.0") : List.of()), "Unexpected fixture profile state: " + versions);
+        var state = new Properties();
+        state.setProperty("iu", fixture);
+        state.setProperty("versions", String.join(",", versions));
+        state.setProperty("profile", profile.getProfileId());
+        state.setProperty("profileTimestamp", Long.toString(profile.getTimestamp()));
+        state.setProperty("jvmStart", Long.toString(java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime()));
+        try (var output = Files.newOutputStream(evidence.resolve(resumed ? "fixture-after.properties" : "fixture-before.properties"))) {
+            state.store(output, "Actual native P2 profile and JVM");
+        }
+    }
+
+    private void observeNativeRestart(Path workspace) {
+        // Oomph writes this file before invoking restart; the next startup consumes it.
+        PlatformUI.getWorkbench().addWorkbenchListener(new IWorkbenchListener() {
+            @Override public boolean preShutdown(IWorkbench workbench, boolean forced) {
+                try {
+                    Files.copy(workspace.resolve(".metadata/.plugins/org.eclipse.oomph.setup.ui/restarting"),
+                            evidence.resolve("oomph-restarting.xml"));
+                    return true;
+                } catch (Exception failure) {
+                    try (var out = new java.io.PrintWriter(Files.newBufferedWriter(evidence.resolve(phase + ".failed")))) {
+                        failure.printStackTrace(out);
+                    } catch (Exception ignored) { failure.printStackTrace(); }
+                    return false;
+                }
+            }
+            @Override public void postShutdown(IWorkbench workbench) {}
+        });
     }
 
     private void verifyUpdateProjectSelection(Shell dialog) throws Exception {

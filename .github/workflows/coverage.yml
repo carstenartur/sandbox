@@ -168,6 +168,10 @@ jobs:
             -Dexec.mainClass=org.sandbox.distribution.CoverageReportConverter \
             "-Dexec.args=$GITHUB_WORKSPACE"
 
+      - name: Verify standalone Oomph unit tests before caching
+        if: steps.gate.outputs.run == 'true'
+        run: ./mvnw --batch-mode --no-transfer-progress -f sandbox_oomph/pom.xml test
+
       - name: Save successfully verified Maven dependencies
         if: github.ref == 'refs/heads/main' && steps.gate.outputs.run == 'true' && steps.complete_maven_cache.outputs.cache-hit != 'true' && steps.complete_maven_cache.outputs.cache-primary-key != ''
         uses: actions/cache/save@v6
