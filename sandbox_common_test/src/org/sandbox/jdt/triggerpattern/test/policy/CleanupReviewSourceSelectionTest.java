@@ -3,6 +3,7 @@ package org.sandbox.jdt.triggerpattern.test.policy;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -31,15 +32,15 @@ class CleanupReviewSourceSelectionTest {
         Run run = run(fixture);
         assertEquals(0, run.exit(), run.log());
         assertEquals(List.of("src/test/java/Real.java"), selected(fixture));
-        assertTrue(Files.readString(fixture.project().resolve("src/test/java/Real.java")).contains("// cleaned"));
+        assertTrue(Files.readString(fixture.project().resolve("src/test/java/Real.java"), StandardCharsets.UTF_8).contains("// cleaned"));
         assertArrayEquals(resource, Files.readAllBytes(fixture.project().resolve("src/test/resources/probe/Probe.java")));
-        String excluded = Files.readString(fixture.output().resolve("excluded-resources.txt"));
+        String excluded = Files.readString(fixture.output().resolve("excluded-resources.txt"), StandardCharsets.UTF_8);
         assertTrue(excluded.contains("src/test/resources/probe/Probe.java"), excluded);
         assertTrue(excluded.contains("src/test/resources/probe/Line\\nBreak.java"), excluded);
-        String summary = Files.readString(fixture.output().resolve("summary.md"));
+        String summary = Files.readString(fixture.output().resolve("summary.md"), StandardCharsets.UTF_8);
         assertTrue(summary.contains("excluded from the Eclipse source model"), summary);
         assertTrue(summary.contains("src/test/resources/probe/Probe.java"), summary);
-        assertTrue(Files.readString(fixture.output().resolve("suggestions.patch")).contains("// cleaned"));
+        assertTrue(Files.readString(fixture.output().resolve("suggestions.patch"), StandardCharsets.UTF_8).contains("// cleaned"));
     }
 
     @Test
@@ -69,15 +70,15 @@ class CleanupReviewSourceSelectionTest {
         Run run = run(fixture);
         assertEquals(0, run.exit(), run.log());
         assertFalse(Files.exists(fixture.calls()), "Empty selection must not become a whole-project cleanup");
-        assertTrue(Files.readString(fixture.output().resolve("summary.md")).contains("no-source-input"));
-        assertTrue(Files.readString(fixture.output().resolve("excluded-resources.txt")).contains("src/Probe.java"));
-        String outputs = Files.readString(fixture.output().resolveSibling("action-output"));
+        assertTrue(Files.readString(fixture.output().resolve("summary.md"), StandardCharsets.UTF_8).contains("no-source-input"));
+        assertTrue(Files.readString(fixture.output().resolve("excluded-resources.txt"), StandardCharsets.UTF_8).contains("src/Probe.java"));
+        String outputs = Files.readString(fixture.output().resolveSibling("action-output"), StandardCharsets.UTF_8);
         assertTrue(outputs.contains("analysis_status=no-source-input"), outputs);
         assertTrue(outputs.contains("has_changes=false"), outputs);
         assertFalse(outputs.contains("has_changes=true"), "No publisher input may be manufactured");
         assertTrue(outputs.contains("project_count=0"), outputs);
         assertTrue(outputs.contains("excluded_source_file_count=1"), outputs);
-        String action = Files.readString(root().resolve(".github/actions/cleanup-review/action.yml"));
+        String action = Files.readString(root().resolve(".github/actions/cleanup-review/action.yml"), StandardCharsets.UTF_8);
         assertTrue(action.contains("steps.cleanup.outputs.excluded_source_file_count != '0'"),
                 "A resource-only selection must retain its evidence even without a patch");
     }
@@ -90,21 +91,23 @@ class CleanupReviewSourceSelectionTest {
             "<classpath><classpathentry kind='src' path='src' excluding='../outside'/></classpath>"})
     void invalidOrUnsupportedMetadataFailsBeforeDocker(String classpath) throws Exception {
         Fixture fixture = fixture("<classpathentry kind=\"src\" path=\"src\"/>", "src/Real.java");
-        Files.writeString(fixture.project().resolve(".classpath"), classpath);
+        Files.writeString(fixture.project().resolve(".classpath"), classpath, StandardCharsets.UTF_8);
         commit(fixture.repository(), "metadata");
         Run run = run(fixture);
         assertNotEquals(0, run.exit(), run.log());
         assertFalse(Files.exists(fixture.calls()), run.log());
-        assertFalse(Files.readString(fixture.project().resolve("src/Real.java")).contains("// cleaned"));
+        assertFalse(Files.readString(fixture.project().resolve("src/Real.java"), StandardCharsets.UTF_8).contains("// cleaned"));
     }
 
     @Test
     void linkedResourcesFailClosedInsteadOfBeingSilentlyMisclassified() throws Exception {
         Fixture fixture = fixture("<classpathentry kind=\"src\" path=\"src\"/>", "src/Real.java");
         Path project = fixture.project().resolve(".project");
-        Files.writeString(project, Files.readString(project).replace("</projectDescription>",
-                "<linkedResources><link><name>linked</name><type>2</type><location>/elsewhere</location>"
-                        + "</link></linkedResources></projectDescription>"));
+        Files.writeString(project,
+				Files.readString(project).replace("</projectDescription>",
+						"<linkedResources><link><name>linked</name><type>2</type><location>/elsewhere</location>"
+								+ "</link></linkedResources></projectDescription>"),
+				StandardCharsets.UTF_8);
         commit(fixture.repository(), "linked source");
         Run run = run(fixture);
         assertNotEquals(0, run.exit(), run.log());
@@ -126,9 +129,11 @@ class CleanupReviewSourceSelectionTest {
     @Test
     void externalDtdCannotSupplyOtherwiseValidSourceMetadata() throws Exception {
         Fixture fixture = fixture("<classpathentry kind=\"src\" path=\"src\"/>", "src/Real.java");
-        Path dtd = Files.writeString(temporary.resolve("external.dtd"), "<!ENTITY source 'src'>");
-        Files.writeString(fixture.project().resolve(".classpath"), "<!DOCTYPE classpath SYSTEM '"
-                + dtd.toUri() + "'><classpath><classpathentry kind='src' path='&source;'/></classpath>");
+        Path dtd = Files.writeString(temporary.resolve("external.dtd"), "<!ENTITY source 'src'>", StandardCharsets.UTF_8);
+        Files.writeString(fixture.project().resolve(".classpath"),
+				("<!DOCTYPE classpath SYSTEM '" + dtd.toUri()
+						+ "'><classpath><classpathentry kind='src' path='&source;'/></classpath>"),
+				StandardCharsets.UTF_8);
         commit(fixture.repository(), "external entity");
         Run run = run(fixture);
         assertNotEquals(0, run.exit(), run.log());
@@ -148,36 +153,39 @@ class CleanupReviewSourceSelectionTest {
     private Fixture fixture(String entries, String... paths) throws Exception {
         Path repository = Files.createDirectory(temporary.resolve("consumer"));
         Path project = Files.createDirectory(repository.resolve("project with spaces"));
-        Files.writeString(project.resolve(".project"), "<projectDescription><name>fixture</name><natures>"
-                + "<nature>org.eclipse.jdt.core.javanature</nature></natures></projectDescription>");
-        Files.writeString(project.resolve(".classpath"), "<classpath>" + entries + "</classpath>");
+        Files.writeString(project.resolve(".project"),
+				("<projectDescription><name>fixture</name><natures>"
+						+ "<nature>org.eclipse.jdt.core.javanature</nature></natures></projectDescription>"),
+				StandardCharsets.UTF_8);
+        Files.writeString(project.resolve(".classpath"), ("<classpath>" + entries + "</classpath>"),
+				StandardCharsets.UTF_8);
         for (String path : paths) {
             Path file = project.resolve(path);
             Files.createDirectories(file.getParent());
-            Files.writeString(file, "class Fixture {}\n");
+            Files.writeString(file, "class Fixture {}\n", StandardCharsets.UTF_8);
         }
         git(repository, "init", "-q");
         git(repository, "config", "user.name", "Source selection fixture");
         git(repository, "config", "user.email", "test@example.invalid");
         commit(repository, "base");
         String base = git(repository, "rev-parse", "HEAD").strip();
-        for (String path : paths) Files.writeString(project.resolve(path), "class Fixture {} // PR change\n");
+        for (String path : paths) Files.writeString(project.resolve(path), "class Fixture {} // PR change\n", StandardCharsets.UTF_8);
         commit(repository, "head");
         Path calls = temporary.resolve("docker-inputs");
         Path docker = Files.writeString(temporary.resolve("docker"), """
-                #!/usr/bin/env bash
-                set -euo pipefail
-                if [[ $1 == image ]]; then echo 'fixture@sha256:identity'; fi
-                [[ $1 == run ]] || exit 0
-                while (($#)); do
-                  if [[ $1 == --source ]]; then
-                    printf '%s\\0' "$2" >> "$DOCKER_INPUTS"
-                    printf '\\n// cleaned\\n' >> "$CONSUMER_ROOT/${2#/workspace/}"
-                    shift
-                  fi
-                  shift
-                done
-                """);
+				#!/usr/bin/env bash
+				set -euo pipefail
+				if [[ $1 == image ]]; then echo 'fixture@sha256:identity'; fi
+				[[ $1 == run ]] || exit 0
+				while (($#)); do
+				  if [[ $1 == --source ]]; then
+				    printf '%s\\0' "$2" >> "$DOCKER_INPUTS"
+				    printf '\\n// cleaned\\n' >> "$CONSUMER_ROOT/${2#/workspace/}"
+				    shift
+				  fi
+				  shift
+				done
+				""", StandardCharsets.UTF_8);
         assertTrue(docker.toFile().setExecutable(true));
         return new Fixture(repository, project, temporary.resolve("evidence"), calls, docker, base);
     }
@@ -197,8 +205,8 @@ class CleanupReviewSourceSelectionTest {
         Path log = temporary.resolve("adapter.log");
         Process process = builder.redirectErrorStream(true).redirectOutput(log.toFile()).start();
         try {
-            assertTrue(process.waitFor(30, TimeUnit.SECONDS), "Source selection adapter timed out:\n" + Files.readString(log));
-            return new Run(process.exitValue(), Files.readString(log));
+            assertTrue(process.waitFor(30, TimeUnit.SECONDS), "Source selection adapter timed out:\n" + Files.readString(log, StandardCharsets.UTF_8));
+            return new Run(process.exitValue(), Files.readString(log, StandardCharsets.UTF_8));
         } finally {
             process.descendants().forEach(ProcessHandle::destroyForcibly);
             if (process.isAlive()) process.destroyForcibly();
@@ -206,7 +214,7 @@ class CleanupReviewSourceSelectionTest {
     }
 
     private List<String> selected(Fixture fixture) throws Exception {
-        return Arrays.stream(Files.readString(fixture.calls()).split("\0"))
+        return Arrays.stream(Files.readString(fixture.calls(), StandardCharsets.UTF_8).split("\0"))
                 .map(path -> path.substring("/workspace/project with spaces/".length())).sorted().toList();
     }
 

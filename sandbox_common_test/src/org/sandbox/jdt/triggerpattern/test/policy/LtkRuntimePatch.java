@@ -100,14 +100,15 @@ final class LtkRuntimePatch {
         Files.copy(patch, plugins.resolve(BUNDLE + "_" + version + ".jar"));
         Path feature = Files.createDirectories(source.resolve("features").resolve(FEATURE + "_" + featureVersion(version)));
         Files.writeString(feature.resolve("feature.xml"), """
-                <?xml version="1.0" encoding="UTF-8"?>
-                <feature id="%s" label="Sandbox LTK file-count patch" version="%s" provider-name="Sandbox">
-                  <description>Release-aligned LTK fix for eclipse-platform/eclipse.platform.ui#4382.</description>
-                  <license url="https://www.eclipse.org/legal/epl-2.0/">Eclipse Public License 2.0</license>
-                  <requires><import feature="%s" version="%s" patch="true"/></requires>
-                  <plugin id="%s" version="%s" download-size="0" install-size="0" unpack="false"/>
-                </feature>
-                """.formatted(FEATURE, featureVersion(version), TARGET_FEATURE, TARGET_VERSION, BUNDLE, version));
+				<?xml version="1.0" encoding="UTF-8"?>
+				<feature id="%s" label="Sandbox LTK file-count patch" version="%s" provider-name="Sandbox">
+				  <description>Release-aligned LTK fix for eclipse-platform/eclipse.platform.ui#4382.</description>
+				  <license url="https://www.eclipse.org/legal/epl-2.0/">Eclipse Public License 2.0</license>
+				  <requires><import feature="%s" version="%s" patch="true"/></requires>
+				  <plugin id="%s" version="%s" download-size="0" install-size="0" unpack="false"/>
+				</feature>
+				""".formatted(FEATURE, featureVersion(version), TARGET_FEATURE, TARGET_VERSION, BUNDLE, version),
+				StandardCharsets.UTF_8);
         return feature.resolve("feature.xml");
     }
 
