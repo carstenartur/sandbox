@@ -132,7 +132,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
-          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
+          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('**/pom.xml', '**/pom-cleanup-review.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
           restore-keys: |
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-
@@ -142,7 +142,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
-          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
+          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-${{ hashFiles('**/pom.xml', '**/pom-cleanup-review.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
           restore-keys: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-
 
       - name: Provision the pinned mathematics SDK
@@ -199,6 +199,12 @@ jobs:
       - name: Verify isolated SDK bootstrap tests before caching
         run: ./mvnw --batch-mode --no-transfer-progress -f qa/regelsuche-sdk-bootstrap/pom.xml test
 
+      - name: Verify standalone Oomph unit tests before caching
+        run: ./mvnw --batch-mode --no-transfer-progress -f sandbox_oomph/pom.xml test
+
+      - name: Verify standalone Cleanup Review tests before caching
+        run: ./mvnw --batch-mode --no-transfer-progress -f sandbox_common_test/pom-cleanup-review.xml test
+
       - name: Save successfully verified Maven dependencies
         if: github.ref == 'refs/heads/main' && steps.complete_maven_cache.outputs.cache-hit != 'true' && steps.complete_maven_cache.outputs.cache-primary-key != ''
         uses: actions/cache/save@v6
@@ -210,7 +216,9 @@ jobs:
         if: always()
         uses: mikepenz/action-junit-report@v6
         with:
-          report_paths: '**/target/surefire-reports/TEST-*.xml'
+          report_paths: |
+            **/target/surefire-reports/TEST-*.xml
+            sandbox_common_test/target/cleanup-review/surefire-reports/TEST-*.xml
           summary: true
           include_passed: false
           detailed_summary: true
@@ -222,6 +230,7 @@ jobs:
           name: test-reports-${{ github.run_number }}
           path: |
             **/target/surefire-reports/**
+            sandbox_common_test/target/cleanup-review/surefire-reports/**
             target/build-verification/maven.log
           retention-days: 14
           if-no-files-found: warn
@@ -253,7 +262,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
-          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
+          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-${{ hashFiles('**/pom.xml', '**/pom-cleanup-review.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
           lookup-only: true
 
       - name: Cache Maven verification dependencies
@@ -261,7 +270,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
-          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/coverage.yml', '.github/actions/provision-regelsuche/action.yml') }}
+          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-${{ hashFiles('**/pom.xml', '**/pom-cleanup-review.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/coverage.yml', '.github/actions/provision-regelsuche/action.yml') }}
           restore-keys: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-
 
       - name: Restore complete build dependencies only on a coverage-cache miss
@@ -270,7 +279,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
-          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
+          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-${{ hashFiles('**/pom.xml', '**/pom-cleanup-review.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
           restore-keys: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
 
       - name: Restore partial Maven dependencies only on a complete-cache miss

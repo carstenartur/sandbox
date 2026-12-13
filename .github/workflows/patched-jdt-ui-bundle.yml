@@ -76,8 +76,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Reuse verified Maven dependencies
+        uses: ./.github/actions/cache-maven-verification
       - name: Use runner Maven
         uses: ./.github/actions/use-runner-maven
       - name: Verify preinstalled Eclipse desktop runtime

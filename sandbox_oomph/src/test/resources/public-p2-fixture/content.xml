@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<?metadataRepository version='1.1.0'?>
+<repository name='Sandbox native MANUAL restart fixture'
+    type='org.eclipse.equinox.internal.p2.metadata.repository.LocalMetadataRepository' version='1'>
+  <units size='1'>
+    <unit id='org.sandbox.oomph.qa.manualrestart.feature.group' version='1.0.0'>
+      <properties size='2'>
+        <property name='org.eclipse.equinox.p2.name' value='Sandbox native MANUAL restart fixture'/>
+        <property name='org.eclipse.equinox.p2.type.group' value='true'/>
+      </properties>
+      <provides size='1'>
+        <provided namespace='org.eclipse.equinox.p2.iu'
+            name='org.sandbox.oomph.qa.manualrestart.feature.group' version='1.0.0'/>
+      </provides>
+      <touchpoint id='null' version='0.0.0'/>
+    </unit>
+  </units>
+</repository>

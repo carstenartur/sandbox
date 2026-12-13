@@ -106,7 +106,18 @@ primary key and saves only on `main` when both complete lookups miss.
 
 Full build and coverage archives are saved only on `main` after their gates pass.
 The build producer also runs the isolated SDK-bootstrap tests before saving,
-using the same Maven command as Oomph. These PR verification jobs restore available
+using the same Maven command as Oomph. Both complete producers run the standalone
+Oomph unit tests with `./mvnw --batch-mode --no-transfer-progress -f sandbox_oomph/pom.xml test`
+before collecting JUnit results and saving. That POM is outside the main reactor
+and declares its own test dependencies; executing its tests includes those dependencies
+in the verified archive. Native fresh/update and public-installer checks remain separate.
+Both producers also execute `./mvnw --batch-mode --no-transfer-progress -f sandbox_common_test/pom-cleanup-review.xml test`
+before saving, qualifying the alternate Cleanup Review POM's own test dependencies.
+Canonical producer and consumer keys include `**/pom-cleanup-review.xml` alongside standard POMs.
+The nested `sandbox_common_test/target/cleanup-review/surefire-reports` are included
+in JUnit collection, raw uploads and the build-provenance raw-report fallback.
+The `consumer-e2e` Failsafe profile remains a separate qualification.
+These PR verification jobs restore available
 archives without writing large private copies that compete
 with the shared main archives for the repository cache budget. Successful main
 prefix hits may still produce an updated archive under the new primary key.
@@ -138,8 +149,10 @@ evidence that dependencies were restored.
 The Help, patched-preview and SWT before/after jobs also separate repository
 restores from explicit saves on `main` after their final verification gates.
 They retain the restore step's primary key rather than recomputing it after the
-build. Patched-JDT bundle and target-compatibility jobs, and the cleanup-image
-build, use [setup-java's read-only cache mode](https://github.com/actions/setup-java#read-only-caches)
+build. The Patched-JDT bundle build also restores the shared verified archive.
+Its target-compatibility job still resolves the target into a separate empty Maven
+repository for the manifest checks. That job and the cleanup-image build retain
+[setup-java's read-only cache mode](https://github.com/actions/setup-java#read-only-caches)
 on non-main refs. Dedicated Wrapper caches, the qualified benchmark dependency
 handoffs and the Windows distribution cache keep their existing policies.
 

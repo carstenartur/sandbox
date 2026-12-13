@@ -100,7 +100,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
-          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-${{ github.job }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/coverage.yml', '.github/actions/provision-regelsuche/action.yml') }}
+          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-${{ github.job }}-${{ hashFiles('**/pom.xml', '**/pom-cleanup-review.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/coverage.yml', '.github/actions/provision-regelsuche/action.yml') }}
           restore-keys: |
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-${{ github.job }}-
 
@@ -110,7 +110,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
-          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
+          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-${{ hashFiles('**/pom.xml', '**/pom-cleanup-review.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
           restore-keys: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
 
       - name: Restore partial Maven dependencies only on a complete-cache miss
@@ -118,7 +118,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
-          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
+          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-${{ hashFiles('**/pom.xml', '**/pom-cleanup-review.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
           restore-keys: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-
 
       - name: Provision the pinned mathematics SDK
@@ -168,6 +168,14 @@ jobs:
             -Dexec.mainClass=org.sandbox.distribution.CoverageReportConverter \
             "-Dexec.args=$GITHUB_WORKSPACE"
 
+      - name: Verify standalone Oomph unit tests before caching
+        if: steps.gate.outputs.run == 'true'
+        run: ./mvnw --batch-mode --no-transfer-progress -f sandbox_oomph/pom.xml test
+
+      - name: Verify standalone Cleanup Review tests before caching
+        if: steps.gate.outputs.run == 'true'
+        run: ./mvnw --batch-mode --no-transfer-progress -f sandbox_common_test/pom-cleanup-review.xml test
+
       - name: Save successfully verified Maven dependencies
         if: github.ref == 'refs/heads/main' && steps.gate.outputs.run == 'true' && steps.complete_maven_cache.outputs.cache-hit != 'true' && steps.complete_maven_cache.outputs.cache-primary-key != ''
         uses: actions/cache/save@v6
@@ -183,6 +191,7 @@ jobs:
           report_paths: |
             **/target/surefire-reports/TEST-*.xml
             **/target/failsafe-reports/TEST-*.xml
+            sandbox_common_test/target/cleanup-review/surefire-reports/TEST-*.xml
           check_name: Verified quality test results
           fail_on_failure: true
           fail_on_parse_error: true
@@ -370,6 +379,7 @@ jobs:
             target/github-coverage/cobertura.xml
             **/target/surefire-reports/TEST-*.xml
             **/target/failsafe-reports/TEST-*.xml
+            sandbox_common_test/target/cleanup-review/surefire-reports/**
           if-no-files-found: warn
           retention-days: 30
 
