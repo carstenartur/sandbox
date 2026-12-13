@@ -297,6 +297,63 @@ public class CiBuildScopeContractTest {
 		assertTrue(regression.contains(RUNNER_MAVEN), "The nested before/after builds must use the same pinned Maven"); //$NON-NLS-1$
 	}
 
+	@Test
+	public void patchedArtifactHandoffsRetainTheExactProducerAcrossReruns() throws IOException {
+		String workflow = Files.readString(repositoryRoot().resolve(".github/workflows/patched-jdt-ui-bundle.yml"), //$NON-NLS-1$
+				StandardCharsets.UTF_8);
+		assertPatchedArtifactHandoffs(workflow);
+		for (String broken : List.of(
+				workflow.replace("-attempt-${{ github.run_attempt }}", ""), //$NON-NLS-1$ //$NON-NLS-2$
+				workflow.replace("needs.build.outputs.bundle_artifact_id", "needs.target-compatibility.outputs.bundle_artifact_id"), //$NON-NLS-1$ //$NON-NLS-2$
+				workflow.replace(" || '0'", ""), //$NON-NLS-1$ //$NON-NLS-2$
+				workflow.replace("artifact-ids: ${{ needs.build.outputs.bundle_artifact_id || '0' }}", //$NON-NLS-1$
+						"name: patched-jdt-ui-${{ github.sha }}-attempt-${{ github.run_attempt }}"))) { //$NON-NLS-1$
+			assertThrows(AssertionError.class, () -> assertPatchedArtifactHandoffs(broken));
+		}
+	}
+
+	private static void assertPatchedArtifactHandoffs(String workflow) {
+		String[][] producers = {
+				{ "build", "bundle", "Upload verified bundle and provenance", "patched-jdt-ui-" }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+				{ "target-compatibility", "compatibility", "Upload stock-target compatibility report", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+						"patched-jdt-ui-target-compatibility-" }, //$NON-NLS-1$
+				{ "p2-repository", "repository", "Upload verified p2 repository", "patched-jdt-ui-p2-" } //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		};
+		for (String[] producer : producers) {
+			String job = workflowJob(workflow, producer[0]);
+			String role = producer[1];
+			assertWorkflowLine(job, role + "_artifact_id: ${{ steps.upload_" + role + ".outputs.artifact-id }}"); //$NON-NLS-1$ //$NON-NLS-2$
+			String upload = workflowStep(job, producer[2]);
+			assertWorkflowLine(upload, "id: upload_" + role); //$NON-NLS-1$
+			assertWorkflowLine(upload, "name: " + producer[3] + "${{ github.sha }}-attempt-${{ github.run_attempt }}"); //$NON-NLS-1$ //$NON-NLS-2$
+		}
+		String[][] transfers = {
+				{ "target-compatibility", "Download verified replacement bundle", "build", "bundle" }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+				{ "p2-repository", "Download verified replacement bundle", "build", "bundle" }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+				{ "p2-repository", "Download stock-target compatibility evidence", "target-compatibility", "compatibility" }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+				{ "patched-product-installation", "Download verified patch repository", "p2-repository", "repository" } //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		};
+		for (String[] transfer : transfers) {
+			String download = workflowStep(workflowJob(workflow, transfer[0]), transfer[1]);
+			assertWorkflowLine(download, "artifact-ids: ${{ needs." + transfer[2] + ".outputs." //$NON-NLS-1$ //$NON-NLS-2$
+					+ transfer[3] + "_artifact_id || '0' }}"); //$NON-NLS-1$
+			assertFalse(download.contains("github.run_attempt"), "A consumer retry may retain an earlier producer"); //$NON-NLS-1$ //$NON-NLS-2$
+			assertFalse(download.lines().map(String::strip)
+					.anyMatch(line -> line.startsWith("name:") || line.startsWith("pattern:")), //$NON-NLS-1$ //$NON-NLS-2$
+					"A same-name failed artifact must never replace the selected producer receipt"); //$NON-NLS-1$
+		}
+	}
+
+	private static String workflowJob(String workflow, String name) {
+		return Arrays.stream(workflow.split("(?m)(?=^  [a-zA-Z0-9_-]+:$)")) //$NON-NLS-1$
+				.filter(job -> job.startsWith("  " + name + ":")).findFirst() //$NON-NLS-1$ //$NON-NLS-2$
+				.orElseThrow(() -> new AssertionError("Missing workflow job: " + name)); //$NON-NLS-1$
+	}
+
+	private static void assertWorkflowLine(String block, String expected) {
+		assertTrue(block.lines().anyMatch(line -> line.strip().equals(expected)), expected);
+	}
+
 	private static String workflowStep(String workflow, String name) {
 		String marker = "      - name: " + name + '\n'; //$NON-NLS-1$
 		assertEquals(1, occurrences(workflow, marker), name);
