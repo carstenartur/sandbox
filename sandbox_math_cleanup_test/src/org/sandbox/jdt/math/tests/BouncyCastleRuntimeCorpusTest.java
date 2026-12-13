@@ -150,6 +150,8 @@ class BouncyCastleRuntimeCorpusTest {
         var qualified = screenshotQualifications(sdk, current);
         var checkedPlans = mapper.readTree(sdk.resolve("qualification-5ea2e01f.json").toFile());
         var released = mapper.readTree(sdk.resolve("qualification-0.5.4.json").toFile());
+        var barrett = mapper.readTree(sdk.resolve("qualification-d6187057.json").toFile());
+        assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(barrett)), qualified, "Barrett source capture");
         assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(checkedPlans)), qualified, "checked plans capture");
         assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(released)), qualified, "0.5.4 release capture");
         assertQualifiedScreenshotSdk(screenshotEvidence(SdkIdentity.fromQualification(byteTable)), qualified, "byte table capture");
@@ -184,7 +186,9 @@ class BouncyCastleRuntimeCorpusTest {
         var checkedPlans = mapper.readTree(sdk.resolve("qualification-5ea2e01f.json").toFile());
         var modularPowers = mapper.readTree(sdk.resolve("qualification-1f20f6f7.json").toFile());
         var released = mapper.readTree(sdk.resolve("qualification-0.5.4.json").toFile());
+        var barrett = mapper.readTree(sdk.resolve("qualification-d6187057.json").toFile());
         return List.of(SdkIdentity.fromQualification(currentQualification), SdkIdentity.fromQualification(sourcePin),
+                SdkIdentity.fromQualification(barrett),
                 SdkIdentity.fromQualification(modularPowers),
                 SdkIdentity.fromQualification(checkedPlans),
                 SdkIdentity.fromQualification(released),

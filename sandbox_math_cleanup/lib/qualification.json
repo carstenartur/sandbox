@@ -1,51 +1,49 @@
 {
-  "artifact": "io.github.carstenartur:regelsuche-optimization-sdk:0.5.5-SNAPSHOT",
-  "version": "0.5.5-SNAPSHOT",
-  "distribution": "commit-pinned source build",
+  "artifact": "io.github.carstenartur:regelsuche-optimization-sdk:0.5.5",
+  "version": "0.5.5",
+  "distribution": "Maven Central",
   "sourceRepository": "https://github.com/carstenartur/Regelsuche",
-  "sourceRevision": "d6187057d41058ffcc3994156e245424524ca775",
-  "sourceTree": "eb432d3047e4ec948517ab4c9c23439cc3a40857",
-  "javaCompiler": "Temurin 25.0.5+8",
-  "buildOutputTimestamp": "2026-12-11T00:00:00Z",
-  "jarSha256": "92157b2f1e27fd2a123d6b2b3b9c02dc356aeb3f680dd67e79d98c5fa9619910",
+  "sourceRevision": "817dbfd6dac52b7efb2db48ab205a69b4472de54",
+  "sourceTree": "136cbdbda4dbf0aef24a768299beb72b0322802a",
+  "jarSha256": "5055f8b42a6e413babae1ab0f53b1ebab4d14470eba700321a2e9ee0f000df66",
   "artifacts": [
     {
       "artifactId": "regelsuche-core",
-      "sha256": "2ee98a92761a6027f2cf90885a0c57448fe9e8b8bb6adbadf29805412474a6ef"
+      "sha256": "5c4e2c5aa0e07da68d9fb4537e562c7f6e438266fca84765a611bfc89bf1ad42"
     },
     {
       "artifactId": "regelsuche-egraph",
-      "sha256": "6e8e14c8fc660fe2ebc1be5e73085b73890af79c3f3c4c7df6ff78d682c9441a"
+      "sha256": "c79884169aaec44b5eecd377776142f5f598bac8a3d0acf5f2e11c15165f66bd"
     },
     {
       "artifactId": "regelsuche-search",
-      "sha256": "8e4625e44f8f835045c13e4dce05341ff4d53b42a1a8eb28133b0379d01d09c8"
+      "sha256": "50683ba63e78a6dab0a3643b20627cab0123a197266986f32d521723c84669ab"
     },
     {
       "artifactId": "regelsuche-validation",
-      "sha256": "3cf52bb0ecb4df675478758f4d4d5ef8a72cabf353c3a986d23168f2bb264845"
+      "sha256": "0140f32a12aa8c177ebcf9e7b76cc0f88b2f695bc319568b30f342d11ca18ec0"
     },
     {
       "artifactId": "regelsuche-measurement-core",
-      "sha256": "c0045cd7d48444cc1ecca89ebf7655eedbb3493a28501d61a4d43400e9e31f1d"
+      "sha256": "ddeacafb19bca3dee083bdedabba1ee12ed3d6dc79a574a36e1b4c1eec18e39e"
     },
     {
       "artifactId": "regelsuche-math-algorithms",
-      "sha256": "0a6d6a5234dff17ae39bd6e2b3c164fc474fce3a8b079cc8371c8158c6fc605f"
+      "sha256": "4df210cd2b81b0743859ec8207a39a626552a8e8b89445166b86480a771505cd"
     },
     {
       "artifactId": "regelsuche-optimization-sdk",
-      "sha256": "92157b2f1e27fd2a123d6b2b3b9c02dc356aeb3f680dd67e79d98c5fa9619910"
+      "sha256": "5055f8b42a6e413babae1ab0f53b1ebab4d14470eba700321a2e9ee0f000df66"
     }
   ],
   "pomSha256": {
-    "regelsuche-parent": "d81d3cebbb3aa3fac3a1d5568f234bc32057e55e8506b0c239a2bddc0d2843b8",
-    "regelsuche-core": "9dd1545b07729965e6294f9818fb594b4d9dea0d7e20ce915d318653ab5e11b1",
-    "regelsuche-egraph": "ab6ba20c3ee2e9d2aadcf35e350240c9503a8fae2747c47b2af19a331413dcfa",
-    "regelsuche-search": "079caf53000964e3bd4b8f6f7d0216371b982f7619d99b3b3620a4c004553601",
-    "regelsuche-validation": "76b591e8f9ca0a349e1264d5f8320c913f2295e3b209f792cff109c6a43b4501",
-    "regelsuche-measurement-core": "ef269c2f00a2af4db7b75a7694f5bad2150966d670785a3a2c8f6c0e83159f3f",
-    "regelsuche-math-algorithms": "eb577d698fb184dbbc6156d8a1107a1e053933a0f0d92ea4b5bd4d21a40ae910",
-    "regelsuche-optimization-sdk": "86e3ad8e643efa1132c42df4503ed19ac82fa7665f947b6e989aeedea6784bc5"
+    "regelsuche-parent": "8eccfc109a1281d9ad0b9d0e7bfb9616e51227af2b2eb472c59a0a7e9a44c168",
+    "regelsuche-core": "63a28156b89114d0065ad1c51e2987e1cf573a305befbf36d946fc9557a251b8",
+    "regelsuche-egraph": "44906561ad5ee0db8b9241c93b307d910df69e6953390032d12bad6febdec4ba",
+    "regelsuche-search": "e56db87e5523877d5eae15cd620c95c4b913bbbffa91287c1a084aa448e9af7c",
+    "regelsuche-validation": "16ed644524956176370c5af90ab4059d342c7bdfc2eb48c6ac85700024e12d8d",
+    "regelsuche-measurement-core": "cba670dd26e0082825005db89a824879971a05abc707b0fa59cf615d8a36648c",
+    "regelsuche-math-algorithms": "9c4f59e7c499c2ca4f263517b782001d0003883083bd387f95b9e47cbe9e3f29",
+    "regelsuche-optimization-sdk": "f8b3e05397b7158e956d123a925d9902f078e6023354ad6c6d1be26905dacd7a"
   }
 }

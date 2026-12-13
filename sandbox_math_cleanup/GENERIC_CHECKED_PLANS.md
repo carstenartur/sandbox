@@ -41,9 +41,13 @@ and model-cost results; no measured JVM speedup is claimed.
 
 ## Reachability of the qualified mathematical families
 
-The current receipt pins source `d6187057d41058ffcc3994156e245424524ca775`.
-An SDK theorem or conditional planning API alone does not establish a Java source
-adapter. This is the boundary at that exact source and the current Sandbox adapter:
+The family audit below was recorded against source
+`d6187057d41058ffcc3994156e245424524ca775`, preserved in the
+[previous receipt](lib/qualification-d6187057.json). The
+[current receipt](lib/qualification.json) now selects the published Regelsuche
+0.5.5 runtime from Maven Central. An SDK theorem or conditional planning API alone
+does not establish a Java source adapter. The dependency update retains these
+source-admission boundaries; it does not enable another mathematical family:
 
 | Family | General optimizer / SDK | Ordinary Sandbox Analyze and Apply |
 | --- | --- | --- |
