@@ -48,16 +48,32 @@ jobs:
           path: ~/.m2/wrapper/dists
           key: maven-wrapper-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
 
-      - name: Restore Maven dependencies from verified builds
+      - name: Restore the exact scanner Maven repository
+        id: maven_cache
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
           key: ${{ runner.os }}-maven-scanner-v1-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/actions/provision-regelsuche/action.yml', '.github/workflows/codeql.yml', '.github/workflows/codacy.yml') }}
+
+      - name: Restore complete Maven dependencies
+        if: steps.maven_cache.outputs.cache-matched-key == ''
+        id: complete_maven_cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
           restore-keys: |
-            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
-            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
-            ${{ runner.os }}-maven-scanner-v1-${{ runner.arch }}-
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
+            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-
+
+      - name: Restore partial Maven dependencies only on a complete-cache miss
+        if: steps.maven_cache.outputs.cache-matched-key == '' && steps.complete_maven_cache.outputs.cache-matched-key == ''
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.maven_cache.outputs.cache-primary-key }}
+          restore-keys: |
+            ${{ runner.os }}-maven-scanner-v1-${{ runner.arch }}-
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-
             ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml', 'sandbox_target/*.target') }}
             ${{ runner.os }}-maven-

@@ -5,6 +5,7 @@ on:
   pull_request:
     branches: [ main ]
     paths:
+      - '.github/actions/cache-maven-verification/**'
       - '.github/jgit-storage-hibernate-contract.sh'
       - '.github/workflows/jgit-storage-hibernate-contract.yml'
       - 'pom.xml'
@@ -13,6 +14,7 @@ on:
   push:
     branches: [ main ]
     paths:
+      - '.github/actions/cache-maven-verification/**'
       - '.github/jgit-storage-hibernate-contract.sh'
       - '.github/workflows/jgit-storage-hibernate-contract.yml'
       - 'pom.xml'
@@ -52,11 +54,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            sandbox-jgit-storage-hibernate/pom.xml
-            sandbox-jgit-server-webapp/pom.xml
+
+      - name: Restore verified Maven dependencies
+        uses: ./.github/actions/cache-maven-verification
 
       - name: Validate and run the consumer-owned contract
         shell: bash
@@ -66,6 +66,10 @@ jobs:
         run: |
           set -euo pipefail
           bash -n .github/jgit-storage-hibernate-contract.sh
+          # Let the unchanged -nsu contract retry missing artifacts from the restored cache.
+          if [[ -d "$HOME/.m2/repository" ]]; then
+            find "$HOME/.m2/repository" -type f -name '*.lastUpdated' -delete
+          fi
           .github/jgit-storage-hibernate-contract.sh
 
       - name: Upload contract evidence
