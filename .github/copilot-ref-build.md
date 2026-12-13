@@ -90,9 +90,14 @@ A green lightweight inventory gate does not replace Maven, distribution, or SWTB
 The Maven verification workflow gives its reactor build and Oomph job separate
 dependency-cache keys. The pinned JDT contract validation, quality reactor and
 patched JDT preview use the same policy, with distinct job namespaces.
-These jobs restore the most recent cache for their own job first;
-on a cold job cache, they can reuse the existing CodeQL Maven cache. Each job saves
-its own completed dependency set. This prevents a small core-only build from
+The complete build and coverage archives are searched separately from smaller
+Oomph and scanner fallbacks. GitHub searches all keys in the PR before searching
+the default branch, so merely putting a smaller fallback last can still hide a
+complete archive on `main`. The partial lookup therefore runs only when the
+complete restore's `cache-matched-key` is empty; a prefix match is already usable
+even when `cache-hit` is false. See the [GitHub cache matching contract](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#cache-key-matching).
+Each producer saves only its own namespace after its Maven gate succeeds; Oomph
+does not publish its smaller repository under a full-build key. This prevents a small core-only build from
 occupying the same immutable cache key while omitting the SDK bootstrap or Oomph
 plugins. The Maven Wrapper distribution has a separate key based only on its
 properties, so changing a POM does not require downloading Maven again.
@@ -102,9 +107,10 @@ cache action and runs the pinned Maven Wrapper with the same Java version as the
 main build. Its PR filters include the parent POM, wrapper and shared cache action
 so changes to these inputs also execute the core-module tests.
 
-CodeQL and Codacy also restore the completed reactor and Oomph caches before
-provisioning the SDK. They prefer an exact scanner cache, then exact verification
-keys, and finally previous scanner/verification entries and legacy CodeQL keys.
+CodeQL and Codacy also restore dependencies before provisioning the SDK. They
+prefer an exact previously completed scanner cache, then search complete reactor
+archives across branch scopes. Older scanner and Oomph archives are considered
+only if neither lookup found a cache.
 CodeQL saves its completed dependency set immediately after the Maven build, so
 a later analysis failure does not discard successful dependency downloads. Its
 key retains the `Linux-maven-` family used by downstream workflows and includes
@@ -118,6 +124,15 @@ Declared versions are still resolved, qualified SDK hashes are still checked, an
 new or missing dependencies may still require network access. An exact cache hit
 cannot be extended in place; the job-specific keys include the dependency and
 workflow configuration so changes to those inputs create a new cache entry.
+
+Before the SDK bootstrap starts, discard only `*.lastUpdated` transfer-failure
+markers from the restored default Maven repository. Cached HTTP 429/not-found
+results must not prevent a later job from retrying a missing dependency. JARs,
+POMs, checksums and repository provenance remain intact. This replaces the broad
+`--update-snapshots` workaround in the build and coverage jobs. The qualified SDK
+bootstrap still refreshes a source snapshot whose bytes differ from the pinned
+receipt and verifies every required SHA-256 after acquisition; no digest check or
+test is skipped. Current network failures still fail the build normally.
 
 ## Build outputs
 

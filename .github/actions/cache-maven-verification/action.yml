@@ -27,11 +27,11 @@ runs:
 
     # The build and coverage jobs already publish these archives on success.
     # Consumers can use them without storing another multi-gigabyte Linux copy.
-    # Partial scanner prefixes would match in the PR before complete main caches.
-    # Search reactor archives in both PR and main before the Oomph fallback.
+    # GitHub exhausts every restore key in the PR before searching main.
+    # Keep smaller archives in a separate lookup after the complete-cache miss.
     - name: Restore the verified Linux Maven repository
       if: runner.os == 'Linux'
-      id: maven-full
+      id: complete_maven_cache
       uses: actions/cache/restore@v6
       with:
         path: ~/.m2/repository
@@ -40,14 +40,13 @@ runs:
           maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
           maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-
 
-    - name: Restore Oomph Maven dependencies after a full-cache miss
-      if: runner.os == 'Linux' && steps.maven-full.outputs.cache-matched-key == ''
+    - name: Restore partial Maven dependencies only on a complete-cache miss
+      if: runner.os == 'Linux' && steps.complete_maven_cache.outputs.cache-matched-key == ''
       uses: actions/cache/restore@v6
       with:
         path: ~/.m2/repository
         key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
-        restore-keys: |
-          maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-
+        restore-keys: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-
 
     # The distribution matrix is the producer of Windows-native dependencies.
     - name: Cache the Windows distribution Maven repository
@@ -59,3 +58,8 @@ runs:
         restore-keys: |
           maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-distribution-
           setup-java-${{ runner.os }}-${{ steps.windows.outputs.arch }}-maven-
+
+    - name: Discard restored Maven transfer failure markers
+      shell: bash
+      working-directory: ${{ inputs.sandbox-directory }}
+      run: bash qa/regelsuche-sdk-bootstrap/clear-restored-maven-failures.sh "$HOME/.m2/repository"

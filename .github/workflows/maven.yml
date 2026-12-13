@@ -32,7 +32,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Let an active main verification finish and save its dependency cache.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -126,8 +127,8 @@ jobs:
 
       # A smaller core build must not freeze this job's dependency cache.
       # Branch-local scanner archives would shadow complete main-branch caches.
-      - name: Restore complete Maven verification dependencies
-        id: maven-full
+      - name: Cache Maven verification dependencies
+        id: complete_maven_cache
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
@@ -136,15 +137,13 @@ jobs:
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-
 
-      # The first lookup has searched both the PR and main for reactor archives.
-      - name: Restore Oomph Maven dependencies after a full-cache miss
-        if: steps.maven-full.outputs.cache-matched-key == ''
+      - name: Restore partial Maven dependencies only on a complete-cache miss
+        if: steps.complete_maven_cache.outputs.cache-matched-key == ''
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
           key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
-          restore-keys: |
-            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-
+          restore-keys: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-
 
       - name: Provision the pinned mathematics SDK
         uses: ./.github/actions/provision-regelsuche
@@ -189,14 +188,20 @@ jobs:
           set -euo pipefail
           status=0
           log="$RUNNER_TEMP/sandbox-maven.log"
-          # Recheck missing releases recorded in the restored Maven cache.
           xvfb-run --auto-servernum ./mvnw \
-            --no-transfer-progress -e -V --batch-mode --update-snapshots --fail-at-end \
+            --no-transfer-progress -e -V --batch-mode --fail-at-end \
             -Dtycho.localArtifacts=ignore clean verify 2>&1 | tee "$log" || status=$?
           # Store the log after clean, including failures before Surefire starts.
           mkdir -p target/build-verification
           cp "$log" target/build-verification/maven.log
           exit "$status"
+
+      - name: Save successfully verified Maven dependencies
+        if: steps.complete_maven_cache.outputs.cache-hit != 'true' && steps.complete_maven_cache.outputs.cache-primary-key != ''
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.complete_maven_cache.outputs.cache-primary-key }}
 
       - name: Publish JUnit annotations
         if: always()
@@ -217,13 +222,6 @@ jobs:
             target/build-verification/maven.log
           retention-days: 14
           if-no-files-found: warn
-
-      - name: Save complete Maven verification dependencies
-        if: success() && steps.maven-full.outputs.cache-hit != 'true' && steps.maven-full.outputs.cache-primary-key != ''
-        uses: actions/cache/save@v6
-        with:
-          path: ~/.m2/repository
-          key: ${{ steps.maven-full.outputs.cache-primary-key }}
 
   oomph:
     name: Official Oomph workspace
@@ -246,9 +244,17 @@ jobs:
           path: ~/.m2/wrapper/dists
           key: maven-wrapper-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
 
-      # A full archive is reused without saving another copy under an Oomph key.
-      - name: Restore complete Maven verification dependencies
-        id: maven-full
+      # Retain the pre-build key without restoring this smaller archive first.
+      - name: Locate the exact Oomph dependency cache
+        id: oomph_maven_key
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
+          lookup-only: true
+
+      - name: Cache Maven verification dependencies
+        id: complete_maven_cache
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
@@ -257,14 +263,14 @@ jobs:
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-build-
             maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-quality-coverage-
 
-      - name: Cache Oomph Maven dependencies after a full-cache miss
-        if: steps.maven-full.outputs.cache-matched-key == ''
-        uses: actions/cache@v6
+      - name: Restore partial Maven dependencies only on a complete-cache miss
+        id: oomph_maven_cache
+        if: steps.complete_maven_cache.outputs.cache-matched-key == ''
+        uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
-          key: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '.mvn/**', 'sandbox_target/*.target', 'sandbox_math_cleanup/lib/qualification.json', 'qa/regelsuche-sdk-bootstrap/src/main/**/*.java', '.github/workflows/maven.yml', '.github/actions/provision-regelsuche/action.yml') }}
-          restore-keys: |
-            maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
+          key: ${{ steps.oomph_maven_key.outputs.cache-primary-key }}
+          restore-keys: maven-verification-v1-${{ runner.os }}-${{ runner.arch }}-oomph-
 
       - name: Provision the pinned mathematics SDK
         uses: ./.github/actions/provision-regelsuche
@@ -292,6 +298,12 @@ jobs:
           -f sandbox_oomph/pom.xml -Doomph.integration=true
           -Dsandbox.oomph.ref="$CANDIDATE_REF" -Dsandbox.oomph.repository="$CANDIDATE_REPOSITORY"
           -Dsandbox.oomph.commit="$CANDIDATE_COMMIT" verify
+      - name: Save successfully verified Oomph dependencies
+        if: steps.complete_maven_cache.outputs.cache-matched-key == '' && steps.oomph_maven_key.outputs.cache-hit != 'true' && steps.oomph_maven_key.outputs.cache-primary-key != ''
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.oomph_maven_key.outputs.cache-primary-key }}
       - name: Upload Oomph verification evidence
         if: always()
         uses: actions/upload-artifact@v7
