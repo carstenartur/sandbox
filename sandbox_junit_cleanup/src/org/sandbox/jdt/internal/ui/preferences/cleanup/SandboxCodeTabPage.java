@@ -33,6 +33,7 @@ package org.sandbox.jdt.internal.ui.preferences.cleanup;
  * #L%
  */
 
+import java.util.Arrays;
 import java.util.Map;
 
 import org.eclipse.jdt.internal.ui.fix.AbstractCleanUp;
@@ -224,7 +225,7 @@ public class SandboxCodeTabPage extends AbstractCleanUpTabPage {
 				CleanUpMessages.JavaFeatureTabPage_CheckboxName_JUNIT_CLEANUP_THROWINGRUNNABLE,
 				MYCleanUpConstants.JUNIT_CLEANUP_4_THROWINGRUNNABLE, FALSE_TRUE);
 
-		registerSlavePreference(junit, new CheckboxPreference[] {
+		CheckboxPreference[] junitSlaves= {
 				bestEffort,
 				junit6Compatibility,
 				junitAssert,
@@ -246,14 +247,23 @@ public class SandboxCodeTabPage extends AbstractCleanUpTabPage {
 				junitCategory,
 				junitFixMethodOrder,
 				junitLostTests,
-				junitThrowingRunnable });
-
-		registerSlavePreference(junitTest, new CheckboxPreference[] {
-				junitTestTimeout,
-				junitTestExpected });
-		registerSlavePreference(junitAssert, new CheckboxPreference[] { junitAssertOptimization });
-		registerSlavePreference(junitAssume, new CheckboxPreference[] { junitAssumeOptimization });
-		registerSlavePreference(junitRunWith, new CheckboxPreference[] { junitSuite, junitParameterized });
+				junitThrowingRunnable };
+		Map<CheckboxPreference, CheckboxPreference[]> nestedSlaves= Map.of(
+				junitTest, new CheckboxPreference[] { junitTestTimeout, junitTestExpected },
+				junitAssert, new CheckboxPreference[] { junitAssertOptimization },
+				junitAssume, new CheckboxPreference[] { junitAssumeOptimization },
+				junitRunWith, new CheckboxPreference[] { junitSuite, junitParameterized });
+		// The top-level master must account for grandchildren before disabling
+		// their masters; JDT does not count changes to disabled nested masters.
+		registerSlavePreference(junit, junitSlaves, Arrays.stream(junitSlaves)
+				.map(slave -> nestedSlaves.getOrDefault(slave, new CheckboxPreference[0]))
+				.toArray(CheckboxPreference[][]::new));
+		nestedSlaves.forEach((master, slaves) -> {
+			registerSlavePreference(master, slaves);
+			for (CheckboxPreference slave : slaves) {
+				slave.setEnabled(master.getEnabled() && master.getChecked());
+			}
+		});
 
 		Map<String, CheckboxPreference> junit4Preferences= Map.ofEntries(
 				Map.entry(JUnitMigrationOptions.BEST_EFFORT, bestEffort),
