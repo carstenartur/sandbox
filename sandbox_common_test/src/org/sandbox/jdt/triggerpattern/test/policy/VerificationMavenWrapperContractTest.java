@@ -634,9 +634,15 @@ class VerificationMavenWrapperContractTest {
         String save = step(scope, "Save successfully verified Maven dependencies");
         String reports = step(scope, coverage ? "Collect JUnit results" : "Publish JUnit annotations");
         assertThrows(AssertionError.class, () -> assertStandaloneOomphBeforeCache(scope.replace(unit, ""), coverage));
-        for (String replacement : new String[] { "pom.xml compile", "pom.xml test -DskipTests" }) {
+        for (String[] change : new String[][] {
+                { "help test", "help compile" },
+                { "help test", "help test -DskipTests" },
+                { "help test", "help test -Dmaven.test.skip=true" },
+                { "-Pm2e-jar-plugin ", "" },
+                { "org.apache.maven.plugins:maven-jar-plugin:help ", "" },
+                { "org.apache.maven.plugins:maven-jar-plugin:help test", "test org.apache.maven.plugins:maven-jar-plugin:help" } }) {
             assertThrows(AssertionError.class, () -> assertStandaloneOomphBeforeCache(
-                    scope.replace(unit, unit.replace("pom.xml test", replacement)), coverage));
+                    scope.replace(unit, unit.replace(change[0], change[1])), coverage));
         }
         assertThrows(AssertionError.class, () -> assertStandaloneOomphBeforeCache(
                 scope.replace(unit, unit + "        continue-on-error: true\n"), coverage));
@@ -652,9 +658,9 @@ class VerificationMavenWrapperContractTest {
 
     private static void assertStandaloneOomphBeforeCache(String scope, boolean coverage) {
         String unit = step(scope, "Verify standalone Oomph unit tests before caching");
-        assertTrue(unit.lines().map(String::strip).anyMatch(
-                "run: ./mvnw --batch-mode --no-transfer-progress -f sandbox_oomph/pom.xml test"::equals),
-                "The standalone Oomph POM must resolve and execute its own declared test dependencies");
+        assertEquals("./mvnw --batch-mode --no-transfer-progress -f sandbox_oomph/pom.xml "
+                + "-Pm2e-jar-plugin org.apache.maven.plugins:maven-jar-plugin:help test", foldedRun(unit),
+                "Qualify the active m2e JAR plugin and the standalone Oomph test dependencies before saving the archive");
         assertFalse(unit.contains("continue-on-error:"), "An incomplete repository must not be saved");
         assertEquals(coverage ? "if: steps.gate.outputs.run == 'true'" : "",
                 unit.lines().map(String::strip).filter(line -> line.startsWith("if:")).findFirst().orElse(""));
@@ -664,6 +670,52 @@ class VerificationMavenWrapperContractTest {
         assertTrue(scope.indexOf(unit) < scope.indexOf(step(scope,
                 coverage ? "Collect JUnit results" : "Publish JUnit annotations")),
                 "JUnit publication must include the standalone Oomph results");
+    }
+
+    @Test
+    void nativeOomphPreparesTheActiveM2eJarPluginBeforeProvisioning() throws IOException {
+        String scope = job(workflow("maven.yml"), "oomph");
+        assertNativeOomphPreparation(scope);
+        String verification = step(scope, "Verify fresh provisioning and manual setup after restart");
+        String save = step(scope, "Save successfully verified Oomph dependencies");
+        for (String[] change : new String[][] {
+                { "-Pm2e-jar-plugin ", "" },
+                { "org.apache.maven.plugins:maven-jar-plugin:help ", "" },
+                { "org.apache.maven.plugins:maven-jar-plugin:help verify", "verify org.apache.maven.plugins:maven-jar-plugin:help" },
+                { "-Doomph.integration=true", "-Doomph.integration=false" },
+                { "help verify", "help verify -DskipTests" },
+                { "help verify", "help verify -Dmaven.test.skip=true" },
+                { "./mvnw", "mvn" } }) {
+            assertThrows(AssertionError.class, () -> assertNativeOomphPreparation(
+                    scope.replace(verification, verification.replace(change[0], change[1]))));
+        }
+        assertThrows(AssertionError.class, () -> assertNativeOomphPreparation(scope.replace(verification, "")));
+        assertThrows(AssertionError.class, () -> assertNativeOomphPreparation(scope.replace(verification,
+                verification + "        continue-on-error: true\n")));
+        assertThrows(AssertionError.class, () -> assertNativeOomphPreparation(scope.replace(verification,
+                verification.replace("        run: >-", "        if: false\n        run: >-"))));
+        assertThrows(AssertionError.class, () -> assertNativeOomphPreparation(
+                scope.replace(verification, "").replace(save, save + verification)));
+    }
+
+    private static void assertNativeOomphPreparation(String scope) {
+        String verification = step(scope, "Verify fresh provisioning and manual setup after restart");
+        assertEquals("xvfb-run --auto-servernum ./mvnw --batch-mode --no-transfer-progress "
+                + "-f sandbox_oomph/pom.xml -Pm2e-jar-plugin -Doomph.integration=true "
+                + "-Dsandbox.oomph.ref=\"$CANDIDATE_REF\" -Dsandbox.oomph.repository=\"$CANDIDATE_REPOSITORY\" "
+                + "-Dsandbox.oomph.commit=\"$CANDIDATE_COMMIT\" "
+                + "org.apache.maven.plugins:maven-jar-plugin:help verify", foldedRun(verification),
+                "Resolve the IDE-only JAR plugin before native provisioning can enter m2e");
+        assertFalse(verification.contains("continue-on-error:"), "A failed native verification must prevent cache publication");
+        assertFalse(verification.lines().map(String::strip).anyMatch(line -> line.startsWith("if:")),
+                "An enabled Oomph job must execute its native verification");
+        assertTrue(scope.indexOf(verification) < scope.indexOf(step(scope, "Save successfully verified Oomph dependencies")));
+    }
+
+    private static String foldedRun(String step) {
+        var declaration = Pattern.compile("(?m)^[ ]*run: >-\\r?$").matcher(step);
+        assertTrue(declaration.find(), "The Maven invocation must be one folded command");
+        return String.join(" ", step.substring(declaration.end()).strip().lines().map(String::strip).toList());
     }
 
     @ParameterizedTest

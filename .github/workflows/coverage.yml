@@ -170,7 +170,10 @@ jobs:
 
       - name: Verify standalone Oomph unit tests before caching
         if: steps.gate.outputs.run == 'true'
-        run: ./mvnw --batch-mode --no-transfer-progress -f sandbox_oomph/pom.xml test
+        # Include the IDE-only plugin before this cache is shared with Oomph.
+        run: >-
+          ./mvnw --batch-mode --no-transfer-progress -f sandbox_oomph/pom.xml
+          -Pm2e-jar-plugin org.apache.maven.plugins:maven-jar-plugin:help test
 
       - name: Verify standalone Cleanup Review tests before caching
         if: steps.gate.outputs.run == 'true'
