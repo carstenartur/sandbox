@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 4: The import org.eclipse.jface.util cannot be resolved",
-    "verifiedAt": "2026-12-13T02:18:00.731551101Z",
+    "verifiedAt": "2026-12-14T02:19:55.555775247Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

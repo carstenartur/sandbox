@@ -27,7 +27,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 1: The import junit cannot be resolved",
-    "verifiedAt": "2026-12-13T02:18:09.814046429Z",
+    "verifiedAt": "2026-12-14T02:20:06.315057143Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
