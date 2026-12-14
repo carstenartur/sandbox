@@ -1,0 +1,3 @@
+case,variant,default,calibration_selected,median_MB_s,min_MB_s,max_MB_s,median_ns_per_encode,median_allocated_bytes_per_encode,median_cold_ns,median_cold_bytes
+new_holdout,Apply-InputOutputByteTableCodingLoop,false,false,1308.329,1179.248,1335.668,300552.918,2088.192,5300833.000,15112.000
+new_holdout,OutputInputByteTableCodingLoop,false,false,810.105,736.025,821.442,485396.579,24.306,5953056.000,184.000

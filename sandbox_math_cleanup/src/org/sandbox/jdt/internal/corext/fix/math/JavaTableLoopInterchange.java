@@ -23,7 +23,8 @@ import de.regelsuche.sdk.optimization.iteration.TableXorReductionSdk;
 public final class JavaTableLoopInterchange {
     private JavaTableLoopInterchange() { }
 
-    public record Kernel(String name, MathematicalAnalysis.Replacement member) {
+    public record Kernel(String name, MathematicalAnalysis.Replacement member, boolean prepared) {
+        public Kernel(String name, MathematicalAnalysis.Replacement member) { this(name, member, false); }
         public Kernel { require(!name.isBlank() && member.length() == 0); }
     }
 
@@ -32,6 +33,7 @@ public final class JavaTableLoopInterchange {
         public Evidence(JavaByteTableAccumulation source, Plan plan, Kernel kernel) { this(source, plan, kernel, null); }
         public Evidence {
             require(!source.transposedLookup());
+            require(kernel == null || !kernel.prepared() || packing != null);
             if (plan == null) {
                 // Packing also applies when the source already has the desired contiguous order.
                 // The absent interchange certificate is allowed only for this exact identity case.
@@ -47,7 +49,8 @@ public final class JavaTableLoopInterchange {
         }
 
         @com.fasterxml.jackson.annotation.JsonProperty public String callerContract() {
-            return MathCleanUpOptions.TABLE_LOOP_CONTRACT + (packing == null ? "" : " " + MathCleanUpOptions.PACKED_TABLE_CONTRACT); //$NON-NLS-1$ //$NON-NLS-2$
+            return MathCleanUpOptions.TABLE_LOOP_CONTRACT + (packing == null ? "" : " " + MathCleanUpOptions.PACKED_TABLE_CONTRACT) //$NON-NLS-1$ //$NON-NLS-2$
+                    + (kernel == null || !kernel.prepared() ? "" : " " + MathCleanUpOptions.REUSE_PACKED_TABLE_CONTRACT); //$NON-NLS-1$ //$NON-NLS-2$
         }
     }
 
@@ -59,7 +62,7 @@ public final class JavaTableLoopInterchange {
     // Typed holes denote the four source matrix bindings and side-effect-free int bounds. All other
     // identifiers beginning with '$' are fresh locals. The fallback hole is the original statement.
     // Neither path modifies a byte before the guard finishes. Only the separately selected packed
-    // path allocates temporary arrays; it never caches mutable lookup data across calls.
+    // path allocates temporary arrays. Explicit reuse adds an immutable copied snapshot.
     private static final String KERNEL = """
             byte[] $initialRow = $input[0];
             for (int $tableO = 0; $tableO < $outs; ++$tableO) {
@@ -80,17 +83,20 @@ public final class JavaTableLoopInterchange {
                 }
             }
             """.stripTrailing(); //$NON-NLS-1$
-    private static final String PACKED_KERNEL = """
-            if ($outs >= 2 && $outs <= 4 && $ins <= 256 && $tableEnd - $from >= 4096) {
-                int[][] $packed = new int[$ins][256];
-                for (int $packI = 0; $packI < $ins; ++$packI) {
-                    for (int $packO = 0; $packO < $outs; ++$packO) {
-                        byte[] $packRow = $table[$coeff[$packO][$packI] & 255];
-                        for (int $packV = 0; $packV < 256; ++$packV) {
-                            $packed[$packI][$packV] |= ($packRow[$packV] & 255) << (8 * $packO);
-                        }
+    private static final String PACKED_PREPARATION = """
+            int[][] $packed = new int[$ins][256];
+            for (int $packI = 0; $packI < $ins; ++$packI) {
+                for (int $packO = 0; $packO < $outs; ++$packO) {
+                    byte[] $packRow = $table[$coeff[$packO][$packI] & 255];
+                    for (int $packV = 0; $packV < 256; ++$packV) {
+                        $packed[$packI][$packV] |= ($packRow[$packV] & 255) << (8 * $packO);
                     }
                 }
+            }
+            """.stripTrailing(); //$NON-NLS-1$
+    private static final String PACKED_KERNEL = """
+            if ($outs >= 2 && $outs <= 4 && $ins <= 256 && $tableEnd - $from >= 4096) {
+                $prepare
                 int[] $packedBlock = new int[512];
                 for (int $blockFrom = $from; $blockFrom < $tableEnd;) {
                     int $blockSize = $tableEnd - $blockFrom < 512 ? $tableEnd - $blockFrom : 512;
@@ -115,7 +121,9 @@ public final class JavaTableLoopInterchange {
             } else {
                 $contiguous
             }
-            """.stripTrailing().replace("$contiguous", KERNEL.replace("\n", "\n    ")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            """.stripTrailing().replace("$contiguous", KERNEL.replace("\n", "\n    ")) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                .replace("$prepare", PACKED_PREPARATION.replace("\n", "\n    ")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    private static final String PREPARED_KERNEL = JavaPreparedTableCache.kernel(PACKED_KERNEL, PACKED_PREPARATION);
     private static final String GUARD = """
             {
                 // Input, coefficient and lookup arrays must stay stable; the output matrix and rows require exclusive access.
@@ -177,7 +185,7 @@ public final class JavaTableLoopInterchange {
                 if (containsComment(unit, start, length)) continue;
                 Source context = source(unit, region, work);
                 if (isVerifiedFallback(context, work)) continue;
-                var host = eligibleKernel(source, context, claimedHosts, selection, selectionLength, edits, packed, work);
+                var host = eligibleKernel(source, context, claimedHosts, selection, selectionLength, edits, packed, options.reusePackedTablePlan(), work);
                 Kernel kernel = host == null ? null : host.kernel();
                 var evidence = new Evidence(region, plan.orElse(null), kernel, packing);
                 String original = source.substring(start, start + length);
@@ -270,30 +278,34 @@ public final class JavaTableLoopInterchange {
     private record HostKernel(ASTNode owner, Kernel kernel) {}
 
     private static HostKernel eligibleKernel(String source, Source context, Set<ASTNode> claimedHosts, int selection, int selectionLength,
-            List<MathematicalAnalysis.Replacement> edits, boolean packed, JavaValueSourceSummary.Work work) {
+            List<MathematicalAnalysis.Replacement> edits, boolean packed, boolean prepared, JavaValueSourceSummary.Work work) {
         try {
             var host = JavaTableKernelMethod.host(context.statements().getFirst(), work);
             int point = host.getStartPosition() + host.getLength();
             if (claimedHosts.contains(host.getParent()) || selection >= 0 && (long) selection + selectionLength < point
                     || edits.stream().anyMatch(e -> e.offset() <= point && (long) e.offset() + e.length() >= point)) return null;
-            return new HostKernel(host.getParent(), kernel(source, host, packed, work));
+            return new HostKernel(host.getParent(), kernel(source, host, packed, prepared, work));
         } catch (JavaValueSourceSummary.DeadlineExceeded expired) { throw expired; }
         catch (IllegalArgumentException unsupported) { return null; }
     }
 
-    private static Kernel kernel(String source, MethodDeclaration host, boolean packed, JavaValueSourceSummary.Work work) {
+    private static Kernel kernel(String source, MethodDeclaration host, boolean packed, boolean prepared, JavaValueSourceSummary.Work work) {
         String name = JavaTableKernelMethod.freshName(host, work);
         String newline = source.contains("\r\n") ? "\r\n" : "\n"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         String prefix = source.substring(source.lastIndexOf('\n', host.getStartPosition()) + 1, host.getStartPosition());
         String indent = prefix.isBlank() ? prefix : "    "; //$NON-NLS-1$
         Map<String, String> names = new HashMap<>();
         for (int i = 0; i < PARAMETERS.size(); i++) names.put(PARAMETERS.get(i), FORMALS.get(i));
-        String body = substitute(packed ? PACKED_KERNEL : KERNEL, names, new HashSet<>(FORMALS)).replace("\n", newline + indent + "    "); //$NON-NLS-1$ //$NON-NLS-2$
+        if (prepared) names.putAll(JavaPreparedTableCache.names(host, name, work));
+        var used = new HashSet<>(names.values());
+        String body = substitute(prepared ? PREPARED_KERNEL : packed ? PACKED_KERNEL : KERNEL, names, used).replace("\n", newline + indent + "    "); //$NON-NLS-1$ //$NON-NLS-2$
         String method = newline + newline + indent + "private static void " + name //$NON-NLS-1$
                 + "(byte[][] table, byte[][] matrixRows, byte[][] inputs, int inputCount, byte[][] outputs, int outputCount, int offset, int tableEnd) {" //$NON-NLS-1$
                 + newline + indent + "    " + body + newline + indent + "}"; //$NON-NLS-1$ //$NON-NLS-2$
+        if (prepared) method += newline + newline + indent
+                + substitute(JavaPreparedTableCache.members(), names, used).replace("\n", newline + indent); //$NON-NLS-1$
         return new Kernel(name, new MathematicalAnalysis.Replacement(host.getStartPosition() + host.getLength(), 0, method,
-                "Add the isolated contiguous byte-table kernel")); //$NON-NLS-1$
+                "Add the isolated contiguous byte-table kernel"), prepared); //$NON-NLS-1$
     }
 
     private static String render(CompilationUnit unit, String source, Source context, String original, Kernel kernel, boolean packed) {
@@ -411,6 +423,12 @@ public final class JavaTableLoopInterchange {
                             var formal = (SingleVariableDeclaration) method.parameters().get(i);
                             bound.put(hole, binding(formal.getName()).getKey());
                             innerNames.add(formal.getName().getIdentifier());
+                        }
+                        if (packed && (evidence == null || evidence.kernel().prepared())) {
+                            var expectedNames = evidence == null ? null : JavaPreparedTableCache.names(
+                                    JavaTableKernelMethod.host(source.statements().getFirst(), work), evidence.kernel().name(), work);
+                            if (JavaPreparedTableCache.matches(method, PREPARED_KERNEL, expectedNames, work)) return true;
+                            if (evidence != null) return false;
                         }
                         parameters = bound;
                         try { return pattern.subtreeMatch(this, method.getBody()); }

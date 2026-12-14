@@ -36,6 +36,10 @@ final class JavaTableKernelMethod {
     }
 
     static String freshName(MethodDeclaration host, JavaValueSourceSummary.Work work) {
+        return freshName(host, STEM, work);
+    }
+
+    static String freshName(MethodDeclaration host, String stem, JavaValueSourceSummary.Work work) {
         var used = new HashSet<String>();
         var hierarchy = new HashSet<String>();
         var unit = (CompilationUnit)host.getRoot();
@@ -52,10 +56,10 @@ final class JavaTableKernelMethod {
                 collectMembers((ITypeBinding)binding, null, used, hierarchy, work);
             }
         }
-        String name = STEM;
+        String name = stem;
         for (int suffix = 2; used.contains(name); suffix++) {
             work.charge(1);
-            name = STEM + suffix;
+            name = stem + suffix;
         }
         return name;
     }

@@ -1,0 +1,2 @@
+case,candidate,comparator,original_variant,candidate_median,candidate_min,candidate_max,original_median,original_min,original_max,median_ratio,range_comparison
+new_holdout,Apply-InputOutputByteTableCodingLoop,best_original,OutputInputByteTableCodingLoop,1308.329,1179.248,1335.668,810.105,736.025,821.442,1.615012,faster

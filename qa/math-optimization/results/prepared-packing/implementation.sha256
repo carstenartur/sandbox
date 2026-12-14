@@ -1,0 +1,4 @@
+a0781d2df4e47c669dde56b4c1e476b485d1bf80c44f39d50cb5b7fd100f91fd  sandbox_math_cleanup/src/org/sandbox/jdt/internal/corext/fix/math/JavaPreparedTableCache.java
+aa38834ddd271d4273641f19ba63ada48a92fc28922b39f51a6113dcb34e4b6f  sandbox_math_cleanup/src/org/sandbox/jdt/internal/corext/fix/math/JavaTableLoopInterchange.java
+8056f14357a2a3f569ef4a5ffa4ac4d8dee740e5bd17ff82422786cf7508aa94  sandbox_math_cleanup/src/org/sandbox/jdt/internal/corext/fix/math/MathCleanUpOptions.java
+bf9100045ba43fd7ad3a9ea761dd31a5ccf3d990da61cb20a185e45767c532fd  qa/math-optimization/results/prepared-packing/PreparedTableEncoding.java
