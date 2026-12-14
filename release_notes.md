@@ -10,7 +10,7 @@ Sandbox 1.3.12 updates the tested Eclipse baseline to **2026-12 / Platform 4.42*
 
 ## Mathematics cleanup
 
-The ordinary Java cleanup gains source-checked integrations for modular fixed powers, immutable public-exponent portfolios, shared polynomial denominators and repeated immutable expressions. Candidate ranking accounts for the original Java operations and removed modular boundaries. Complete private static Barrett helpers can be recognized when their correction branches and input bounds are proved from source. Mathematical verification, independent Java replay, runtime guards and the final cost gate remain required; these changes do not imply a general JVM speedup. [Supported source fragments and limits](https://github.com/carstenartur/sandbox/blob/f2a5f81e64e2244fd6716dd5d784d785ee0142fe/sandbox_math_cleanup/GENERIC_CHECKED_PLANS.md)
+The ordinary Java cleanup extends its source-checked mathematics integrations for modular fixed powers and immutable public-exponent portfolios. Existing shared polynomial denominator rewrites now use budgeted SDK certificates and stronger replay; repeated immutable expressions can match across whitespace and comment differences. Candidate ranking accounts for the original Java operations and removed modular boundaries. Complete private static Barrett helpers can be recognized when their correction branches and input bounds are proved from source. Mathematical verification, independent Java replay, runtime guards and the final cost gate remain required; these changes do not imply a general JVM speedup. [Supported source fragments and limits](https://github.com/carstenartur/sandbox/blob/f2a5f81e64e2244fd6716dd5d784d785ee0142fe/sandbox_math_cleanup/GENERIC_CHECKED_PLANS.md)
 
 ### Private temporary arrays
 
