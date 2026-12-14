@@ -200,7 +200,10 @@ jobs:
         run: ./mvnw --batch-mode --no-transfer-progress -f qa/regelsuche-sdk-bootstrap/pom.xml test
 
       - name: Verify standalone Oomph unit tests before caching
-        run: ./mvnw --batch-mode --no-transfer-progress -f sandbox_oomph/pom.xml test
+        # m2e uses a separate JAR plugin; retain its runtime dependencies too.
+        run: >-
+          ./mvnw --batch-mode --no-transfer-progress -f sandbox_oomph/pom.xml
+          -Pm2e-jar-plugin org.apache.maven.plugins:maven-jar-plugin:help test
 
       - name: Verify standalone Cleanup Review tests before caching
         run: ./mvnw --batch-mode --no-transfer-progress -f sandbox_common_test/pom-cleanup-review.xml test
@@ -314,9 +317,10 @@ jobs:
           CANDIDATE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: >-
           xvfb-run --auto-servernum ./mvnw --batch-mode --no-transfer-progress
-          -f sandbox_oomph/pom.xml -Doomph.integration=true
+          -f sandbox_oomph/pom.xml -Pm2e-jar-plugin -Doomph.integration=true
           -Dsandbox.oomph.ref="$CANDIDATE_REF" -Dsandbox.oomph.repository="$CANDIDATE_REPOSITORY"
-          -Dsandbox.oomph.commit="$CANDIDATE_COMMIT" verify
+          -Dsandbox.oomph.commit="$CANDIDATE_COMMIT"
+          org.apache.maven.plugins:maven-jar-plugin:help verify
       - name: Save successfully verified Oomph dependencies
         if: >-
           github.ref == 'refs/heads/main' &&
