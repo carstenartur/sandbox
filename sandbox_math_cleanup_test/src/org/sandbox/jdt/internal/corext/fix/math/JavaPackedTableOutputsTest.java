@@ -7,6 +7,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -221,7 +222,7 @@ class JavaPackedTableOutputsTest {
     private URLClassLoader compile(String source, String folder) throws Exception {
         Path directory = Files.createDirectories(temporary.resolve(folder));
         Path file = directory.resolve("Sample.java");
-        Files.writeString(file, source);
+        Files.writeString(file, source, StandardCharsets.UTF_8);
         assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null,
                 "--release", "17", "-Xlint:all", "-Werror", "-d", directory.toString(), file.toString()));
         return new URLClassLoader(new URL[]{directory.toUri().toURL()}, ClassLoader.getPlatformClassLoader());
