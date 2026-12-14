@@ -149,7 +149,8 @@ class MathCleanUpOptionsTest {
  }
  @Test void optionFamiliesAndHistoricalConstructorsRemainIndependent() {
   var defaults=MathCleanUpOptions.defaults(17);
-  assertEquals(20,defaults.toMap().size());
+  assertEquals(21,defaults.toMap().size());
+  assertFalse(defaults.reusePackedTablePlan());
   assertFalse(defaults.privateArrayStorage());
   assertEquals("false",defaults.toMap().get(MathCleanUpOptions.PRIVATE_ARRAY_STORAGE)); //$NON-NLS-1$
   assertFalse(defaults.fieldInversions());

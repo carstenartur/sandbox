@@ -25,7 +25,9 @@ public record MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, Safety
         OptimizationGoal goal, long workBudget, int maxStates, boolean checkedOptIn,
         int targetJava, List<String> exclusions, boolean mathematicalOptIn, ExplanationMode explanations, int timeoutSeconds, boolean tailRecursion, ValueRuntime valueRuntime,
         boolean fieldInversions, boolean orderedInputPrefix, boolean tableLoopInterchange, boolean rootObserverGuard, boolean packedTableOutputs,
-        boolean privateArrayStorage) {
+        boolean privateArrayStorage, boolean reusePackedTablePlan) {
+ public static final String REUSE_PACKED_TABLE_PLAN = "cleanup.mathematics.reusePackedTablePlan"; //$NON-NLS-1$
+ public static final String REUSE_PACKED_TABLE_CONTRACT = "Retain one immutable packing snapshot per generated helper (up to 321 KiB of copied entries plus bounded object overhead); compare source contents on every call and benchmark preparation and reuse separately."; //$NON-NLS-1$
  public static final String PRIVATE_ARRAY_STORAGE = "cleanup.mathematics.privateArrayStorage"; //$NON-NLS-1$
  public static final String PRIVATE_ARRAY_CONTRACT = "Reuse or remove proven private temporary arrays; accept changed allocation-failure behavior. Ownership, accesses and ordinary Java effects must still be proved from source."; //$NON-NLS-1$
  public static final String PACKED_TABLE_OUTPUTS = "cleanup.mathematics.packedTableOutputs"; //$NON-NLS-1$
@@ -57,7 +59,7 @@ public record MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, Safety
  public static final String MATHEMATICAL_OPT_IN = "cleanup.mathematics.mathematicalOptIn";
  public static final String MATHEMATICAL_WARNING = "Mathematical mode may change overflow behavior and BigInteger result reference identity. Proven local ranges and contract changes are documented in Javadoc.";
  public static final String CHECKED_WARNING = "CHECKED_THROW changes the Java contract: numerical violations may throw ArithmeticException. Both the original and replacement operations must be checked.";
- private static final Set<String> KEYS= Set.of(CLEANUP,KINDS,SAFETY,GOAL,WORK_BUDGET,MAX_STATES,CHECKED_OPT_IN,EXCLUSIONS,UNDERFLOW,MATHEMATICAL_OPT_IN,EXPLANATIONS,TIMEOUT_SECONDS,TAIL_RECURSION,VALUE_RUNTIME,FIELD_INVERSIONS,ORDERED_INPUT_PREFIX,TABLE_LOOP_INTERCHANGE,ROOT_OBSERVER_GUARD,PACKED_TABLE_OUTPUTS,PRIVATE_ARRAY_STORAGE);
+ private static final Set<String> KEYS= Set.of(CLEANUP,KINDS,SAFETY,GOAL,WORK_BUDGET,MAX_STATES,CHECKED_OPT_IN,EXCLUSIONS,UNDERFLOW,MATHEMATICAL_OPT_IN,EXPLANATIONS,TIMEOUT_SECONDS,TAIL_RECURSION,VALUE_RUNTIME,FIELD_INVERSIONS,ORDERED_INPUT_PREFIX,TABLE_LOOP_INTERCHANGE,ROOT_OBSERVER_GUARD,PACKED_TABLE_OUTPUTS,PRIVATE_ARRAY_STORAGE,REUSE_PACKED_TABLE_PLAN);
 
  /** Existing programmatic callers retain their explicitly comment-free output. */
  public MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, SafetyProfile safety,
@@ -132,8 +134,15 @@ public record MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, Safety
   this(enabled,kinds,safety,goal,workBudget,maxStates,checkedOptIn,targetJava,exclusions,mathematicalOptIn,explanations,timeoutSeconds,tailRecursion,valueRuntime,
     fieldInversions,orderedInputPrefix,tableLoopInterchange,rootObserverGuard,packedTableOutputs,false);
  }
+ /** Existing packed-output profiles never retain lookup data across calls implicitly. */
+ public MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, SafetyProfile safety, OptimizationGoal goal, long workBudget, int maxStates, boolean checkedOptIn,
+   int targetJava, List<String> exclusions, boolean mathematicalOptIn, ExplanationMode explanations, int timeoutSeconds, boolean tailRecursion, ValueRuntime valueRuntime,
+   boolean fieldInversions, boolean orderedInputPrefix, boolean tableLoopInterchange, boolean rootObserverGuard, boolean packedTableOutputs, boolean privateArrayStorage) {
+  this(enabled,kinds,safety,goal,workBudget,maxStates,checkedOptIn,targetJava,exclusions,mathematicalOptIn,explanations,timeoutSeconds,tailRecursion,valueRuntime,
+    fieldInversions,orderedInputPrefix,tableLoopInterchange,rootObserverGuard,packedTableOutputs,privateArrayStorage,false);
+ }
  public MathCleanUpOptions withValueRuntime(ValueRuntime runtime) {
-  return new MathCleanUpOptions(enabled,kinds,safety,goal,workBudget,maxStates,checkedOptIn,targetJava,exclusions,mathematicalOptIn,explanations,timeoutSeconds,tailRecursion,runtime,fieldInversions,orderedInputPrefix,tableLoopInterchange,rootObserverGuard,packedTableOutputs,privateArrayStorage);
+  return new MathCleanUpOptions(enabled,kinds,safety,goal,workBudget,maxStates,checkedOptIn,targetJava,exclusions,mathematicalOptIn,explanations,timeoutSeconds,tailRecursion,runtime,fieldInversions,orderedInputPrefix,tableLoopInterchange,rootObserverGuard,packedTableOutputs,privateArrayStorage,reusePackedTablePlan);
  }
  public MathCleanUpOptions {
   Objects.requireNonNull(valueRuntime,"valueRuntime");
@@ -158,6 +167,8 @@ public record MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, Safety
    throw new IllegalArgumentException("Byte-table loop interchange requires preserve-Java safety and the runtime goal"); //$NON-NLS-1$
   if(packedTableOutputs && !tableLoopInterchange)
    throw new IllegalArgumentException("Packed table outputs require the stable-array and exclusive-output table-loop contract"); //$NON-NLS-1$
+  if(reusePackedTablePlan && !packedTableOutputs)
+   throw new IllegalArgumentException("Prepared table reuse requires explicit packed-output consent"); //$NON-NLS-1$
   if(privateArrayStorage && (safety!=SafetyProfile.PRESERVE_JAVA || mathematicalOptIn || goal==OptimizationGoal.READABILITY))
    throw new IllegalArgumentException("Private-array storage requires preserved numerical behavior and a runtime or allocation goal"); //$NON-NLS-1$
   if(fieldInversions && (safety!=SafetyProfile.PRESERVE_JAVA || mathematicalOptIn || goal!=OptimizationGoal.LOWER_ESTIMATED_RUNTIME))
@@ -202,7 +213,7 @@ public record MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, Safety
     Integer.parseInt(values.getOrDefault(TIMEOUT_SECONDS,Integer.toString(defaults.timeoutSeconds))),
     bool(values,TAIL_RECURSION,false),
     ValueRuntime.valueOf(values.getOrDefault(VALUE_RUNTIME,defaults.valueRuntime.name())),
-    bool(values,FIELD_INVERSIONS,false),bool(values,ORDERED_INPUT_PREFIX,false),bool(values,TABLE_LOOP_INTERCHANGE,false),bool(values,ROOT_OBSERVER_GUARD,false),bool(values,PACKED_TABLE_OUTPUTS,false),bool(values,PRIVATE_ARRAY_STORAGE,false));
+    bool(values,FIELD_INVERSIONS,false),bool(values,ORDERED_INPUT_PREFIX,false),bool(values,TABLE_LOOP_INTERCHANGE,false),bool(values,ROOT_OBSERVER_GUARD,false),bool(values,PACKED_TABLE_OUTPUTS,false),bool(values,PRIVATE_ARRAY_STORAGE,false),bool(values,REUSE_PACKED_TABLE_PLAN,false));
  }
 
  /** Allocate only the caller's remaining work; time is a separate best-effort bound. */
@@ -226,6 +237,7 @@ public record MathCleanUpOptions(boolean enabled, Set<NumericKind> kinds, Safety
   values.put(FIELD_INVERSIONS,Boolean.toString(fieldInversions));
   values.put(TABLE_LOOP_INTERCHANGE,Boolean.toString(tableLoopInterchange));
   values.put(PACKED_TABLE_OUTPUTS,Boolean.toString(packedTableOutputs));
+  values.put(REUSE_PACKED_TABLE_PLAN,Boolean.toString(reusePackedTablePlan));
   values.put(PRIVATE_ARRAY_STORAGE,Boolean.toString(privateArrayStorage));
   values.put(ORDERED_INPUT_PREFIX,Boolean.toString(orderedInputPrefix));
   values.put(ROOT_OBSERVER_GUARD,Boolean.toString(rootObserverGuard));

@@ -1,0 +1,13 @@
+case,candidate,comparator,original_variant,candidate_median,candidate_min,candidate_max,original_median,original_min,original_max,median_ratio,range_comparison
+calibration,Apply-InputOutputByteTableCodingLoop,same_implementation,InputOutputByteTableCodingLoop,1438.007,1309.567,1491.889,459.963,375.072,537.736,3.126351,faster
+calibration,Apply-InputOutputByteTableCodingLoop,upstream_default,InputOutputByteTableCodingLoop,1438.007,1309.567,1491.889,459.963,375.072,537.736,3.126351,faster
+calibration,Apply-InputOutputByteTableCodingLoop,best_original,OutputInputByteTableCodingLoop,1438.007,1309.567,1491.889,543.668,540.591,551.040,2.645011,faster
+small_holdout,Apply-InputOutputByteTableCodingLoop,same_implementation,InputOutputByteTableCodingLoop,1434.073,1169.828,1548.756,521.139,500.329,522.286,2.751806,faster
+small_holdout,Apply-InputOutputByteTableCodingLoop,upstream_default,InputOutputByteTableCodingLoop,1434.073,1169.828,1548.756,521.139,500.329,522.286,2.751806,faster
+small_holdout,Apply-InputOutputByteTableCodingLoop,best_original,OutputInputByteTableCodingLoop,1434.073,1169.828,1548.756,545.018,533.294,552.803,2.631240,faster
+large_holdout,Apply-InputOutputByteTableCodingLoop,same_implementation,InputOutputByteTableCodingLoop,1243.692,1104.388,1348.776,426.440,423.094,432.263,2.916452,faster
+large_holdout,Apply-InputOutputByteTableCodingLoop,upstream_default,InputOutputByteTableCodingLoop,1243.692,1104.388,1348.776,426.440,423.094,432.263,2.916452,faster
+large_holdout,Apply-InputOutputByteTableCodingLoop,best_original,InputOutputByteTableCodingLoop,1243.692,1104.388,1348.776,426.440,423.094,432.263,2.916452,faster
+new_holdout,Apply-InputOutputByteTableCodingLoop,same_implementation,InputOutputByteTableCodingLoop,1371.236,1265.718,1373.592,788.197,783.436,863.112,1.739713,faster
+new_holdout,Apply-InputOutputByteTableCodingLoop,upstream_default,InputOutputByteTableCodingLoop,1371.236,1265.718,1373.592,788.197,783.436,863.112,1.739713,faster
+new_holdout,Apply-InputOutputByteTableCodingLoop,best_original,OutputInputByteTableCodingLoop,1371.236,1265.718,1373.592,791.900,766.889,846.054,1.731577,faster

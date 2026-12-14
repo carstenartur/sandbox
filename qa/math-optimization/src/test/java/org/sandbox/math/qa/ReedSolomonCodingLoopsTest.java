@@ -66,7 +66,8 @@ class ReedSolomonCodingLoopsTest {
                 var expected = exercise(reference);
                 for (var loop : loops) assertTrue(Arrays.deepEquals(expected, exercise(encoder(loader, loop))));
                 Map<Map<String, String>, Path> candidateOverlays = new LinkedHashMap<>();
-                boolean interchange = Boolean.getBoolean("sandbox.math.backblaze.loopOrderCandidate");
+                boolean prepared = Boolean.getBoolean("sandbox.math.backblaze.preparedCandidate");
+                boolean interchange = Boolean.getBoolean("sandbox.math.backblaze.loopOrderCandidate") || prepared;
                 for (String profile : List.of("bc-strict", "bc-mathematical")) {
                     Path scan = output.resolve(profile);
                     var result = scan(binaryJar, sourceJar, source, profile, scan, names);
@@ -86,6 +87,7 @@ class ReedSolomonCodingLoopsTest {
                             assertTrue(Arrays.deepEquals(expected, exercise(encoder(generated, loop))),
                                     loop.getClass().getName());
                         }
+                        if (prepared) checkPreparedEncoders(loader, generated);
                     }
                 }
                 if (interchange) {
@@ -107,7 +109,9 @@ class ReedSolomonCodingLoopsTest {
                     for (var entry : candidateOverlays.entrySet()) {
                         Path scan = entry.getValue();
                         String profile = scan.getFileName().toString();
-                        ReedSolomonEncodingTiming.measure(source, scan.resolve("generated"), entry.getKey().keySet(),
+                        // Preselected before measurement: the upstream default's ordinary Apply output.
+                        var timed = prepared ? Set.of("InputOutputByteTableCodingLoop") : entry.getKey().keySet();
+                        ReedSolomonEncodingTiming.measure(source, scan.resolve("generated"), timed,
                                 temporary.resolve(profile + "-timing-classes"), scan.resolve("timing"), interchange);
                     }
                 }
@@ -124,13 +128,15 @@ class ReedSolomonCodingLoopsTest {
             Path output, List<String> names) throws Exception {
         Path profileFile = Path.of("qa/math-optimization/profiles", profile + ".properties");
         boolean prefixCandidate = Boolean.getBoolean("sandbox.math.backblaze.prefixCandidate");
-        boolean interchange = Boolean.getBoolean("sandbox.math.backblaze.loopOrderCandidate");
+        boolean prepared = Boolean.getBoolean("sandbox.math.backblaze.preparedCandidate");
+        boolean interchange = Boolean.getBoolean("sandbox.math.backblaze.loopOrderCandidate") || prepared;
         if (prefixCandidate || interchange) {
             assertFalse(prefixCandidate && interchange, "Qualify one rewrite at a time");
             String baseProfile = Files.readString(profileFile);
             String candidate = interchange ? "tableLoopInterchange" : "orderedInputPrefix";
             profileFile = output.resolveSibling(profile + "-" + candidate + ".properties");
-            Files.writeString(profileFile, baseProfile + "\ncleanup.mathematics." + candidate + "=true\n");
+            Files.writeString(profileFile, baseProfile + "\ncleanup.mathematics." + candidate + "=true\n"
+                    + (prepared ? "cleanup.mathematics.packedTableOutputs=true\ncleanup.mathematics.reusePackedTablePlan=true\n" : ""));
         }
         var args = new ArrayList<>(List.of(binary.toString(), source.toString(),
                 profileFile.toString(), output.toString(),
@@ -165,12 +171,14 @@ class ReedSolomonCodingLoopsTest {
         assertEquals(6, reductions.size());
         assertEquals(changed.size(), report.required("acceptedRegions").asInt());
         assertEquals((interchange ? 2 : 1) * changed.size(), report.required("textEdits").asInt());
-        assertEquals(interchange ? 4 : prefixCandidate ? 2 : 0, changed.size());
+        assertEquals(prepared ? 5 : interchange ? 4 : prefixCandidate ? 2 : 0, changed.size());
         if (interchange) {
-            assertEquals(Set.of("ByteOutputInputTableCodingLoop", "OutputByteInputTableCodingLoop",
-                    "ByteInputOutputTableCodingLoop", "OutputInputByteTableCodingLoop"), changed.keySet());
+            var expected = new java.util.HashSet<>(Set.of("ByteOutputInputTableCodingLoop", "OutputByteInputTableCodingLoop",
+                    "ByteInputOutputTableCodingLoop", "OutputInputByteTableCodingLoop"));
+            if (prepared) expected.add("InputOutputByteTableCodingLoop");
+            assertEquals(expected, changed.keySet());
         }
-        if (prefixCandidate || interchange) {
+        if ((prefixCandidate || interchange) && !prepared) {
             Path measured = Path.of("qa/math-optimization/results/backblaze-coding-loops/complete-region",
                     interchange ? "interchange-kernel" : "prefix", "sources.tsv");
             var hashes = Files.readAllLines(measured);
@@ -185,6 +193,33 @@ class ReedSolomonCodingLoopsTest {
             }
         }
         return new Scan(Map.copyOf(reductions), Map.copyOf(changed));
+    }
+
+    private static void checkPreparedEncoders(URLClassLoader original, URLClassLoader generated) throws Exception {
+        for (int[] shape : new int[][]{{17, 3, 200000, 0}, {17, 3, 4096, 7}, {10, 4, 1048576, 13}, {6, 2, 65537, 11}}) {
+            int data = shape[0], parity = shape[1], count = shape[2], offset = shape[3];
+            var reference = original.loadClass(PACKAGE + "ReedSolomon").getMethod("create", int.class, int.class).invoke(null, data, parity);
+            var expected = new byte[data + parity][offset + count + 11];
+            var random = new Random(381691);
+            for (byte[] row : expected) random.nextBytes(row);
+            reference.getClass().getMethod("encodeParity", byte[][].class, int.class, int.class).invoke(reference, expected, offset, count);
+            for (var loop : implementations(generated)) {
+                var codec = generated.loadClass(PACKAGE + "ReedSolomon").getConstructor(int.class, int.class,
+                        generated.loadClass(PACKAGE + "CodingLoop")).newInstance(data, parity, loop);
+                var actual = Arrays.stream(expected).map(byte[]::clone).toArray(byte[][]::new);
+                for (int i = data; i < actual.length; i++) Arrays.fill(actual[i], offset, offset + count, (byte) 0);
+                var encode = codec.getClass().getMethod("encodeParity", byte[][].class, int.class, int.class);
+                for (int call = 0; call < 3; call++) encode.invoke(codec, actual, offset, count);
+                assertTrue(Arrays.deepEquals(expected, actual), loop + " complete encode " + Arrays.toString(shape));
+                boolean[] present = new boolean[actual.length]; Arrays.fill(present, true);
+                present[0] = present[actual.length - 1] = false;
+                Arrays.fill(actual[0], offset, offset + count, (byte) 0);
+                Arrays.fill(actual[actual.length - 1], offset, offset + count, (byte) 0);
+                codec.getClass().getMethod("decodeMissing", byte[][].class, boolean[].class, int.class, int.class)
+                        .invoke(codec, actual, present, offset, count);
+                assertTrue(Arrays.deepEquals(expected, actual), loop + " complete recovery " + Arrays.toString(shape));
+            }
+        }
     }
 
     private static void checkSecondApply(Path sources, Path classes, Path scan, List<String> names) throws Exception {

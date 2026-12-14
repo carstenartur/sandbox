@@ -45,7 +45,7 @@ class JavaPackedTableOutputsTest {
           }
         }
         """;
-    private static final String CANONICAL = """
+    static final String CANONICAL = """
         public class Sample {
           public static void apply(byte[][] cells, byte[][] c, byte[][] x, byte[][] y, int m, int n, int from, int size) {
             {

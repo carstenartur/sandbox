@@ -221,11 +221,11 @@ cleanup.mathematics.tableLoopInterchange=true
 cleanup.mathematics.packedTableOutputs=true
 ```
 
-The new setting defaults to false. Selecting all ordinary cleanup preferences,
+The setting defaults to false. Selecting all ordinary cleanup preferences,
 loading an older profile or enabling loop interchange alone does not grant it.
 The runtime branch packs two to four outputs for at most 256 inputs and at least
-4096 positions. It prepares lookups on every invocation, so later table mutations
-are observed. Each 512-position block uses one int XOR for independent byte lanes.
+4096 positions. By default it prepares lookups on every invocation, so later table
+mutations are observed. Each 512-position block uses one int XOR for independent byte lanes.
 Other valid shapes use the existing contiguous kernel. Failed bounds or alias checks
 take the complete original loop, retaining its partial writes and exceptions.
 
@@ -240,8 +240,53 @@ Temporary entries occupy at most 256 KiB plus a 2 KiB block, with additional Jav
 array headers and references. The explicit setting permits these allocations and
 their resource-failure behavior. The 4096-position threshold is a conservative
 selection policy, not a measured universal crossover. Measure complete calls,
-including preparation, before choosing it for a deployment. No persistent cache
-or Regelsuche dependency is emitted into the application.
+including preparation, before choosing it for a deployment. No Regelsuche dependency
+is emitted into the application.
+
+### Explicit reuse of a prepared snapshot
+
+The additional **Retain one immutable packing snapshot per generated helper** option
+requires both settings above and defaults to false:
+
+```properties
+cleanup.mathematics.reusePackedTablePlan=true
+```
+
+Eligible private helpers receive a private static volatile reference and a private
+static final holder. The snapshot contains copied coefficient prefixes, copies of
+the first 256 bytes of each selected lookup row, and packed lookup entries. It retains
+no caller array, input buffer or output buffer. At most one snapshot remains retained
+per generated helper: up to 256 KiB of packed entries, 64 KiB of selected byte maps
+and 1 KiB of coefficients (321 KiB total), plus bounded Java object/array overhead.
+Every call still has its own 2 KiB scratch buffer. Rebuilding temporarily overlaps
+the old and new snapshots. Parallel calls can hold or prepare further snapshots;
+the retention bound describes the static cache, not all in-flight preparations.
+
+The helper checks dimensions and exact source contents on every packed call. Equal
+contents in newly allocated caller arrays reuse the same snapshot. Changes to selected
+coefficients or lookup bytes cause a fresh preparation before any output write.
+Unused rows and unused suffixes do not invalidate it. The outer bounds/alias guard
+and complete original fallback are unchanged. Stable source arrays during each call
+remain a caller requirement; inter-call mutations are supported. A volatile publication
+after construction and final snapshot fields allow concurrent calls with distinct
+stable sources. Scratch buffers are never shared.
+
+The independent replay checks the entire helper, snapshot declaration and cache field
+against a fixed AST, including modifiers, publication order and a bijection of resolved
+variable, field, constructor and type bindings. The ordinary source proof still binds
+the call arguments and original fallback. Generated Java 8 and Java 17 compile and
+execute in the focused tests; the emitted application uses only JDK types.
+
+A source selection that cannot include the helper insertion, or a host that cannot
+contain it, retains per-call inline packing. The option never extends the user's
+selection to insert persistent members. Analyze, Preview, ordinary Apply, Undo and
+repeat analysis use the existing lifecycle.
+
+The [source-bound qualification](../qa/math-optimization/results/prepared-packing/README.md)
+separates first calls from repeated use and compares actual ordinary Apply output with
+all original Backblaze implementations. Earlier SDK adapter measurements do not measure
+this source transformation. A static cache can retain data for the class loader's
+lifetime; deployments must weigh that opt-in retention and validation cost against reuse.
 
 ## Cost selection and qualification
 
@@ -256,7 +301,7 @@ Reproduce the production-source adapter checks with the qualified Java 25 toolch
 ```sh
 ./mvnw -f qa/regelsuche-sdk-bootstrap/pom.xml compile exec:java
 ./mvnw -f qa/math-optimization/pom.xml test \
-  '-Dtest=GenericModularPowerRoundTripTest,JavaModularOperationCostTest,JavaCandidateRankingTest,JavaFixedPower*Test,JavaRationalDenominatorTest,JavaValueReuseTest,JavaPackedTableOutputsTest,JavaByteTableAccumulationTest,MathCleanUpOptionsTest'
+  '-Dtest=GenericModularPowerRoundTripTest,JavaModularOperationCostTest,JavaCandidateRankingTest,JavaFixedPower*Test,JavaRationalDenominatorTest,JavaValueReuseTest,JavaPackedTableOutputsTest,JavaPreparedTableOutputsTest,JavaByteTableAccumulationTest,MathCleanUpOptionsTest'
 ```
 
 The standalone Maven suite compiles production and test code with all javac warnings

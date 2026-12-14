@@ -319,6 +319,7 @@ public final class ProjectMathScan {
         values.putIfAbsent(MathCleanUpOptions.ORDERED_INPUT_PREFIX, "false");
         values.putIfAbsent(MathCleanUpOptions.TABLE_LOOP_INTERCHANGE, "false");
         values.putIfAbsent(MathCleanUpOptions.PACKED_TABLE_OUTPUTS, "false");
+        values.putIfAbsent(MathCleanUpOptions.REUSE_PACKED_TABLE_PLAN, "false");
         values.putIfAbsent(MathCleanUpOptions.ROOT_OBSERVER_GUARD, "false");
         values.putIfAbsent(MathCleanUpOptions.PRIVATE_ARRAY_STORAGE, "false");
         if (!values.keySet().equals(MathCleanUpOptions.defaults(java).toMap().keySet()))
