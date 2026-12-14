@@ -9,6 +9,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -16,10 +17,12 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
+import java.util.stream.Collectors;
 import javax.tools.ToolProvider;
 import org.eclipse.jface.text.Document;
 import org.junit.jupiter.api.Test;
@@ -228,7 +231,7 @@ class JavaPreparedTableOutputsTest {
 
     private URLClassLoader compile(String source, String folder, int target) throws Exception {
         Path directory = Files.createDirectories(temporary.resolve(folder)); Path file = directory.resolve("Sample.java");
-        Files.writeString(file, source);
+        Files.writeString(file, source, StandardCharsets.UTF_8);
         assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null,
                 "--release", Integer.toString(target), "-Xlint:all,-options", "-Werror", "-d", directory.toString(), file.toString()));
         return new URLClassLoader(new URL[]{directory.toUri().toURL()}, ClassLoader.getPlatformClassLoader());
@@ -255,8 +258,14 @@ class JavaPreparedTableOutputsTest {
         for (byte[][] matrix : new byte[][][]{source.table(), source.coefficients(), source.inputs(), source.outputs()}) {
             callers.put(matrix, true); for (byte[] row : matrix) callers.put(row, true);
         }
-        for (Field field : plan.getClass().getDeclaredFields()) {
-            assertTrue(Modifier.isFinal(field.getModifiers())); field.setAccessible(true); Object value = field.get(plan);
+        // Coverage agents add synthetic bookkeeping fields to Java 8 classes.
+        var fields = Arrays.stream(plan.getClass().getDeclaredFields()).filter(field -> !field.isSynthetic()).toList();
+        assertEquals(Map.of("inputCount", int.class, "outputCount", int.class,
+                "coefficients", byte[][].class, "rows", byte[][].class, "packed", int[][].class),
+                fields.stream().collect(Collectors.toMap(Field::getName, Field::getType)));
+        for (Field field : fields) {
+            assertFalse(Modifier.isStatic(field.getModifiers()), field::toString);
+            assertTrue(Modifier.isFinal(field.getModifiers()), field::toString); field.setAccessible(true); Object value = field.get(plan);
             assertFalse(callers.containsKey(value));
             if (value instanceof Object[] array) for (Object row : array) assertFalse(callers.containsKey(row));
         }
