@@ -1,15 +1,15 @@
-# Refactoring Mining Report — 2026-12-11
+# Refactoring Mining Report — 2026-12-14
 
 ## Summary
 | Eclipse Project | Files | Matches | Rules |
 |----------------|-------|---------|-------|
 | eclipse.jdt.core | 227 | 3 | 1 |
 | eclipse.jdt.ui | 1480 | 86 | 8 |
-| eclipse.platform.ui | 1140 | 113 | 8 |
+| eclipse.platform.ui | 1142 | 113 | 8 |
 | eclipse.platform | 311 | 71 | 4 |
 | eclipse.platform.text | 0 | 0 | 0 |
 | eclipse.platform.debug | 0 | 0 | 0 |
-| sandbox | 2228 | 198 | 10 |
+| sandbox | 2253 | 199 | 10 |
 
 ## Details
 ### eclipse.jdt.core
@@ -366,12 +366,12 @@
 
 #### Rule: `arrays` → `arrays.clone.review`
 - `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/JavaComputationTaskTest.java:193` — `v.clone()`
-- `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java:86` — `source.clone()`
-- `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java:86` — `up.clone()`
 - `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java:87` — `source.clone()`
 - `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java:87` — `up.clone()`
-- `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java:157` — `input.clone()`
-- `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java:157` — `input.clone()`
+- `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java:88` — `source.clone()`
+- `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java:88` — `up.clone()`
+- `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java:159` — `input.clone()`
+- `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java:159` — `input.clone()`
 - `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/FieldArrayStateVisibilityTest.java:100` — `value.clone()`
 - `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/BouncyCastleModularResidueTest.java:82` — `infinity.clone()`
 - `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/BouncyCastleModularResidueTest.java:83` — `infinity.clone()`
@@ -382,6 +382,7 @@
 - `sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/PreservedArraySourceTest.java:172` — `right.clone()`
 - `sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/corext/fix/math/JavaArrayStoreTest.java:71` — `a.clone()`
 - `sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/corext/fix/math/JavaArrayStoreTest.java:71` — `b.clone()`
+- `sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/corext/fix/math/JavaPrivateArrayReuseTest.java:200` — `samples.clone()`
 - `sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/corext/fix/math/JavaFieldInversionTest.java:140` — `bytes.clone()`
 - `sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/corext/fix/math/JavaFieldInversionTest.java:141` — `bytes.clone()`
 - `sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/corext/fix/math/JavaByteArrayPrefixTest.java:219` — `block.clone()`
@@ -451,7 +452,7 @@
 - `sandbox-maven-plugin/src/main/java/org/sandbox/maven/cleanup/MavenCleanupClasspath.java:44` — `project.clone()`
 
 #### Rule: `arrays` → `arrays.aslist-contains.review`
-- `sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/ui/fix/MathematicalWorkbenchSWTBotTest.java:531` — `Arrays.asList(labels).contains(control.getText().replace("&",""))`
+- `sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/ui/fix/MathematicalWorkbenchSWTBotTest.java:532` — `Arrays.asList(labels).contains(control.getText().replace("&",""))`
 - `org/eclipse/jdt/internal/corext/dom/ASTNodes.java:1591` — `Arrays.asList(additionalExpectedOperators).contains(actualOperator)`
 - `org/eclipse/jdt/internal/corext/dom/ASTNodes.java:3301` — `Arrays.asList(fieldNames).contains(node.getName().getIdentifier())`
 - `sandbox_junit_cleanup_test/src/org/eclipse/jdt/ui/tests/quickfix/Java8/ExternalResourceCallerScopeTest.java:86` — `Arrays.asList(provider.getJavaProject().getProject().getReferencingProjects()...`
@@ -510,7 +511,7 @@
 - `sandbox_int_to_enum/src/org/sandbox/jdt/internal/corext/fix/helper/SwitchIntToEnumHelper.java:204` — `names == null || names.isEmpty()`
 - `sandbox_mining_core/src/main/java/org/sandbox/mining/core/report/StatisticsCollector.java:237` — `evaluations == null || evaluations.isEmpty()`
 - `sandbox_method_reuse/src/org/sandbox/jdt/internal/corext/fix/helper/lib/SideEffectAnalyzer.java:47` — `statements == null || statements.isEmpty()`
-- `sandbox_oomph/src/test/resources/probe/SetupProbe.java:1058` — `unsigned == null || unsigned.isEmpty()`
+- `sandbox_oomph/src/test/resources/probe/SetupProbe.java:1081` — `unsigned == null || unsigned.isEmpty()`
 - `sandbox_common/src/org/sandbox/jdt/triggerpattern/editor/SandboxHintHyperlinkDetector.java:56` — `word == null || word.isEmpty()`
 - `sandbox_common/src/org/sandbox/jdt/triggerpattern/cleanup/PlanAwareHintFileFixCore.java:80` — `plan == null || plan.isEmpty()`
 - `sandbox_common/src/org/sandbox/jdt/triggerpattern/cleanup/DslPluginRegistry.java:66` — `id == null || id.isEmpty()`

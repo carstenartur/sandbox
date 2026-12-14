@@ -1,6 +1,6 @@
 {
   "summary": {
-    "totalMatches": 471,
+    "totalMatches": 472,
     "repositories": {
       "eclipse.jdt.core": {
         "files": 227,
@@ -13,7 +13,7 @@
         "rules": 8
       },
       "eclipse.platform.ui": {
-        "files": 1140,
+        "files": 1142,
         "matches": 113,
         "rules": 8
       },
@@ -33,8 +33,8 @@
         "rules": 0
       },
       "sandbox": {
-        "files": 2228,
-        "matches": 198,
+        "files": 2253,
+        "matches": 199,
         "rules": 10
       }
     }
@@ -2438,22 +2438,6 @@
       "hintFile": "arrays",
       "rule": "arrays.clone.review",
       "file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java",
-      "line": 86,
-      "matchedCode": "source.clone()"
-    },
-    {
-      "repository": "sandbox",
-      "hintFile": "arrays",
-      "rule": "arrays.clone.review",
-      "file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java",
-      "line": 86,
-      "matchedCode": "up.clone()"
-    },
-    {
-      "repository": "sandbox",
-      "hintFile": "arrays",
-      "rule": "arrays.clone.review",
-      "file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java",
       "line": 87,
       "matchedCode": "source.clone()"
     },
@@ -2470,7 +2454,23 @@
       "hintFile": "arrays",
       "rule": "arrays.clone.review",
       "file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java",
-      "line": 157,
+      "line": 88,
+      "matchedCode": "source.clone()"
+    },
+    {
+      "repository": "sandbox",
+      "hintFile": "arrays",
+      "rule": "arrays.clone.review",
+      "file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java",
+      "line": 88,
+      "matchedCode": "up.clone()"
+    },
+    {
+      "repository": "sandbox",
+      "hintFile": "arrays",
+      "rule": "arrays.clone.review",
+      "file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java",
+      "line": 159,
       "matchedCode": "input.clone()"
     },
     {
@@ -2478,7 +2478,7 @@
       "hintFile": "arrays",
       "rule": "arrays.clone.review",
       "file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java",
-      "line": 157,
+      "line": 159,
       "matchedCode": "input.clone()"
     },
     {
@@ -2550,7 +2550,7 @@
       "hintFile": "arrays",
       "rule": "arrays.aslist-contains.review",
       "file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/ui/fix/MathematicalWorkbenchSWTBotTest.java",
-      "line": 531,
+      "line": 532,
       "matchedCode": "Arrays.asList(labels).contains(control.getText().replace(\"&\",\"\"))"
     },
     {
@@ -2568,6 +2568,14 @@
       "file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/corext/fix/math/JavaArrayStoreTest.java",
       "line": 71,
       "matchedCode": "b.clone()"
+    },
+    {
+      "repository": "sandbox",
+      "hintFile": "arrays",
+      "rule": "arrays.clone.review",
+      "file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/corext/fix/math/JavaPrivateArrayReuseTest.java",
+      "line": 200,
+      "matchedCode": "samples.clone()"
     },
     {
       "repository": "sandbox",
@@ -3542,7 +3550,7 @@
       "hintFile": "string-equals",
       "rule": "string-equals.null-or-empty.review",
       "file": "sandbox_oomph/src/test/resources/probe/SetupProbe.java",
-      "line": 1058,
+      "line": 1081,
       "matchedCode": "unsigned == null || unsigned.isEmpty()"
     },
     {
