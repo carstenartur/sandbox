@@ -1,4 +1,4 @@
-# Refactoring Mining Report — 2026-12-14
+# Refactoring Mining Report — 2026-12-15
 
 ## Summary
 | Eclipse Project | Files | Matches | Rules |
@@ -9,7 +9,7 @@
 | eclipse.platform | 311 | 71 | 4 |
 | eclipse.platform.text | 0 | 0 | 0 |
 | eclipse.platform.debug | 0 | 0 | 0 |
-| sandbox | 2253 | 199 | 10 |
+| sandbox | 2256 | 200 | 10 |
 
 ## Details
 ### eclipse.jdt.core
@@ -426,6 +426,7 @@
 - `sandbox_common/src/org/sandbox/jdt/triggerpattern/cleanup/NlsAwareCleanUpFix.java:29` — `operations.clone()`
 - `sandbox_common/src/org/sandbox/jdt/cleanup/multifile/AbstractPlannedMultiFileCleanUp.java:177` — `compilationUnits.clone()`
 - `.github/probes/patched-jdt-ui/src/org/sandbox/jdt/ui/probe/ScopeExpansionProbeApplication.java:312` — `compilationUnits.clone()`
+- `qa/math-optimization/results/prepared-packing/PreparedTableEncoding.java:29` — `buffers[set][i].clone()`
 - `qa/math-optimization/results/backblaze-coding-loops/baseline/ReedSolomonEncodingBaseline.java:38` — `buffers[set][index].clone()`
 - `qa/math-optimization/src/test/java/org/sandbox/math/qa/ReedSolomonRegionSemantics.java:289` — `originalTable[1].clone()`
 - `qa/math-optimization/src/test/java/org/sandbox/math/qa/ReedSolomonRegionSemantics.java:290` — `generatedTable[1].clone()`
@@ -452,7 +453,7 @@
 - `sandbox-maven-plugin/src/main/java/org/sandbox/maven/cleanup/MavenCleanupClasspath.java:44` — `project.clone()`
 
 #### Rule: `arrays` → `arrays.aslist-contains.review`
-- `sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/ui/fix/MathematicalWorkbenchSWTBotTest.java:532` — `Arrays.asList(labels).contains(control.getText().replace("&",""))`
+- `sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/ui/fix/MathematicalWorkbenchSWTBotTest.java:533` — `Arrays.asList(labels).contains(control.getText().replace("&",""))`
 - `org/eclipse/jdt/internal/corext/dom/ASTNodes.java:1591` — `Arrays.asList(additionalExpectedOperators).contains(actualOperator)`
 - `org/eclipse/jdt/internal/corext/dom/ASTNodes.java:3301` — `Arrays.asList(fieldNames).contains(node.getName().getIdentifier())`
 - `sandbox_junit_cleanup_test/src/org/eclipse/jdt/ui/tests/quickfix/Java8/ExternalResourceCallerScopeTest.java:86` — `Arrays.asList(provider.getJavaProject().getProject().getReferencingProjects()...`

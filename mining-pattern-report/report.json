@@ -1,6 +1,6 @@
 {
   "summary": {
-    "totalMatches": 472,
+    "totalMatches": 473,
     "repositories": {
       "eclipse.jdt.core": {
         "files": 227,
@@ -33,8 +33,8 @@
         "rules": 0
       },
       "sandbox": {
-        "files": 2253,
-        "matches": 199,
+        "files": 2256,
+        "matches": 200,
         "rules": 10
       }
     }
@@ -2550,7 +2550,7 @@
       "hintFile": "arrays",
       "rule": "arrays.aslist-contains.review",
       "file": "sandbox_math_cleanup_test/src/org/sandbox/jdt/internal/ui/fix/MathematicalWorkbenchSWTBotTest.java",
-      "line": 532,
+      "line": 533,
       "matchedCode": "Arrays.asList(labels).contains(control.getText().replace(\"&\",\"\"))"
     },
     {
@@ -3048,6 +3048,14 @@
       "file": ".github/probes/patched-jdt-ui/src/org/sandbox/jdt/ui/probe/ScopeExpansionProbeApplication.java",
       "line": 312,
       "matchedCode": "compilationUnits.clone()"
+    },
+    {
+      "repository": "sandbox",
+      "hintFile": "arrays",
+      "rule": "arrays.clone.review",
+      "file": "qa/math-optimization/results/prepared-packing/PreparedTableEncoding.java",
+      "line": 29,
+      "matchedCode": "buffers[set][i].clone()"
     },
     {
       "repository": "sandbox",
