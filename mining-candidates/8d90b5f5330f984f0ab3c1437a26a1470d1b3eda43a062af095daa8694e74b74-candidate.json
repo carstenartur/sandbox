@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 3: The import org.eclipse.search cannot be resolved",
-    "verifiedAt": "2026-12-14T02:19:58.835582098Z",
+    "verifiedAt": "2026-12-15T02:18:56.102322288Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
