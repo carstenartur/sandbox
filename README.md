@@ -507,3 +507,11 @@ For more information, visit: https://www.eclipse.org/legal/epl-2.0/
 ---
 
 **Copyright © 2021-2026 Carsten Hammer and contributors**
+
+## Archived releases and related work
+
+Use the [project DOI](https://doi.org/10.5281/zenodo.20941683) for all versions. For reproducibility cite the release used, for example [Sandbox 1.3.12](https://doi.org/10.5281/zenodo.25217407).
+
+The optional Mathematics Cleanup in Sandbox 1.3.12 embeds the [Regelsuche 0.5.5](https://doi.org/10.5281/zenodo.25141550) optimization SDK.
+
+See [citation guidance](CITATION.md) for the release checks.

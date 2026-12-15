@@ -41,6 +41,12 @@
       "relation": "isDocumentedBy",
       "scheme": "url",
       "resource_type": "publication-technicalnote"
+    },
+    {
+      "identifier": "10.5281/zenodo.25141550",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "software"
     }
   ],
   "communities": []
