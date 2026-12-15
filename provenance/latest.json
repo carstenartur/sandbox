@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-15T00:14:06.461429+00:00",
+  "generated_at": "2026-12-15T05:29:08.565599+00:00",
   "repository": "carstenartur/sandbox",
   "commit_sha": "36232ea1f8b06c36ac617286efb1f742ea474f02",
   "commit_url": "https://github.com/carstenartur/sandbox/commit/36232ea1f8b06c36ac617286efb1f742ea474f02",
@@ -8,10 +8,10 @@
   "event_name": "workflow_run",
   "provenance_workflow": {
     "name": "Post-merge Build Provenance",
-    "run_id": "49426887073",
-    "run_number": "3481",
+    "run_id": "49471306713",
+    "run_number": "3482",
     "run_attempt": "1",
-    "run_url": "https://github.com/carstenartur/sandbox/actions/runs/49426887073",
+    "run_url": "https://github.com/carstenartur/sandbox/actions/runs/49471306713",
     "source_java_ci_run_id": "49422199411",
     "source_java_ci_run_url": "https://github.com/carstenartur/sandbox/actions/runs/49422199411"
   },
@@ -74,9 +74,9 @@
       "status": "completed",
       "conclusion": "success",
       "run_number": 9975,
-      "run_attempt": 1,
+      "run_attempt": 2,
       "created_at": "2026-12-14T23:43:38Z",
-      "updated_at": "2026-12-15T00:12:33Z",
+      "updated_at": "2026-12-15T05:28:47Z",
       "html_url": "https://github.com/carstenartur/sandbox/actions/runs/49422199411"
     },
     {
