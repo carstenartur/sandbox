@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 3: The import org.eclipse.ltk cannot be resolved",
-    "verifiedAt": "2026-12-14T02:19:48.296511304Z",
+    "verifiedAt": "2026-12-15T02:18:47.045828933Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

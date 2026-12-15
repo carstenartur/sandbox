@@ -20,7 +20,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 4: The import org.eclipse.jdt.internal.ui.JavaElementLabels cannot be resolved",
-    "verifiedAt": "2026-12-14T02:19:55.451457910Z",
+    "verifiedAt": "2026-12-15T02:18:53.074384964Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
