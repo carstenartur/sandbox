@@ -27,3 +27,14 @@ keywords:
   - ast
   - eclipse-plugin
   - developer-tools
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.20941683"
+    description: "Software archive across all releases"
+references:
+  - type: software
+    title: "Regelsuche 0.5.5"
+    authors:
+      - family-names: Hammer
+        given-names: Carsten
+    doi: "10.5281/zenodo.25141550"

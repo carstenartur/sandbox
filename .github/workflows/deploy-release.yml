@@ -220,6 +220,9 @@ jobs:
             --forbidden-version "$CURRENT_VERSION" \
             --output target/distribution-verification/release-tree-identity.json
 
+      - name: Verify software citations and Zenodo references
+        run: ./mvnw --batch-mode --no-transfer-progress -f .github/citation/pom.xml test
+
       - name: Commit stable release tree
         run: |
           set -euo pipefail
