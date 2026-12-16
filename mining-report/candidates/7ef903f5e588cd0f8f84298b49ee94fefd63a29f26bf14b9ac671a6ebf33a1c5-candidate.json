@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 4: The import org.eclipse.jdt.internal.ui.text.template cannot be resolved",
-    "verifiedAt": "2026-12-15T02:18:44.244151845Z",
+    "verifiedAt": "2026-12-16T02:14:58.820671022Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

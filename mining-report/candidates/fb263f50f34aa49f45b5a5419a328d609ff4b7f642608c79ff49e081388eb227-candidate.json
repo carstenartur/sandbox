@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "BEFORE_PARSE",
     "message": "Java compile error at line 12: org.eclipse.jface.text.hyperlink.IHyperlink cannot be resolved to a type",
-    "verifiedAt": "2026-12-15T02:18:56.685759956Z",
+    "verifiedAt": "2026-12-16T02:15:10.892660716Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

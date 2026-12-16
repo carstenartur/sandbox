@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 3: The import org.eclipse.jface.text.source.ICharacterPairMatcher cannot be resolved",
-    "verifiedAt": "2026-12-15T02:18:51.348879361Z",
+    "verifiedAt": "2026-12-16T02:15:06.179588272Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
