@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 6: The import org.eclipse.jdt.internal.ui.text.javadoc cannot be resolved",
-    "verifiedAt": "2026-12-16T02:15:04.091523487Z",
+    "verifiedAt": "2026-12-17T02:15:50.498040715Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

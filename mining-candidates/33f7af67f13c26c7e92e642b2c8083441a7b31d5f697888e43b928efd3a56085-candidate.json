@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "BEFORE_PARSE",
     "message": "Java compile error at line 46: The method setLayoutData(GridData) is undefined for the type Text",
-    "verifiedAt": "2026-12-16T02:15:05.563608981Z",
+    "verifiedAt": "2026-12-17T02:15:51.863399560Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
