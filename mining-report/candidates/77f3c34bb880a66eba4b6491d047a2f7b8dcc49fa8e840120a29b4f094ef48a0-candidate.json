@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 4: The import org.eclipse.jdt.core.ITypeBinding cannot be resolved",
-    "verifiedAt": "2026-12-16T02:15:02.083660341Z",
+    "verifiedAt": "2026-12-17T02:15:48.965792416Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
