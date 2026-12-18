@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 3: The import org.eclipse.jface.text.hyperlink cannot be resolved",
-    "verifiedAt": "2026-12-17T02:15:59.666869930Z",
+    "verifiedAt": "2026-12-18T02:15:24.817520124Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
