@@ -1,5 +1,6 @@
 # Quality assurance reports
 
+- [Eclipse Community News article QA — 2026-12-19](eclipse-community-java-modernization.md): release scope, JDT UI migration results, screenshot provenance and remaining editorial checks.
 - [Post-PR-cleanup project QA — 2026-07-21](post-pr-cleanup-project-qa-2026-07-21.md): second repository-wide QA after all open PRs were decided; includes XML/JUnit fixes, current gates, CLI/product assessment, and documentation verification.
 - [Open pull request review — 2026-07-21](open-pr-review-2026-07-21.md): final decision record for every open Sandbox and JDT-fork PR, including merge/closure rationale and retained issue tracks.
 - [Project QA — 2026-07-21](project-qa-2026-07-21.md): repository-wide build, test, CI, product, release, cleanup architecture, CLI, and documentation assessment before final PR cleanup.

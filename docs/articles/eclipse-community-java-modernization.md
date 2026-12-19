@@ -1,50 +1,91 @@
-# Beyond Quick Fixes: Reproducible Java Modernization with Eclipse Sandbox
+# Beyond Quick Fixes: Reproducible Java Modernization with Eclipse JDT and Sandbox
 
-Java modernization is rarely a single edit. A migration can span test fixtures, imports, API calls and project boundaries. Developers need to understand what changes, review the result and retain control over the final decision.
+One of the most useful results of migrating Eclipse's own tests from JUnit 4 to JUnit Jupiter was a file that **didn't change**.
 
-[Sandbox](https://github.com/carstenartur/sandbox) is an independent, experimental EPL-2.0 project built on Eclipse JDT. It explores how reusable source transformations can complement ordinary refactoring and AI-assisted development.
+In a [rehearsal ahead of Sandbox 1.3.12](https://github.com/carstenartur/sandbox/actions/runs/49415024009), a cleanup changed 115 Java files and one bundle manifest in `org.eclipse.jdt.ui.tests`. It also found a parameterized test in `ConvertLoopOperationTest.java`. The cleanup couldn't establish that the entire test hierarchy was available to edit, so it reported `PARAMETERIZED_HIERARCHY_OUTSIDE_SCOPE` and left the file byte-for-byte intact. The next step was clear: check whether the missing superclass could be included, or leave this test on JUnit 4.
 
-## Modernize tests without hiding the boundaries
+[Sandbox](https://github.com/carstenartur/sandbox) is an independent, experimental EPL-2.0 project built on Eclipse JDT. It uses the Java compiler's knowledge of which types and methods a program refers to, then presents proposed edits in Eclipse's refactoring preview. The interesting part of a migration is deciding which edits belong together and how to tell whether the same tests still run.
 
-The JUnit cleanup models selected JUnit 3 and 4 migrations to Jupiter, including annotations, assertions, lifecycle methods and certain coordinated fixture and parameterized-test patterns. The [capability matrix](https://github.com/carstenartur/sandbox/blob/main/sandbox_junit_cleanup/MIGRATION_CAPABILITIES.md) documents supported cases and limitations. Custom runners and automatic removal of Vintage dependencies are not generally supported.
+## Start with two imports
 
-For a small illustrative example, a JUnit 4 test using org.junit.Test and org.junit.Assert.assertEquals can be migrated to Jupiter's org.junit.jupiter.api.Test and org.junit.jupiter.api.Assertions.assertEquals. More complex migrations require binding and scope checks; a successful compilation alone is not evidence of equivalent behavior.
+The rehearsal used a [fixed revision of Eclipse JDT UI](https://github.com/eclipse-jdt/eclipse.jdt.ui/tree/c922f757b27b7e2b6215db383cec5f8aafd13227) from the `R4_40` release. In `StringsTest.java`, the entire migration fits in two lines. The imports for `@Test` and `assertEquals` move to Jupiter. The calls inside `removeTrailingCharacters()` stay exactly as they were.
 
-## Turn a repeated edit into a project rule
+![Eclipse Clean Up compares StringsTest.java side by side. Only the imports of assertEquals and Test are highlighted.][strings]
 
-Instead of repeatedly asking a developer or an AI assistant to perform the same edit, Sandbox offers a workflow to generalize an unsaved change into a project-specific rule. Developers choose placeholders, inspect guards, try the rule on their own project, preview the diff and save a .sandbox-hint file for their team.
+*Figure 1. The two-argument assertions need no edits. The same test method passed before and after migration. [Full-size preview][strings]*
 
-The [change-to-rule guide](https://github.com/carstenartur/sandbox/blob/main/docs/triggerpattern-change-to-rule.md) documents this workflow. Compiler checks do not prove behavioral equivalence; review and project tests remain necessary.
+Now add a failure message. JUnit 4 takes it first; Jupiter takes it last. Here is the change from a [Sandbox regression test](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_junit_cleanup_test/src/org/eclipse/jdt/ui/tests/quickfix/Java8/MigrationAssertionsTest.java#L57-L92):
 
-## Connect local cleanup and code review
+```diff
+- Assert.assertEquals("Values should match", 42, 42);
++ Assertions.assertEquals(42, 42, "Values should match");
+```
 
-Sandbox supports Eclipse cleanup profiles and a [GitHub Actions workflow](https://github.com/carstenartur/sandbox/blob/main/GITHUB_ACTIONS.md) for reviewable cleanup proposals. These paths require valid Eclipse project metadata and classpaths. Arbitrary Maven or Gradle checkouts are not automatically resolved.
+With three strings, getting this wrong can still compile. Consider `assertEquals("currency", "EUR", code)` where `code` is a `String`. Change only the static import and Jupiter compares `"currency"` with `"EUR"`, using the actual currency code as the failure message. That's why the cleanup checks which overload JDT resolved rather than counting arguments.
 
-## Explore mathematical transformations
+## One checkbox, four files
 
-An optional mathematics cleanup connects typed Java calculations to the [Regelsuche](https://github.com/carstenartur/Regelsuche) search and proof SDK. Sandbox handles source bindings and edits while the SDK checks supported mathematical tasks. Strict Java semantics and mathematical opt-in are separate. Estimated operation savings are not measured speedups or constant-time guarantees.
+Two other JDT test classes share `JUnitWorkspaceTestSetup`, a JUnit 4 rule that prepares the workspace and cleans up afterwards. Replacing `@Rule` with `@RegisterExtension` in either test would leave Jupiter trying to use an object that still implements the old lifecycle.
 
-## Experiment, qualify, contribute upstream
+The migration changes the fixture from an `ExternalResource` to a Jupiter extension with `BeforeEachCallback` and `AfterEachCallback`. Both test classes register it. They also gain `@Isolated` to prevent other tests from running in parallel with them. That annotation introduces a new dependency: the Eclipse plug-in's `META-INF/MANIFEST.MF` must import `org.junit.jupiter.api.parallel`. That's the fourth file.
 
-Sandbox is an independent project, not an official Eclipse Foundation product. Its goal includes developing and qualifying transformations that may subsequently be contributed to Eclipse JDT. The project README identifies the while-to-for converter as an example already integrated upstream; the precise upstream reference should be verified before editorial submission.
+![The selected JUnitWorkspaceTestSetup change lists the fixture, two consumers and the manifest. The diff shows @Rule becoming @RegisterExtension.][fixture]
 
-## Try it
+*Figure 2. Why does the wizard say five files? The unchecked superclass is a separate proposal. The checked change applies all four listed files together. [Full-size preview][fixture]*
 
-Install [Sandbox from Eclipse Marketplace](https://marketplace.eclipse.org/content/sandbox), open Source → Clean Up, select a suitable cleanup, review the preview and run your normal tests. Use a development workspace first.
+This grouping uses an [experimental patched JDT UI](https://github.com/carstenartur/sandbox/blob/v1.3.12/docs/patched-jdt-ui-delivery.md), **not** the standard Eclipse installation. The workbench test applied the four files, checked the compiler diagnostics and used **Undo** to restore the original bytes. On stock Eclipse, don't assume the preview prevents you from deselecting a required edit.
 
-The project publishes [test reports](https://carstenartur.github.io/sandbox/tests/), [coverage](https://carstenartur.github.io/sandbox/coverage/) and [archived release 1.3.12](https://doi.org/10.5281/zenodo.25217407). Feedback, reproducible examples and contributions are welcome.
+## Check which tests ran
 
----
+Imagine a parameterized test losing one invocation while another test runs twice. The total stays the same. Even two successful builds would miss the difference.
 
-## Editorial qualification checklist (remove before submission)
+For the [project-wide rehearsal](https://github.com/carstenartur/sandbox/blob/v1.3.12/qa/upstream-jdt/README.md#junit-4-to-jupiter-on-pinned-jdt-ui), the same Maven build ran before and after the strict cleanup. Both JUnit XML reports said 3,597 tests in their summary headers. Counting the individual `<testcase>` elements told a different story: **3,975 entries in each report, with 3,964 passes, 11 skips and no failures or errors**.
 
-- Pin the release and verify which described workflows are included in it rather than only on main.
-- Execute the documented JUnit and change-to-rule examples in Eclipse 2026-12 with Java 25; record exact inputs, outputs and test results.
-- Capture real cleanup preview and rule wizard screenshots using the documented screenshot workflow.
-- Verify upstream merged PR references and attribution.
-- If comparing IntelliJ or NetBeans, use equivalent fixtures, versions and settings; omit unsupported superiority claims.
-- Verify current CI and link dated evidence rather than claiming green status from badges alone.
-- Confirm author approval and appropriate AI disclosure.
-- Publish through the existing GitHub Pages pipeline after review; then submit to Eclipse Community News and offer the article to the newsletter editor.
+Those are reported occurrences, not distinct test methods. The comparison matched entries by class, test name and outcome, counting repetitions. It found no unexpected additions or omissions. All twelve tests in the two classes sharing the workspace fixture passed in both runs.
 
-This draft is based on repository documentation; no new execution results or screenshots are claimed.
+The results describe one revision and one [cleanup profile](https://github.com/carstenartur/sandbox/blob/v1.3.12/qa/upstream-jdt/junit4-to-jupiter.properties). They don't show that every custom runner can migrate or that every assertion still tests the right thing. If you run the remaining JUnit 3 or 4 tests on the JUnit Platform, keep the Vintage engine available. Check the [migration boundaries](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_junit_cleanup/MIGRATION_CAPABILITIES.md) before expanding the selection.
+
+## Turn a review comment into a project rule
+
+Suppose the same comment keeps coming up in code review: "Use `StandardCharsets.UTF_8` instead of spelling out the charset name." You want to replace `text.getBytes("UTF-8")`, but certainly not `text.getBytes("ISO-8859-1")`.
+
+Make the first edit in a saved Java file and leave it unsaved. Choose **Sandbox TriggerPattern → Generalize this change…**. In **Choose variables to generalize…**, select `text` and leave the string literal alone. Here the placeholder is called `$s`. You can also enter the draft directly in the **Sandbox Hint File** wizard, without an AI provider:
+
+```text
+<!binding-policy: required>
+
+$s.getBytes("UTF-8")
+:: sourceVersionGE(7)
+=> $s.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+;;
+```
+
+![The Sandbox Hint File wizard shows the getBytes pattern, Java 7 guard, replacement and a warning that behavior and project use have not been verified.][wizard]
+
+*Figure 3. The wizard has checked the rule's syntax. It hasn't run the rule on a project. [Full-size wizard][wizard]*
+
+`$s` stands for the receiver on both sides. The guard checks the project's source level because `StandardCharsets` arrived in Java 7. It doesn't tell you who owns `getBytes`. Choose **Try on my code…**, select a Java project and check that the method belongs to `java.lang.String`. The trial doesn't install the rule.
+
+Open **Preview** and look beyond the changed line. The `Charset` overload doesn't declare `UnsupportedEncodingException`. If the old call was the only reason for a `catch` block, that block may now be unreachable.
+
+Give the rule a counterexample before sharing it. For the character `é` (U+00E9), the UTF-8 call should still produce the bytes `C3 A9`; the Latin-1 call must stay untouched and produce `E9`. A rule that replaces both calls can compile and still corrupt a file. Once satisfied, finish the wizard and commit the [`.sandbox-hint` file](https://github.com/carstenartur/sandbox/blob/v1.3.12/docs/triggerpattern-change-to-rule.md) with the project so the next contributor can review the same rule.
+
+## Try it on one test
+
+[Sandbox 1.3.12](https://github.com/carstenartur/sandbox/releases/tag/v1.3.12) targets Eclipse 2026-12 with Java 25. In a development installation, use **Help → Install New Software…** with `https://carstenartur.github.io/sandbox/releases/1.3.12/`. Select the JUnit cleanup and, for the rule exercise, TriggerPattern.
+
+1. Pick a passing JUnit 4 test in a project that also has the Jupiter API and engine. Record its name and result.
+2. Under **Java → Code Style → Clean Up**, edit a profile. On **JUnit Migration (Sandbox)**, enable migration, **Test** and **Assert**. Leave **Best effort** off.
+3. Select the file, choose **Source → Clean Up…** and inspect the preview. Apply it, rerun the test and look for the same method and result in the JUnit view. Then try **Undo**.
+
+For team review, the [GitHub Actions workflow](https://github.com/carstenartur/sandbox/blob/v1.3.12/GITHUB_ACTIONS.md) proposes a separate Java diff. It expects Eclipse project metadata and a resolvable classpath. It doesn't import arbitrary Maven or Gradle builds, and its per-file cleanup cannot deliver the coordinated manifest change in Figure 2.
+
+## What makes a useful contribution
+
+The best counterexamples often look trivial. In arithmetic, `x - x` is zero. In Java, `next() - next()` makes two calls that may return different values. That's the distinction behind the optional [mathematics cleanup](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_math_cleanup/README.md): Sandbox checks Java types and evaluation order; Regelsuche checks the arithmetic. Mathematical assumptions require explicit opt-in. A lower operation count is not a JVM benchmark.
+
+Sandbox isn't an Eclipse Foundation product, but experiments can make their way upstream. In 2022, Eclipse JDT UI [merged a cleanup contributed by Carsten Hammer and Jeff Johnston](https://github.com/eclipse-jdt/eclipse.jdt.ui/pull/55) to convert eligible `while` loops to enhanced `for` loops. If you contribute a cleanup, bring two small examples: the code it should change and the almost identical code it must leave alone.
+
+[strings]: https://raw.githubusercontent.com/carstenartur/sandbox/v1.3.12/sandbox_junit_cleanup_help/images/junit-strings-pinned.png
+[fixture]: https://raw.githubusercontent.com/carstenartur/sandbox/v1.3.12/sandbox_junit_cleanup_help/images/junit-workspace-setup-pinned.png
+[wizard]: https://raw.githubusercontent.com/carstenartur/sandbox/v1.3.12/sandbox_triggerpattern_help/images/new-hint-rule-wizard.png
