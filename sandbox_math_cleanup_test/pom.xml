@@ -18,8 +18,8 @@
   <groupId>org.apache.maven.plugins</groupId><artifactId>maven-dependency-plugin</artifactId><version>3.11.0</version>
   <executions><execution><id>pinned-mathematics-corpora</id><phase>generate-test-resources</phase><goals><goal>copy</goal></goals>
    <configuration><outputDirectory>${project.build.directory}/corpus-inputs</outputDirectory><artifactItems>
-    <artifactItem><groupId>org.eclipse.platform</groupId><artifactId>org.eclipse.swt.gtk.linux.x86_64</artifactId><version>3.135.0</version><type>jar</type><destFileName>swt-binary.jar</destFileName></artifactItem>
-    <artifactItem><groupId>org.eclipse.platform</groupId><artifactId>org.eclipse.swt.gtk.linux.x86_64</artifactId><version>3.135.0</version><type>jar</type><classifier>sources</classifier><destFileName>swt-sources.jar</destFileName></artifactItem>
+    <artifactItem><groupId>org.eclipse.platform</groupId><artifactId>org.eclipse.swt.gtk.linux.x86_64</artifactId><version>3.136.0</version><type>jar</type><destFileName>swt-binary.jar</destFileName></artifactItem>
+    <artifactItem><groupId>org.eclipse.platform</groupId><artifactId>org.eclipse.swt.gtk.linux.x86_64</artifactId><version>3.136.0</version><type>jar</type><classifier>sources</classifier><destFileName>swt-sources.jar</destFileName></artifactItem>
     <artifactItem><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId><version>1.85.2</version><type>jar</type><destFileName>bc-binary.jar</destFileName></artifactItem>
     <artifactItem><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId><version>1.85.2</version><type>jar</type><classifier>sources</classifier><destFileName>bc-sources.jar</destFileName></artifactItem>
     <artifactItem><groupId>org.apache.commons</groupId><artifactId>commons-imaging</artifactId><version>1.0.0-alpha6</version><type>jar</type><destFileName>imaging-binary.jar</destFileName></artifactItem>
