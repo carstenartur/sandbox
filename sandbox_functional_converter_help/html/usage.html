@@ -112,11 +112,16 @@ while (it.hasNext()) {
       <li>Compare exception timing, side effects, short-circuiting, and result values with the original loop.</li>
       <li>Compile and run focused tests before applying the cleanup to a wider selection.</li>
    </ol>
+   <p>With <strong>Enhanced for-loop</strong> as the target, the preview below shows how
+      <code>map(String::length)</code> retains an <code>Integer</code> result. The loop
+      therefore calls the same <code>select(Integer)</code> overload as the stream.</p>
+   <p><img class="screenshot" src="../images/functional-converter-preview.png"
+      alt="Eclipse compares the stream in Lengths.java with an enhanced for-loop that preserves the boxed argument"/></p>
    <p>The standard Eclipse file-selection and code-comparison UI is shown in the
       <a href="/topic/sandbox_cleanup_application_help/html/cleanup-preview.html">Cleanup preview model</a>.</p>
 
    <h2>Screenshot regeneration</h2>
-   <p>The configuration image is generated from a real Eclipse workbench by
+   <p>The configuration and execution preview images are generated from a real Eclipse workbench by
       <code>SandboxHelpScreenshotsSWTBotTest</code>. Run the Maven profile
       <code>help-screenshots</code> under Xvfb after UI changes.</p>
    <p><a href="index.html">Back to overview</a></p>
