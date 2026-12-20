@@ -6,6 +6,8 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import json
+import os
+import html
 import sys
 import xml.etree.ElementTree as ET
 from collections import Counter
@@ -25,24 +27,21 @@ class Inventory:
         return sum(self.states.values())
 
     def count_state(self, state: str) -> int:
-        return sum(count for (_, actual_state), count in self.states.items() if actual_state == state)
+        return sum(count for (_, actual_state), count in self.states.items() if actual_state.partition(":")[0] == state)
 
 
 def _state(testcase: ET.Element) -> str:
     if testcase.find("failure") is not None:
-        return "failure"
+        return "failure:" + testcase.find("failure").get("type", "unknown")
     if testcase.find("error") is not None:
-        return "error"
+        return "error:" + testcase.find("error").get("type", "unknown")
     if testcase.find("skipped") is not None:
         return "skipped"
     return "passed"
 
 
 def _testcases(root: ET.Element) -> Iterable[tuple[str, ET.Element]]:
-    if root.tag == "testsuite":
-        suites = [root]
-    else:
-        suites = list(root.iter("testsuite"))
+    suites = root.iter("testsuite")
     for suite in suites:
         suite_name = suite.attrib.get("name", "<unnamed-suite>")
         for testcase in suite.findall("testcase"):
@@ -113,6 +112,9 @@ def main() -> int:
     )
 
     problems: list[str] = []
+    identities = {name for name, _ in baseline.states}
+    if len({renames.get(name, name) for name in identities}) != len(identities):
+        problems.append("Ambiguous mapping merges distinct baseline identities")
     if baseline.report_files == 0 or baseline.test_count == 0:
         problems.append("Baseline produced no parseable test inventory")
     if migrated.report_files == 0 or migrated.test_count == 0:
@@ -152,6 +154,23 @@ def main() -> int:
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    lines = ["## JUnit migration · " + summary["result"], "",
+             "| Run | Tests | Passed | Skipped | Failures | Errors |",
+             "| --- | ---: | ---: | ---: | ---: | ---: |"]
+    for phase in ("baseline", "migrated"):
+        values = [str(summary[phase][key]) for key in ("tests", "passed", "skipped", "failures", "errors")]
+        lines.append("| " + phase + " | " + " | ".join(values) + " |")
+    for label, delta in (("Missing or previous state", missing), ("Added or new state", added)):
+        lines.extend(["", f"### {label} ({sum(delta.values())})", "", "<pre>"])
+        for (name, state), count in sorted(delta.items())[:50]:
+            lines.append(html.escape(f"{count} × {name[:250]} [{state[:150]}]"))
+        lines.append("</pre>")
+    lines.extend(html.escape(problem[:300]) for problem in problems[:20])
+    report = "\n".join(lines) + "\n"
+    args.output.with_suffix(".md").write_text(report, encoding="utf-8")
+    if destination := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(destination, "a", encoding="utf-8") as stream:
+            stream.write(report)
     print(json.dumps(summary, indent=2, sort_keys=True))
     return 0 if not problems else 1
 

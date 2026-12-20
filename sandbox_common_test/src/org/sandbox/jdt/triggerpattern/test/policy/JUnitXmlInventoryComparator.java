@@ -77,6 +77,10 @@ final class JUnitXmlInventoryComparator {
 		List<Difference> unexpectedAdded = unexpected(added, mapping.allowedAdded());
 
 		List<String> problems = new ArrayList<>();
+		if (baseline.states().keySet().stream().map(TestStateKey::identity).distinct().count()
+				!= expected.keySet().stream().map(TestStateKey::identity).distinct().count()) {
+			problems.add("Ambiguous mapping merges distinct baseline identities"); //$NON-NLS-1$
+		}
 		if (baseline.reportFiles() == 0 || baseline.testCount() == 0) {
 			problems.add("Baseline produced no parseable test inventory"); //$NON-NLS-1$
 		}
@@ -187,9 +191,19 @@ final class JUnitXmlInventoryComparator {
 			}
 			String owner = attribute(testcase, "classname", suiteName); //$NON-NLS-1$
 			String name = attribute(testcase, "name", "<unnamed-test>"); //$NON-NLS-1$ //$NON-NLS-2$
-			TestStateKey key = new TestStateKey(owner + "#" + name, state(testcase)); //$NON-NLS-1$
+			TestStateKey key = new TestStateKey(owner + "#" + name, state(testcase), exceptionType(testcase)); //$NON-NLS-1$
 			states.merge(key, Integer.valueOf(1), Integer::sum);
 		}
+	}
+
+	private static String exceptionType(Element testcase) {
+		for (Node child = testcase.getFirstChild(); child != null; child = child.getNextSibling()) {
+			if (child instanceof Element element && ("failure".equals(element.getTagName()) //$NON-NLS-1$
+					|| "error".equals(element.getTagName()))) { //$NON-NLS-1$
+				return element.getAttribute("type"); //$NON-NLS-1$
+			}
+		}
+		return ""; //$NON-NLS-1$
 	}
 
 	private static State state(Element testcase) {
@@ -221,7 +235,7 @@ final class JUnitXmlInventoryComparator {
 		Map<TestStateKey, Integer> mapped = new HashMap<>();
 		baseline.forEach((key, count) -> {
 			String identity = renames.getOrDefault(key.identity(), key.identity());
-			mapped.merge(new TestStateKey(identity, key.state()), count, Integer::sum);
+			mapped.merge(new TestStateKey(identity, key.state(), key.exceptionType()), count, Integer::sum);
 		});
 		return mapped;
 	}
@@ -243,7 +257,7 @@ final class JUnitXmlInventoryComparator {
 		return difference.entrySet().stream()
 				.filter(entry -> patterns.stream().noneMatch(pattern -> pattern.matcher(entry.getKey().identity()).matches()))
 				.sorted(Map.Entry.comparingByKey())
-				.map(entry -> new Difference(entry.getKey().identity(), entry.getKey().state().value(),
+				.map(entry -> new Difference(entry.getKey().identity(), entry.getKey().description(),
 						entry.getValue().intValue()))
 				.toList();
 	}
@@ -356,7 +370,7 @@ final class JUnitXmlInventoryComparator {
 		}
 	}
 
-	record TestStateKey(String identity, State state) implements Comparable<TestStateKey> {
+	record TestStateKey(String identity, State state, String exceptionType) implements Comparable<TestStateKey> {
 		TestStateKey {
 			Objects.requireNonNull(identity, "identity"); //$NON-NLS-1$
 			Objects.requireNonNull(state, "state"); //$NON-NLS-1$
@@ -365,7 +379,15 @@ final class JUnitXmlInventoryComparator {
 		@Override
 		public int compareTo(TestStateKey other) {
 			int identityComparison = identity.compareTo(other.identity);
-			return identityComparison != 0 ? identityComparison : state.compareTo(other.state);
+			if (identityComparison != 0) {
+				return identityComparison;
+			}
+			int byState = state.compareTo(other.state);
+			return byState != 0 ? byState : exceptionType.compareTo(other.exceptionType);
+		}
+
+		String description() {
+			return exceptionType.isBlank() ? state.value() : state.value() + ":" + exceptionType; //$NON-NLS-1$
 		}
 	}
 
@@ -417,6 +439,13 @@ final class JUnitXmlInventoryComparator {
 
 		boolean passed() {
 			return "PASS".equals(result); //$NON-NLS-1$
+		}
+
+		String markdown() {
+			String details = GSON.toJson(Map.of("previous", unexpectedMissing.stream().limit(50).toList(), //$NON-NLS-1$
+					"new", unexpectedAdded.stream().limit(50).toList(), "problems", problems.stream().limit(20).toList())); //$NON-NLS-1$ //$NON-NLS-2$
+			return "## JUnit migration · " + result + "\\n\\nBaseline " + baseline + "\\n\\nMigrated " + migrated //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+					+ "\\n\\n<pre>" + details.substring(0, Math.min(32000, details.length())) + "</pre>\\n"; //$NON-NLS-1$ //$NON-NLS-2$
 		}
 
 		void write(Path output) throws IOException {
