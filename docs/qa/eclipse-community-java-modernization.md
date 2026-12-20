@@ -1,8 +1,8 @@
 # Editorial QA: Beyond Quick Fixes
 
-[Article](../articles/eclipse-community-java-modernization.md) · Evidence reviewed 19 December 2026
+[Article](../articles/eclipse-community-java-modernization.md) · Evidence reviewed 19–20 December 2026
 
-This review checked the published release, existing CI reports and original Eclipse captures. It is not a new execution of the article on an installed release.
+The checks cover the published release, archived CI reports, native workbench captures and the independent Java and Git replays below. Each replay identifies the version it used.
 
 ## Release and attribution
 
@@ -110,7 +110,27 @@ The [20 December generation job](https://github.com/carstenartur/sandbox/actions
 | [1. Use General Type](../../sandbox_use_general_type_help/images/use-general-type-preview.png) | Names.java retains the constructor and indexed lookup. The declaration and import change. | `a7baf35c1335f5d15baf65f4af504afb5d612f20efe3b43500bbfb314e5874d2` |
 | [2. Functional Converter](../../sandbox_functional_converter_help/images/functional-converter-preview.png) | Lengths.java shows both overloads and the boxed intermediate. The two long function declarations extend beyond the right pane. | `646003f65367b77faac8a44aaef5cba2cdb862540e2da00cb6335db67f432902` |
 
-Both scenarios check for a selected change, unchanged source during preview, the expected edit after Finish and exact source restoration after Undo. The loop screenshot prints the chosen overload. The separate hand-written check collects the values for comparison.
+Both scenarios check for a selected change, unchanged source during preview, the expected edit after Finish and exact source restoration after Undo. The [independent repeat run](https://github.com/carstenartur/sandbox/actions/runs/50582677463/job/156079083012) passed all 12 workbench tests and reproduced both committed PNGs byte for byte. The loop screenshot prints the chosen overload. The separate hand-written check collects the values for comparison.
+
+### Which while loops can each tool convert?
+
+A `while` loop can be an input, an output selected by the user, or the result a tool chooses for a particular pipeline. The comparison below keeps track of the direction and the observable behaviour.
+
+| Case | Evidence |
+| --- | --- |
+| Sandbox, iterator `while` → Stream | The [filter/map/collect regression](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter_test/src/org/sandbox/jdt/ui/tests/quickfix/IteratorLoopToStreamTest.java#L455-L494) requires a mutable `ArrayList` after the rewrite. A separate [sum example](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter_test/src/org/sandbox/jdt/ui/tests/quickfix/IteratorLoopToStreamTest.java#L509-L544) uses an integer reduction. The [iterator protocol tests](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter_test/src/org/sandbox/jdt/ui/tests/quickfix/StreamCoverageTest.java#L291-L302) cover use after the loop, a second `next()`, lambda capture and removal. |
+| Sandbox, Stream → user-selected **Iterator while** | The [coverage inputs](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter_test/src/org/sandbox/jdt/ui/tests/quickfix/StreamCoverageTest.java#L54-L84) include inclusive integer and long ranges ending at their maximum value. The [runtime test](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter_test/src/org/sandbox/jdt/ui/tests/quickfix/StreamCoverageTest.java#L106-L113) requires a rewrite, compares original and converted results and checks a second pass. The [source matrix](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter/README.md#source-and-type-coverage) identifies the sources available for each target. |
+| IntelliJ IDEA, `while` → enhanced `for` or Stream | The [iterator inspection](https://github.com/JetBrains/intellij-community/blob/69f3bd2fc1129de9078ffd2540ab0cd0ef5b9e6e/java/java-impl-inspections/src/com/siyeh/ig/migration/WhileCanBeForeachInspection.java#L233-L251) checks the loop and references in following statements. A different inspection builds control flow and checks [variable usage](https://github.com/JetBrains/intellij-community/blob/69f3bd2fc1129de9078ffd2540ab0cd0ef5b9e6e/java/java-impl-inspections/src/com/intellij/codeInspection/streamMigration/StreamApiMigrationInspection.java#L459-L485). Its [reader input](https://github.com/JetBrains/intellij-community/blob/69f3bd2fc1129de9078ffd2540ab0cd0ef5b9e6e/java/java-tests/testData/codeInsight/daemonCodeAnalyzer/quickFix/streamApiMigration/bufferedReader/beforeBufferedReaderCollect.java) and [expected output](https://github.com/JetBrains/intellij-community/blob/69f3bd2fc1129de9078ffd2540ab0cd0ef5b9e6e/java/java-tests/testData/codeInsight/daemonCodeAnalyzer/quickFix/streamApiMigration/bufferedReader/afterBufferedReaderCollect.java) turn a `readLine()` loop into `lines().map(String::trim).collect(...)`. |
+| IntelliJ IDEA, Stream → loop | The [generator input](https://github.com/JetBrains/intellij-community/blob/69f3bd2fc1129de9078ffd2540ab0cd0ef5b9e6e/java/java-tests/testData/codeInsight/daemonCodeAnalyzer/quickFix/streamToLoop/beforeGenerate.java#L12-L14) and [expected output](https://github.com/JetBrains/intellij-community/blob/69f3bd2fc1129de9078ffd2540ab0cd0ef5b9e6e/java/java-tests/testData/codeInsight/daemonCodeAnalyzer/quickFix/streamToLoop/afterGenerate.java#L12-L24) show an outer `while (true)`, an inner counted loop and a labelled exit when the element limit is exhausted. For an unknown source, the inspection's [iterator option](https://www.jetbrains.com/help/inspectopedia/StreamToLoop.html) generates an iterator **for** in the [custom-source example](https://github.com/JetBrains/intellij-community/blob/69f3bd2fc1129de9078ffd2540ab0cd0ef5b9e6e/java/java-tests/testData/codeInsight/daemonCodeAnalyzer/quickFix/streamToLoop/afterCustomSource.java#L14-L24). It controls which sources qualify. |
+| Apache NetBeans and jSparrow, iterator `while` → enhanced `for` | NetBeans' [regression pair](https://github.com/apache/netbeans/blob/539b476674e298ce41a588a5f4a743a5c239fe49/java/java.hints/test/unit/src/org/netbeans/modules/java/hints/jdk/IteratorToForTest.java#L42-L83) applies the fix to a traversal and expects no warning after adding a call to `it.remove()`. jSparrow publishes its own [iterator rule](https://jsparrow.github.io/rules/while-to-for-each.html) and a separate [reader-to-stream rule](https://jsparrow.github.io/rules/buffered-reader-lines.html). |
+
+The [Sandbox binding index](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter/src/org/sandbox/jdt/internal/corext/fix/helper/IteratorLoopBindings.java#L83-L115) identifies the declaration behind each name and checks that every use of its iterator belongs to the traversal. A [loop-to-loop test](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter_test/src/org/sandbox/jdt/ui/tests/quickfix/StreamCoverageTest.java#L231-L254) retains a labelled exit and a counter modified in the body. The stream conversion has stricter control-flow requirements.
+
+For Sandbox, the [15 December Maven run](https://github.com/carstenartur/sandbox/actions/runs/49472630819) at `53a33e4` recorded 15 cases in `IteratorLoopToStreamTest`, 68 in `StreamChainToLoopTest` and 159 in `StreamCoverageTest`, including repetitions. The three XML reports in artifact `test-reports-9977` contain no skips, errors or failures.
+
+For IDEA, we compiled the two published before/after pairs separately with Temurin 25.0.5. We removed the editor's `<caret>` marker from each input. For the reader pair, input `" Ada  \n\n Grace\n"` produced `["Ada", "", "Grace"]` on both sides. For the generator pair, both `generate()` and `generateMethodRef()` produced 33 values with sum 138, minimum 0 and maximum 9, before and after. We executed the Java fixtures. The IDEA, NetBeans and jSparrow editor actions were assessed from their sources or documentation.
+
+The reviewed actions did not establish a matching cleanup profile in those products that selects either enhanced `for` or iterator `while` for the *same* supported collection pipeline. For a research comparison, Kayak uses program synthesis for loop-to-stream conversion and illustrates an iterator-`while` filter/map. These examples establish specific capabilities. Ranking analysis depth across tools would require a shared corpus and comparison criteria. [Kayak, Fig. 3](https://www.cprover.org/refactoring/kayak-paper.pdf#page=4)
 
 ### Interactive review and prior work
 
@@ -123,6 +143,36 @@ The comparison asks whether a tool groups **observed** variable names across dec
 - Eclipse JDT provides [Generalize Declared Type](https://help.eclipse.org/latest/rtopic/org.eclipse.jdt.doc.user/reference/ref-menu-refactor.htm). OpenRewrite offers [Use Collection interfaces](https://docs.openrewrite.org/recipes/staticanalysis/usecollectioninterfaces). Apache NetBeans documents [project inspections](https://netbeans.apache.org/tutorial/main/kb/docs/java/code-inspect/).
 
 The reviewed material did not establish the full combination in a competing product. This limited source review supports no claim of exclusivity or priority.
+
+### Replay a historical declaration search
+
+We ran the executable Sandbox Git server with Temurin 25.0.5, H2, Lucene and embeddings disabled. The JAR came from the [JGit contract run](https://github.com/carstenartur/sandbox/actions/runs/49472630796) at `53a33e48c8acde6617b5e054d1cb5538467a7703` (1.3.13-SNAPSHOT), artifact `16848270752`. Its SHA-256 was `2da7c716218ddd3bb56a6360f0bec4d02123ad7e5d7de9443b109b4e6b0f9855`. The requests below ran against the server's HTTP endpoints. The Eclipse steps in the article follow the [released client Help](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_extra_search_help/html/usage.html).
+
+Create a repository on branch `main` and make three commits in order. In A, add `src/main/java/demo/Clock.java` with the following content.
+
+```java
+package demo;
+class Clock {
+    long timeoutMillis() { return 1000L; }
+}
+```
+
+In B, add only a README. In C, replace the method line with `// timeoutMillis was retired.` and leave the class in place. Start an empty server, create repository `article-clock` and push the branch to its Git URL. The [server guide](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox-jgit-server-webapp/README.md) gives the startup and port settings. The following requests are relative to `/api/search/`. Substitute the local A and C commit IDs in the last request.
+
+| Request or local command | Observed result |
+| --- | --- |
+| `symbols?repo=article-clock&q=timeoutMillis` | One file at A, with `declaredMethods=timeoutMillis`. The comment in C produced no symbol hit. |
+| `types?repo=article-clock&q=Clock` | Two records, one per distinct Java blob. Both declare `demo.Clock`. Only the older blob declares the method. |
+| `filehistory?repo=article-clock&q=src/main/java/demo/Clock.java&path=src/main/java/demo/Clock.java` | Three rows in order C, B, A. A and B have the same blob ID. |
+| `api-diff?repo=article-clock&commitA=<A>&commitB=<C>` | `Clock.java` appears in `changedFiles` with “methods changed, signatures changed”. The before/after method fields go from `timeoutMillis` to empty. The README is an added file. |
+| `git log --reverse --format=%s -StimeoutMillis` | A. C still contains one occurrence of the string in the file. |
+| `git log --reverse --format=%s -GtimeoutMillis` | A and C. The patch for C has matching removed and added lines. |
+| `git log --reverse --format=%s -- src/main/java/demo/Clock.java` | A and C. B carried the same file unchanged. |
+| `git grep -n timeoutMillis HEAD` | Only the comment. Repeating the grep at every revision from `git rev-list --all` found the method text in A and B and the comment in C. |
+
+The Git control used version 2.56.1. Sandbox's historical symbol index returns matching source files and chooses one representative commit per repository/blob. That representative is not a last-seen timestamp. Exact-path history returns each retained occurrence of the path. Git's two pickaxe modes query changes in occurrence count and matching diff lines respectively. [Sandbox provenance policy](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox-jgit-server-webapp/README.md#released-java-project-analysis) · [File-history tests](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox-jgit-server-webapp/tst/org/eclipse/jgit/server/config/ReleasedFileHistoryH2Test.java#L38-L66) · [Git log reference](https://git-scm.com/docs/git-log)
+
+Other tools answer related historical questions. [EGit](https://help.eclipse.org/latest/topic/org.eclipse.egit.doc/help/EGit/User_Guide/Tasks.html#Searching_for_commits) searches commit metadata inside Eclipse. [Sourcegraph](https://sourcegraph.com/docs/code-search/queries) offers diff and commit-message searches as well as declaration search at a specified revision. [CodeShovel](https://github.com/ataraxie/codeshovel#command-line) starts from a file, method, line and revision and traces renames and moves. [Boa](https://boa.cs.iastate.edu/papers/tosem15.pdf) queries syntax trees from multiple revisions to study code evolution (Fig. 10). These are documented comparisons. The three-commit replay used Git and the Sandbox server.
 
 ### The three-file pilot
 

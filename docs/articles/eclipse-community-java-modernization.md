@@ -93,9 +93,30 @@ The [loop converter](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbo
 | Enhanced for | Iterator loops and sequential collection pipelines ending in `forEach` or `forEachOrdered` |
 | Iterator while | Enhanced loops over an `Iterable`, sequential pipelines and sources such as `IntStream.rangeClosed` |
 
-The directions have different limits. An iterator used for `remove()` must stay accessible. A parallel stream cannot simply become a sequential loop. And a loop with `break` may be fine as another loop while resisting a stream conversion.
+A call to `it.next()` advances the iterator. To decide whether it can hide that iterator, Sandbox tracks the declaration behind each reference, including uses after the loop and inside lambdas. In one regression, each pass through `while (it.hasNext())` takes an integer and appends its string representation to an `ArrayList` if it is positive. Select **Stream** and the result is a `filter`, a `map` and `collect(Collectors.toCollection(ArrayList::new))`. The caller still gets a mutable list. Introduce a second `next()` or an `it.remove()` and the cleanup leaves the loop in place. [Conversion example](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter_test/src/org/sandbox/jdt/ui/tests/quickfix/IteratorLoopToStreamTest.java#L455-L494) · [Iterator checks](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter_test/src/org/sandbox/jdt/ui/tests/quickfix/StreamCoverageTest.java#L291-L302)
+
+In the other direction, try `IntStream.rangeClosed(Integer.MAX_VALUE - 1, Integer.MAX_VALUE)`. A hand-written `for (int i = start; i <= end; i++)` would wrap around and keep going after the last value. With **Iterator while**, Sandbox traverses the original range with its JDK iterator. The regression runs both versions and compares the values seen by `peek` and `forEachOrdered`. [Range and runtime checks](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter_test/src/org/sandbox/jdt/ui/tests/quickfix/StreamCoverageTest.java#L71-L113)
+
+IntelliJ IDEA, Apache NetBeans and jSparrow also turn iterator-controlled `while` loops into enhanced `for` loops. IDEA converts some `readLine()` loops to streams. In the other direction, its `Stream.generate` example uses a labelled `while (true)` around a counted `for` to enforce `limit(33)`. Sandbox skips stateful stages such as `limit` and parallel streams in that direction. Its distinctive choice is visible on the collection pipeline in Figure 2. For that same input, select **Enhanced for** to step through the elements or **Iterator while** to inspect the iterator itself. [IDEA’s generated loop](https://github.com/JetBrains/intellij-community/blob/69f3bd2fc1129de9078ffd2540ab0cd0ef5b9e6e/java/java-tests/testData/codeInsight/daemonCodeAnalyzer/quickFix/streamToLoop/afterGenerate.java#L12-L24) · [Comparative examples and settings](../qa/eclipse-community-java-modernization.md#which-while-loops-can-each-tool-convert)
 
 The [pipeline test](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter_test/src/org/sandbox/jdt/ui/tests/quickfix/StreamChainToLoopTest.java#L425-L435) requires an actual rewrite, runs the original and converted code, compares results and applies the cleanup again. That second pass must leave the converted source unchanged. It catches a different problem from the overload check — a cleanup that keeps editing its own output.
+
+## Find a method after it has disappeared
+
+Suppose an old bug report mentions `timeoutMillis()`. Searching the current checkout finds a comment saying the method was retired. Which version still had the declaration?
+
+Install **Extra Search**, start its separate Sandbox Git server and open **Window → Show View → Other… → Git Database Index → Git Database Search**. Use **Import Repository…** to send the committed branches and tags of a local repository to that server. Choose **Symbols** and search for `timeoutMillis`. You can start with just the name. [Setup and search modes](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_extra_search/README.md#git-history-and-java-source-search)
+
+We tried this on the 1.3.13 development server with three commits. A introduced the method, B changed only the README and C replaced the method with the comment.
+
+| Question | Result |
+| --- | --- |
+| Which stored Java source declared `timeoutMillis`? | **Symbols** returned the file at A once. The method existed at both A and B in identical Java source. |
+| In which commits was `Clock.java` present at this path? | **Git File History** returned C, B and A, with two distinct file contents. |
+| Which commits added or removed a line mentioning the name? | `git log -GtimeoutMillis` matched A and C. |
+| What changed in the Java declaration between A and C? | The server’s API diff listed `timeoutMillis` among the methods before the change and an empty method list afterwards. |
+
+Sourcegraph can search commit diffs and look up declarations at a specified revision. CodeShovel follows a known Java method through renames and moves. Sandbox lets the developer start with a declaration name across imported history, then use its path to look at the individual snapshots in Eclipse. A rename starts a separate path history. [Sourcegraph query guide](https://sourcegraph.com/docs/code-search/queries) · [CodeShovel](https://github.com/ataraxie/codeshovel) · [Three-commit replay](../qa/eclipse-community-java-modernization.md#replay-a-historical-declaration-search)
 
 ## When the unit of change grows
 
