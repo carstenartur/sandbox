@@ -236,36 +236,36 @@ def validate_comparator(root: Path) -> None:
         tests = [("example.SampleTest", "testOne"), ("example.SampleTest", "testTwo")]
         write_report(baseline, tests)
         write_report(migrated, tests)
-        passing = run([
-            sys.executable,
-            str(comparator),
-            "--baseline",
-            str(baseline),
-            "--migrated",
-            str(migrated),
-            "--mapping",
-            str(mapping),
-            "--output",
-            str(temporary_root / "pass.json"),
-        ])
-        if passing.returncode != 0:
-            fail(f"Comparator rejected an identical inventory:\n{passing.stdout}")
-        (migrated / "TEST-sample.xml").unlink()
+        def check(status: int, renames: dict[str, str] | None = None) -> str:
+            rules = mapping
+            if renames:
+                rules = temporary_root / "mapping.json"
+                rules.write_text(json.dumps({"renames": renames}), encoding="utf-8")
+            output = temporary_root / "comparison.json"
+            result = run([sys.executable, str(comparator), "--baseline", str(baseline),
+                          "--migrated", str(migrated), "--mapping", str(rules), "--output", str(output)])
+            if result.returncode != status:
+                fail(f"Unexpected comparator exit code {result.returncode}: {result.stdout}")
+            return output.with_suffix(".md").read_text(encoding="utf-8")
+
+        check(0)
         write_report(migrated, tests[:1])
-        failing = run([
-            sys.executable,
-            str(comparator),
-            "--baseline",
-            str(baseline),
-            "--migrated",
-            str(migrated),
-            "--mapping",
-            str(mapping),
-            "--output",
-            str(temporary_root / "fail.json"),
-        ])
-        if failing.returncode == 0:
-            fail("Comparator accepted a disappeared test")
+        check(1)
+        write_report(baseline, tests[:1] * 2)
+        check(1)
+        write_report(baseline, tests)
+        write_report(migrated, tests[1:] * 2)
+        check(1, {"example.SampleTest#testOne": "example.SampleTest#testTwo"})
+        write_report(baseline, tests[:1])
+        write_report(migrated, tests[1:])
+        check(0, {"example.SampleTest#testOne": "example.SampleTest#testTwo"})
+        for directory, kind in ((baseline, "A"), (migrated, "B")):
+            (directory / "TEST-sample.xml").write_text(
+                f'<testsuite name="s"><testcase name="m"><error type="{kind}"/></testcase></testsuite>',
+                encoding="utf-8")
+        report = check(1)
+        if "error:A" not in report or "error:B" not in report:
+            fail("Missing exception evidence")
 
 
 def load_json_object(path: Path) -> dict[str, Any]:
