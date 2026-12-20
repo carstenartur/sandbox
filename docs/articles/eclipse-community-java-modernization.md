@@ -159,9 +159,9 @@ With three strings, getting this wrong can still compile. Consider `assertEquals
 
 ### What would another tool change?
 
-Try the three-string assertion above with `code` set to `"EUR"`, then to `"USD"`. A correct migration passes the first case and fails the second with expected value `EUR`, actual value `USD` and message `currency`. A swapped expected and actual value can survive a check of pass/fail alone.
+We gave the same input to Sandbox that OpenRewrite uses in its published ten-call assertion test. The complete Java output matched OpenRewrite's expected file byte for byte. On IntelliJ IDEA's three-string input the two rewrites agree on the argument order. Sandbox uses a static import and IDEA's expected diff qualifies the call with `Assertions`. Apache NetBeans publishes a hint for a different repair. Given a legacy assertion with the actual value first, it puts the expected value back in its slot and keeps the JUnit API in use. [OpenRewrite recipe test][rewrite-assert] · [IntelliJ quick-fix test][idea-assert] · [NetBeans hint test][nb-assert]
 
-The [OpenRewrite recipe test](https://github.com/openrewrite/rewrite-testing-frameworks/blob/fe10610d7e8bef903ed657530988fddba99b7b83/src/test/java/org/openrewrite/java/testing/junit5/AssertToAssertionsTest.java#L276-L302) and [IntelliJ IDEA quick-fix test](https://github.com/JetBrains/intellij-community/blob/69f3bd2fc1129de9078ffd2540ab0cd0ef5b9e6e/plugins/junit/java-tests/test/com/intellij/execution/junit/codeInspection/JavaJUnit5AssertionsConverterInspectionTest.kt#L78-L102) both show a three-string message moving to the end. The [Apache NetBeans hint test](https://github.com/apache/netbeans/blob/539b476674e298ce41a588a5f4a743a5c239fe49/java/java.hints/test/unit/src/org/netbeans/modules/java/hints/testing/TinyTest.java#L157-L175) tackles a related mistake. It swaps actual and expected while keeping the message first in the legacy API. These are published test cases for different operations. They leave the shared fixture question open.
+For a comparison you can repeat in your own IDE, set `code` to `"EUR"`, then to `"USD"`, and include an unrelated three-string method also named `assertEquals`. We applied the Sandbox cleanup to this fixture in Eclipse. EUR passed. USD failed with the message `currency`, expected value `EUR` and actual value `USD`. The unrelated call kept its original arguments. The [fixture and comparison notes](../qa/eclipse-community-java-modernization.md#comparing-the-same-assertion) distinguish this execution from the vendors' published expectations.
 
 ### One checkbox, four files
 
@@ -201,30 +201,36 @@ All six method names matched. This was one batch on a fork. The numbers are sepa
 
 **Choose the review boundary by following dependencies.** Three files worked here. The same limit would split the four-file fixture in Figure 5 if enforced blindly. When consumers must move separately, consider keeping the old rule alongside a Jupiter adapter until the last consumer moves. Check compiler diagnostics, compare the test inventories and repeat the cleanup to look for further edits. The large rehearsal leaves that last question open.
 
+### Which part is worth automating?
+
+JDT UI has a runner that answers a project-specific question. When a subclass exercises refactorings for a new Java language level, should it also rerun the tests declared in its parent? At the pilot revision we verified 37 refactoring test classes that use both `@IgnoreInheritedTests` and `CustomBaseRunner`. Examples include `InlineTempTests1d8` and `ExtractTempTests13`. The runner checks where each method was declared. Removing it changes what the test launcher discovers. [Runner and filter][jdt-runner] · [Two real subclasses and the replay](../qa/eclipse-community-java-modernization.md#replay-the-inherited-test-policy)
+
+We tried a parent test and two subclasses. The legacy runner discovered three tests. Moving the annotations to Jupiter produced four passes: the marked child had picked up its parent's method. Applying the discovery filter from the released Sandbox migration-support JAR restored the original three names, with zero skips. That extra green test is easy to miss in a large suite.
+
+There are two different costs here. Moving the message in an assertion pays off across unrelated projects. A fixture that owns an Eclipse workspace can often be ported once where it lives. JDT's own maintainers did this for `JUnitProjectTestSetup`, moving project creation and deletion into Jupiter callbacks and updating its consumers. For a runner shared by many classes in one repository, port the policy once or use the existing adapter, keep Vintage available for the remaining classes and migrate one test family at a time. A second project with the same discovery or lifecycle contract would make a stronger case for adding an automatic rewrite to Sandbox. [JDT UI PR #2138](https://github.com/eclipse-jdt/eclipse.jdt.ui/pull/2138) · [Sandbox migration-support setup][junit-bridge]
+
 ## Turn a review comment into a project rule
 
-Suppose the same comment keeps coming up in code review: "Use `StandardCharsets.UTF_8` instead of spelling out the charset name." You want to replace `text.getBytes("UTF-8")`, but certainly not `text.getBytes("ISO-8859-1")`.
-
-Make the first edit in a saved Java file and leave it unsaved. Choose **Sandbox TriggerPattern → Generalize this change…**. In **Choose variables to generalize…**, select `text` and leave the string literal alone. Here the placeholder is called `$s`. You can also enter the draft directly in the **Sandbox Hint File** wizard, without an AI provider:
+A reviewer asks for `StandardCharsets.UTF_8` wherever a Java string is encoded as UTF-8. In `Export.java`, change `text.getBytes("UTF-8")` to `text.getBytes(java.nio.charset.StandardCharsets.UTF_8)` and leave the edit unsaved. Choose **Sandbox TriggerPattern → Generalize this change…**. The wizard shows the changed return statement. Narrow both fields to the call, select `text` in **Choose variables to generalize…**, then add a guard for the receiver type. The resulting rule fits in a file:
 
 ```text
 <!binding-policy: required>
 
-$s.getBytes("UTF-8")
-:: sourceVersionGE(7)
-=> $s.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+$text.getBytes("UTF-8")
+:: $text instanceof java.lang.String && sourceVersionGE(7)
+=> $text.getBytes(java.nio.charset.StandardCharsets.UTF_8)
 ;;
 ```
 
-![The Sandbox Hint File wizard shows the getBytes pattern, Java 7 guard, replacement and a warning that behavior and project use have not been verified.][wizard]
+The same placeholder carries the receiver into the replacement. The literal keeps the rule specific to UTF-8. The type guard excludes a device API that happens to call its own method `getBytes`. The source-level guard checks that `StandardCharsets` is available.
 
-*Figure 6. The wizard has checked the rule's syntax. It hasn't run the rule on a project. [Full-size wizard][wizard]*
+![The Sandbox Hint File wizard validates a getBytes draft and offers to try it on a Java project.][wizard]
 
-`$s` stands for the receiver on both sides. The guard checks the project's source level because `StandardCharsets` arrived in Java 7. It doesn't tell you who owns `getBytes`. Choose **Try on my code…**, select a Java project and check that the method belongs to `java.lang.String`. The trial doesn't install the rule.
+*Figure 6. The wizard shows the first draft with the Java 7 guard. Add the receiver guard above before choosing **Try on my code…**. [Full-size wizard][wizard]*
 
-Open **Preview** and look beyond the changed line. The `Charset` overload doesn't declare `UnsupportedEncodingException`. If the old call was the only reason for a `catch` block, that block may now be unreachable.
+On a three-file Eclipse project, the preview contained two edits: `Export.java` and `Label.java`. Both acquired the import and lost their redundant `throws UnsupportedEncodingException`. In `Other.java` the Latin-1 call and the device method stayed intact, even though the device also offered a `Charset` overload. We compiled and ran the original and the applied sources. For `é`, both UTF-8 paths produced `C3 A9`, Latin-1 produced `E9`, and the device still returned `2A`. A second preview was empty. Undo restored all three sources. The replay used Eclipse's rule-authoring and project-refactoring APIs. [Reproduce the project trial](../qa/eclipse-community-java-modernization.md#triggerpattern-replay)
 
-Give the rule a counterexample before sharing it. For the character `é` (U+00E9), the UTF-8 call should still produce the bytes `C3 A9`; the Latin-1 call must stay untouched and produce `E9`. A rule that replaces both calls can compile and still corrupt a file. Once satisfied, finish the wizard and commit the [`.sandbox-hint` file](https://github.com/carstenartur/sandbox/blob/v1.3.12/docs/triggerpattern-change-to-rule.md) with the project so the next contributor can review the same rule.
+Once reviewed, save the [`.sandbox-hint` file](https://github.com/carstenartur/sandbox/blob/v1.3.12/docs/triggerpattern-change-to-rule.md) in the project. Removing a checked exception can also affect callers in files where the rule never matched.
 
 ### When a rule breaks another file
 
@@ -247,16 +253,32 @@ For team review, the [GitHub Actions workflow](https://github.com/carstenartur/s
 
 ## When fewer operations change the answer
 
-For one more example, give [Regelsuche](https://github.com/carstenartur/Regelsuche) three stable Java `int` inputs. In a separate Java 25 experiment, the [pinned optimizer SDK](https://github.com/carstenartur/sandbox/tree/e6ffe16fa879b42fb99bc18d201b994c3d4dc7f2/sandbox_math_cleanup/lib) proposed this change under `PRESERVE_JAVA` and verified the candidate again.
+Suppose a file format splits a 64-bit record number into two 32-bit words. Its writer returns the number it stored. Can the mathematics cleanup simplify the return expression even though the method also writes to an array?
 
 ```diff
-- return x * y + x * z;
-+ return x * (y + z);
+ long high = 17;
+ try {
+     high = value >>> 32;
+     words[0] = (int) high;
+     long low = value & 0xffff_ffffL;
+     words[1] = (int) low;
+-    return (high << 32) + low;
++    return value;
+ } catch (RuntimeException e) {
+     return high;
+ }
 ```
 
-Java integer overflow wraps modulo 2³², where multiplication still distributes over addition. Both forms agreed on all 343 triples drawn from seven boundary and small values. Now use `double x = Double.MAX_VALUE, y = 2, z = -2;`. The original adds opposite infinities and produces `NaN`. The replacement multiplies by zero and produces `0.0`.
+The unsigned shift extracts the upper word. The mask keeps the lower word nonnegative as a `long`, even when storing it in an `int` gives a negative value. Shifting the upper word back puts the two pieces in disjoint bit positions. Their sum recovers all 64 original bits. The two array stores still matter.
 
-Even for integers, replacing both occurrences of `x` with `next()` changes the question. Factoring would discard a call. The [Sandbox adapter](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_math_cleanup/README.md) has to account for Java evaluation. In a [release regression](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/JavaTaskOptimizationTest.java), it simplifies a value reconstructed from two halves of a `long` back to the original value while retaining both array writes. With a one-element array, the first write must still be visible when the second throws.
+| With `value = 0x0000_0002_8000_0001L` | Return value | Array contents |
+| --- | ---: | --- |
+| Two slots | 10,737,418,241 | `[2, -2147483647]` |
+| One slot | 2 | `[2]` |
+
+In the second row the first store succeeds, the second throws, and the handler returns the upper word. An unconditional `return value` at the start would get both the result and the caller's array wrong. In Eclipse, the Sandbox adapter and Regelsuche 0.5.5 under `PRESERVE_JAVA` changed just the return expression. We compiled the generated source and compared returns and array contents in 30 cases, including negative values and missing or short arrays. The cleanup reported four arithmetic operations before and two after. Wall-clock performance was outside the experiment. [Release regression](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/JavaTaskOptimizationTest.java) · [Profile and reproduction](../qa/eclipse-community-java-modernization.md#reproduce-the-arithmetic-and-encoding-checks)
+
+The numeric type matters too. Regelsuche factored `x*y + x*z` into `x*(y+z)` for three stable Java `int` values. Integer arithmetic wraps modulo 2³², where distributivity still holds. Try `double x = Double.MAX_VALUE, y = 2, z = -2`: the first expression adds opposite infinities and yields `NaN`. The second multiplies by zero and yields `0.0`. Replacing the two reads of `x` with calls to `next()` would also change how often Java evaluates the operand.
 
 ## A review exercise for your next change
 
@@ -268,3 +290,8 @@ Take one proposed cleanup and change a single line of its input. Add an indexed 
 [strings]: https://raw.githubusercontent.com/carstenartur/sandbox/v1.3.12/sandbox_junit_cleanup_help/images/junit-strings-pinned.png
 [fixture]: https://raw.githubusercontent.com/carstenartur/sandbox/v1.3.12/sandbox_junit_cleanup_help/images/junit-workspace-setup-pinned.png
 [wizard]: https://raw.githubusercontent.com/carstenartur/sandbox/v1.3.12/sandbox_triggerpattern_help/images/new-hint-rule-wizard.png
+[rewrite-assert]: https://github.com/openrewrite/rewrite-testing-frameworks/blob/fe10610d7e8bef903ed657530988fddba99b7b83/src/test/java/org/openrewrite/java/testing/junit5/AssertToAssertionsTest.java#L265-L311
+[idea-assert]: https://github.com/JetBrains/intellij-community/blob/69f3bd2fc1129de9078ffd2540ab0cd0ef5b9e6e/plugins/junit/java-tests/test/com/intellij/execution/junit/codeInspection/JavaJUnit5AssertionsConverterInspectionTest.kt#L78-L102
+[nb-assert]: https://github.com/apache/netbeans/blob/539b476674e298ce41a588a5f4a743a5c239fe49/java/java.hints/test/unit/src/org/netbeans/modules/java/hints/testing/TinyTest.java#L157-L175
+[jdt-runner]: https://github.com/eclipse-jdt/eclipse.jdt.ui/blob/d28b6598b8effd1fe0f7119191b5c26112dc1da2/org.eclipse.jdt.ui.tests.refactoring/test%20cases/org/eclipse/jdt/ui/tests/InheritedTestsFilter.java
+[junit-bridge]: https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox-junit-migration-support/README.md

@@ -201,20 +201,67 @@ Other tools answer related historical questions. [EGit](https://help.eclipse.org
 
 Compare [the fork commit](https://github.com/carstenartur/eclipse.jdt.ui/commit/dd4b6b3252dbb964a762cca4b45452304a50120a) with parent `d28b6598b8effd1fe0f7119191b5c26112dc1da2`. Replacing only the Test and static Assert imports reproduced the three candidate sources exactly in the order shown in the article (2, 5 and 8 cumulative lines). Repeating those substitutions made no further change. This checks the diff only. The [native run](https://github.com/carstenartur/eclipse.jdt.ui/actions/runs/49615756003) tested the combined batch. The three archived Surefire XML files per phase yielded the same six (class, method, outcome) occurrences, all passing. There was no new upstream submission or new Tycho run.
 
+### Replay the inherited-test policy
+
+| Change | Files | Scope of the evidence |
+| --- | ---: | --- |
+| [Upstream JDT UI #1669](https://github.com/eclipse-jdt/eclipse.jdt.ui/pull/1669), merged September 2024 | 43 (+206/−176 lines) | Platform suites made it possible to run a mix of JUnit 4 and 5 tests. A suite edit can affect many discovered methods. |
+| [Upstream JDT UI #2138](https://github.com/eclipse-jdt/eclipse.jdt.ui/pull/2138), merged April 2025 | 30 (+278/−269 lines) | JDT ported `JUnitProjectTestSetup` to Jupiter callbacks. Three consumers in the diff replaced `@Rule` with `@RegisterExtension`. |
+| [Released-CLI fork pilot](https://github.com/carstenartur/eclipse.jdt.ui/commit/dd4b6b3252dbb964a762cca4b45452304a50120a), December 2026 | 3 (+8/−8 lines) | Six existing methods moved to Jupiter and passed on both revisions. One reviewed batch. |
+
+The first two rows are independent upstream work. GitHub's file and line counts measure the size of the reviews. Only the third row has a before/after method inventory from this pilot.
+
+At `d28b6598b8effd1fe0f7119191b5c26112dc1da2` we checked 37 refactoring test sources found by searching for `@IgnoreInheritedTests`. All 37 explicitly paired that annotation with `@RunWith(CustomBaseRunner.class)`. To inspect them, run `git grep -l -E '^[[:space:]]*@IgnoreInheritedTests' d28b6598 -- 'org.eclipse.jdt.ui.tests.refactoring/test cases'` in a JDT UI checkout. This counts explicit uses only. The marker itself is inherited. [InlineTempTests1d8](https://github.com/eclipse-jdt/eclipse.jdt.ui/blob/d28b6598b8effd1fe0f7119191b5c26112dc1da2/org.eclipse.jdt.ui.tests.refactoring/test%20cases/org/eclipse/jdt/ui/tests/refactoring/InlineTempTests1d8.java) · [ExtractTempTests13](https://github.com/eclipse-jdt/eclipse.jdt.ui/blob/d28b6598b8effd1fe0f7119191b5c26112dc1da2/org.eclipse.jdt.ui.tests.refactoring/test%20cases/org/eclipse/jdt/ui/tests/refactoring/ExtractTempTests13.java) · [Runner](https://github.com/eclipse-jdt/eclipse.jdt.ui/blob/d28b6598b8effd1fe0f7119191b5c26112dc1da2/org.eclipse.jdt.ui.tests.refactoring/test%20cases/org/eclipse/jdt/ui/tests/CustomBaseRunner.java)
+
+For the discovery replay, give `Base` a public method `inheritedCase()`. Give `Leaf extends Base` a test named `own()` and `Sibling extends Base` a test named `sibling()`. Only `Leaf` opts into the filter. Select **Leaf and Sibling** on the Platform launcher. Record the concrete class, method and outcome from each finished test. All bodies were empty to isolate discovery.
+
+| Runtime and configuration | Leaf ran | Sibling ran | Passed / skipped |
+| --- | --- | --- | ---: |
+| JUnit 4.13.2 + Vintage, with JDT's original runner, marker and filter | own | inheritedCase, sibling | 3 / 0 |
+| Change all three annotations to Jupiter `@Test` and drop the JDT runner and marker | inheritedCase, own | inheritedCase, sibling | 4 / 0 |
+| Jupiter plus Sandbox's `@org.sandbox.junit.jupiter.IgnoreInheritedTests` on Leaf and the released support JAR | own | inheritedCase, sibling | 3 / 0 |
+
+All three runs used Java 25.0.5, Platform 1.14.4 and the 5.14.4 Jupiter/Vintage engines. The third loaded the Platform service from the actual [1.3.12 support bundle](https://github.com/carstenartur/sandbox/blob/gh-pages/releases/1.3.12/plugins/org.sandbox.junit.migration.support_1.3.12.zRelease.jar). In PDE, check service registration in the target before moving a family. A project-specific port must also preserve the lifecycle. For example, JDT's `ProjectTestSetup` allows nesting, tracks the project it created and restores the previous auto-build setting during teardown. Those effects deserve their own before/after test. [Support-library and PDE setup](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox-junit-migration-support/README.md) · [JDT workspace fixture](https://github.com/eclipse-jdt/eclipse.jdt.ui/blob/d28b6598b8effd1fe0f7119191b5c26112dc1da2/org.eclipse.jdt.ui.tests/ui/org/eclipse/jdt/ui/tests/core/rules/ProjectTestSetup.java)
+
 ### Comparing the same assertion
 
-Use `org.junit.Assert.assertEquals("currency", "EUR", code)` with a String variable. Check that Jupiter receives `("EUR", code, "currency")`. Check the expected and actual failure fields with USD. Repeat with an unrelated user-defined method of the same name and require no edit. For a separate fixture trial include both consumers, the shared rule and the manifest from Figure 5.
+Paste this compilation unit into a project with JUnit 4.13.2 and Jupiter 5.14.4. The test is already discoverable by Jupiter. This isolates the assertion migration. Put the file back to its original state before each tool run.
 
-| Source inspected | What its own test checks |
-| --- | --- |
-| [Sandbox](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_junit_cleanup_test/src/org/eclipse/jdt/ui/tests/quickfix/Java8/MigrationAssertionsTest.java#L57-L92) | Message moves after two numbers |
-| [OpenRewrite](https://github.com/openrewrite/rewrite-testing-frameworks/blob/fe10610d7e8bef903ed657530988fddba99b7b83/src/test/java/org/openrewrite/java/testing/junit5/AssertToAssertionsTest.java#L276-L302) | Three strings, message moves last |
-| [IntelliJ IDEA](https://github.com/JetBrains/intellij-community/blob/69f3bd2fc1129de9078ffd2540ab0cd0ef5b9e6e/plugins/junit/java-tests/test/com/intellij/execution/junit/codeInspection/JavaJUnit5AssertionsConverterInspectionTest.kt#L78-L102) | Three strings, Jupiter test annotation already present |
-| [Apache NetBeans](https://github.com/apache/netbeans/blob/539b476674e298ce41a588a5f4a743a5c239fe49/java/java.hints/test/unit/src/org/netbeans/modules/java/hints/testing/TinyTest.java#L157-L175) | A different hint swaps expected and actual in junit.framework.Assert |
+```java
+package example;
+public class Currency {
+    @org.junit.jupiter.api.Test
+    public void verifiesCurrency() {
+        String code = System.getProperty("article.currency", "EUR");
+        org.junit.Assert.assertEquals("currency", "EUR", code);
+        Local.assertEquals("currency", "EUR", code);
+    }
+    static class Local {
+        static void assertEquals(String label, String expected, String actual) {}
+    }
+}
+```
 
-These observations come from versioned source. The four products were not run side by side. No absence of functionality, performance comparison or ranking follows.
+With the default property the test must pass. Run again with `-Darticle.currency=USD`: inspect the failure's expected value (`EUR`), actual value (`USD`) and message prefix (`currency`). Require the call to `Local` to remain identical. In Eclipse we ran the Sandbox JUnit cleanup with only the master switch and **Assert** enabled. Preview and Apply agreed, a second pass had no changes, and Undo restored the input. We compiled the input and applied source using `javac --release 17 -Xlint:all -Werror` on Java 25 and checked the failure fields from both assertion APIs.
+
+| Product | Repeat or inspect | Evidence obtained |
+| --- | --- | --- |
+| Sandbox | Run the three-string project above | Jupiter received `("EUR", code, "currency")`. The two property settings and the unrelated call met all expectations. |
+| OpenRewrite | Run [AssertToAssertions](https://docs.openrewrite.org/recipes/java/testing/junit5/asserttoassertions) with both JUnit versions available | We also fed the complete Java input of its published ten-call regression to Sandbox. The result matched the complete expected file byte for byte after extracting the Java text blocks. [Regression](https://github.com/openrewrite/rewrite-testing-frameworks/blob/fe10610d7e8bef903ed657530988fddba99b7b83/src/test/java/org/openrewrite/java/testing/junit5/AssertToAssertionsTest.java#L265-L311) |
+| IntelliJ IDEA | Apply [JUnit 5 obsolete assertions](https://www.jetbrains.com/help/inspectopedia/JUnit5AssertionsConverter.html) to the JUnit call | We ran the Java input of IDEA's test through Sandbox with the caret marker removed. Both outputs use the same arguments. IDEA's expected file uses a qualified call and retains the JUnit 4 wildcard import. Sandbox rewrites the static wildcard import to Jupiter. [Quick-fix test](https://github.com/JetBrains/intellij-community/blob/69f3bd2fc1129de9078ffd2540ab0cd0ef5b9e6e/plugins/junit/java-tests/test/com/intellij/execution/junit/codeInspection/JavaJUnit5AssertionsConverterInspectionTest.kt#L78-L102) |
+| Apache NetBeans | Inspect the action offered on the same input and record its target API | The published hint we found fixes swapped arguments in legacy `junit.framework.Assert`. Its regression keeps the failure message first. It supplies no result for the currency migration. [Hint test](https://github.com/apache/netbeans/blob/539b476674e298ce41a588a5f4a743a5c239fe49/java/java.hints/test/unit/src/org/netbeans/modules/java/hints/testing/TinyTest.java#L157-L175) |
+
+The independent native executions used the Sandbox bundles from the [Linux installation built for this article](https://github.com/carstenartur/sandbox/actions/runs/50588810903), Eclipse 4.42, Temurin 25.0.5. The OpenRewrite and IntelliJ columns compare their versioned expected outputs with newly produced Sandbox outputs on the same source. The three competitor products were not launched together. The separate [loop comparison](#which-while-loops-can-each-tool-convert) covers iterator use, reader loops and output forms.
 
 ### TriggerPattern replay
+
+The [two-file encoding regression](../../sandbox_triggerpattern_test/src/org/sandbox/jdt/internal/ui/wizard/EncodingRuleProjectTest.java) contains the project sources and calls used to take the expression from an edited return statement through variable selection, preview, Apply, an empty second preview and Undo. Run its plug-in test in a prepared Sandbox checkout with Java 25. The ordinary full-reactor Maven verification also includes it.
+
+```sh
+xvfb-run -a ./mvnw -pl sandbox_triggerpattern_test -Dtest=EncodingRuleProjectTest test
+```
+
+We also replayed those production APIs in the Linux Eclipse installation above, using a Java 17 project and the three files named in the article. The project trial scanned all three. `Export.encode(text)` and `Label.encode(label)` each changed to the `Charset` overload and shed their obsolete throws clause. The Latin-1 call and the custom device call shared the untouched third file. The device accepted both a `String` and a `Charset`, returning 42 and 99 respectively, so an incorrectly widened rule could still compile. We compiled both source trees with `--release 17 -Xlint:all -Werror` and ran all four methods. The UTF-8 results were both `C3 A9`, Latin-1 was `E9` and the device returned `2A` in both runs. The second preview had zero edits and Undo restored the source of every unit. Figure 6 is the separately captured wizard screen.
 
 [ProjectRuleRefactoringTest](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_triggerpattern_test/src/org/sandbox/jdt/internal/ui/wizard/ProjectRuleRefactoringTest.java#L154-L192) supplies the two compilation units and the following complete paired rule. Run only the first rule for the rejection case, then use both on the same initial sources.
 
@@ -232,15 +279,28 @@ The previous Maven run covers the refactoring API. A separate Temurin 25.0.5 com
 
 ### Reproduce the arithmetic and encoding checks
 
-Use Temurin 25.0.5 and the [standalone JAR](https://github.com/carstenartur/sandbox/blob/e6ffe16fa879b42fb99bc18d201b994c3d4dc7f2/sandbox_math_cleanup/lib/regelsuche-optimization-sdk.jar) with SHA-256 `d5b078bbd4780278bb443be3610bcdad058c993a5b3b36ebf5902cb85d082b7a`. This is a separate SDK snapshot (`0.5.3-issue1657-5ae21899f77c`). It does not identify the SDK in Sandbox 1.3.12. Save the two blocks as `Probe.java` and `Check.java` beside the JAR.
+For the 64-bit example, put the method body from the article in `public static long store(int[] words, long value)`. In the same Eclipse installation, run the mathematics cleanup with the options below. The native `MathematicalCleanUpCore` preview reported `VERIFIED_SOURCE_TASK`. It changed only the return expression, reported arithmetic operations 4 → 2 and left the cost of the stores outside that count. The applied source matched the preview. A second pass left the file unchanged and Undo restored the original.
+
+```properties
+cleanup.mathematics=true
+cleanup.mathematics.numericKinds=INT,LONG
+cleanup.mathematics.safetyProfile=PRESERVE_JAVA
+cleanup.mathematics.workBudget=1000000
+cleanup.mathematics.maxStates=20000
+```
+
+Compile and run the original and the generated method with the same inputs. We tested the cross product of `0`, `-1`, `Long.MIN_VALUE`, `Long.MAX_VALUE`, `0x1234_5678_abcd_ef01L` and `0x0000_0002_8000_0001L` with a null array and arrays of lengths 0, 1, 2 and 3. All 30 cases agreed with the expected return value and the entire expected array in each version. With fewer than two slots the catch returns `value >>> 32`; a one-slot array keeps its first write. With at least two slots the method returns `value`, and later slots keep their initial contents. The [release regression](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/JavaTaskOptimizationTest.java) additionally exercises aliased arrays, reassignment, authored comments and Undo. [Java shift semantics](https://docs.oracle.com/javase/specs/jls/se25/html/jls-15.html#jls-15.19)
+
+For the independent factoring check, the seven embedded Regelsuche JARs matched the [Sandbox 1.3.12 runtime receipt](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_math_cleanup/lib/qualification.json). Its SDK is `io.github.carstenartur:regelsuche-optimization-sdk:0.5.5`, SHA-256 `5055f8b42a6e413babae1ab0f53b1ebab4d14470eba700321a2e9ee0f000df66`. Save the following two blocks as `Probe.java` and `Check.java`. Starting from the [released mathematics plug-in](https://github.com/carstenartur/sandbox/tree/gh-pages/releases/1.3.12/plugins), run:
 
 ```sh
-javac -Xlint:all -Werror -cp regelsuche-optimization-sdk.jar Probe.java Check.java
-java -cp .:regelsuche-optimization-sdk.jar Probe
+unzip -j /path/to/eclipse/plugins/sandbox_math_cleanup_1.3.12.jar 'lib/*.jar' -d math-lib
+javac -Xlint:all -Werror -cp 'math-lib/*' Probe.java Check.java
+java -cp '.:math-lib/*' Probe
 java Check
 ```
 
-The optimizer returned `j_int_multiply(x, j_int_add(y, z))` and re-verification returned `Verified`. The Java cross-check completed all 343 triples and the byte checks and printed `NaN vs 0.0`. These checks do not measure speed.
+The released SDK proposed `j_int_multiply(x, j_int_add(y, z))` under `PRESERVE_JAVA` and returned `Verified` when asked to reverify the candidate. The Java cross-check covered 343 triples and printed `NaN vs 0.0` for the floating-point counterexample. These are semantic checks. No elapsed-time measurement was taken.
 
 ```java
 import java.util.*;
@@ -294,5 +354,5 @@ class Check {
 ## Before submission
 
 1. On a fresh Java 25 / Eclipse 2026-12 installation, confirm p2 access and repeat the one-test exercise. Record the discovered method before and after, and verify Undo. Live p2 access was not confirmed from the review environment.
-2. Replay the unsaved `String.getBytes` edit on a Java project. Check the resolved receiver, imports and exception handling. For `"\u00e9"`, expect UTF-8 `C3 A9` and unchanged ISO-8859-1 `E9`. Cancel must preserve the source; after Apply a second pass should offer no repeat edit. The byte values were checked independently, not by running this exact wizard trial.
+2. On the fresh installation, check the **Generalize this change…** editor gesture and **Choose variables to generalize…** against the three-file example. The authoring and refactoring APIs, compiled outputs, second pass and Undo were exercised separately from Figure 6.
 3. Obtain author approval and agree on AI disclosure. Check the images and full-size links in the final Pages layout before submitting to Eclipse Community News or the newsletter.
