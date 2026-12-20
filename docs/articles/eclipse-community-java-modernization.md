@@ -2,9 +2,9 @@
 
 A reviewer asks, “Could this variable be a `Collection`?” Changing the declaration takes seconds. Answering the question can take a trip through an entire method. Somewhere below the fold there might be a single `get(0)`.
 
-[Sandbox](https://github.com/carstenartur/sandbox) is an independent, experimental EPL-2.0 project built on Eclipse JDT. Two of its cleanups put the compiler’s knowledge to work on everyday review questions. How much of a class does this code use? And can I turn a stream back into a loop without changing which methods it calls?
+[Sandbox](https://github.com/carstenartur/sandbox) is an independent, experimental EPL-2.0 project built on Eclipse JDT. Three of its cleanups put the compiler’s knowledge to work on everyday review questions. How much of a class does this code use? Can I turn a stream back into a loop without changing which methods it calls? And what would it take to see a state name in the debugger where I see an integer today?
 
-[Sandbox 1.3.12](https://github.com/carstenartur/sandbox/releases/tag/v1.3.12) targets Eclipse 2026-12 with Java 25. In a development installation, use **Help → Install New Software…** with `https://carstenartur.github.io/sandbox/releases/1.3.12/`. For the opening examples select Use General Type, JavaHelper View and Functional Converter. The other exercises use the JUnit cleanup and TriggerPattern.
+[Sandbox 1.3.12](https://github.com/carstenartur/sandbox/releases/tag/v1.3.12) targets Eclipse 2026-12 with Java 25. In a development installation, use **Help → Install New Software…** with `https://carstenartur.github.io/sandbox/releases/1.3.12/`. For the opening examples select Use General Type, JavaHelper View, Functional Converter and Int to Enum. The other exercises use the JUnit cleanup and TriggerPattern.
 
 ## How far up the hierarchy can we go?
 
@@ -101,6 +101,20 @@ IntelliJ IDEA, Apache NetBeans and jSparrow also turn iterator-controlled `while
 
 The [pipeline test](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter_test/src/org/sandbox/jdt/ui/tests/quickfix/StreamChainToLoopTest.java#L425-L435) requires an actual rewrite, runs the original and converted code, compares results and applies the cleanup again. That second pass must leave the converted source unchanged. It catches a different problem from the overload check — a cleanup that keeps editing its own output.
 
+## Give an integer state a name in the debugger
+
+When the debugger shows `9` for `IJavaElement.getElementType()`, JDT Core is telling you that the element is a method. Eclipse 2.1 already assigned `9` to `IJavaElement.METHOD` in 2003, before Java gained enums in 5.0. The interface grew from 13 element kinds to 17 by Eclipse 4.42. All 13 original numbers still mean the same thing. [JDT Core then](https://github.com/eclipse-jdt/eclipse.jdt.core/blob/63b3ac3c27336eb4db89f37ff9b2e409a2c25c5c/org.eclipse.jdt.core/model/org/eclipse/jdt/core/IJavaElement.java#L37-L111) · [JDT Core now](https://github.com/eclipse-jdt/eclipse.jdt.core/blob/dd2c87485ce2f01b4fc88167f1db701dd6540b35/org.eclipse.jdt.core/model/org/eclipse/jdt/core/IJavaElement.java#L40-L145) · [Java enum types](https://docs.oracle.com/javase/8/docs/technotes/guides/language/enums.html)
+
+JDT UI shows why those numbers can outlive an implementation. The Type Hierarchy view saves `0` for supertypes, `1` for subtypes and `2` for the classic hierarchy. The current API declares the classic mode first. If you wrote `enum Mode { CLASSIC, SUPERTYPES, SUBTYPES }` and restored a saved `2` with `Mode.values()[2]`, the user would reopen the view in subtype mode. [Mode values](https://github.com/eclipse-jdt/eclipse.jdt.ui/blob/8494eae205031a837f182340942b7bdf1367ec51/org.eclipse.jdt.ui/ui/org/eclipse/jdt/ui/ITypeHierarchyViewPart.java#L61-L77) · [Saved workbench state](https://github.com/eclipse-jdt/eclipse.jdt.ui/blob/8494eae205031a837f182340942b7bdf1367ec51/org.eclipse.jdt.ui/ui/org/eclipse/jdt/internal/ui/typehierarchy/TypeHierarchyViewPart.java#L1610-L1615)
+
+A private state is easier to change. Enable **Convert state constants to enum** on the **Int to Enum (Sandbox)** cleanup tab. Sandbox checks for distinct integral or string constants, follows uses of the state parameter and requires every caller to supply a known constant. In one regression, `process(STATUS_REJECTED)` becomes `process(Status.REJECTED)` and the parameter changes from `int` to `Status`. At the same breakpoint on Java 25, the two calls carried `0` and `2` before the change, then enum values named `PENDING` and `REJECTED` afterwards. Both runs printed the same messages. [Source and debugger replay](../qa/eclipse-community-java-modernization.md#constant-to-enum-in-jdt-and-in-the-debugger)
+
+![Eclipse Clean Up lists StateOwner.java and StateCaller.java under one checkbox. The comparison replaces two integer constants with enum Status and changes the parameter type.][enum-preview]
+
+*Figure 3. This two-state example changes the parameter in StateOwner.java and its caller in StateCaller.java. The patched JDT UI shows both files under one checkbox. In stock Eclipse, enable project-wide analysis and select the whole Java project to include the callers. [Full-size preview][enum-preview]*
+
+A private lookup table can still use `labels[state.ordinal()]` when the original integer values match the enum positions and the table is confined to local reads. An existing public API needs a different guarantee. For eligible public final classes, a separate opt-in adds a typed entry point such as `processValue(Status)` that calls the existing `process(int)`. Its enum exposes the original number through `legacyValue()`. An already compiled client can keep calling the same method. [Lookup-table regression](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_int_to_enum_test/src/org/eclipse/jdt/ui/tests/quickfix/Java22/ConstantToEnumTypeTest.java#L140-L175) · [Old-client test](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_int_to_enum_test/src/org/eclipse/jdt/ui/tests/quickfix/Java22/PublicEnumAdapterTest.java#L146-L189)
+
 ## Find a method after it has disappeared
 
 Suppose an old bug report mentions `timeoutMillis()`. Searching the current checkout finds a comment saying the method was retired. Which version still had the declaration?
@@ -132,7 +146,7 @@ The rehearsal used a [fixed revision of Eclipse JDT UI](https://github.com/eclip
 
 ![Eclipse Clean Up compares StringsTest.java side by side. Only the imports of assertEquals and Test are highlighted.][strings]
 
-*Figure 3. The two-argument assertions need no edits. The same test method passed before and after migration. [Full-size preview][strings]*
+*Figure 4. The two-argument assertions need no edits. The same test method passed before and after migration. [Full-size preview][strings]*
 
 Now add a failure message. JUnit 4 takes it first and Jupiter takes it last. Here is the change from a [Sandbox regression test](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_junit_cleanup_test/src/org/eclipse/jdt/ui/tests/quickfix/Java8/MigrationAssertionsTest.java#L57-L92):
 
@@ -157,7 +171,7 @@ The migration changes the fixture from an `ExternalResource` to a Jupiter extens
 
 ![The selected JUnitWorkspaceTestSetup change lists the fixture, two consumers and the manifest. The diff shows @Rule becoming @RegisterExtension.][fixture]
 
-*Figure 4. Why does the wizard say five files? The unchecked superclass is a separate proposal. The checked change applies all four listed files together. [Full-size preview][fixture]*
+*Figure 5. Why does the wizard say five files? The unchecked superclass is a separate proposal. The checked change applies all four listed files together. [Full-size preview][fixture]*
 
 This grouping uses an [experimental patched JDT UI](https://github.com/carstenartur/sandbox/blob/v1.3.12/docs/patched-jdt-ui-delivery.md), **not** the standard Eclipse installation. The workbench test applied the four files, checked the compiler diagnostics and used **Undo** to restore the original bytes. On stock Eclipse, don't assume the preview prevents you from deselecting a required edit.
 
@@ -185,7 +199,7 @@ With **Test** and **Assert** enabled, **Best effort** off and `--batch-max-files
 
 All six method names matched. This was one batch on a fork. The numbers are separate from the earlier rehearsal.
 
-**Choose the review boundary by following dependencies.** Three files worked here. The same limit would split the four-file fixture in Figure 4 if enforced blindly. When consumers must move separately, consider keeping the old rule alongside a Jupiter adapter until the last consumer moves. Check compiler diagnostics, compare the test inventories and repeat the cleanup to look for further edits. The large rehearsal leaves that last question open.
+**Choose the review boundary by following dependencies.** Three files worked here. The same limit would split the four-file fixture in Figure 5 if enforced blindly. When consumers must move separately, consider keeping the old rule alongside a Jupiter adapter until the last consumer moves. Check compiler diagnostics, compare the test inventories and repeat the cleanup to look for further edits. The large rehearsal leaves that last question open.
 
 ## Turn a review comment into a project rule
 
@@ -204,7 +218,7 @@ $s.getBytes("UTF-8")
 
 ![The Sandbox Hint File wizard shows the getBytes pattern, Java 7 guard, replacement and a warning that behavior and project use have not been verified.][wizard]
 
-*Figure 5. The wizard has checked the rule's syntax. It hasn't run the rule on a project. [Full-size wizard][wizard]*
+*Figure 6. The wizard has checked the rule's syntax. It hasn't run the rule on a project. [Full-size wizard][wizard]*
 
 `$s` stands for the receiver on both sides. The guard checks the project's source level because `StandardCharsets` arrived in Java 7. It doesn't tell you who owns `getBytes`. Choose **Try on my code…**, select a Java project and check that the method belongs to `java.lang.String`. The trial doesn't install the rule.
 
@@ -229,7 +243,7 @@ The first trial rejects the change and leaves both files intact. The second incl
 2. Under **Java → Code Style → Clean Up**, edit a profile. On **JUnit Migration (Sandbox)**, enable migration, **Test** and **Assert**. Leave **Best effort** off.
 3. Select the file, choose **Source → Clean Up…** and inspect the preview. Apply it, rerun the test and look for the same method and result in the JUnit view. Then try **Undo**.
 
-For team review, the [GitHub Actions workflow](https://github.com/carstenartur/sandbox/blob/v1.3.12/GITHUB_ACTIONS.md) proposes a separate Java diff. It expects Eclipse project metadata and a resolvable classpath. It doesn't import arbitrary Maven or Gradle builds, and its per-file cleanup cannot deliver the coordinated manifest change in Figure 4.
+For team review, the [GitHub Actions workflow](https://github.com/carstenartur/sandbox/blob/v1.3.12/GITHUB_ACTIONS.md) proposes a separate Java diff. It expects Eclipse project metadata and a resolvable classpath. It doesn't import arbitrary Maven or Gradle builds, and its per-file cleanup cannot deliver the coordinated manifest change in Figure 5.
 
 ## When fewer operations change the answer
 
@@ -250,6 +264,7 @@ Take one proposed cleanup and change a single line of its input. Add an indexed 
 
 [names]: ../../sandbox_use_general_type_help/images/use-general-type-preview.png
 [lengths]: ../../sandbox_functional_converter_help/images/functional-converter-preview.png
+[enum-preview]: ../../sandbox_int_to_enum_help/images/int-to-enum-coordinated-preview.png
 [strings]: https://raw.githubusercontent.com/carstenartur/sandbox/v1.3.12/sandbox_junit_cleanup_help/images/junit-strings-pinned.png
 [fixture]: https://raw.githubusercontent.com/carstenartur/sandbox/v1.3.12/sandbox_junit_cleanup_help/images/junit-workspace-setup-pinned.png
 [wizard]: https://raw.githubusercontent.com/carstenartur/sandbox/v1.3.12/sandbox_triggerpattern_help/images/new-hint-rule-wizard.png
