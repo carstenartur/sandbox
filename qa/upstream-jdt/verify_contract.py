@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -207,6 +208,7 @@ def parse_properties(path: Path) -> dict[str, str]:
 def run(command: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         command,
+        env={key: value for key, value in os.environ.items() if key != "GITHUB_STEP_SUMMARY"},
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
