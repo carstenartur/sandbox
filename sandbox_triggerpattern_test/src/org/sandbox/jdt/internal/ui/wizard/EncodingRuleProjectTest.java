@@ -7,6 +7,7 @@ package org.sandbox.jdt.internal.ui.wizard;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.sandbox.jdt.ui.tests.quickfix.rules.CompilerDiagnosticAssertions.capture;
 import static org.sandbox.jdt.ui.tests.quickfix.rules.CompilerDiagnosticAssertions.performAndCheck;
 
 import java.util.Set;
@@ -69,6 +70,7 @@ class EncodingRuleProjectTest {
 		assertEquals(exportSource, export.getSource());
 		assertEquals(labelSource, label.getSource());
 		var monitor = new NullProgressMonitor();
+		var originalDiagnostics = capture(export, label, other);
 		change.initializeValidationData(monitor);
 		var undo = performAndCheck(change, monitor, export, label, other);
 		assertTrue(export.getSource().contains("text.getBytes(StandardCharsets.UTF_8)"));
@@ -78,7 +80,8 @@ class EncodingRuleProjectTest {
 		assertFalse(second.checkFinalConditions(null).hasError());
 		assertEquals(0, ((CompositeChange) second.createChange(null)).getChildren().length);
 		undo.initializeValidationData(monitor);
-		performAndCheck(undo, monitor, export, label, other);
+		undo.perform(monitor);
+		originalDiagnostics.assertRestored();
 		assertEquals(exportSource, export.getSource());
 		assertEquals(labelSource, label.getSource());
 		assertEquals(otherSource, other.getSource());

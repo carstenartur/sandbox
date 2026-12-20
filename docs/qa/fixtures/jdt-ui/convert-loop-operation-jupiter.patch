@@ -1,0 +1,54 @@
+diff --git a/org.eclipse.jdt.ui.tests/ui/org/eclipse/jdt/ui/tests/quickfix/ConvertLoopOperationTest.java b/org.eclipse.jdt.ui.tests/ui/org/eclipse/jdt/ui/tests/quickfix/ConvertLoopOperationTest.java
+index 6d4763b..ec42d29 100644
+--- a/org.eclipse.jdt.ui.tests/ui/org/eclipse/jdt/ui/tests/quickfix/ConvertLoopOperationTest.java
++++ b/org.eclipse.jdt.ui.tests/ui/org/eclipse/jdt/ui/tests/quickfix/ConvertLoopOperationTest.java
+@@ -16,30 +16,14 @@ package org.eclipse.jdt.ui.tests.quickfix;
+ import java.util.Arrays;
+ import java.util.Collection;
+
+-import org.junit.Assert;
+-import org.junit.Test;
+-import org.junit.runner.RunWith;
+-import org.junit.runners.Parameterized;
+-import org.junit.runners.Parameterized.Parameter;
+-import org.junit.runners.Parameterized.Parameters;
++import org.junit.jupiter.api.Assertions;
++import org.junit.jupiter.params.ParameterizedTest;
++import org.junit.jupiter.params.provider.MethodSource;
+
+-import org.eclipse.jdt.internal.corext.fix.ConvertForLoopOperation;
+ import org.eclipse.jdt.internal.corext.fix.ConvertLoopOperation;
+
+-@RunWith(Parameterized.class)
+-public class ConvertLoopOperationTest extends ConvertForLoopOperation {
++public class ConvertLoopOperationTest {
+
+-	public ConvertLoopOperationTest() {
+-		super(null);
+-	}
+-
+-	@Parameter(value = 0)
+-	public String name;
+-
+-	@Parameter(value = 1)
+-	public String expectedResult;
+-
+-	@Parameters
+ 	public static Collection<String[]> data() {
+ 		return Arrays.asList(new String[][] {
+ 				{ "children", "Child" },
+@@ -76,9 +60,10 @@ public class ConvertLoopOperationTest extends ConvertForLoopOperation {
+ 		});
+ 	}
+
+-	@Test
+-	public void testModifybasename() {
+-		Assert.assertEquals(expectedResult, ConvertLoopOperation.modifyBaseName(name));
++	@ParameterizedTest
++	@MethodSource("data")
++	public void testModifybasename(String name, String expectedResult) {
++		Assertions.assertEquals(expectedResult, ConvertLoopOperation.modifyBaseName(name));
+ 	}
+
+ }
+\ No newline at end of file
