@@ -325,6 +325,11 @@ run_tests() {
 
 compare_test_inventory() {
   local output=$1
+  # Preserve the Maven evidence gate and report XML differences even on a failed comparison.
+  python3 "$SCRIPT_DIR/compare_test_inventory.py" \
+    --baseline "$OUTPUT/baseline" --migrated "$OUTPUT/migrated" \
+    --mapping "$MAPPING" --output "$OUTPUT/inventory-detail.json" \
+    > "$OUTPUT/logs/inventory-detail.log" || return $?
   local command_log="$OUTPUT/test-inventory-comparison-command.txt"
   local result_log="$OUTPUT/logs/test-inventory-comparison.log"
   local -a command=(

@@ -406,3 +406,13 @@ visual change, inspect the generated PNG and its provenance together before
 updating the Help files.
 The six affected constructors retain
 their plug-in identity expression and remove the redundant zero status code.
+
+### Reviewing a migration
+
+Run `python3 compare_test_inventory.py --baseline before --migrated after --mapping expected-test-mapping.json --output comparison.json`.
+The adjacent Markdown report also appears in the Actions job summary. It shows
+up to 50 distinct changes per side. Inspect the JSON for unexpected differences.
+Map exact Class#invocation names in renames, including parameter suffixes.
+Never combine inherited invocations into one name. Review custom runners and
+rule ordering manually and port project-specific lifecycle hooks directly when
+needed. Passing XML cannot prove identical assertions or caught exceptions.
