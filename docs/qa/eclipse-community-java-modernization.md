@@ -7,7 +7,7 @@ This review checked the published release, existing CI reports and original Ecli
 ## Release and attribution
 
 - [Sandbox 1.3.12](https://github.com/carstenartur/sandbox/releases/tag/v1.3.12) resolves to `55729e775c58bf67d32bfdcd73fcfb1f24ac7277`. The [release record](https://github.com/carstenartur/sandbox/releases/download/v1.3.12/release-evidence.json) names the versioned p2 site. The [distribution report](https://github.com/carstenartur/sandbox/releases/download/v1.3.12/verification.json) lists the JUnit, TriggerPattern and mathematics features at 1.3.12 on Eclipse 2026-12, Linux GTK x86_64. The [published p2 directory](https://github.com/carstenartur/sandbox/tree/gh-pages/releases/1.3.12) contains the repository metadata and a matching verification report.
-- The [patched JDT UI host](https://github.com/carstenartur/sandbox/blob/v1.3.12/docs/patched-jdt-ui-delivery.md) in Figure 2 is separate from the standard installation. The [cleanup review action](https://github.com/carstenartur/sandbox/blob/v1.3.12/GITHUB_ACTIONS.md) proposes Java-only edits, not the four-file operation.
+- The [patched JDT UI host](https://github.com/carstenartur/sandbox/blob/v1.3.12/docs/patched-jdt-ui-delivery.md) in Figure 4 is separate from the standard installation. The [cleanup review action](https://github.com/carstenartur/sandbox/blob/v1.3.12/GITHUB_ACTIONS.md) proposes Java-only edits, not the four-file operation.
 
 ## Rechecking the migration
 
@@ -24,13 +24,13 @@ CI artifacts expire. For a fresh comparison follow the [pinned JDT UI replay](ht
 
 ## Screenshots and examples
 
-All three full-size PNGs were visually inspected. Their release URLs returned `image/png` and their SHA-256 digests matched the repository and the respective CI artifacts. GitHub's Markdown renderer resolved the three images, alt text and full-size links. No Help baseline was edited.
+The three original full-size PNGs (Figures 3–5) were visually inspected. Their release URLs returned `image/png` and their SHA-256 digests matched the repository and the respective CI artifacts. GitHub's Markdown renderer resolved the three images, alt text and full-size links. The two new baseline images are documented below.
 
 | Figure | What the evidence establishes |
 | --- | --- |
-| [1. StringsTest](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_junit_cleanup_help/images/junit-strings-pinned.provenance.json) | [Native preview run](https://github.com/carstenartur/sandbox/actions/runs/49415024009/job/152129030002): `PinnedJUnitPreviewSWTBotTest` passed. The two import edits match the tested patch. `removeTrailingCharacters` passed in both XML reports. The message-order example is a separate regression. |
-| [2. Shared fixture](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_junit_cleanup_help/images/junit-workspace-setup-pinned.provenance.json) | `PinnedCoordinatedJUnitPreviewSWTBotTest` passed in the same job. Three Java sources and one manifest were selected; the superclass was not. The test checks Apply, diagnostics, Undo and exclusion. The two consumers had seven and five passing cases in each phase. |
-| [3. Rule authoring](https://raw.githubusercontent.com/carstenartur/sandbox/v1.3.12/sandbox_triggerpattern_help/images/new-hint-rule-wizard.png) | [Help run, 15 December, attempt 2](https://github.com/carstenartur/sandbox/actions/runs/49431313089/job/152275183355) ran `captureNewHintRuleWizard`. The screenshot shows manual entry and language validation, not a successful project trial. |
+| [3. StringsTest](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_junit_cleanup_help/images/junit-strings-pinned.provenance.json) | [Native preview run](https://github.com/carstenartur/sandbox/actions/runs/49415024009/job/152129030002): `PinnedJUnitPreviewSWTBotTest` passed. The two import edits match the tested patch. `removeTrailingCharacters` passed in both XML reports. The message-order example is a separate regression. |
+| [4. Shared fixture](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_junit_cleanup_help/images/junit-workspace-setup-pinned.provenance.json) | `PinnedCoordinatedJUnitPreviewSWTBotTest` passed in the same job. Three Java sources and one manifest were selected; the superclass was not. The test checks Apply, diagnostics, Undo and exclusion. The two consumers had seven and five passing cases in each phase. |
+| [5. Rule authoring](https://raw.githubusercontent.com/carstenartur/sandbox/v1.3.12/sandbox_triggerpattern_help/images/new-hint-rule-wizard.png) | [Help run, 15 December, attempt 2](https://github.com/carstenartur/sandbox/actions/runs/49431313089/job/152275183355) ran `captureNewHintRuleWizard`. The screenshot shows manual entry and language validation, not a successful project trial. |
 
 The [15 December Maven reports](https://github.com/carstenartur/sandbox/actions/runs/49472630819) show no failures, errors or skips in `MigrationAssertionsTest` (11), `NewRuleWizardPageTest` (19), `ProjectRulePreviewTest` (1) and `ProjectRuleRefactoringTest` (39). These cover message ordering, authoring, cancellation, stale previews, compiler errors and Undo. The charset caller regression uses a `String` constructor, not the article's `getBytes` draft.
 
@@ -58,7 +58,7 @@ class Names {
 
 Six compiled and three failed as expected. The last row isolates the capacity call. The [Java 8 cleanup fixtures](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_use_general_type_test/src/org/eclipse/jdt/ui/tests/quickfix/UseGeneralTypeCleanUpTest.java) document distinct starting declarations. The [selection code](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_common/src/org/sandbox/jdt/internal/corext/util/TypeWideningAnalyzer.java#L512-L540) recurses through eligible superclasses and considers direct interfaces. A later eligible interface can replace a previous candidate. There is no guarantee of a globally unique least specific type.
 
-The [pipeline fixtures](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter_test/src/org/sandbox/jdt/ui/tests/quickfix/StreamChainToLoopTest.java#L254-L435) pair 15 input bodies with two targets. This is a source count. The following independent Java check uses hand-written equivalents and a negative control. Run `javac -Xlint:all -Werror ReviewExamples.java` and `java ReviewExamples`. Observed output was `[boxed:1, boxed:2] / [primitive:1, primitive:2]`. Neither opening exercise required a fresh Eclipse launch. Native preview text and generated variable names were not rechecked.
+The [pipeline fixtures](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter_test/src/org/sandbox/jdt/ui/tests/quickfix/StreamChainToLoopTest.java#L254-L435) pair 15 input bodies with two targets. This is a source count. The following independent Java check uses hand-written equivalents and a negative control. Run `javac -Xlint:all -Werror ReviewExamples.java` and `java ReviewExamples`. Observed output was `[boxed:1, boxed:2] / [primitive:1, primitive:2]`. The native previews below are a separate workbench exercise.
 
 ```java
 import java.util.*;
@@ -101,13 +101,36 @@ class ReviewExamples {
 }
 ```
 
+### Native Eclipse captures for Figures 1 and 2
+
+The [20 December generation job](https://github.com/carstenartur/sandbox/actions/runs/50581647524/job/156075908206) on `c352729eeabac3d4aa2c79da9c4d94873891c24a` ran the [SWTBot scenarios](https://github.com/carstenartur/sandbox/blob/c352729eeabac3d4aa2c79da9c4d94873891c24a/sandbox_eclipse_help_swtbot_test/src/org/sandbox/jdt/ui/helper/views/SandboxHelpScreenshotsSWTBotTest.java#L963-L1058) on Linux with Xvfb, Temurin 25.0.5 and Sandbox 1.3.13-SNAPSHOT. The 12 workbench tests passed with no skips. The subsequent repository comparison flagged both newly generated PNGs as untracked. The originals below came from artifact `17348526606` with no cropping or reconstruction.
+
+| Figure | Source and visual check | SHA-256 |
+| --- | --- | --- |
+| [1. Use General Type](../../sandbox_use_general_type_help/images/use-general-type-preview.png) | Names.java retains the constructor and indexed lookup. The declaration and import change. | `a7baf35c1335f5d15baf65f4af504afb5d612f20efe3b43500bbfb314e5874d2` |
+| [2. Functional Converter](../../sandbox_functional_converter_help/images/functional-converter-preview.png) | Lengths.java shows both overloads and the boxed intermediate. The two long function declarations extend beyond the right pane. | `646003f65367b77faac8a44aaef5cba2cdb862540e2da00cb6335db67f432902` |
+
+Both scenarios check for a selected change, unchanged source during preview, the expected edit after Finish and exact source restoration after Undo. The loop screenshot prints the chosen overload. The separate hand-written check collects the values for comparison.
+
+### Interactive review and prior work
+
+The [JavaHelper View feature](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_usage_view_feature/feature.xml) is installed separately. Its [view actions](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_usage_view/src/org/sandbox/jdt/ui/helper/views/JavaHelperView.java#L615-L653) expose rename and type selection. [TypeWideningCache](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_usage_view/src/org/sandbox/jdt/ui/helper/views/TypeWideningCache.java) uses the common analyzer. These are source checks. The two cleanup captures do not exercise the view.
+
+The comparison asks whether a tool groups **observed** variable names across declarations by distinct resolved types, displays the conflicts and offers both a rename and a use-based choice of supertypes in that view.
+
+- F. Deißenböck and M. Pizka, [Concise and Consistent Naming](https://doi.org/10.1109/WPC.2005.14), IWPC 2005, [Identifier Dictionary figures and description](https://itestra.com/wp-content/uploads/2020/04/05_itestra_concise_and_consistent_naming.pdf#page=9). This Eclipse prototype already annotated same-name, different-type identifiers. Its current distribution status was not established.
+- IntelliJ IDEA documents [standard variable names](https://www.jetbrains.com/help/inspectopedia/StandardVariableNames.html) and [weaker declarations](https://www.jetbrains.com/help/inspectopedia/TypeMayBeWeakened.html) separately. It also documents [loop to stream](https://www.jetbrains.com/help/inspectopedia/Convert2streamapi.html) and [stream to loop](https://www.jetbrains.com/help/inspectopedia/StreamToLoop.html).
+- Eclipse JDT provides [Generalize Declared Type](https://help.eclipse.org/latest/rtopic/org.eclipse.jdt.doc.user/reference/ref-menu-refactor.htm). OpenRewrite offers [Use Collection interfaces](https://docs.openrewrite.org/recipes/staticanalysis/usecollectioninterfaces). Apache NetBeans documents [project inspections](https://netbeans.apache.org/tutorial/main/kb/docs/java/code-inspect/).
+
+The reviewed material did not establish the full combination in a competing product. This limited source review supports no claim of exclusivity or priority.
+
 ### The three-file pilot
 
 Compare [the fork commit](https://github.com/carstenartur/eclipse.jdt.ui/commit/dd4b6b3252dbb964a762cca4b45452304a50120a) with parent `d28b6598b8effd1fe0f7119191b5c26112dc1da2`. Replacing only the Test and static Assert imports reproduced the three candidate sources exactly in the order shown in the article (2, 5 and 8 cumulative lines). Repeating those substitutions made no further change. This checks the diff only. The [native run](https://github.com/carstenartur/eclipse.jdt.ui/actions/runs/49615756003) tested the combined batch. The three archived Surefire XML files per phase yielded the same six (class, method, outcome) occurrences, all passing. There was no new upstream submission or new Tycho run.
 
 ### Comparing the same assertion
 
-Use `org.junit.Assert.assertEquals("currency", "EUR", code)` with a String variable. Check that Jupiter receives `("EUR", code, "currency")`. Check the expected and actual failure fields with USD. Repeat with an unrelated user-defined method of the same name and require no edit. For a separate fixture trial include both consumers, the shared rule and the manifest from Figure 2.
+Use `org.junit.Assert.assertEquals("currency", "EUR", code)` with a String variable. Check that Jupiter receives `("EUR", code, "currency")`. Check the expected and actual failure fields with USD. Repeat with an unrelated user-defined method of the same name and require no edit. For a separate fixture trial include both consumers, the shared rule and the manifest from Figure 4.
 
 | Source inspected | What its own test checks |
 | --- | --- |

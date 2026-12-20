@@ -4,7 +4,7 @@ A reviewer asks, “Could this variable be a `Collection`?” Changing the decla
 
 [Sandbox](https://github.com/carstenartur/sandbox) is an independent, experimental EPL-2.0 project built on Eclipse JDT. Two of its cleanups put the compiler’s knowledge to work on everyday review questions. How much of a class does this code use? And can I turn a stream back into a loop without changing which methods it calls?
 
-[Sandbox 1.3.12](https://github.com/carstenartur/sandbox/releases/tag/v1.3.12) targets Eclipse 2026-12 with Java 25. In a development installation, use **Help → Install New Software…** with `https://carstenartur.github.io/sandbox/releases/1.3.12/`. For the opening examples select Use General Type and Functional Converter. The other exercises use the JUnit cleanup and TriggerPattern.
+[Sandbox 1.3.12](https://github.com/carstenartur/sandbox/releases/tag/v1.3.12) targets Eclipse 2026-12 with Java 25. In a development installation, use **Help → Install New Software…** with `https://carstenartur.github.io/sandbox/releases/1.3.12/`. For the opening examples select Use General Type, JavaHelper View and Functional Converter. The other exercises use the JUnit cleanup and TriggerPattern.
 
 ## How far up the hierarchy can we go?
 
@@ -25,9 +25,27 @@ In all three versions the object remains an `ArrayList`. What changes is the pro
 
 Enable **Use General Type (Sandbox)** in a Clean Up profile. JDT can tell which occurrences of `names` refer to this declaration, even when a field has the same spelling. The [analyzer](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_common/src/org/sandbox/jdt/internal/corext/util/TypeWideningAnalyzer.java#L512-L594) checks superclass and interface candidates against the members used, including accessibility and checked exceptions. That saves the reviewer the job of finding and checking each use by hand.
 
+![Eclipse compares Names.java. The declaration changes to List and the ArrayList constructor and indexed lookup remain.][names]
+
+*Figure 1. The call to `get(0)` explains why the preview stops at `List`. Eclipse adds its import and keeps `ArrayList` for the constructor. [Full-size preview][names]*
+
+Figures 1 and 2 come from a [native Eclipse workbench run](https://github.com/carstenartur/sandbox/actions/runs/50581647524/job/156075908206) of the 1.3.13 development build on Java 25. For each file the test inspected the preview, applied it and checked that Undo restored the original source.
+
 The table compares Java types. What appears in the preview depends on the starting declaration and the project's Java level. Two separate [Java 8 regression cases](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_use_general_type_test/src/org/eclipse/jdt/ui/tests/quickfix/UseGeneralTypeCleanUpTest.java#L72-L104) show `ArrayList` becoming `List` for `add` and `size`, and [`List` becoming `Collection`](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_use_general_type_test/src/org/eclipse/jdt/ui/tests/quickfix/UseGeneralTypeCleanUpTest.java#L426-L459) for `add` alone. Several interfaces may fit. The reviewer still decides whether order matters to the domain.
 
 Try adding `process(names)`. Even if the method accepts a collection, changing the declared type could select another overload. The [cleanup](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_use_general_type/README.md) leaves such argument uses alone. It works on explicit local declarations and leaves fields, parameters and `var` alone.
+
+### When the same name means two things
+
+In one method, `timeout` is an `int` read from a configuration file in milliseconds. In another it is a `Duration`. Both declarations are legal. A developer copying a calculation between them has to recover the unit before making sense of the number.
+
+Install the **JavaHelper View** feature and open **Window → Show View → Other… → Java → JavaHelper View**. Turn on **Link with Selection**, select a package in Project Explorer and enable **Filter Naming Conflicts**. The [filter](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_usage_view/src/org/sandbox/jdt/ui/helper/views/NamingConflictFilter.java) groups declarations by spelling and flags names associated with multiple qualified types. The declarations can be in entirely separate methods.
+
+Double-click a row to open its declaration. The view switches off linking so that opening the editor keeps the results in place. For the integer, try **Rename Variable with Type Suffix…** and edit the suggestion to `timeoutMillis` in the rename workflow. The unit tells the next reader more than `int` does.
+
+Now consider `names` declared as `ArrayList<String>` in one method and `List<String>` in another. Here the name may be right in both places. The **Widest Type** column uses the same analysis as the cleanup. When alternatives are available, right-click the row and inspect **Change Variable Type**. The menu marks the widest candidate and can offer intermediate choices. Treat each conflict as a review question.
+
+Florian Deißenböck and Markus Pizka described a related Eclipse Identifier Dictionary in [*Concise and Consistent Naming* (2005)](https://doi.org/10.1109/WPC.2005.14). Their plug-in already flagged identical names with different types. What makes the Sandbox view useful here is the choice it puts alongside each finding. Does the concept need a clearer name, or could the code use a common interface?
 
 ## Put a breakpoint in a stream
 
@@ -39,6 +57,12 @@ List<String> result = new ArrayList<>();
 items.stream().map(String::trim).map(String::length)
     .forEach(n -> result.add(select(n)));
 ```
+
+To see the side-by-side diff, open **Source → Clean Up…** with **Functional Converter (Sandbox)** enabled. Choose **Enhanced for-loop** as the target and enable conversion from stream expressions. The screenshot uses a small variant that prints the selected overload directly.
+
+![Eclipse compares Lengths.java. A stream with two map calls becomes a loop with two typed functions and an Integer passed to select.][lengths]
+
+*Figure 2. Follow `mapped1` on the right. It carries an `Integer` into `select`. The two functions above the loop hold the original `String::trim` and `String::length` references. [Full-size preview][lengths]*
 
 Here is a compact hand-written equivalent of the enhanced loop. Which line would you be tempted to simplify?
 
@@ -87,7 +111,7 @@ The rehearsal used a [fixed revision of Eclipse JDT UI](https://github.com/eclip
 
 ![Eclipse Clean Up compares StringsTest.java side by side. Only the imports of assertEquals and Test are highlighted.][strings]
 
-*Figure 1. The two-argument assertions need no edits. The same test method passed before and after migration. [Full-size preview][strings]*
+*Figure 3. The two-argument assertions need no edits. The same test method passed before and after migration. [Full-size preview][strings]*
 
 Now add a failure message. JUnit 4 takes it first and Jupiter takes it last. Here is the change from a [Sandbox regression test](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_junit_cleanup_test/src/org/eclipse/jdt/ui/tests/quickfix/Java8/MigrationAssertionsTest.java#L57-L92):
 
@@ -112,7 +136,7 @@ The migration changes the fixture from an `ExternalResource` to a Jupiter extens
 
 ![The selected JUnitWorkspaceTestSetup change lists the fixture, two consumers and the manifest. The diff shows @Rule becoming @RegisterExtension.][fixture]
 
-*Figure 2. Why does the wizard say five files? The unchecked superclass is a separate proposal. The checked change applies all four listed files together. [Full-size preview][fixture]*
+*Figure 4. Why does the wizard say five files? The unchecked superclass is a separate proposal. The checked change applies all four listed files together. [Full-size preview][fixture]*
 
 This grouping uses an [experimental patched JDT UI](https://github.com/carstenartur/sandbox/blob/v1.3.12/docs/patched-jdt-ui-delivery.md), **not** the standard Eclipse installation. The workbench test applied the four files, checked the compiler diagnostics and used **Undo** to restore the original bytes. On stock Eclipse, don't assume the preview prevents you from deselecting a required edit.
 
@@ -140,7 +164,7 @@ With **Test** and **Assert** enabled, **Best effort** off and `--batch-max-files
 
 All six method names matched. This was one batch on a fork. The numbers are separate from the earlier rehearsal.
 
-**Choose the review boundary by following dependencies.** Three files worked here. The same limit would split the four-file fixture in Figure 2 if enforced blindly. When consumers must move separately, consider keeping the old rule alongside a Jupiter adapter until the last consumer moves. Check compiler diagnostics, compare the test inventories and repeat the cleanup to look for further edits. The large rehearsal leaves that last question open.
+**Choose the review boundary by following dependencies.** Three files worked here. The same limit would split the four-file fixture in Figure 4 if enforced blindly. When consumers must move separately, consider keeping the old rule alongside a Jupiter adapter until the last consumer moves. Check compiler diagnostics, compare the test inventories and repeat the cleanup to look for further edits. The large rehearsal leaves that last question open.
 
 ## Turn a review comment into a project rule
 
@@ -159,7 +183,7 @@ $s.getBytes("UTF-8")
 
 ![The Sandbox Hint File wizard shows the getBytes pattern, Java 7 guard, replacement and a warning that behavior and project use have not been verified.][wizard]
 
-*Figure 3. The wizard has checked the rule's syntax. It hasn't run the rule on a project. [Full-size wizard][wizard]*
+*Figure 5. The wizard has checked the rule's syntax. It hasn't run the rule on a project. [Full-size wizard][wizard]*
 
 `$s` stands for the receiver on both sides. The guard checks the project's source level because `StandardCharsets` arrived in Java 7. It doesn't tell you who owns `getBytes`. Choose **Try on my code…**, select a Java project and check that the method belongs to `java.lang.String`. The trial doesn't install the rule.
 
@@ -184,7 +208,7 @@ The first trial rejects the change and leaves both files intact. The second incl
 2. Under **Java → Code Style → Clean Up**, edit a profile. On **JUnit Migration (Sandbox)**, enable migration, **Test** and **Assert**. Leave **Best effort** off.
 3. Select the file, choose **Source → Clean Up…** and inspect the preview. Apply it, rerun the test and look for the same method and result in the JUnit view. Then try **Undo**.
 
-For team review, the [GitHub Actions workflow](https://github.com/carstenartur/sandbox/blob/v1.3.12/GITHUB_ACTIONS.md) proposes a separate Java diff. It expects Eclipse project metadata and a resolvable classpath. It doesn't import arbitrary Maven or Gradle builds, and its per-file cleanup cannot deliver the coordinated manifest change in Figure 2.
+For team review, the [GitHub Actions workflow](https://github.com/carstenartur/sandbox/blob/v1.3.12/GITHUB_ACTIONS.md) proposes a separate Java diff. It expects Eclipse project metadata and a resolvable classpath. It doesn't import arbitrary Maven or Gradle builds, and its per-file cleanup cannot deliver the coordinated manifest change in Figure 4.
 
 ## When fewer operations change the answer
 
@@ -203,6 +227,8 @@ Even for integers, replacing both occurrences of `x` with `next()` changes the q
 
 Take one proposed cleanup and change a single line of its input. Add an indexed lookup. Introduce a primitive overload. Give an iterator a second job. If the preview still looks plausible, run both versions and compare the values and side effects. A pair of small examples like that makes an excellent [Sandbox test case](https://github.com/carstenartur/sandbox/issues).
 
+[names]: ../../sandbox_use_general_type_help/images/use-general-type-preview.png
+[lengths]: ../../sandbox_functional_converter_help/images/functional-converter-preview.png
 [strings]: https://raw.githubusercontent.com/carstenartur/sandbox/v1.3.12/sandbox_junit_cleanup_help/images/junit-strings-pinned.png
 [fixture]: https://raw.githubusercontent.com/carstenartur/sandbox/v1.3.12/sandbox_junit_cleanup_help/images/junit-workspace-setup-pinned.png
 [wizard]: https://raw.githubusercontent.com/carstenartur/sandbox/v1.3.12/sandbox_triggerpattern_help/images/new-hint-rule-wizard.png
