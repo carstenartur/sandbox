@@ -8,7 +8,6 @@ This review checked the published release, existing CI reports and original Ecli
 
 - [Sandbox 1.3.12](https://github.com/carstenartur/sandbox/releases/tag/v1.3.12) resolves to `55729e775c58bf67d32bfdcd73fcfb1f24ac7277`. The [release record](https://github.com/carstenartur/sandbox/releases/download/v1.3.12/release-evidence.json) names the versioned p2 site. The [distribution report](https://github.com/carstenartur/sandbox/releases/download/v1.3.12/verification.json) lists the JUnit, TriggerPattern and mathematics features at 1.3.12 on Eclipse 2026-12, Linux GTK x86_64. The [published p2 directory](https://github.com/carstenartur/sandbox/tree/gh-pages/releases/1.3.12) contains the repository metadata and a matching verification report.
 - The [patched JDT UI host](https://github.com/carstenartur/sandbox/blob/v1.3.12/docs/patched-jdt-ui-delivery.md) in Figure 2 is separate from the standard installation. The [cleanup review action](https://github.com/carstenartur/sandbox/blob/v1.3.12/GITHUB_ACTIONS.md) proposes Java-only edits, not the four-file operation.
-- [eclipse-jdt/eclipse.jdt.ui#55](https://github.com/eclipse-jdt/eclipse.jdt.ui/pull/55) merged on 10 June 2022. Its commits credit Carsten Hammer and Jeff Johnston. The article makes no product endorsement or comparative performance claim.
 
 ## Rechecking the migration
 
@@ -36,6 +35,71 @@ All three full-size PNGs were visually inspected. Their release URLs returned `i
 The [15 December Maven reports](https://github.com/carstenartur/sandbox/actions/runs/49472630819) show no failures, errors or skips in `MigrationAssertionsTest` (11), `NewRuleWizardPageTest` (19), `ProjectRulePreviewTest` (1) and `ProjectRuleRefactoringTest` (39). These cover message ordering, authoring, cancellation, stale previews, compiler errors and Undo. The charset caller regression uses a `String` constructor, not the article's `getBytes` draft.
 
 ## Independent checks on 20 December 2026
+
+### Declaration types and loop conversion
+
+The opening table compares three declaration choices under Temurin 25.0.5. Compile each variant separately with `javac -Xlint:all -Werror Names.java`. Replace TYPE with ArrayList, List or Collection and USE with each statement group below.
+
+```java
+import java.util.*;
+class Names {
+    void run() {
+        TYPE<String> names = new ArrayList<>();
+        USE
+    }
+}
+```
+
+| USE | ArrayList | List | Collection |
+| --- | --- | --- | --- |
+| `names.add("Ada");` | OK | OK | OK |
+| `names.add("Ada"); names.get(0);` | OK | OK | Missing get |
+| `names.ensureCapacity(8);` | OK | Missing ensureCapacity | Missing ensureCapacity |
+
+Six compiled and three failed as expected. The last row isolates the capacity call. The [Java 8 cleanup fixtures](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_use_general_type_test/src/org/eclipse/jdt/ui/tests/quickfix/UseGeneralTypeCleanUpTest.java) document distinct starting declarations. The [selection code](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_common/src/org/sandbox/jdt/internal/corext/util/TypeWideningAnalyzer.java#L512-L540) recurses through eligible superclasses and considers direct interfaces. A later eligible interface can replace a previous candidate. There is no guarantee of a globally unique least specific type.
+
+The [pipeline fixtures](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter_test/src/org/sandbox/jdt/ui/tests/quickfix/StreamChainToLoopTest.java#L254-L435) pair 15 input bodies with two targets. This is a source count. The following independent Java check uses hand-written equivalents and a negative control. Run `javac -Xlint:all -Werror ReviewExamples.java` and `java ReviewExamples`. Observed output was `[boxed:1, boxed:2] / [primitive:1, primitive:2]`. Neither opening exercise required a fresh Eclipse launch. Native preview text and generated variable names were not rechecked.
+
+```java
+import java.util.*;
+
+class ReviewExamples {
+    static String select(Integer n) { return "boxed:" + n; }
+    static String select(int n) { return "primitive:" + n; }
+
+    public static void main(String[] args) {
+        List<String> items = Arrays.asList(" a ", "bb");
+        List<String> stream = new ArrayList<>();
+        items.stream().map(String::trim).map(String::length)
+            .forEach(n -> stream.add(select(n)));
+
+        List<String> loop = new ArrayList<>();
+        for (String item : items) {
+            String trimmed = item.trim();
+            Integer n = trimmed.length();
+            loop.add(select(n));
+        }
+
+        List<String> iterator = new ArrayList<>();
+        Iterator<String> it = items.iterator();
+        while (it.hasNext()) {
+            Integer n = it.next().trim().length();
+            iterator.add(select(n));
+        }
+
+        List<String> control = new ArrayList<>();
+        for (String item : items) {
+            int n = item.trim().length();
+            control.add(select(n));
+        }
+        if (!stream.equals(Arrays.asList("boxed:1", "boxed:2"))
+                || !stream.equals(loop) || !stream.equals(iterator)
+                || !control.equals(Arrays.asList("primitive:1", "primitive:2")))
+            throw new AssertionError();
+        System.out.println(stream + " / " + control);
+    }
+}
+```
 
 ### The three-file pilot
 
