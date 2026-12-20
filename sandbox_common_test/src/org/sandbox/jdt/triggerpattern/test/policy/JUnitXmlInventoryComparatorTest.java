@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Map;
 
@@ -157,6 +158,17 @@ public class JUnitXmlInventoryComparatorTest {
 	}
 
 	@Test
+	public void reportsChangedExceptionTypes() throws Exception {
+		Path before = temporaryDirectory.resolve("before"); //$NON-NLS-1$
+		Path after = temporaryDirectory.resolve("after"); //$NON-NLS-1$
+		writeReport(before, "x.xml", suite("C", "m", "<error type='A'/>")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		writeReport(after, "x.xml", suite("C", "m", "<error type='B'/>")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		Comparison result = JUnitXmlInventoryComparator.compare(before, after, Mapping.empty());
+		assertTrue(result.markdown().contains("error:A")); //$NON-NLS-1$
+		assertTrue(result.markdown().contains("error:B")); //$NON-NLS-1$
+	}
+
+	@Test
 	public void configuredUpstreamEvidenceIsComparedByMaven() throws Exception {
 		Map<String, String> configured = Map.of(
 				BASELINE_PROPERTY, System.getProperty(BASELINE_PROPERTY, ""), //$NON-NLS-1$
@@ -176,6 +188,11 @@ public class JUnitXmlInventoryComparatorTest {
 				JUnitXmlInventoryComparator.readMapping(Path.of(configured.get(MAPPING_PROPERTY))));
 		Path output = Path.of(configured.get(OUTPUT_PROPERTY));
 		result.write(output);
+		String summary = System.getenv("GITHUB_STEP_SUMMARY"); //$NON-NLS-1$
+		if (summary != null && !summary.isBlank()) {
+			Files.writeString(Path.of(summary), result.markdown(), StandardCharsets.UTF_8,
+					StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+		}
 
 		assertTrue(result.passed(), () -> "JUnit migration inventory differs; see " //$NON-NLS-1$
 				+ output.toAbsolutePath() + ": " + result.problems()); //$NON-NLS-1$
