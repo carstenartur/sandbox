@@ -29,8 +29,15 @@ class EncodingRuleProjectTest {
 	@Test
 	void generalizesAnEditorChangeAndAppliesItAcrossTwoFiles() throws Exception {
 		var pack = context.getSourceFolder().createPackageFragment("example", false, null);
-		String exportSource = encoder("Export", "text");
-		String labelSource = encoder("Label", "label");
+		String exportSource = """
+				package example;
+				public class Export {
+				    public static byte[] encode(String text) throws java.io.UnsupportedEncodingException {
+				        return text.getBytes("UTF-8");
+				    }
+				}
+				""";
+		String labelSource = exportSource.replace("class Export", "class Label").replace("text", "label");
 		String otherSource = """
 				package example;
 				class Other {
@@ -85,16 +92,5 @@ class EncodingRuleProjectTest {
 		assertEquals(exportSource, export.getSource());
 		assertEquals(labelSource, label.getSource());
 		assertEquals(otherSource, other.getSource());
-	}
-
-	private static String encoder(String type, String receiver) {
-		return """
-				package example;
-				public class %s {
-				    public static byte[] encode(String %s) throws java.io.UnsupportedEncodingException {
-				        return %s.getBytes("UTF-8");
-				    }
-				}
-				""".formatted(type, receiver, receiver);
 	}
 }
