@@ -35,6 +35,102 @@ All three full-size PNGs were visually inspected. Their release URLs returned `i
 
 The [15 December Maven reports](https://github.com/carstenartur/sandbox/actions/runs/49472630819) show no failures, errors or skips in `MigrationAssertionsTest` (11), `NewRuleWizardPageTest` (19), `ProjectRulePreviewTest` (1) and `ProjectRuleRefactoringTest` (39). These cover message ordering, authoring, cancellation, stale previews, compiler errors and Undo. The charset caller regression uses a `String` constructor, not the article's `getBytes` draft.
 
+## Independent checks on 20 December 2026
+
+### The three-file pilot
+
+Compare [the fork commit](https://github.com/carstenartur/eclipse.jdt.ui/commit/dd4b6b3252dbb964a762cca4b45452304a50120a) with parent `d28b6598b8effd1fe0f7119191b5c26112dc1da2`. Replacing only the Test and static Assert imports reproduced the three candidate sources exactly in the order shown in the article (2, 5 and 8 cumulative lines). Repeating those substitutions made no further change. This checks the diff only. The [native run](https://github.com/carstenartur/eclipse.jdt.ui/actions/runs/49615756003) tested the combined batch. The three archived Surefire XML files per phase yielded the same six (class, method, outcome) occurrences, all passing. There was no new upstream submission or new Tycho run.
+
+### Comparing the same assertion
+
+Use `org.junit.Assert.assertEquals("currency", "EUR", code)` with a String variable. Check that Jupiter receives `("EUR", code, "currency")`. Check the expected and actual failure fields with USD. Repeat with an unrelated user-defined method of the same name and require no edit. For a separate fixture trial include both consumers, the shared rule and the manifest from Figure 2.
+
+| Source inspected | What its own test checks |
+| --- | --- |
+| [Sandbox](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_junit_cleanup_test/src/org/eclipse/jdt/ui/tests/quickfix/Java8/MigrationAssertionsTest.java#L57-L92) | Message moves after two numbers |
+| [OpenRewrite](https://github.com/openrewrite/rewrite-testing-frameworks/blob/fe10610d7e8bef903ed657530988fddba99b7b83/src/test/java/org/openrewrite/java/testing/junit5/AssertToAssertionsTest.java#L276-L302) | Three strings, message moves last |
+| [IntelliJ IDEA](https://github.com/JetBrains/intellij-community/blob/69f3bd2fc1129de9078ffd2540ab0cd0ef5b9e6e/plugins/junit/java-tests/test/com/intellij/execution/junit/codeInspection/JavaJUnit5AssertionsConverterInspectionTest.kt#L78-L102) | Three strings, Jupiter test annotation already present |
+| [Apache NetBeans](https://github.com/apache/netbeans/blob/539b476674e298ce41a588a5f4a743a5c239fe49/java/java.hints/test/unit/src/org/netbeans/modules/java/hints/testing/TinyTest.java#L157-L175) | A different hint swaps expected and actual in junit.framework.Assert |
+
+These observations come from versioned source. The four products were not run side by side. No absence of functionality, performance comparison or ranking follows.
+
+### TriggerPattern replay
+
+[ProjectRuleRefactoringTest](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_triggerpattern_test/src/org/sandbox/jdt/internal/ui/wizard/ProjectRuleRefactoringTest.java#L154-L192) supplies the two compilation units and the following complete paired rule. Run only the first rule for the rejection case, then use both on the same initial sources.
+
+```text
+<!id: encoding-and-caller>
+new java.lang.String($bytes, "UTF-8")
+=> new java.lang.String($bytes, java.nio.charset.StandardCharsets.UTF_8)
+;;
+{ try { return sample.decode(bytes); } catch(java.io.UnsupportedEncodingException e) { return ""; } }
+=> { return sample.decode(bytes); }
+;;
+```
+
+The previous Maven run covers the refactoring API. A separate Temurin 25.0.5 compilation with `javac -Xlint:all -Werror Sample.java Caller.java` accepted the baseline, rejected the manually rewritten constructor and removed throws clause with the original caller (exception never thrown), and accepted the paired edit. This does not exercise the wizard. [A different rule](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_triggerpattern_test/src/org/sandbox/jdt/internal/ui/wizard/ProjectRuleRefactoringTest.java#L36-L56) checks preview, apply, zero changes on a second pass and Undo.
+
+### Reproduce the arithmetic and encoding checks
+
+Use Temurin 25.0.5 and the [standalone JAR](https://github.com/carstenartur/sandbox/blob/e6ffe16fa879b42fb99bc18d201b994c3d4dc7f2/sandbox_math_cleanup/lib/regelsuche-optimization-sdk.jar) with SHA-256 `d5b078bbd4780278bb443be3610bcdad058c993a5b3b36ebf5902cb85d082b7a`. This is a separate SDK snapshot (`0.5.3-issue1657-5ae21899f77c`). It does not identify the SDK in Sandbox 1.3.12. Save the two blocks as `Probe.java` and `Check.java` beside the JAR.
+
+```sh
+javac -Xlint:all -Werror -cp regelsuche-optimization-sdk.jar Probe.java Check.java
+java -cp .:regelsuche-optimization-sdk.jar Probe
+java Check
+```
+
+The optimizer returned `j_int_multiply(x, j_int_add(y, z))` and re-verification returned `Verified`. The Java cross-check completed all 343 triples and the byte checks and printed `NaN vs 0.0`. These checks do not measure speed.
+
+```java
+import java.util.*;
+import de.regelsuche.ast.*;
+import de.regelsuche.search.program.JointComputationPlan;
+import de.regelsuche.sdk.optimization.*;
+class Probe {
+    public static void main(String[] args) {
+        var x = new VariableExpr("x");
+        var y = new VariableExpr("y");
+        var z = new VariableExpr("z");
+        var expr = JavaExpressions.operation(NumericKind.INT, NumericOperation.ADD,
+            JavaExpressions.operation(NumericKind.INT, NumericOperation.MULTIPLY, x, y),
+            JavaExpressions.operation(NumericKind.INT, NumericOperation.MULTIPLY, x, z));
+        var t = NumericKind.INT.type();
+        var plan = new JointComputationPlan(Map.of("x", t, "y", t, "z", t),
+            Map.of(), List.of(new JointComputationPlan.Output("answer", t, expr)));
+        var request = new OptimizationRequest(plan, SourceEvaluationTrace.fromPlan(plan),
+            Set.of(NumericKind.INT), ComputationOptimizer.SEMANTICS_REVISION,
+            Set.of(), SafetyProfile.PRESERVE_JAVA, OptimizationGoal.LOWER_ESTIMATED_RUNTIME,
+            OptimizationBudget.DEFAULT, CheckedPolicy.NONE);
+        var optimizer = new ComputationOptimizer();
+        var result = optimizer.optimize(request, CancellationToken.NONE);
+        if (!(result instanceof OptimizationResult.Candidate c)) throw new AssertionError(result);
+        System.out.println(c.plan().outputExpressions());
+        System.out.println(optimizer.reverify(request, c, CancellationToken.NONE));
+    }
+}
+```
+
+```java
+import java.nio.charset.StandardCharsets;
+import java.util.HexFormat;
+class Check {
+    public static void main(String[] args) throws Exception {
+        String text = "\u00e9";
+        var hex = HexFormat.of().withUpperCase();
+        if (!hex.formatHex(text.getBytes("UTF-8")).equals("C3A9")
+            || !hex.formatHex(text.getBytes(StandardCharsets.UTF_8)).equals("C3A9")
+            || !hex.formatHex(text.getBytes("ISO-8859-1")).equals("E9"))
+            throw new AssertionError();
+        int[] values = {Integer.MIN_VALUE, -2, -1, 0, 1, 2, Integer.MAX_VALUE};
+        for (int x : values) for (int y : values) for (int z : values)
+            if (x*y + x*z != x*(y+z)) throw new AssertionError();
+        double x = Double.MAX_VALUE, y = 2, z = -2;
+        System.out.println((x*y + x*z) + " vs " + x*(y+z));
+    }
+}
+```
+
 ## Before submission
 
 1. On a fresh Java 25 / Eclipse 2026-12 installation, confirm p2 access and repeat the one-test exercise. Record the discovered method before and after, and verify Undo. Live p2 access was not confirmed from the review environment.
