@@ -960,6 +960,102 @@ public class SandboxHelpScreenshotsSWTBotTest {
         });
     }
 
+    void captureGeneralTypeExample() throws Exception {
+        cleanupWizard.configureProfile("Article Types", "Use General Type (Sandbox)", profile ->
+                CleanupWizardDriver.ensureChecked(profile,
+                        "Use general types for variables (e.g., List instead of ArrayList)", true));
+        captureArticleExample("Names.java", """
+                package demo.article;
+
+                import java.util.ArrayList;
+
+                class Names {
+                    String first() {
+                        ArrayList<String> names = new ArrayList<>();
+                        names.add("Ada");
+                        return names.get(0);
+                    }
+                }
+                """, "sandbox_use_general_type_help", "use-general-type-preview.png",
+                "ArrayList<String> names", "List<String> names", "import java.util.List;");
+    }
+
+    void captureLoopExample() throws Exception {
+        cleanupWizard.configureProfile("Article Loops", "Functional Converter (Sandbox)", profile -> {
+            CleanupWizardDriver.ensureChecked(profile, "Enable bidirectional loop conversions", true);
+            var target = UIThreadRunnable.syncExec(profile.display, new Result<org.eclipse.swt.widgets.Combo>() {
+                @Override
+                public org.eclipse.swt.widgets.Combo run() {
+                    return loopTarget(profile.widget);
+                }
+            });
+            assertNotNull(target, "Expected the loop target selector");
+            new org.eclipse.swtbot.swt.finder.widgets.SWTBotCombo(target).setSelection("Enhanced for-loop");
+            CleanupWizardDriver.ensureChecked(profile, "Convert from: Stream expressions (forEach, etc.)", true);
+        });
+        captureArticleExample("Lengths.java", """
+                package demo.article;
+
+                import java.util.List;
+
+                class Lengths {
+                    void show(List<String> items) {
+                        items.stream()
+                            .map(String::trim)
+                            .map(String::length)
+                            .forEach(n -> select(n));
+                    }
+
+                    void select(Integer n) { System.out.println("boxed:" + n); }
+                    void select(int n) { System.out.println("primitive:" + n); }
+                }
+                """, "sandbox_functional_converter_help", "functional-converter-preview.png",
+                "items.stream()", "for (", "select(");
+    }
+
+    private static org.eclipse.swt.widgets.Combo loopTarget(Composite root) {
+        for (Control child : root.getChildren()) {
+            if (child instanceof org.eclipse.swt.widgets.Combo combo && combo.isVisible()
+                    && combo.indexOf("Enhanced for-loop") >= 0) {
+                return combo;
+            }
+            if (child instanceof Composite nested) {
+                var found = loopTarget(nested);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static void captureArticleExample(String unit, String source, String bundle, String image,
+            String original, String replacement, String retained) throws Exception {
+        var root = JavaCore.create(cleanupPreviewProject).getPackageFragmentRoot(cleanupPreviewProject.getFolder("src"));
+        createUnit(root, "demo.article", unit, source);
+        IFile file = cleanupPreviewProject.getFile("src/demo/article/" + unit);
+        String before = readFile(file);
+        openProjectExplorer();
+        SWTBotTreeItem node = projectTree().getTreeItem(CLEANUP_PREVIEW_PROJECT).expand()
+                .getNode("src").expand().getNode("demo.article").expand().getNode(unit);
+        node.select();
+        var preview = cleanupWizard.openCleanUpPreview(cleanupWizard.openCleanUpWizard(node), unit);
+        SWTBotShell wizard = preview.shell();
+        prepareForScreenshot(wizard);
+        var item = CleanupWizardDriver.findTreeItemContaining(preview.tree(), unit);
+        assertTrue(item != null && item.isChecked(), unit);
+        item.select();
+        bot.sleep(GTK_SETTLE_MILLIS);
+        String diff = currentDiffText(wizard);
+        assertTrue(diff.contains(original) && diff.contains(replacement) && diff.contains(retained), diff);
+        assertTrue(before.equals(readFile(file)), "Preview changed " + unit);
+        captureCleanUpPreview(wizard, bundle, image);
+        CleanupWizardDriver.clickButtonAsync(wizard, "Finish");
+        cleanupWizard.waitForShellToClose(wizard, "Clean Up wizard");
+        String after = readFile(file);
+        assertTrue(!after.contains(original) && after.contains(replacement) && after.contains(retained), after);
+        undoLastCleanup();
+        assertTrue(before.equals(readFile(file)), "Undo failed for " + unit);
+    }
+
     private static void configureIntToEnumCleanupProfile() {
         cleanupWizard.configureProfile("Sandbox Coordinated Preview", "Int to Enum (Sandbox)", profile -> {
             CleanupWizardDriver.ensureChecked(profile, INT_TO_ENUM_MASTER_LABEL, true);

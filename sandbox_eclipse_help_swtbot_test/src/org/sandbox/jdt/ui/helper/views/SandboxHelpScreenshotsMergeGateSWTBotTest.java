@@ -158,6 +158,18 @@ public class SandboxHelpScreenshotsMergeGateSWTBotTest {
 		JUnitCleanupTabSelectionContract.verify();
 	}
 
+	@Test
+	@Order(11)
+	public void captureGeneralTypePreview() throws Exception {
+		screenshots.captureGeneralTypeExample();
+	}
+
+	@Test
+	@Order(12)
+	public void captureLoopPreview() throws Exception {
+		screenshots.captureLoopExample();
+	}
+
 	private static void showView(String viewId) {
 		UIThreadRunnable.syncExec(Display.getDefault(), new VoidResult() {
 			@Override
