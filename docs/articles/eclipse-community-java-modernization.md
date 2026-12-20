@@ -1,14 +1,87 @@
-# Beyond Quick Fixes: Reproducible Java Modernization with Eclipse JDT and Sandbox
+# Beyond Quick Fixes: What Does This Java Code Actually Need?
+
+A reviewer asks, “Could this variable be a `Collection`?” Changing the declaration takes seconds. Answering the question can take a trip through an entire method. Somewhere below the fold there might be a single `get(0)`.
+
+[Sandbox](https://github.com/carstenartur/sandbox) is an independent, experimental EPL-2.0 project built on Eclipse JDT. Two of its cleanups put the compiler’s knowledge to work on everyday review questions. How much of a class does this code use? And can I turn a stream back into a loop without changing which methods it calls?
+
+[Sandbox 1.3.12](https://github.com/carstenartur/sandbox/releases/tag/v1.3.12) targets Eclipse 2026-12 with Java 25. In a development installation, use **Help → Install New Software…** with `https://carstenartur.github.io/sandbox/releases/1.3.12/`. For the opening examples select Use General Type and Functional Converter. The other exercises use the JUnit cleanup and TriggerPattern.
+
+## How far up the hierarchy can we go?
+
+```java
+ArrayList<String> names = new ArrayList<>();
+names.add("Ada");
+```
+
+Imagine the declaration at the top of a long method. Here are three versions of that method, each starting with those same lines.
+
+| What else happens to `names`? | Least specific of these three types that compiles |
+| --- | --- |
+| Nothing else | `Collection<String>` |
+| A later statement reads `names.get(0)` | `List<String>` |
+| A later statement calls `names.ensureCapacity(8)` | `ArrayList<String>` |
+
+In all three versions the object remains an `ArrayList`. What changes is the promise the declaration makes to the reader. With `Collection`, someone adding an indexed lookup will have to reconsider that promise.
+
+Enable **Use General Type (Sandbox)** in a Clean Up profile. JDT can tell which occurrences of `names` refer to this declaration, even when a field has the same spelling. The [analyzer](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_common/src/org/sandbox/jdt/internal/corext/util/TypeWideningAnalyzer.java#L512-L594) checks superclass and interface candidates against the members used, including accessibility and checked exceptions. That saves the reviewer the job of finding and checking each use by hand.
+
+The table compares Java types. What appears in the preview depends on the starting declaration and the project's Java level. Two separate [Java 8 regression cases](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_use_general_type_test/src/org/eclipse/jdt/ui/tests/quickfix/UseGeneralTypeCleanUpTest.java#L72-L104) show `ArrayList` becoming `List` for `add` and `size`, and [`List` becoming `Collection`](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_use_general_type_test/src/org/eclipse/jdt/ui/tests/quickfix/UseGeneralTypeCleanUpTest.java#L426-L459) for `add` alone. Several interfaces may fit. The reviewer still decides whether order matters to the domain.
+
+Try adding `process(names)`. Even if the method accepts a collection, changing the declared type could select another overload. The [cleanup](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_use_general_type/README.md) leaves such argument uses alone. It works on explicit local declarations and leaves fields, parameters and `var` alone.
+
+## Put a breakpoint in a stream
+
+Suppose you want to stop just after a string has been trimmed. You could split the pipeline by hand. In Eclipse, place the caret in the pipeline, press **Ctrl+1** and look for **Enhanced for** or **Iterator while**.
+
+```java
+List<String> items = Arrays.asList(" a ", "bb");
+List<String> result = new ArrayList<>();
+items.stream().map(String::trim).map(String::length)
+    .forEach(n -> result.add(select(n)));
+```
+
+Here is a compact hand-written equivalent of the enhanced loop. Which line would you be tempted to simplify?
+
+```java
+for (String item : items) {
+    String trimmed = item.trim();
+    Integer n = trimmed.length();
+    result.add(select(n));
+}
+```
+
+`String.length()` returns an `int`. Why keep `Integer`? Look at the two overloads in the [original test](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter_test/src/org/sandbox/jdt/ui/tests/quickfix/StreamChainToLoopTest.java#L329-L337).
+
+```java
+static String select(Integer n) { return "boxed:" + n; }
+static String select(int n)     { return "primitive:" + n; }
+```
+
+The second `map` produces a `Stream<Integer>`. On Java 25 the pipeline and both equivalent loop forms produced `[boxed:1, boxed:2]`. Changing just the local declaration to `int` still compiled and produced **`[primitive:1, primitive:2]`**. A check that only counted the two results would pass.
+
+### Pick the form that suits the task
+
+The [loop converter](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter/README.md) separates the traversal from the syntax used to express it. A shared model records the source, operations such as `filter` and `map`, and the terminal action. JDT supplies the types and scopes needed to write them back. In **Functional Converter (Sandbox)** you can choose the target and enable the source forms to consider across a selection.
+
+| Target | Examples of eligible inputs |
+| --- | --- |
+| Stream | Enhanced loops, iterator loops and some integer index loops |
+| Enhanced for | Iterator loops and sequential collection pipelines ending in `forEach` or `forEachOrdered` |
+| Iterator while | Enhanced loops over an `Iterable`, sequential pipelines and sources such as `IntStream.rangeClosed` |
+
+The directions have different limits. An iterator used for `remove()` must stay accessible. A parallel stream cannot simply become a sequential loop. And a loop with `break` may be fine as another loop while resisting a stream conversion.
+
+The [pipeline test](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_functional_converter_test/src/org/sandbox/jdt/ui/tests/quickfix/StreamChainToLoopTest.java#L425-L435) requires an actual rewrite, runs the original and converted code, compares results and applies the cleanup again. That second pass must leave the converted source unchanged. It catches a different problem from the overload check — a cleanup that keeps editing its own output.
+
+## When the unit of change grows
 
 One of the most useful results of migrating Eclipse's own tests from JUnit 4 to JUnit Jupiter was a file that **didn't change**.
 
 In a [rehearsal ahead of Sandbox 1.3.12](https://github.com/carstenartur/sandbox/actions/runs/49415024009), a cleanup changed 115 Java files and one bundle manifest in `org.eclipse.jdt.ui.tests`. It also found a parameterized test in `ConvertLoopOperationTest.java`. The cleanup couldn't establish that the entire test hierarchy was available to edit, so it reported `PARAMETERIZED_HIERARCHY_OUTSIDE_SCOPE` and left the file byte-for-byte intact. A maintainer can inspect the hierarchy before widening the selection.
 
-[Sandbox](https://github.com/carstenartur/sandbox) is an independent, experimental EPL-2.0 project built on Eclipse JDT. It uses the Java compiler's knowledge of which types and methods a program refers to, then presents proposed edits in Eclipse's refactoring preview. The interesting part of a migration is deciding which edits belong together and how to tell whether the same tests still run.
-
 How small can a useful migration be? In one JDT test a reviewer can check two imports. In another, the smallest change includes a bundle manifest. The difference comes down to what the test shares with its neighbours.
 
-## Start with two imports
+### Start with two imports
 
 The rehearsal used a [fixed revision of Eclipse JDT UI](https://github.com/eclipse-jdt/eclipse.jdt.ui/tree/c922f757b27b7e2b6215db383cec5f8aafd13227) from the `R4_40` release. In `StringsTest.java`, the entire migration fits in two lines. The imports for `@Test` and `assertEquals` move to Jupiter. The calls inside `removeTrailingCharacters()` stay exactly as they were.
 
@@ -31,7 +104,7 @@ Try the three-string assertion above with `code` set to `"EUR"`, then to `"USD"`
 
 The [OpenRewrite recipe test](https://github.com/openrewrite/rewrite-testing-frameworks/blob/fe10610d7e8bef903ed657530988fddba99b7b83/src/test/java/org/openrewrite/java/testing/junit5/AssertToAssertionsTest.java#L276-L302) and [IntelliJ IDEA quick-fix test](https://github.com/JetBrains/intellij-community/blob/69f3bd2fc1129de9078ffd2540ab0cd0ef5b9e6e/plugins/junit/java-tests/test/com/intellij/execution/junit/codeInspection/JavaJUnit5AssertionsConverterInspectionTest.kt#L78-L102) both show a three-string message moving to the end. The [Apache NetBeans hint test](https://github.com/apache/netbeans/blob/539b476674e298ce41a588a5f4a743a5c239fe49/java/java.hints/test/unit/src/org/netbeans/modules/java/hints/testing/TinyTest.java#L157-L175) tackles a related mistake. It swaps actual and expected while keeping the message first in the legacy API. These are published test cases for different operations. They leave the shared fixture question open.
 
-## One checkbox, four files
+### One checkbox, four files
 
 Two other JDT test classes share `JUnitWorkspaceTestSetup`, a JUnit 4 rule that prepares the workspace and cleans up afterwards. Replacing `@Rule` with `@RegisterExtension` in either test would leave Jupiter trying to use an object that still implements the old lifecycle.
 
@@ -43,7 +116,7 @@ The migration changes the fixture from an `ExternalResource` to a Jupiter extens
 
 This grouping uses an [experimental patched JDT UI](https://github.com/carstenartur/sandbox/blob/v1.3.12/docs/patched-jdt-ui-delivery.md), **not** the standard Eclipse installation. The workbench test applied the four files, checked the compiler diagnostics and used **Undo** to restore the original bytes. On stock Eclipse, don't assume the preview prevents you from deselecting a required edit.
 
-## Check which tests ran
+### Check which tests ran
 
 Imagine a parameterized test losing one invocation while another test runs twice. The total stays the same. Even two successful builds would miss the difference.
 
@@ -53,7 +126,7 @@ Those are reported occurrences, not distinct test methods. The comparison matche
 
 The results describe one revision and one [cleanup profile](https://github.com/carstenartur/sandbox/blob/v1.3.12/qa/upstream-jdt/junit4-to-jupiter.properties). They don't show that every custom runner can migrate or that every assertion still tests the right thing. If you run the remaining JUnit 3 or 4 tests on the JUnit Platform, keep the Vintage engine available. Check the [migration boundaries](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_junit_cleanup/MIGRATION_CAPABILITIES.md) before expanding the selection.
 
-## A three-file migration with the released CLI
+### A three-file migration with the released CLI
 
 A [separate pilot](https://github.com/carstenartur/eclipse.jdt.ui/commit/dd4b6b3252dbb964a762cca4b45452304a50120a) used Sandbox 1.3.12 on a later JDT UI revision. The first attempt to import the whole PDE project lacked a complete test target. For patch generation, the pilot isolated three unchanged sources with the original project settings and real dependencies. They shared no rules or runners, and the existing Platform suite and manifest already supported Jupiter.
 
@@ -105,9 +178,7 @@ catch (java.io.UnsupportedEncodingException e) { return ""; }
 
 The first trial rejects the change and leaves both files intact. The second includes a rule for that particular caller, replacing the whole block with `return sample.decode(bytes);`. The test checks a preview with two edits, applies them and undoes both. The narrow match matters. If another call in the block can still throw the exception, removing the handler would change what happens on failure.
 
-## Try it on one test
-
-[Sandbox 1.3.12](https://github.com/carstenartur/sandbox/releases/tag/v1.3.12) targets Eclipse 2026-12 with Java 25. In a development installation, use **Help → Install New Software…** with `https://carstenartur.github.io/sandbox/releases/1.3.12/`. Select the JUnit cleanup and, for the rule exercise, TriggerPattern.
+## Try the JUnit cleanup on one test
 
 1. Pick a passing JUnit 4 test in a project that also has the Jupiter API and engine. Record its name and result.
 2. Under **Java → Code Style → Clean Up**, edit a profile. On **JUnit Migration (Sandbox)**, enable migration, **Test** and **Assert**. Leave **Best effort** off.
@@ -128,9 +199,9 @@ Java integer overflow wraps modulo 2³², where multiplication still distributes
 
 Even for integers, replacing both occurrences of `x` with `next()` changes the question. Factoring would discard a call. The [Sandbox adapter](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_math_cleanup/README.md) has to account for Java evaluation. In a [release regression](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/JavaTaskOptimizationTest.java), it simplifies a value reconstructed from two halves of a `long` back to the original value while retaining both array writes. With a one-element array, the first write must still be visible when the second throws.
 
-## What makes a useful contribution
+## A review exercise for your next change
 
-Sandbox isn't an Eclipse Foundation product, but experiments can make their way upstream. In 2022, Eclipse JDT UI [merged a cleanup contributed by Carsten Hammer and Jeff Johnston](https://github.com/eclipse-jdt/eclipse.jdt.ui/pull/55) to convert eligible `while` loops to enhanced `for` loops. If you contribute a cleanup, bring two small examples: the code it should change and the almost identical code it must leave alone.
+Take one proposed cleanup and change a single line of its input. Add an indexed lookup. Introduce a primitive overload. Give an iterator a second job. If the preview still looks plausible, run both versions and compare the values and side effects. A pair of small examples like that makes an excellent [Sandbox test case](https://github.com/carstenartur/sandbox/issues).
 
 [strings]: https://raw.githubusercontent.com/carstenartur/sandbox/v1.3.12/sandbox_junit_cleanup_help/images/junit-strings-pinned.png
 [fixture]: https://raw.githubusercontent.com/carstenartur/sandbox/v1.3.12/sandbox_junit_cleanup_help/images/junit-workspace-setup-pinned.png
