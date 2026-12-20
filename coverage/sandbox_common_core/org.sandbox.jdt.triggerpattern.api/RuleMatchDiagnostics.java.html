@@ -242,7 +242,7 @@ public final class RuleMatchDiagnostics {
 <span class="pc bpc" id="L242" title="1 of 2 branches missed.">		if (text.isFull()) {</span>
 <span class="nc" id="L243">			return;</span>
 		}
-<span class="pc bpc" id="L245" title="2 of 4 branches missed.">		switch (guard) {</span>
+<span class="pc bpc" id="L245" title="1 of 4 branches missed.">		switch (guard) {</span>
 <span class="fc" id="L246">		case GuardExpression.FunctionCall call -&gt; {</span>
 <span class="pc bpc" id="L247" title="1 of 4 branches missed.">			if (&quot;instanceof&quot;.equals(call.name()) &amp;&amp; call.args().size() == 2) { //$NON-NLS-1$</span>
 <span class="fc" id="L248">				text.append(call.args().get(0)).append(&quot; instanceof &quot;).append(call.args().get(1)); //$NON-NLS-1$</span>
@@ -257,13 +257,13 @@ public final class RuleMatchDiagnostics {
 <span class="fc" id="L257">				text.append(')');</span>
 			}
 <span class="fc" id="L259">		}</span>
-<span class="nc" id="L260">		case GuardExpression.And and -&gt; {</span>
-<span class="nc" id="L261">			text.append('(');</span>
-<span class="nc" id="L262">			appendGuard(text, and.left());</span>
-<span class="nc" id="L263">			text.append(&quot; &amp;&amp; &quot;); //$NON-NLS-1$</span>
-<span class="nc" id="L264">			appendGuard(text, and.right());</span>
-<span class="nc" id="L265">			text.append(')');</span>
-<span class="nc" id="L266">		}</span>
+<span class="fc" id="L260">		case GuardExpression.And and -&gt; {</span>
+<span class="fc" id="L261">			text.append('(');</span>
+<span class="fc" id="L262">			appendGuard(text, and.left());</span>
+<span class="fc" id="L263">			text.append(&quot; &amp;&amp; &quot;); //$NON-NLS-1$</span>
+<span class="fc" id="L264">			appendGuard(text, and.right());</span>
+<span class="fc" id="L265">			text.append(')');</span>
+<span class="fc" id="L266">		}</span>
 <span class="nc" id="L267">		case GuardExpression.Or or -&gt; {</span>
 <span class="nc" id="L268">			text.append('(');</span>
 <span class="nc" id="L269">			appendGuard(text, or.left());</span>

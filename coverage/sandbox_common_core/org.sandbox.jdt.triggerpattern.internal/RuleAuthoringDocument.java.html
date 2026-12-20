@@ -146,10 +146,10 @@ public record RuleAuthoringDocument(String content) {
 <span class="fc bfc" id="L146" title="All 4 branches covered.">		if (offset == 0 || source.charAt(offset - 1) == '\n') {</span>
 <span class="fc" id="L147">			return offset;</span>
 		}
-<span class="pc bpc" id="L149" title="1 of 6 branches missed.">		while (offset &lt; source.length() &amp;&amp; source.charAt(offset) != '\r' &amp;&amp; source.charAt(offset) != '\n') {</span>
+<span class="fc bfc" id="L149" title="All 6 branches covered.">		while (offset &lt; source.length() &amp;&amp; source.charAt(offset) != '\r' &amp;&amp; source.charAt(offset) != '\n') {</span>
 <span class="fc" id="L150">			offset++;</span>
 		}
-<span class="pc bpc" id="L152" title="1 of 4 branches missed.">		if (offset &lt; source.length() &amp;&amp; source.charAt(offset) == '\r') {</span>
+<span class="fc bfc" id="L152" title="All 4 branches covered.">		if (offset &lt; source.length() &amp;&amp; source.charAt(offset) == '\r') {</span>
 <span class="fc" id="L153">			offset++;</span>
 		}
 <span class="pc bpc" id="L155" title="1 of 4 branches missed.">		if (offset &lt; source.length() &amp;&amp; source.charAt(offset) == '\n') {</span>
