@@ -133,6 +133,18 @@ For IDEA, we compiled the two published before/after pairs separately with Temur
 
 The reviewed actions did not establish a matching cleanup profile in those products that selects either enhanced `for` or iterator `while` for the *same* supported collection pipeline. For a research comparison, Kayak uses program synthesis for loop-to-stream conversion and illustrates an iterator-`while` filter/map. These examples establish specific capabilities. Ranking analysis depth across tools would require a shared corpus and comparison criteria. [Kayak, Fig. 3](https://www.cprover.org/refactoring/kayak-paper.pdf#page=4)
 
+#### Three identical NetBeans inputs
+
+We extracted the Java strings from three tests in Apache NetBeans’ `IteratorToForTest` at `539b476`. Its [Linux/JDK 21 hint-test job](https://github.com/apache/netbeans/actions/runs/50542746695/job/155957052818) ran all 26 tests in that class with zero failures, errors or skips. For the Sandbox side, use each input verbatim as `src/test/Test.java` in a separate Eclipse project. In **Functional Converter (Sandbox)** select **Enhanced for-loop** and enable iterator-`while` inputs. We ran the production cleanup in the [article’s Eclipse 4.42 installation](https://github.com/carstenartur/sandbox/actions/runs/50588810903) with Java 25.
+
+| NetBeans test and input | NetBeans hint | Sandbox result |
+| --- | --- | --- |
+| [`whileWithGenericIterator`](https://github.com/apache/netbeans/blob/539b476674e298ce41a588a5f4a743a5c239fe49/java/java.hints/test/unit/src/org/netbeans/modules/java/hints/jdk/IteratorToForTest.java#L189-L212) traverses a `List<String>` using `Iterator<String>` | Generates `for (String str : strings)` | Preview and Apply matched the entire NetBeans expected file byte for byte. A second pass found no edit, and Undo restored the input. |
+| [`whileUsedSpecially`](https://github.com/apache/netbeans/blob/539b476674e298ce41a588a5f4a743a5c239fe49/java/java.hints/test/unit/src/org/netbeans/modules/java/hints/jdk/IteratorToForTest.java#L67-L83) removes empty strings with `it.remove()` | Keeps the loop | Keeps the loop |
+| [`whileWarningSelf`](https://github.com/apache/netbeans/blob/539b476674e298ce41a588a5f4a743a5c239fe49/java/java.hints/test/unit/src/org/netbeans/modules/java/hints/jdk/IteratorToForTest.java#L42-L65) uses a raw iterator from the enclosing `ArrayList<String>` subclass and casts the element | Generates `for (String s : this)` | Keeps the loop |
+
+We compiled the original, the NetBeans expected file and the Sandbox result separately with `javac --release 17 -Xlint:all` and ran each on a mutable list containing `"red"`, `""` and `"blue"`. Standard output, standard error and the final list agreed across each triple. The removal case printed the two nonempty strings and left `[red, blue]`. The typed case also compiled with `-Werror`. In the subclass example the NetBeans rewrite removed the raw-type warning. All three versions retained the unrelated serialization warning.
+
 ### Interactive review and prior work
 
 The [JavaHelper View feature](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_usage_view_feature/feature.xml) is installed separately. Its [view actions](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_usage_view/src/org/sandbox/jdt/ui/helper/views/JavaHelperView.java#L615-L653) expose rename and type selection. [TypeWideningCache](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_usage_view/src/org/sandbox/jdt/ui/helper/views/TypeWideningCache.java) uses the common analyzer. These are source checks. The two cleanup captures do not exercise the view.
@@ -267,7 +279,7 @@ The independent native executions used the Sandbox bundles from the [Linux insta
 
 ### TriggerPattern replay
 
-The [two-file encoding regression](../../sandbox_triggerpattern_test/src/org/sandbox/jdt/internal/ui/wizard/EncodingRuleProjectTest.java) contains the project sources and calls used to take the expression from an edited return statement through variable selection, preview, Apply, an empty second preview and Undo. Run its plug-in test in a prepared Sandbox checkout with Java 25. The ordinary full-reactor Maven verification also includes it.
+The [three-file encoding project](../../sandbox_triggerpattern_test/src/org/sandbox/jdt/internal/ui/wizard/EncodingRuleProjectTest.java) contains the sources and calls used to take the expression from an edited return statement through variable selection, a preview affecting two files, Apply, an empty second preview and Undo. Run its plug-in test in a prepared Sandbox checkout with Java 25. The ordinary full-reactor Maven verification also includes it.
 
 ```sh
 xvfb-run -a ./mvnw -pl sandbox_triggerpattern_test -Dtest=EncodingRuleProjectTest test
