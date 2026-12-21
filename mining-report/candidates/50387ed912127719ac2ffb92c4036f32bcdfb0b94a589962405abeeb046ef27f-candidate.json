@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 5: The import org.eclipse.search.internal.ui.SearchPlugin cannot be resolved",
-    "verifiedAt": "2026-12-20T02:15:27.194360314Z",
+    "verifiedAt": "2026-12-21T02:15:28.433862198Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
