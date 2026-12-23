@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 6: The import org.eclipse.jdt.core.dom.SharedASTProvider cannot be resolved",
-    "verifiedAt": "2026-12-22T02:16:13.609143864Z",
+    "verifiedAt": "2026-12-23T02:14:51.984127048Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 1: The import org.eclipse.e4 cannot be resolved",
-    "verifiedAt": "2026-12-22T02:16:26.191720959Z",
+    "verifiedAt": "2026-12-23T02:15:02.713263694Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
