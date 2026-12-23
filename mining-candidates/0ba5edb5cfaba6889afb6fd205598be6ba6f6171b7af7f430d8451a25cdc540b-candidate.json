@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 4: The import org.eclipse.jdt.internal.ui cannot be resolved",
-    "verifiedAt": "2026-12-22T02:16:13.314022361Z",
+    "verifiedAt": "2026-12-23T02:14:51.700378419Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0

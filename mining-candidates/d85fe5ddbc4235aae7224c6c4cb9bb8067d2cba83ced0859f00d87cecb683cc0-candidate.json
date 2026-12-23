@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 3: The import org.eclipse.jdt.ui cannot be resolved",
-    "verifiedAt": "2026-12-22T02:16:08.846806604Z",
+    "verifiedAt": "2026-12-23T02:14:48.010059292Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
