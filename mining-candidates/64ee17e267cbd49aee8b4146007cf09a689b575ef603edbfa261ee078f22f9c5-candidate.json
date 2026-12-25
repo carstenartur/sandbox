@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 3: The import org.eclipse.jface.text.TabsToSpacesConverter cannot be resolved",
-    "verifiedAt": "2026-12-24T02:15:28.309198662Z",
+    "verifiedAt": "2026-12-25T02:15:36.126878381Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
