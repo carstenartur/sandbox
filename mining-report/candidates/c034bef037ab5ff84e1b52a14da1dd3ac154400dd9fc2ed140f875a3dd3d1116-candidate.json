@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 1: The import org.eclipse.jface.dialogs cannot be resolved",
-    "verifiedAt": "2026-12-25T02:15:45.147932247Z",
+    "verifiedAt": "2026-12-26T02:15:09.004665099Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
