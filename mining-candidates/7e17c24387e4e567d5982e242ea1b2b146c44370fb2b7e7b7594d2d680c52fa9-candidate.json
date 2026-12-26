@@ -20,7 +20,7 @@
     "successful": false,
     "stage": "AFTER_REWRITE",
     "message": "Transformed syntax tree does not equal afterExample",
-    "verifiedAt": "2026-12-25T02:15:52.048942561Z",
+    "verifiedAt": "2026-12-26T02:15:15.788290900Z",
     "verifierVersion": "9",
     "matches": 1,
     "replacements": 1

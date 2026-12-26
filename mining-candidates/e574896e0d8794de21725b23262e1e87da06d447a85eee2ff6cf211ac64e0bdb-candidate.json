@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "BEFORE_PARSE",
     "message": "Java compile error at line 20: The constructor DataInputStream(SafeFileInputStream) is undefined",
-    "verifiedAt": "2026-12-25T02:15:46.973848615Z",
+    "verifiedAt": "2026-12-26T02:15:10.783168049Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
