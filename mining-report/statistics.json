@@ -1703,9 +1703,9 @@
     }
   ],
   "runMetadata": {
-    "startedAt": "2026-12-26T02:10:22.355Z",
-    "completedAt": "2026-12-26T02:14:54.286056700Z",
-    "durationSeconds": 271,
+    "startedAt": "2026-12-27T02:11:33.351Z",
+    "completedAt": "2026-12-27T02:15:58.454763040Z",
+    "durationSeconds": 265,
     "llmProvider": "GeminiClient",
     "llmModel": "gemini-2.5-flash",
     "batchSize": 200,
