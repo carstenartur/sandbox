@@ -20,7 +20,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 3: The import org.eclipse.jface.internal cannot be resolved",
-    "verifiedAt": "2026-12-27T02:16:20.001542926Z",
+    "verifiedAt": "2026-12-28T02:16:59.131210566Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
