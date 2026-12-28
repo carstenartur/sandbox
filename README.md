@@ -508,6 +508,15 @@ For more information, visit: https://www.eclipse.org/legal/epl-2.0/
 
 **Copyright © 2021-2026 Carsten Hammer and contributors**
 
+## AI-use disclosure
+
+The development history includes documented AI-assisted contributions from GitHub Copilot,
+including [unified diff formatting, cleanup CLI and regression tests (PR #1637)](https://github.com/carstenartur/sandbox/pull/1637)
+([merged source](https://github.com/carstenartur/sandbox/commit/6254d02c62c7c7aa8ae16f2c5491df49dd7cbb9a)).
+This record does not establish a contribution percentage, artifact-specific attribution
+where it is undocumented, or AI-assisted mathematical derivation. Automated
+verification is not independent human review.
+
 ## Archived releases and related work
 
 Use the [project DOI](https://doi.org/10.5281/zenodo.20941683) for all versions. For reproducibility cite the release used, for example [Sandbox 1.3.12](https://doi.org/10.5281/zenodo.25217407).
