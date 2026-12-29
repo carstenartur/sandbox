@@ -102,3 +102,7 @@ The same caller search includes editable test roots in referencing projects and 
 ## Roadmap
 
 The detailed implementation roadmap is tracked in #1367. Remaining Phase-4 work includes helpers requiring overload or signature changes outside the proven boolean contract; Phase 5 owns atomic dependency/resource changes. Existing coordinated migration work remains connected to #1217 and #1334.
+
+### Repeated lifecycle methods
+
+`JUNIT4_LIFECYCLE_ORDER_UNPROVEN` retains owners and related test hierarchies when a declaring type has multiple JUnit 4 methods for the same phase (`Before`, `After`, `BeforeClass`, `AfterClass`). The order observed on Vintage may differ on Jupiter. A single hook on each of a parent and child is a different case. Independent classes may still migrate. Inspect the reported phase, combine dependent hooks explicitly and compare the events before retrying. Strict reports now include the explanation and suggested action for retained classes.

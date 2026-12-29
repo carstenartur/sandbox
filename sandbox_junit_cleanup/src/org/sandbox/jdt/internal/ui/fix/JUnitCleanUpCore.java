@@ -197,13 +197,13 @@ public class JUnitCleanUpCore extends AbstractPlannedMultiFileCleanUp<JUnitMigra
 		analysis= JUnitBestEffortSupport.reconcileParameterized(analysis, result.plan(), result.diagnostics(),
 				fixes.contains(JUnitCleanUpFixCore.PARAMETERIZED)
 						&& project.findType("org.junit.jupiter.params.ParameterizedClass") != null); //$NON-NLS-1$
-		var diagnostics= analysis.withUnselectedFixtureDiagnostics(result.diagnostics());
+		var diagnostics= analysis.withRetentionDiagnostics(result.diagnostics(), bestEffort);
 		if (diagnostics != result.diagnostics()) {
 			result= new MultiFileCleanUpPlanResult<>(result.plan(), result.status(), result.metrics(), diagnostics);
 		}
 		if (result.plan() != null && !analysis.gaps().isEmpty()) {
 			Set<String> blockedRuleUnits= analysis.gaps().stream()
-					.filter(gap -> !bestEffort || gap.retainsUnselectedFixture())
+					.filter(gap -> !bestEffort || gap.retainsOwner())
 					.map(JUnitBestEffortSupport.Gap::ownerCompilationUnitHandle)
 					.collect(Collectors.toCollection(LinkedHashSet::new));
 			JUnitMigrationPlan compatiblePlan=
@@ -239,7 +239,7 @@ public class JUnitCleanUpCore extends AbstractPlannedMultiFileCleanUp<JUnitMigra
 		Analysis analysis= hasJupiter ? migrationAnalyses.getOrDefault(
 				context.getCompilationUnit().getJavaProject(), Analysis.empty()) : Analysis.empty();
 		List<JUnitBestEffortSupport.Gap> localGaps= analysis.gapsFor(context.getCompilationUnit());
-		if (localGaps.stream().anyMatch(JUnitBestEffortSupport.Gap::retainsUnselectedFixture)) {
+		if (localGaps.stream().anyMatch(JUnitBestEffortSupport.Gap::retainsOwner)) {
 			// Retain the complete owner. Best-effort mode still records its Javadoc gap.
 			computeFixSet.clear();
 		}

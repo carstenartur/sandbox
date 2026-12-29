@@ -754,3 +754,11 @@ Eclipse Public License 2.0 (EPL-2.0)
 ---
 
 > **Related Plugins**: [Functional Converter](../sandbox_functional_converter/), [Method Reuse](../sandbox_method_reuse/)
+
+## Review project-wide batches in Eclipse
+
+Use **Window → Show View → Other… → Java → JUnit Migration Batches** and open the JSON from a successful [project-wide check](../sandbox_cleanup_application/README.md#reviewing-a-junit-migration-in-batches) with `--batch-max-files`. Expand a package to inspect its sources, shared dependencies and descriptor prerequisites. A package marked **Oversized** exceeds the requested file count because its component must stay together. The limit is a planning target.
+
+Read **Diagnostics** for the whole plan, including deferred work. **Copy arguments** copies the selected package ID, reviewed receipt and planning limit. Replace the check arguments on the original project-wide invocation, keeping its project, workspace and profile. A stale receipt requires a new check and review. The view reads reports and never executes a pasted command.
+
+Keep tests with multiple lifecycle hooks in the same phase on Vintage until the required ordering is explicit. For example, combine two dependent setup steps into a single method and test its failure path. Check shared fixtures and affected subclasses before trying the migration again.

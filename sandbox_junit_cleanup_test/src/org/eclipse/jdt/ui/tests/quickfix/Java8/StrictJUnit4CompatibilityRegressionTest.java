@@ -43,6 +43,60 @@ public class StrictJUnit4CompatibilityRegressionTest {
 	}
 
 	@Test
+	public void repeatedLifecyclePhaseRetainsOnlyTheAffectedHierarchies() throws CoreException {
+		IPackageFragment pack= root.createPackageFragment("test", true, null); //$NON-NLS-1$
+		String[] phases= { "Before", "After", "BeforeClass", "AfterClass" }; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		ICompilationUnit[] units= new ICompilationUnit[phases.length + 2];
+		String[] expected= new String[units.length];
+		for (int i= 0; i < phases.length; i++) {
+			String phase= phases[i];
+			expected[i]= """
+					package test;
+
+					import org.junit.%1$s;
+					import org.junit.Test;
+
+					public class Repeated%1$s {
+						@%1$s
+						public %2$svoid first() {}
+						@org.junit.%1$s
+						public %2$svoid second() {}
+						@Test
+						public void example() {}
+					}
+					""".formatted(phase, phase.endsWith("Class") ? "static " : ""); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			units[i]= pack.createCompilationUnit("Repeated" + phase + ".java", expected[i], false, null); //$NON-NLS-1$ //$NON-NLS-2$
+		}
+		expected[phases.length]= """
+				package test;
+
+				import org.junit.Test;
+
+				public class InheritsSetup extends RepeatedBefore {
+					@Test
+					public void needsSetup() {}
+				}
+				""";
+		units[phases.length]= pack.createCompilationUnit("InheritsSetup.java", expected[phases.length], false, null); //$NON-NLS-1$
+		String independent= """
+				package test;
+
+				import org.junit.Test;
+
+				public class Independent {
+					@Test
+					public void example() {}
+				}
+				""";
+		units[phases.length + 1]= pack.createCompilationUnit("Independent.java", independent, false, null); //$NON-NLS-1$
+		expected[phases.length + 1]= independent.replace("org.junit.Test", "org.junit.jupiter.api.Test"); //$NON-NLS-1$ //$NON-NLS-2$
+		enable(MYCleanUpConstants.JUNIT_CLEANUP_4_BEFORE, MYCleanUpConstants.JUNIT_CLEANUP_4_AFTER,
+				MYCleanUpConstants.JUNIT_CLEANUP_4_BEFORECLASS, MYCleanUpConstants.JUNIT_CLEANUP_4_AFTERCLASS,
+				MYCleanUpConstants.JUNIT_CLEANUP_4_TEST);
+		MultiFileCleanUpLifecycleAssertions.assertApplyCompileAndUndo(units, expected);
+	}
+
+	@Test
 	public void unusedTestNameDoesNotBlockInheritedBeforeMigration() throws CoreException {
 		IPackageFragment pack= root.createPackageFragment("test", true, null); //$NON-NLS-1$
 		ICompilationUnit base= pack.createCompilationUnit("SourceTestCase.java", //$NON-NLS-1$
