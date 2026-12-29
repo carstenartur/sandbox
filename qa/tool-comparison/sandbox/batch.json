@@ -1,0 +1,23 @@
+{
+  "baseline": {
+    "reportFiles": 7,
+    "tests": 9,
+    "passed": 9,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0
+  },
+  "migrated": {
+    "reportFiles": 7,
+    "tests": 9,
+    "passed": 9,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0
+  },
+  "unexpectedMissing": [],
+  "unexpectedAdded": [],
+  "problems": [],
+  "result": "PASS",
+  "verifiedBatch": "5b7ad3a32abf0fbf3c215b2cef862c0053b7f23c1c516ae75bc69544ee394061"
+}

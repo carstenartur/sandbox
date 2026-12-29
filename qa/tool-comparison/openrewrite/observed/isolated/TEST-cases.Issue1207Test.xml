@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="cases.Issue1207Test" time="0.214" tests="1" errors="1" skipped="0" failures="0" flakes="0">
+  <testcase name="setupRunsInDependencyOrder" classname="cases.Issue1207Test" time="0.152">
+    <error message="Cannot invoke &quot;java.util.List.add(Object)&quot; because &quot;this.steps&quot; is null" type="java.lang.NullPointerException"><![CDATA[java.lang.NullPointerException: Cannot invoke "java.util.List.add(Object)" because "this.steps" is null
+	at cases.Issue1207Test.second(Issue1207Test.java:25)
+]]></error>
+  </testcase>
+</testsuite>

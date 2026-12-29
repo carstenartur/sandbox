@@ -1,0 +1,122 @@
+[baseline] Maven exit 0
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.029 s -- in cases.Issue1207Test
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in cases.Issue1167Test
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in cases.Issue1167ControlTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.038 s -- in cases.Issue1126Test
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in cases.Issue1125Test
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in cases.Issue1124Test
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.782 s -- in cases.Issue1123Test
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+[migrate] Maven exit 0
+[INFO] Using active recipe(s) [org.openrewrite.java.testing.junit5.JUnit4to5Migration]
+[INFO] Validating active recipes...
+[INFO] Running recipe(s)...
+[WARNING] Changes have been made to pom.xml by:
+[WARNING] Changes have been made to src/test/java/cases/Issue1207Test.java by:
+[WARNING] Changes have been made to src/test/java/cases/Issue1167Test.java by:
+[WARNING] Changes have been made to src/test/java/cases/Issue1167ControlTest.java by:
+[WARNING] Changes have been made to src/test/java/cases/Issue1123Test.java by:
+[WARNING] Changes have been made to src/test/java/cases/Issue1126Test.java by:
+[WARNING] Changes have been made to src/test/java/cases/Issue1125Test.java by:
+[WARNING] Changes have been made to src/test/java/cases/Issue1124Test.java by:
+[INFO] BUILD SUCCESS
+
+[checked] Maven exit 1
+[INFO] Compiling 8 source files with javac [debug release 21] to target/test/test-classes
+[INFO] -------------------------------------------------------------
+[ERROR] COMPILATION ERROR :
+[INFO] -------------------------------------------------------------
+[ERROR] ./checked/src/test/java/cases/Issue1126Rows.java:[7,39] package org.junit.runners.Parameterized does not exist
+[ERROR] ./checked/src/test/java/cases/Issue1126Test.java:[10,24] package org.junit.runner does not exist
+[ERROR] ./checked/src/test/java/cases/Issue1126Test.java:[11,25] package org.junit.runners does not exist
+[ERROR] ./checked/src/test/java/cases/Issue1126Test.java:[13,2] cannot find symbol
+  symbol: class RunWith
+[ERROR] ./checked/src/test/java/cases/Issue1167Test.java:[9,17] cannot find symbol
+  symbol:   class Rule
+  location: package org.junit
+[ERROR] ./checked/src/test/java/cases/Issue1167Test.java:[12,23] package org.junit.rules does not exist
+[ERROR] ./checked/src/test/java/cases/Issue1167Test.java:[13,24] package org.junit.runner does not exist
+[ERROR] ./checked/src/test/java/cases/Issue1167Test.java:[14,31] package org.junit.runners.model does not exist
+[ERROR] ./checked/src/test/java/cases/Issue1167Test.java:[21,22] cannot find symbol
+  symbol:   class TestRule
+  location: class cases.Issue1167Test
+[ERROR] ./checked/src/test/java/cases/Issue1167Test.java:[23,60] cannot find symbol
+  symbol:   class TestRule
+  location: class cases.Issue1167Test
+[ERROR] ./checked/src/test/java/cases/Issue1167Test.java:[25,40] cannot find symbol
+  symbol:   class Statement
+  location: class cases.Issue1167Test.ResourceRule
+[ERROR] ./checked/src/test/java/cases/Issue1167Test.java:[25,56] cannot find symbol
+  symbol:   class Description
+  location: class cases.Issue1167Test.ResourceRule
+[ERROR] ./checked/src/test/java/cases/Issue1167Test.java:[25,24] cannot find symbol
+  symbol:   class Statement
+  location: class cases.Issue1167Test.ResourceRule
+[ERROR] ./checked/src/test/java/cases/Issue1126Rows.java:[10,10] cannot find symbol
+  symbol:   class Parameters
+  location: class cases.Issue1126Rows
+[ERROR] ./checked/src/test/java/cases/Issue1126Test.java:[13,10] cannot find symbol
+  symbol: class Parameterized
+[ERROR] ./checked/src/test/java/cases/Issue1167Test.java:[20,10] cannot find symbol
+  symbol:   class Rule
+  location: class cases.Issue1167Test
+[ERROR] ./checked/src/test/java/cases/Issue1123Test.java:[27,17] cannot find symbol
+  symbol:   variable mockIssue1123Test
+  location: class cases.Issue1123Test
+[ERROR] ./checked/src/test/java/cases/Issue1123Test.java:[28,34] package mockIssue1123Test does not exist
+[ERROR] ./checked/src/test/java/cases/Issue1123Test.java:[29,17] cannot find symbol
+  symbol:   variable mockIssue1123Test
+  location: class cases.Issue1123Test
+[ERROR] ./checked/src/test/java/cases/Issue1123Test.java:[30,34] package mockIssue1123Test does not exist
+[ERROR] ./checked/src/test/java/cases/Issue1123Test.java:[43,34] package mockIssue1123Test does not exist
+[ERROR] ./checked/src/test/java/cases/Issue1123Test.java:[44,34] package mockIssue1123Test does not exist
+[ERROR] ./checked/src/test/java/cases/Issue1124Test.java:[32,17] no suitable method found for assertThat(java.lang.Throwable,cases.Issue1124Test.MissingIndex)
+    method org.hamcrest.MatcherAssert.assertThat(java.lang.String,boolean) is not applicable
+      (argument mismatch; java.lang.Throwable cannot be converted to java.lang.String)
+    method org.hamcrest.MatcherAssert.<T>assertThat(java.lang.String,T,org.hamcrest.Matcher<? super T>) is not applicable
+      (cannot infer type-variable(s) T
+        (actual and formal argument lists differ in length))
+    method org.hamcrest.MatcherAssert.<T>assertThat(T,org.hamcrest.Matcher<? super T>) is not applicable
+      (inference variable T has incompatible bounds
+        upper bounds: java.nio.file.NoSuchFileException,java.lang.Object
+        lower bounds: java.lang.Throwable)
+[ERROR] ./checked/src/test/java/cases/Issue1167Test.java:[24,17] method does not override or implement a method from a supertype
+[ERROR] ./checked/src/test/java/cases/Issue1167Test.java:[26,36] cannot find symbol
+  symbol:   class Statement
+  location: class cases.Issue1167Test.ResourceRule
+[ERROR] ./checked/src/test/java/cases/Issue1167Test.java:[27,33] method does not override or implement a method from a supertype
+[INFO] 26 errors
+[ERROR] BUILD FAILURE
+
+[1123] Maven exit 1
+[INFO] 6 errors
+[ERROR] BUILD FAILURE
+
+[1124] Maven exit 1
+[INFO] 1 error
+[ERROR] BUILD FAILURE
+
+[1125] Maven exit 1
+[ERROR] Tests run: 2, Failures: 0, Errors: 2, Skipped: 0, Time elapsed: 0.689 s <<< FAILURE! -- in cases.Issue1125Test
+[ERROR] Tests run: 2, Failures: 0, Errors: 2, Skipped: 0
+[ERROR] BUILD FAILURE
+
+[1126] Maven exit 1
+[INFO] 6 errors
+[ERROR] BUILD FAILURE
+
+[1167] Maven exit 1
+[INFO] 13 errors
+[ERROR] BUILD FAILURE
+
+[1167Control] Maven exit 0
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.281 s -- in cases.Issue1167ControlTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+[1207] Maven exit 1
+[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 0.214 s <<< FAILURE! -- in cases.Issue1207Test
+[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0
+[ERROR] BUILD FAILURE
