@@ -1,0 +1,4 @@
+$x * $y + $x * $z
+:: instanceof($x, "int") && instanceof($y, "int") && instanceof($z, "int") && isStableValue($x) && isStableValue($y) && isStableValue($z)
+=> $x * ($y + $z)
+;;

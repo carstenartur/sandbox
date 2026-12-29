@@ -13,6 +13,8 @@ This module is intentionally separate from `sandbox_mining_cli`:
 
 A high number of scanner matches does not approve a discovered rule.
 
+For a staged arithmetic edit, the [read-only review example](../qa/mined-rule-verification/README.md) runs the mining verifier, TriggerPattern and Regelsuche on the same Java expression. It leaves the candidate status unchanged.
+
 ## Discovery contract
 
 `PromptBuilder` uses a focused discovery-first contract. For each commit the model must return either exactly one local candidate or an explicit `noCleanup` decision.

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 2,
+  "dslRule": "$x * $y + $x * $z\n:: instanceof($x, \"int\") && instanceof($y, \"int\") && instanceof($z, \"int\") && isStableValue($x) && isStableValue($y) && isStableValue($z)\n=> $x * ($y + $z)\n;;\n",
+  "beforeExample": "class Scale { int scale(final int x, final int y, final int z) { return x * y + x * z; } }",
+  "afterExample": "class Scale { int scale(final int x, final int y, final int z) { return x * (y + z); } }",
+  "negativeExample": "class Scale { double scale(final double x, final double y, final double z) { return x * y + x * z; } }",
+  "sourceVersion": "25",
+  "sourceRepo": "fixture:Scale.java",
+  "sourceCommit": "local-example",
+  "status": "DISCOVERED",
+  "targetHintFile": "review.sandbox-hint",
+  "category": "arithmetic",
+  "summary": "Factor a repeated int multiplier",
+  "discoveredAt": "2026-12-29T00:00:00Z",
+  "sourceEvidence": {
+    "path": "Scale.java",
+    "before": "x * y + x * z",
+    "after": "x * (y + z)",
+    "diffHunk": "diff --git a/Scale.java b/Scale.java\n--- a/Scale.java\n+++ b/Scale.java\n@@ -1 +1 @@\n-class Scale { int scale(final int x, final int y, final int z) { return x * y + x * z; } }\n+class Scale { int scale(final int x, final int y, final int z) { return x * (y + z); } }\n"
+  }
+}
