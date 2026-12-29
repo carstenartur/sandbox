@@ -91,6 +91,10 @@ bash qa/upstream-jdt/run-before-after.sh \
   --output /path/to/evidence
 ```
 
+The runner builds and tests the Java inventory verifier with the Sandbox Maven
+Wrapper before applying the overlay. Set `JAVA_HOME` to a JDK 25 installation.
+The `--maven` option selects Maven for the two upstream JDT builds.
+
 The runner performs these fail-closed steps:
 
 1. verifies every repository URL, ref and full commit ID;
@@ -157,6 +161,7 @@ migration.patch                   migration diff excluding the build overlay
 changed-files.txt                 changed paths
 corpus-result.json                named examples, diagnostics and residual JUnit 3 inventory
 test-inventory-comparison.json    before/after discovery and state comparison
+test-inventory-comparison.md      human-readable comparison
 provenance.json                   pins and SHA-256 artifact digests
 logs/                             Maven and cleanup stdout/stderr
 run-state.txt                     last completed phase or PASS/FAIL
@@ -180,19 +185,20 @@ project policy.
 
 ## Contract validation and manual CI mirror
 
-Run the inexpensive validation without provisioning JDT:
+Run both checks from the Sandbox root without provisioning JDT.
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 qa/upstream-jdt/verify_contract.py
+./mvnw --batch-mode --no-transfer-progress -f qa/migration-verifier/pom.xml package
 ```
 
-It validates XML, the complete Oomph pin map, the project-wide application, the
-cleanup profile, shell and Python syntax, the test-inventory comparator and the
-named-corpus verifier. Both comparators include negative self-tests that must
-reject deliberately incomplete evidence.
+The first command validates XML, the complete Oomph pin map, the project-wide
+application, the cleanup profile, shell and Python syntax and the named-corpus
+verifier. The second runs the JUnit checks for the inventory comparison and
+packages the standalone Java verifier.
 
-The `Upstream JDT migration QA` workflow runs this inexpensive validation on
-normal pull requests. A manual dispatch can additionally choose:
+The `Upstream JDT migration QA` workflow checks the pinned contract on pull
+requests touching the relevant paths. A manual dispatch can additionally choose:
 
 - a baseline-only mirror; or
 - a full clean-workspace mirror that builds Sandbox, runs project-wide check and
@@ -409,10 +415,21 @@ their plug-in identity expression and remove the redundant zero status code.
 
 ### Reviewing a migration
 
-Run `python3 compare_test_inventory.py --baseline before --migrated after --mapping expected-test-mapping.json --output comparison.json`.
-The adjacent Markdown report also appears in the Actions job summary. It shows
-up to 50 distinct changes per side. Inspect the JSON for unexpected differences.
-Map exact Class#invocation names in renames, including parameter suffixes.
+To review saved JUnit XML reports without running the upstream build again,
+package the verifier as described above and run it from the Sandbox root.
+Replace `before` and `after` with the two report directories.
+
+```bash
+java -jar qa/migration-verifier/target/migration-verifier.jar \
+  --baseline before --migrated after \
+  --mapping qa/upstream-jdt/expected-test-mapping.json \
+  --output comparison.json
+```
+
+Read `comparison.md` for the summary and `comparison.json` for the full list of
+unexpected differences. The summary also appears in GitHub Actions when
+`GITHUB_STEP_SUMMARY` is set.
+Map exact `Class#invocation` names in `renames`, including parameter suffixes.
 Never combine inherited invocations into one name. Review custom runners and
 rule ordering manually and port project-specific lifecycle hooks directly when
 needed. Passing XML cannot prove identical assertions or caught exceptions.

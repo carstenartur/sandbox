@@ -83,9 +83,13 @@ final class JUnitXmlInventoryComparator {
 		}
 		if (baseline.reportFiles() == 0 || baseline.testCount() == 0) {
 			problems.add("Baseline produced no parseable test inventory"); //$NON-NLS-1$
+		} else if (baseline.testCount() == baseline.count(State.SKIPPED)) {
+			problems.add("Baseline skipped every test"); //$NON-NLS-1$
 		}
 		if (migrated.reportFiles() == 0 || migrated.testCount() == 0) {
 			problems.add("Migrated run produced no parseable test inventory"); //$NON-NLS-1$
+		} else if (migrated.testCount() == migrated.count(State.SKIPPED)) {
+			problems.add("Migrated run skipped every test"); //$NON-NLS-1$
 		}
 		baseline.parseErrors().forEach(error -> problems.add("Baseline report parse error: " + error)); //$NON-NLS-1$
 		migrated.parseErrors().forEach(error -> problems.add("Migrated report parse error: " + error)); //$NON-NLS-1$
@@ -150,6 +154,9 @@ final class JUnitXmlInventoryComparator {
 				parseErrors.add(report + ": " + message(failure)); //$NON-NLS-1$
 			}
 		}
+		if (states.keySet().stream().map(TestStateKey::identity).distinct().count() != states.size()) {
+			parseErrors.add("Ambiguous test identity with inconsistent results"); //$NON-NLS-1$
+		}
 		return new Inventory(Map.copyOf(states), reports.size(), List.copyOf(parseErrors));
 	}
 
@@ -164,33 +171,18 @@ final class JUnitXmlInventoryComparator {
 		factory.setExpandEntityReferences(false);
 		DocumentBuilder builder = factory.newDocumentBuilder();
 		Document document = builder.parse(report.toFile());
-		Element root = document.getDocumentElement();
-		if (root == null) {
-			return;
-		}
-		if ("testsuite".equals(root.getTagName())) { //$NON-NLS-1$
-			collectSuite(root, states);
-		} else {
-			NodeList suites = root.getElementsByTagName("testsuite"); //$NON-NLS-1$
-			for (int index = 0; index < suites.getLength(); index++) {
-				Node suite = suites.item(index);
-				if (suite instanceof Element element) {
-					collectSuite(element, states);
-				}
+		// Traverse once, including suites nested inside a root testsuite.
+		NodeList cases = document.getElementsByTagName("testcase"); //$NON-NLS-1$
+		for (int index = 0, size = cases.getLength(); index < size; index++) {
+			Element testcase = (Element) cases.item(index);
+			if (!"testsuite".equals(testcase.getParentNode().getNodeName())) { //$NON-NLS-1$
+				throw new SAXException("Test case outside a test suite"); //$NON-NLS-1$
 			}
-		}
-	}
-
-	private static void collectSuite(Element suite, Map<TestStateKey, Integer> states) {
-		String suiteName = attribute(suite, "name", "<unnamed-suite>"); //$NON-NLS-1$ //$NON-NLS-2$
-		NodeList children = suite.getChildNodes();
-		for (int index = 0; index < children.getLength(); index++) {
-			Node child = children.item(index);
-			if (!(child instanceof Element testcase) || !"testcase".equals(testcase.getTagName())) { //$NON-NLS-1$
-				continue;
+			String owner = testcase.getAttribute("classname"); //$NON-NLS-1$
+			String name = testcase.getAttribute("name"); //$NON-NLS-1$
+			if (owner.isBlank() || owner.indexOf('#') >= 0 || name.isBlank()) {
+				throw new SAXException("Missing or ambiguous testcase classname or name at position " + (index + 1)); //$NON-NLS-1$
 			}
-			String owner = attribute(testcase, "classname", suiteName); //$NON-NLS-1$
-			String name = attribute(testcase, "name", "<unnamed-test>"); //$NON-NLS-1$ //$NON-NLS-2$
 			TestStateKey key = new TestStateKey(owner + "#" + name, state(testcase), exceptionType(testcase)); //$NON-NLS-1$
 			states.merge(key, Integer.valueOf(1), Integer::sum);
 		}
@@ -343,11 +335,6 @@ final class JUnitXmlInventoryComparator {
 		return List.copyOf(values);
 	}
 
-	private static String attribute(Element element, String name, String fallback) {
-		String value = element.getAttribute(name);
-		return value.isEmpty() ? fallback : value;
-	}
-
 	private static String message(Throwable failure) {
 		String message = failure.getMessage();
 		return message == null || message.isBlank() ? failure.getClass().getSimpleName() : message;
@@ -444,8 +431,8 @@ final class JUnitXmlInventoryComparator {
 		String markdown() {
 			String details = GSON.toJson(Map.of("previous", unexpectedMissing.stream().limit(50).toList(), //$NON-NLS-1$
 					"new", unexpectedAdded.stream().limit(50).toList(), "problems", problems.stream().limit(20).toList())); //$NON-NLS-1$ //$NON-NLS-2$
-			return "## JUnit migration · " + result + "\\n\\nBaseline " + baseline + "\\n\\nMigrated " + migrated //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-					+ "\\n\\n<pre>" + details.substring(0, Math.min(32000, details.length())) + "</pre>\\n"; //$NON-NLS-1$ //$NON-NLS-2$
+			return "## JUnit migration · " + result + "\n\nBaseline " + baseline + "\n\nMigrated " + migrated //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+					+ "\n\n<pre>" + details.substring(0, Math.min(32000, details.length())) + "</pre>\n"; //$NON-NLS-1$ //$NON-NLS-2$
 		}
 
 		void write(Path output) throws IOException {

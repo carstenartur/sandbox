@@ -76,6 +76,49 @@ public class JUnitXmlInventoryComparatorTest {
 	}
 
 	@Test
+	public void nestedSuitesCountEachInvocationExactlyOnce() throws Exception {
+		Path before = temporaryDirectory.resolve("before"); //$NON-NLS-1$
+		Path after = temporaryDirectory.resolve("after"); //$NON-NLS-1$
+		String nested = "<testsuite><testcase classname='C' name='outer'/>" //$NON-NLS-1$
+				+ suite("C", "inner[1]", "") + "</testsuite>"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		writeReport(before, "x.xml", nested); //$NON-NLS-1$
+		writeReport(after, "x.xml", "<testsuites>" + nested + "</testsuites>"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		Comparison result = JUnitXmlInventoryComparator.compare(before, after, Mapping.empty());
+		assertTrue(result.passed(), () -> result.problems().toString());
+		assertEquals(2, result.baseline().passed());
+		assertTrue(result.markdown().contains("\n\nBaseline ")); //$NON-NLS-1$
+	}
+
+	@Test
+	public void matchingInvalidReportsNeverProveExecution() throws Exception {
+		Path before = temporaryDirectory.resolve("before"); //$NON-NLS-1$
+		Path after = temporaryDirectory.resolve("after"); //$NON-NLS-1$
+		assertFalse(JUnitXmlInventoryComparator.compare(before, after, Mapping.empty()).passed());
+		for (String report : List.of("<testsuite/>", suite("C", "m", "<skipped/>"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+				"<testsuite name='C'><testcase name='m'/></testsuite>", //$NON-NLS-1$
+				"<testsuite><testcase classname='C'/></testsuite>", //$NON-NLS-1$
+				suite(" ", "m", ""), suite("C", " ", ""), suite("C#x", "m", ""), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$ //$NON-NLS-9$
+				"<!DOCTYPE testsuite [<!ENTITY x 'm'>]>" + suite("C", "&x;", ""), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+				"<testsuites>" + suite("C", "m", "") + suite("C", "m", "<skipped/>") + "</testsuites>")) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$
+			writeReport(before, "x.xml", report); //$NON-NLS-1$
+			writeReport(after, "x.xml", report); //$NON-NLS-1$
+			assertFalse(JUnitXmlInventoryComparator.compare(before, after, Mapping.empty()).passed(), report);
+		}
+	}
+
+	@Test
+	public void renameCannotHideTheLossOfADistinctInvocation() throws Exception {
+		Path before = temporaryDirectory.resolve("before"); //$NON-NLS-1$
+		Path after = temporaryDirectory.resolve("after"); //$NON-NLS-1$
+		for (String name : List.of("first", "second")) { //$NON-NLS-1$ //$NON-NLS-2$
+			writeReport(before, name + ".xml", suite("C", name, "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			writeReport(after, name + ".xml", suite("C", "first", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		}
+		Mapping mapping = new Mapping(Map.of("C#second", "C#first"), List.of(), List.of()); //$NON-NLS-1$ //$NON-NLS-2$
+		assertFalse(JUnitXmlInventoryComparator.compare(before, after, mapping).passed());
+	}
+
+	@Test
 	public void stateChangesAreReportedAsMissingAndAddedTests() throws Exception {
 		Path baseline = temporaryDirectory.resolve("baseline"); //$NON-NLS-1$
 		Path migrated = temporaryDirectory.resolve("migrated"); //$NON-NLS-1$

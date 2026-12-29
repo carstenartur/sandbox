@@ -1,0 +1,86 @@
+/* SPDX-License-Identifier: EPL-2.0 */
+package org.sandbox.jdt.triggerpattern.test.policy;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+class BatchEvidenceTest {
+	private static final String ID = "a".repeat(64);
+	private final JsonObject check = JsonParser.parseString("""
+			{
+			  "schemaVersion":"1", "tool":"sandbox-project-cleanup", "mode":"check",
+			  "project":"cases", "projectLocation":"/workspace/cases",
+			  "filesProcessed":2, "filesChanged":1, "changedFiles":["src/MoneyTest.java"],
+			  "cleanupOptions":{"cleanup.junitcleanup":"true"}, "batchMaxFiles":2,
+			  "selectedBatch":"", "batches":[{"id":"%s", "receipt":"%s",
+			    "files":["src/MoneyTest.java"], "prerequisites":[], "dependencies":[], "oversized":false}],
+			  "refactoringStatus":[], "planningDiagnostics":[], "errorCount":0, "errors":[]
+			}
+			""".formatted(ID, "b".repeat(64))).getAsJsonObject();
+	private final JsonObject apply = check.deepCopy();
+	@TempDir Path temp;
+
+	@BeforeEach void sameSuccessfulTestBeforeAndAfter() throws IOException {
+		for (String phase : List.of("before", "after")) {
+			Files.writeString(Files.createDirectory(temp.resolve(phase)).resolve("TEST.xml"),
+					"<testsuite><testcase classname='MoneyTest' name='eur'/></testsuite>");
+		}
+		apply.addProperty("mode", "apply");
+		apply.addProperty("selectedBatch", ID);
+	}
+
+	private int verify(String... phases) throws IOException {
+		var args = new ArrayList<>(List.of("--baseline", temp.resolve("before").toString(),
+				"--migrated", temp.resolve("after").toString(), "--output", temp.resolve("result.json").toString()));
+		for (String phase : phases) {
+			args.add("--" + phase);
+			args.add(Files.writeString(temp.resolve(phase + ".json"),
+					("check".equals(phase) ? check : apply).toString()).toString());
+		}
+		return MigrationVerifier.run(args.toArray(String[]::new), null);
+	}
+
+	@Test void reviewedBatchMatchesAppliedBatch() throws IOException {
+		assertEquals(0, verify("check", "apply"));
+	}
+
+	@Test void changedReceiptFailsDespitePassingTests() throws IOException {
+		apply.getAsJsonArray("batches").get(0).getAsJsonObject().addProperty("receipt", "c".repeat(64));
+		assertNotEquals(0, verify("check", "apply"));
+	}
+
+	@Test void unreviewedFileFails() throws IOException {
+		apply.addProperty("filesChanged", 2);
+		apply.getAsJsonArray("changedFiles").add("src/OtherTest.java");
+		assertNotEquals(0, verify("check", "apply"));
+	}
+
+	@Test void failedCheckCannotAuthorizeApply() throws IOException {
+		check.addProperty("errorCount", 1);
+		check.getAsJsonArray("errors").add("Missing system library");
+		assertNotEquals(0, verify("check", "apply"));
+	}
+
+	@Test void neitherReportAloneIsSufficient() throws IOException {
+		assertNotEquals(0, verify("check"));
+		assertNotEquals(0, verify("apply"));
+	}
+
+	@Test void cleanupOptionsMustMatch() throws IOException {
+		apply.getAsJsonObject("cleanupOptions").addProperty("cleanup.junitcleanup", "false");
+		assertNotEquals(0, verify("check", "apply"));
+	}
+}

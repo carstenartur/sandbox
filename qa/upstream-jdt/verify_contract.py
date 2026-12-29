@@ -216,58 +216,6 @@ def run(command: list[str]) -> subprocess.CompletedProcess[str]:
     )
 
 
-def write_report(directory: Path, tests: list[tuple[str, str]]) -> None:
-    cases = "".join(f'<testcase classname="{owner}" name="{name}"/>' for owner, name in tests)
-    (directory / "TEST-sample.xml").write_text(
-        f'<?xml version="1.0" encoding="UTF-8"?><testsuite name="sample">{cases}</testsuite>',
-        encoding="utf-8",
-    )
-
-
-def validate_comparator(root: Path) -> None:
-    comparator = root / "qa/upstream-jdt/compare_test_inventory.py"
-    mapping = root / "qa/upstream-jdt/expected-test-mapping.json"
-    with tempfile.TemporaryDirectory() as temporary:
-        temporary_root = Path(temporary)
-        baseline = temporary_root / "baseline"
-        migrated = temporary_root / "migrated"
-        baseline.mkdir()
-        migrated.mkdir()
-        tests = [("example.SampleTest", "testOne"), ("example.SampleTest", "testTwo")]
-        write_report(baseline, tests)
-        write_report(migrated, tests)
-        def check(status: int, renames: dict[str, str] | None = None) -> str:
-            rules = mapping
-            if renames:
-                rules = temporary_root / "mapping.json"
-                rules.write_text(json.dumps({"renames": renames}), encoding="utf-8")
-            output = temporary_root / "comparison.json"
-            result = run([sys.executable, str(comparator), "--baseline", str(baseline),
-                          "--migrated", str(migrated), "--mapping", str(rules), "--output", str(output)])
-            if result.returncode != status:
-                fail(f"Unexpected comparator exit code {result.returncode}: {result.stdout}")
-            return output.with_suffix(".md").read_text(encoding="utf-8")
-
-        check(0)
-        write_report(migrated, tests[:1])
-        check(1)
-        write_report(baseline, tests[:1] * 2)
-        check(1)
-        write_report(baseline, tests)
-        write_report(migrated, tests[1:] * 2)
-        check(1, {"example.SampleTest#testOne": "example.SampleTest#testTwo"})
-        write_report(baseline, tests[:1])
-        write_report(migrated, tests[1:])
-        check(0, {"example.SampleTest#testOne": "example.SampleTest#testTwo"})
-        for directory, kind in ((baseline, "A"), (migrated, "B")):
-            (directory / "TEST-sample.xml").write_text(
-                f'<testsuite name="s"><testcase name="m"><error type="{kind}"/></testcase></testsuite>',
-                encoding="utf-8")
-        report = check(1)
-        if "error:A" not in report or "error:B" not in report:
-            fail("Missing exception evidence")
-
-
 def load_json_object(path: Path) -> dict[str, Any]:
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
@@ -468,7 +416,6 @@ def validate_workflow(root: Path) -> None:
 
 def validate_python_syntax(root: Path) -> None:
     scripts = [
-        root / "qa/upstream-jdt/compare_test_inventory.py",
         root / "qa/upstream-jdt/verify_corpus_result.py",
         root / "qa/upstream-jdt/verify_contract.py",
     ]
@@ -487,7 +434,6 @@ def main() -> int:
     validate_oomph(root, pins)
     validate_application(root)
     validate_runner(root, pins)
-    validate_comparator(root)
     validate_corpus_contract(root, pins)
     validate_workflow(root)
     summary = {
