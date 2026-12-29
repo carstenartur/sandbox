@@ -43,6 +43,22 @@ class MigrationReportTest {
 	}
 
 	@Test
+	void rejectsNullEntriesBeforeConstructingTheViewModel(@TempDir Path temp) throws IOException {
+		var path= temp.resolve("check.json"); //$NON-NLS-1$
+		for (String bad : new String[] {
+				CHECK.replace("\"Base.java\"", "null"), //$NON-NLS-1$ //$NON-NLS-2$
+				CHECK.replace("[\"pom.xml\"]", "null"), //$NON-NLS-1$ //$NON-NLS-2$
+				CHECK.replace("\"batches\":[", "\"batches\":[null,"), //$NON-NLS-1$ //$NON-NLS-2$
+				CHECK.replace("\"" + "1".repeat(64) + "\"", "null"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+				CHECK.replace("\"refactoringStatus\":[]", "\"refactoringStatus\":[null]"), //$NON-NLS-1$ //$NON-NLS-2$
+				CHECK.replace("\"planningDiagnostics\":[]", "\"planningDiagnostics\":[null]"), //$NON-NLS-1$ //$NON-NLS-2$
+				CHECK.replace("\"planningDiagnostics\":[]", "\"planningDiagnostics\":[{\"candidates\":[{}]}]") }) { //$NON-NLS-1$ //$NON-NLS-2$
+			Files.writeString(path, bad);
+			assertThrows(IOException.class, () -> MigrationReport.read(path), bad);
+		}
+	}
+
+	@Test
 	void displaysGapAdviceAndPlannerScope(@TempDir Path temp) throws IOException {
 		String plan= """
 				{"planner":{"candidates":[{"candidateId":"A","message":"Missing base.",
