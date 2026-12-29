@@ -1,0 +1,121 @@
+--- a/src/cases/Issue1123Test.java
++++ b/src/cases/Issue1123Test.java
+@@ -4 +4 @@
+-import static org.junit.Assert.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertEquals;
+@@ -6,3 +6,3 @@
+-import org.junit.After;
+-import org.junit.Before;
+-import org.junit.Test;
++import org.junit.jupiter.api.AfterEach;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.Test;
+@@ -21 +21 @@
+-	@Before
++	@BeforeEach
+@@ -34 +34 @@
+-	@After
++	@AfterEach
+--- a/src/cases/Issue1125Test.java
++++ b/src/cases/Issue1125Test.java
+@@ -7 +7 @@
+-import static org.junit.Assert.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertEquals;
+@@ -11,4 +11,3 @@
+-import org.junit.Before;
+-import org.junit.Test;
+-import org.junit.runner.RunWith;
+-import org.junit.runners.Parameterized;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.Order;
++import org.junit.jupiter.api.Test;
+@@ -16 +15,5 @@
+-@RunWith(Parameterized.class)
++@org.junit.jupiter.api.parallel.Execution(value = org.junit.jupiter.api.parallel.ExecutionMode.SAME_THREAD)
++@org.junit.jupiter.api.TestInstance(value = org.junit.jupiter.api.TestInstance.Lifecycle.PER_METHOD)
++@org.junit.jupiter.api.TestMethodOrder(value = org.junit.jupiter.api.MethodOrderer.OrderAnnotation.class)
++@org.junit.jupiter.params.provider.MethodSource(value = "jupiterArguments")
++@org.junit.jupiter.params.ParameterizedClass(autoCloseArguments = false, name = "{argumentSetName}")
+@@ -18 +20,0 @@
+-	@Parameterized.Parameters(name = "{0}")
+@@ -33 +35 @@
+-	@Before
++	@BeforeEach
+@@ -38,0 +41,2 @@
++	@org.junit.jupiter.api.DisplayName(value = "usesConstructorDataDuringSetup")
++	@Order(0)
+@@ -43,0 +48,17 @@
++
++	static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> jupiterArguments() {
++		java.lang.Object source = rows();
++		java.lang.Iterable<?> rows = source instanceof java.lang.Object[][]
++				? java.util.Arrays.asList((java.lang.Object[][]) source)
++				: (java.lang.Iterable<?>) source;
++		java.util.List<org.junit.jupiter.params.provider.Arguments> result = new java.util.ArrayList<>();
++		int index = 0;
++		for (java.lang.Object row : rows) {
++			java.lang.Object[] arguments = (java.lang.Object[]) row;
++			@java.lang.SuppressWarnings("nls")
++			java.lang.String name = "[" + java.text.MessageFormat
++					.format("{0}".replace("{index}", java.lang.Integer.toString(index++)), arguments) + "]";
++			result.add(org.junit.jupiter.params.provider.Arguments.argumentSet(name, arguments));
++		}
++		return result.stream();
++	}
+--- a/src/cases/Issue1126Rows.java
++++ b/src/cases/Issue1126Rows.java
+@@ -7,2 +6,0 @@
+-import org.junit.runners.Parameterized.Parameters;
+-
+@@ -10 +7,0 @@
+-	@Parameters(name = "{0}")
+--- a/src/cases/Issue1126Test.java
++++ b/src/cases/Issue1126Test.java
+@@ -7 +7 @@
+-import static org.junit.Assert.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertEquals;
+@@ -9,3 +9,2 @@
+-import org.junit.Test;
+-import org.junit.runner.RunWith;
+-import org.junit.runners.Parameterized;
++import org.junit.jupiter.api.Order;
++import org.junit.jupiter.api.Test;
+@@ -13 +12,5 @@
+-@RunWith(Parameterized.class)
++@org.junit.jupiter.api.parallel.Execution(value = org.junit.jupiter.api.parallel.ExecutionMode.SAME_THREAD)
++@org.junit.jupiter.api.TestInstance(value = org.junit.jupiter.api.TestInstance.Lifecycle.PER_METHOD)
++@org.junit.jupiter.api.TestMethodOrder(value = org.junit.jupiter.api.MethodOrderer.OrderAnnotation.class)
++@org.junit.jupiter.params.provider.MethodSource(value = "jupiterArguments")
++@org.junit.jupiter.params.ParameterizedClass(autoCloseArguments = false, name = "{argumentSetName}")
+@@ -18,0 +22,2 @@
++	@org.junit.jupiter.api.DisplayName(value = "usesInheritedRows")
++	@Order(0)
+@@ -22,0 +28,17 @@
++
++	static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> jupiterArguments() {
++		java.lang.Object source = rows();
++		java.lang.Iterable<?> rows = source instanceof java.lang.Object[][]
++				? java.util.Arrays.asList((java.lang.Object[][]) source)
++				: (java.lang.Iterable<?>) source;
++		java.util.List<org.junit.jupiter.params.provider.Arguments> result = new java.util.ArrayList<>();
++		int index = 0;
++		for (java.lang.Object row : rows) {
++			java.lang.Object[] arguments = (java.lang.Object[]) row;
++			@java.lang.SuppressWarnings("nls")
++			java.lang.String name = "[" + java.text.MessageFormat
++					.format("{0}".replace("{index}", java.lang.Integer.toString(index++)), arguments) + "]";
++			result.add(org.junit.jupiter.params.provider.Arguments.argumentSet(name, arguments));
++		}
++		return result.stream();
++	}
+--- a/src/cases/Issue1167ControlTest.java
++++ b/src/cases/Issue1167ControlTest.java
+@@ -4 +4 @@
+-import static org.junit.Assert.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertEquals;
+@@ -8 +8 @@
+-import org.junit.Test;
++import org.junit.jupiter.api.Test;
+@@ -14 +14 @@
+-		assertEquals("first event", "open", List.of("open", "close").getFirst());
++		assertEquals("open", List.of("open", "close").getFirst(), "first event");

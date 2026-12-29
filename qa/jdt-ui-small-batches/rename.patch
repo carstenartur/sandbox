@@ -1,0 +1,11 @@
+--- a/src/org/eclipse/jdt/ui/tests/refactoring/RenamingNameSuggestorTests.java
++++ b/src/org/eclipse/jdt/ui/tests/refactoring/RenamingNameSuggestorTests.java
+@@ -16,4 +16,2 @@
+-import static org.junit.Assert.assertEquals;
+-import static org.junit.Assert.assertNull;
+-
+-import org.junit.Test;
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertNull;
+@@ -21,0 +20 @@
++import org.junit.jupiter.api.Test;

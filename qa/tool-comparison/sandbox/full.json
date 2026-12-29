@@ -1,0 +1,38 @@
+{
+  "baseline": {
+    "reportFiles": 7,
+    "tests": 9,
+    "passed": 9,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0
+  },
+  "migrated": {
+    "reportFiles": 7,
+    "tests": 9,
+    "passed": 8,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 1
+  },
+  "unexpectedMissing": [
+    {
+      "test": "cases.Issue1207Test#setupRunsInDependencyOrder",
+      "state": "passed",
+      "count": 1
+    }
+  ],
+  "unexpectedAdded": [
+    {
+      "test": "cases.Issue1207Test#setupRunsInDependencyOrder",
+      "state": "error:java.lang.NullPointerException",
+      "count": 1
+    }
+  ],
+  "problems": [
+    "Migrated run contains failing or errored tests",
+    "Tests disappeared or changed state after migration",
+    "Unexpected tests appeared or changed state after migration"
+  ],
+  "result": "FAIL"
+}

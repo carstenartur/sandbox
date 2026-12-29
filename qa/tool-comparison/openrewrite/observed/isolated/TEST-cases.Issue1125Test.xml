@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="cases.Issue1125Test" time="0.689" tests="2" errors="2" skipped="0" failures="0" flakes="0">
+  <testcase name="usesConstructorDataDuringSetup(String, String)[1]" classname="cases.Issue1125Test" time="0.066">
+    <error message="Cannot invoke &quot;String.toUpperCase(java.util.Locale)&quot; because &quot;this.input&quot; is null" type="java.lang.NullPointerException"><![CDATA[java.lang.NullPointerException: Cannot invoke "String.toUpperCase(java.util.Locale)" because "this.input" is null
+	at cases.Issue1125Test.prepareLabel(Issue1125Test.java:33)
+]]></error>
+  </testcase>
+  <testcase name="usesConstructorDataDuringSetup(String, String)[2]" classname="cases.Issue1125Test" time="0.013">
+    <error message="Cannot invoke &quot;String.toUpperCase(java.util.Locale)&quot; because &quot;this.input&quot; is null" type="java.lang.NullPointerException"><![CDATA[java.lang.NullPointerException: Cannot invoke "String.toUpperCase(java.util.Locale)" because "this.input" is null
+	at cases.Issue1125Test.prepareLabel(Issue1125Test.java:33)
+]]></error>
+  </testcase>
+</testsuite>
