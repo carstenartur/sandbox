@@ -60,15 +60,28 @@ final class BatchEvidence {
 		require(selected.equals(find(apply, id)) && selected.receipt != null && selected.receipt.matches("[a-f0-9]{64}")
 				&& selected.files != null && !selected.files.isEmpty() && selected.prerequisites != null,
 				"Changed receipt or incomplete file list");
+		verifyChanges(check, selected);
+		verifyChanges(apply, selected);
+		return id;
+	}
+
+	private static void verifyChanges(Plan report, Batch selected) {
+		// A full CHECK previews all Java edits with project-wide metadata. Only a
+		// selected CHECK or APPLY uses this batch's deployment prerequisites.
+		boolean exact = !report.selectedBatch.isEmpty();
 		List<String> paths = new ArrayList<>(selected.files);
-		paths.addAll(selected.prerequisites);
+		if (exact) {
+			paths.addAll(selected.prerequisites);
+		}
+		var actual = new HashSet<>(report.changedFiles);
+		require(actual.size() == report.filesChanged && actual.stream().noneMatch(p -> p == null || p.isBlank()),
+				"Invalid or duplicate file in " + report.mode + " report");
 		// PDE deployments report project-relative inputs and workspace-relative output paths.
-		var actual = new HashSet<>(apply.changedFiles);
 		for (String path : paths) {
 			require(path != null && !path.isBlank()
-					&& (actual.remove(path) || actual.remove(check.project + "/" + path)), "Missing batch file " + path);
+					&& (actual.remove(path) || actual.remove(report.project + "/" + path)),
+					"Missing batch file in " + report.mode + " report: " + path);
 		}
-		require(paths.size() == apply.filesChanged && actual.isEmpty(), "Unexpected changes outside the selected batch");
-		return id;
+		require(!exact || actual.isEmpty(), "Unexpected changes outside the selected batch");
 	}
 }

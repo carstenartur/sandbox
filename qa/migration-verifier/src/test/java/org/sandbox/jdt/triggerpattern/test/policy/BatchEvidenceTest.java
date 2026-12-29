@@ -57,6 +57,49 @@ class BatchEvidenceTest {
 		assertEquals(0, verify("check", "apply"));
 	}
 
+	@Test void successfulCheckWithNoChangesCannotAuthorizeAnEdit() throws IOException {
+		check.getAsJsonArray("changedFiles").remove(0);
+		check.addProperty("filesChanged", 0);
+		assertEquals(2, verify("check", "apply"));
+	}
+
+	@Test void unrelatedCheckPathCannotAuthorizeAnEdit() throws IOException {
+		check.getAsJsonArray("changedFiles").remove(0);
+		check.getAsJsonArray("changedFiles").add("src/OtherTest.java");
+		assertEquals(2, verify("check", "apply"));
+	}
+
+	@Test void onlyAnUnfilteredCheckCanAlsoListOtherBatches() throws IOException {
+		check.addProperty("filesChanged", 2);
+		check.getAsJsonArray("changedFiles").add("src/OtherTest.java");
+		var other = check.getAsJsonArray("batches").get(0).getAsJsonObject().deepCopy();
+		other.addProperty("id", "c".repeat(64));
+		other.addProperty("receipt", "d".repeat(64));
+		other.getAsJsonArray("files").remove(0);
+		other.getAsJsonArray("files").add("src/OtherTest.java");
+		check.getAsJsonArray("batches").add(other);
+		assertEquals(0, verify("check", "apply"));
+		check.addProperty("selectedBatch", ID);
+		assertEquals(2, verify("check", "apply"));
+	}
+
+	@Test void selectedCheckMustAlsoIncludeItsPdePrerequisite() throws IOException {
+		for (JsonObject report : List.of(check, apply)) {
+			report.getAsJsonArray("batches").get(0).getAsJsonObject().getAsJsonArray("prerequisites")
+					.add("META-INF/MANIFEST.MF");
+			report.getAsJsonArray("changedFiles").remove(0);
+			report.getAsJsonArray("changedFiles").add("cases/src/MoneyTest.java");
+		}
+		apply.addProperty("filesChanged", 2);
+		apply.getAsJsonArray("changedFiles").add("cases/META-INF/MANIFEST.MF");
+		assertEquals(0, verify("check", "apply"));
+		check.addProperty("selectedBatch", ID);
+		assertEquals(2, verify("check", "apply"));
+		check.addProperty("filesChanged", 2);
+		check.getAsJsonArray("changedFiles").add("cases/META-INF/MANIFEST.MF");
+		assertEquals(0, verify("check", "apply"));
+	}
+
 	@Test void reportsNeverOverwriteTheInputs() throws IOException {
 		Path plan = Files.writeString(temp.resolve("check.json"), check.toString());
 		Path applied = Files.writeString(temp.resolve("apply.json"), apply.toString());
