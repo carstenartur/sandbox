@@ -6,7 +6,7 @@ cover individual calls. This protocol checks whole classes and their execution.
 
 ## Prepare a fresh copy for each IDE
 
-Use the [migration cases](https://github.com/carstenartur/sandbox/tree/work/migration-cases/qa/migration-cases)
+Use the [migration cases](https://github.com/carstenartur/sandbox/tree/6029452409e2ae835ab28f6f6c3bbc3525773b96/qa/migration-cases)
 at the same recorded commit for both runs. From that checkout's root, use JDK 25
 and the same Maven installation. Keep the POM, including Vintage, unchanged.
 
