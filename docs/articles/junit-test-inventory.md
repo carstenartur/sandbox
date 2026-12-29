@@ -51,5 +51,5 @@ revision with the reports. Review parameter names explicitly. Finally, break
 an assertion on purpose in a disposable copy. Counting a test cannot tell you
 whether it still checks the same contract.
 
-Try the [inventory verifier](https://github.com/carstenartur/sandbox/tree/5732d0e25299d544ff085673c71a22c6e30b6f60/qa/migration-verifier)
-or review the [six migration cases](https://github.com/carstenartur/sandbox/tree/cfc26ca0323e10aa6057224ff14389c51303a772/qa/tool-comparison).
+Try the [inventory verifier](https://github.com/carstenartur/sandbox/tree/cb56c7c18e098b3b082592b3591b86ac8ee96839/qa/migration-verifier)
+or review the [six migration cases](https://github.com/carstenartur/sandbox/tree/bb1ce4308415d60b5f4fae1786ab3830f398a4ea/qa/tool-comparison).

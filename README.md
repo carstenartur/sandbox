@@ -41,7 +41,7 @@ For a first trial, use a small Java project with a clean build. Keep the origina
 
 | You want to… | Start here |
 |---|---|
-| Check which tests still run after migrating JUnit | [Review one batch](sandbox_cleanup_application/README.md#reviewing-a-junit-migration-in-batches) and [compare six worked cases](https://github.com/carstenartur/sandbox/tree/cfc26ca0323e10aa6057224ff14389c51303a772/qa/tool-comparison) |
+| Check which tests still run after migrating JUnit | [Review one batch](sandbox_cleanup_application/README.md#reviewing-a-junit-migration-in-batches) and [compare six worked cases](https://github.com/carstenartur/sandbox/tree/bb1ce4308415d60b5f4fae1786ab3830f398a4ea/qa/tool-comparison) |
 | Modernize an existing Java codebase | [Preview a cleanup in Eclipse](#modernize-existing-java) or [review proposals in GitHub](#github-actions) |
 | Turn an ordinary code edit into a rule your team can reuse | [Create, try and share a project rule](#turn-a-code-edit-into-a-project-rule) |
 | Investigate numerical Java code with explicit semantics and proof evidence | [Mathematics cleanup and headless qualification](#investigate-typed-java-calculations) |
@@ -53,6 +53,8 @@ For a first trial, use a small Java project with a clean build. Keep the origina
 * [Your build is green. Are you still running the same tests?](docs/articles/junit-test-inventory.md) Run the same hierarchy three ways and check which tests were inherited.
 * [Turn a code review comment into a reusable refactoring](docs/articles/project-rule-utf8.md) Preview two UTF-8 edits and inspect two calls the rule must leave alone.
 * [When can Java factor out a multiplier?](docs/articles/verified-java-arithmetic.md) Recheck a Regelsuche candidate and try a floating-point counterexample.
+
+[Review the local test results, source revisions and limitations](docs/qa/modernization-review.md).
 
 ## Table of Contents
 
@@ -298,9 +300,9 @@ Automates explicitly modeled JUnit 3/4 migrations to Jupiter, including annotati
 
 Coordinated support includes ordinary closed JUnit 3 hierarchies, proven `ExternalResource` fixture/consumer chains, modeled suites, selected Parameterized provider/injection closures, and direct private or package-private static assertion/assumption helpers. Each has its own binding, source-scope and execution requirements. Custom harnesses/runners, broader helper APIs and automatic JUnit 4/Vintage dependency removal remain outside general support. See the [executable capability matrix](sandbox_junit_cleanup/MIGRATION_CAPABILITIES.md) for the implementation and tests behind each boundary.
 
-For a concrete review, compare [two additional JDT UI packages](https://github.com/carstenartur/sandbox/tree/cfc26ca0323e10aa6057224ff14389c51303a772/qa/jdt-ui-small-batches). Their 106 test methods were checked on the classpath. The [pinned Workbench scenarios](qa/upstream-jdt/README.md#headless-and-interactive-evidence-are-distinct) exercise two different previews.
+For a concrete review, compare [two additional JDT UI packages](https://github.com/carstenartur/sandbox/tree/bb1ce4308415d60b5f4fae1786ab3830f398a4ea/qa/jdt-ui-small-batches). Their 106 test methods were checked on the classpath. The [pinned Workbench scenarios](qa/upstream-jdt/README.md#headless-and-interactive-evidence-are-distinct) exercise two different previews.
 
-If a class has two setup methods that depend on each other, combine the steps explicitly before converting it. Version 1.3.12 changed their order in one regression case. Keep Vintage for remaining JUnit 4 rules and runners. The [lifecycle safeguard](https://github.com/carstenartur/sandbox/commit/95df9e4f28ea99a3c97e6193862e5cddcba4e2d0) and [standalone inventory check](https://github.com/carstenartur/sandbox/tree/5732d0e25299d544ff085673c71a22c6e30b6f60/qa/migration-verifier) are development work beyond 1.3.12.
+If a class has two setup methods that depend on each other, combine the steps explicitly before converting it. Version 1.3.12 changed their order in one regression case. Keep Vintage for remaining JUnit 4 rules and runners. The [lifecycle safeguard](https://github.com/carstenartur/sandbox/commit/95df9e4f28ea99a3c97e6193862e5cddcba4e2d0) and [standalone inventory check](https://github.com/carstenartur/sandbox/tree/cb56c7c18e098b3b082592b3591b86ac8ee96839/qa/migration-verifier) are development work beyond 1.3.12.
 
 📖 **Full Documentation**: [Plugin README](sandbox_junit_cleanup/README.md) | [Architecture](sandbox_junit_cleanup/ARCHITECTURE.md) | [TODO](sandbox_junit_cleanup/TODO.md) | [Testing Guide](sandbox_junit_cleanup_test/TESTING.md)
 
