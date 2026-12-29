@@ -1,8 +1,8 @@
 # Sandbox Project
 
-Sandbox helps Java developers modernize existing code, turn repeated edits into reusable project rules, and investigate typed calculations and Git history. Built on Eclipse JDT, it includes Eclipse cleanup workflows, headless tools, a separate Git/source-history server, and reusable Java libraries.
+Preview Java changes in Eclipse, migrate JUnit in small batches and compare the tests that actually ran. Sandbox also turns an editor change into a reusable project rule and checks proposed arithmetic rewrites with Regelsuche.
 
-**Status:** Experimental and under active development. Supported transformations have regression tests; the supported source shapes, evidence and limitations are documented per module.
+**Experimental.** Review the preview and test each change. [Install from Eclipse Marketplace](https://marketplace.eclipse.org/content/sandbox) or [start with the command line](sandbox_cleanup_application/README.md).
 
 ## 🔗 CI Status & Resources
 
@@ -37,15 +37,24 @@ Sandbox helps Java developers modernize existing code, turn repeated edits into 
 
 ## Overview
 
-Choose the workflow that matches your work:
+For a first trial, use a small Java project with a clean build. Keep the original reports. Start with one change and inspect the resulting diff before widening the selection.
 
 | You want to… | Start here |
 |---|---|
+| Check which tests still run after migrating JUnit | [Review one batch](sandbox_cleanup_application/README.md#reviewing-a-junit-migration-in-batches) and [compare six worked cases](https://github.com/carstenartur/sandbox/tree/8aeb8f065a625d49f89de301c8abc5e8691294b8/qa/tool-comparison) |
 | Modernize an existing Java codebase | [Preview a cleanup in Eclipse](#modernize-existing-java) or [review proposals in GitHub](#github-actions) |
 | Turn an ordinary code edit into a rule your team can reuse | [Create, try and share a project rule](#turn-a-code-edit-into-a-project-rule) |
 | Investigate numerical Java code with explicit semantics and proof evidence | [Mathematics cleanup and headless qualification](#investigate-typed-java-calculations) |
 | Search repositories, source versions and Java symbols over Git history | [Run the Git/source-history server](#search-git-and-source-history) |
 | Build your own analyzer or transformation tool | [Reuse the analysis and AST libraries](#build-on-the-analysis-and-ast-libraries) |
+
+### Three reproducible examples
+
+* [Your build is green. Are you still running the same tests?](docs/articles/junit-test-inventory.md) Run the same hierarchy three ways and check which tests were inherited.
+* [Turn a code review comment into a reusable refactoring](docs/articles/project-rule-utf8.md) Preview two UTF-8 edits and inspect two calls the rule must leave alone.
+* [When can Java factor out a multiplier?](docs/articles/verified-java-arithmetic.md) Recheck a Regelsuche candidate and try a floating-point counterexample.
+
+[Review the local test results, source revisions and limitations](docs/qa/modernization-review.md).
 
 ## Table of Contents
 
@@ -67,7 +76,7 @@ Choose the workflow that matches your work:
 
 ### Modernize existing Java
 
-For maintainers updating Java APIs, encodings, tests or loop idioms:
+Start with one class or an isolated group of related tests.
 
 1. [Install the relevant Eclipse feature](#-installation).
 2. Open **Source → Clean Up…**, or edit a profile under **Java → Code Style → Clean Up**.
@@ -289,7 +298,11 @@ Transforms imperative Java loops into functional Java 8 Stream equivalents (`for
 
 Automates explicitly modeled JUnit 3/4 migrations to Jupiter, including annotations, classified assertions, lifecycle hooks and rule patterns. Generated Jupiter source can target JUnit 5 or 6 according to the project's runtime dependencies; selected removed JUnit 6 APIs have dedicated compatibility rewrites.
 
-Coordinated support includes ordinary closed JUnit 3 hierarchies, proven `ExternalResource` fixture/consumer chains, modeled suites, selected Parameterized provider/injection closures, and direct private or package-private static assertion/assumption helpers. Each has its own binding, source-scope and execution requirements. Custom harnesses/runners, broader helper APIs and automatic JUnit 4/Vintage dependency removal remain outside general support. See the [executable capability matrix](sandbox_junit_cleanup/MIGRATION_CAPABILITIES.md) for the implementation and tests behind each boundary; ongoing migration work is tracked in [#1217](https://github.com/carstenartur/sandbox/issues/1217).
+Coordinated support includes ordinary closed JUnit 3 hierarchies, proven `ExternalResource` fixture/consumer chains, modeled suites, selected Parameterized provider/injection closures, and direct private or package-private static assertion/assumption helpers. Each has its own binding, source-scope and execution requirements. Custom harnesses/runners, broader helper APIs and automatic JUnit 4/Vintage dependency removal remain outside general support. See the [executable capability matrix](sandbox_junit_cleanup/MIGRATION_CAPABILITIES.md) for the implementation and tests behind each boundary.
+
+For a concrete review, compare [two additional JDT UI packages](https://github.com/carstenartur/sandbox/tree/8aeb8f065a625d49f89de301c8abc5e8691294b8/qa/jdt-ui-small-batches). Their 106 test methods were checked on the classpath. The [pinned Workbench scenarios](qa/upstream-jdt/README.md#headless-and-interactive-evidence-are-distinct) exercise two different previews.
+
+If a class has two setup methods that depend on each other, combine the steps explicitly before converting it. Version 1.3.12 changed their order in one regression case. Keep Vintage for remaining JUnit 4 rules and runners. The [lifecycle safeguard](https://github.com/carstenartur/sandbox/commit/95df9e4f28ea99a3c97e6193862e5cddcba4e2d0) and [standalone inventory check](https://github.com/carstenartur/sandbox/tree/c5ce2bae68e9215c8e26491ad476842e55ecd7fc/qa/migration-verifier) are development work beyond 1.3.12.
 
 📖 **Full Documentation**: [Plugin README](sandbox_junit_cleanup/README.md) | [Architecture](sandbox_junit_cleanup/ARCHITECTURE.md) | [TODO](sandbox_junit_cleanup/TODO.md) | [Testing Guide](sandbox_junit_cleanup_test/TESTING.md)
 

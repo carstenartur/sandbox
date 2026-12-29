@@ -282,32 +282,29 @@ The current named contract requires coordinated migration evidence for:
 
 `ConvertLoopOperationTest.java` is an intentional negative boundary. Strict mode
 must leave its unsupported Parameterized field-injection shape byte-for-byte
-unchanged and report `PARAMETERIZED_FIELD_INJECTION`; best-effort mode must add
-explicit remediation scaffolding rather than silently performing a partial
-migration.
+unchanged. The contract lists `PARAMETERIZED_FIELD_INJECTION`. The documented
+run reported `PARAMETERIZED_HIERARCHY_OUTSIDE_SCOPE`. Strict verification checks
+the bytes. Best-effort verification also checks remediation and reason codes.
 
 ### Headless and interactive evidence are distinct
 
-The pinned JDT UI runner proves the headless before/after migration contract.
-The separate `Patched JDT UI atomic Help screenshot` workflow proves that the
-Sandbox-patched Cleanup preview keeps coordinated JUnit and Int-to-Enum
-candidates atomic and reproduces the committed Help images from deterministic
-Workbench fixtures.
+The [documented R4_40 run](../../docs/qa/eclipse-community-java-modernization.md)
+compares 3,975 test entries before and after the migration, including 11 skips.
+The strict workflow passes the headless evidence to the patched JDT/LTK Workbench
+job. That job provisions a fresh workspace for the same source revision.
 
-These two gates must not be described as one already unified upstream UI
-scenario. Two boundaries tracked by #1469 and #1497 remain:
+* The [single-file preview](../../sandbox_junit_cleanup_help/images/junit-strings-pinned.provenance.json)
+  checks the visible change in StringsTest and the corresponding test reports.
+* The [shared fixture preview](../../sandbox_junit_cleanup_help/images/junit-workspace-setup-pinned.provenance.json)
+  selects JUnitWorkspaceTestSetup, two consumers and the PDE manifest. It excludes
+  the superclass, applies the change, checks diagnostics and undoes the edits
+  byte for byte. The consumers account for seven and five tests in each phase.
 
-1. drive the interactive Cleanup preview from the same pinned JDT UI workspace
-   and headless plan, verify candidate and affected-file agreement, and attach
-   matching screenshot provenance;
-2. move the remaining checkout identity, bytecode-view runtime and
-   provenance assertions from the current shell/Python orchestration into
-   reusable Java/JUnit fixtures executed by Maven/Tycho, leaving workflows to
-   provision the environment and invoke the same Maven authority.
-
-Until both boundaries pass on the integrated commit, Sandbox must not claim
-that the overall JUnit migration or its documentation-driven real-corpus QA is
-complete.
+These scenarios cover the work tracked in [#1469](https://github.com/carstenartur/sandbox/issues/1469)
+and [#1497](https://github.com/carstenartur/sandbox/issues/1497). They do not
+establish an interactive review of every file in the patch. Deterministic
+Help fixtures still serve a separate purpose. Checkout identity, bytecode-view
+runtime and provenance checks retain some shell and Python orchestration.
 
 ### Replay the tested JUnit source and both encoding policies
 
