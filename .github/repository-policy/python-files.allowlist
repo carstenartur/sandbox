@@ -26,7 +26,6 @@
 .github/scripts/verify_zenodo_release.py
 .github/scripts/wait_for_pages_build.py
 fix_legacy_hint_directives.py
-qa/upstream-jdt/compare_test_inventory.py
 qa/upstream-jdt/verify_contract.py
 qa/upstream-jdt/verify_corpus_result.py
 scan_hints.py

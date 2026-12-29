@@ -2,6 +2,7 @@
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+SANDBOX_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
 # shellcheck source=pins.env
 source "$SCRIPT_DIR/pins.env"
 
@@ -9,7 +10,8 @@ APPLICATION_ID="sandbox_cleanup_application.org.sandbox.jdt.core.ProjectWideJava
 PROFILE="$SCRIPT_DIR/junit3-to-jupiter.properties"
 OVERLAY="$SCRIPT_DIR/overlays/jdt-core-r4_40-jupiter.patch"
 MAPPING="$SCRIPT_DIR/expected-test-mapping.json"
-COMPARATOR="$SCRIPT_DIR/compare_test_inventory.py"
+COMPARATOR="$SANDBOX_ROOT/qa/migration-verifier/target/migration-verifier.jar"
+JAVA_BIN="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 CORPUS_CONTRACT="$SCRIPT_DIR/expected-corpus.json"
 CORPUS_VERIFIER="$SCRIPT_DIR/verify_corpus_result.py"
 
@@ -77,6 +79,7 @@ done
 [[ -n "$SANDBOX_ECLIPSE" ]] || fail "--sandbox-eclipse is required"
 command -v git >/dev/null || fail "git is required"
 command -v python3 >/dev/null || fail "python3 is required"
+command -v "$JAVA_BIN" >/dev/null || fail "Java executable not found: $JAVA_BIN"
 command -v "$MAVEN_BIN" >/dev/null || fail "Maven executable not found: $MAVEN_BIN"
 
 canonical_dir() {
@@ -188,7 +191,7 @@ PY
 verify_workspace_pins
 
 ORIGINAL_HEAD=$(git -C "$JDT_CORE" rev-parse HEAD)
-RESTORE_REQUIRED=true
+RESTORE_REQUIRED=false
 restore_checkout() {
   local status=$?
   if [[ "$RESTORE_REQUIRED" == true && "$KEEP_CHANGES" != true ]]; then
@@ -201,6 +204,13 @@ restore_checkout() {
   exit "$status"
 }
 trap restore_checkout EXIT INT TERM
+
+printf 'BUILDING_INVENTORY_VERIFIER\n' > "$OUTPUT/run-state.txt"
+(
+  cd "$SANDBOX_ROOT"
+  ./mvnw --batch-mode --no-transfer-progress -f qa/migration-verifier/pom.xml package
+) 2>&1 | tee "$OUTPUT/logs/migration-verifier-build.log"
+[[ -s "$COMPARATOR" ]] || fail "Missing migration verifier: $COMPARATOR"
 
 cp "$SCRIPT_DIR/pins.env" "$OUTPUT/pins.env"
 cp "$PROFILE" "$OUTPUT/junit3-to-jupiter.properties"
@@ -215,6 +225,7 @@ fi
 # --index stages every touched file, so the later diff is migration-only even if
 # the overlay grows beyond its current manifest change.
 git -C "$JDT_CORE" apply --check "$OVERLAY"
+RESTORE_REQUIRED=true
 git -C "$JDT_CORE" apply --index "$OVERLAY"
 git -C "$JDT_CORE" -c user.name='Sandbox QA' -c user.email='qa@example.invalid' \
   commit -m 'Apply the Sandbox JDT migration QA build overlay' >/dev/null
@@ -358,7 +369,7 @@ printf 'MIGRATED_TESTS\n' > "$OUTPUT/run-state.txt"
 run_tests migrated "$OUTPUT/migrated"
 
 printf 'COMPARING_TEST_INVENTORY\n' > "$OUTPUT/run-state.txt"
-python3 "$COMPARATOR" \
+"$JAVA_BIN" -jar "$COMPARATOR" \
   --baseline "$OUTPUT/baseline" \
   --migrated "$OUTPUT/migrated" \
   --mapping "$MAPPING" \
