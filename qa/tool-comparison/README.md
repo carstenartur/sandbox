@@ -47,7 +47,7 @@ at `checked/src/test/java` from the recipe run. For each isolation copy just
 ## Replay the Sandbox edits
 
 Use JDK 25 and Maven. Set `CASES_CHECKOUT` to the pinned checkout above,
-`VERIFIER` to the packaged [standalone JAR](https://github.com/carstenartur/sandbox/tree/5732d0e25299d544ff085673c71a22c6e30b6f60/qa/migration-verifier)
+`VERIFIER` to the packaged [standalone JAR](https://github.com/carstenartur/sandbox/tree/cb56c7c18e098b3b082592b3591b86ac8ee96839/qa/migration-verifier)
 and start in this directory. The supplied zero-context patches reproduce
 the measured sources byte for byte. Use only a fresh copy of the exact inputs.
 
