@@ -1,0 +1,6 @@
+<!binding-policy: required>
+
+$text.getBytes("UTF-8")
+:: $text instanceof java.lang.String && sourceVersionGE(7)
+=> $text.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+;;
