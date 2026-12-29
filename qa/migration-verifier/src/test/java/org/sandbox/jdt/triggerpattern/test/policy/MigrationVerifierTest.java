@@ -45,4 +45,21 @@ class MigrationVerifierTest {
 	@Test void losingOneRepeatedInvocationFails() throws IOException {
 		assertEquals(1, compare(reports("before", "eur", "eur"), reports("after", "eur")));
 	}
+
+	@Test void filesystemRootIsNotAnOutputFile() throws IOException {
+		assertEquals(2, MigrationVerifier.run(new String[] { "--baseline", reports("before", "eur").toString(),
+				"--migrated", reports("after", "eur").toString(), "--output", temp.toAbsolutePath().getRoot().toString() }, null));
+	}
+
+	@Test void fileAliasesCannotReplaceTheMapping() throws IOException {
+		String mapping = "{\"renames\":{},\"allowedMissing\":[],\"allowedAdded\":[]}";
+		Path rules = Files.writeString(temp.resolve("mapping.json"), mapping);
+		Path linked = Files.createLink(temp.resolve("alias.json"), rules);
+		String[] args = { "--baseline", reports("before", "eur").toString(), "--migrated", reports("after", "eur").toString(),
+				"--mapping", rules.toString(), "--output", temp.resolve("result.json").toString() };
+		assertEquals(2, MigrationVerifier.run(args, linked.toString()));
+		args[args.length - 1] = linked.toString();
+		assertEquals(2, MigrationVerifier.run(args, null));
+		assertEquals(mapping, Files.readString(rules));
+	}
 }

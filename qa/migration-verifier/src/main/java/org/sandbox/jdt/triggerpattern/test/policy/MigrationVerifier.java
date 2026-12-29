@@ -22,6 +22,16 @@ public final class MigrationVerifier {
 	private MigrationVerifier() {
 	}
 
+	private static void checkDestination(Path destination, Map<String, Path> options) throws IOException {
+		for (String key : Set.of("--check", "--apply", "--mapping")) {
+			Path input = options.get(key);
+			if (input != null && (destination.toAbsolutePath().normalize().equals(input.toAbsolutePath().normalize())
+					|| Files.exists(destination) && Files.isSameFile(destination, input))) {
+				throw new IllegalArgumentException("Report destination overlaps " + key + ": " + destination);
+			}
+		}
+	}
+
 	public static void main(String[] args) {
 		if (args.length == 1 && "--help".equals(args[0])) {
 			System.out.println(USAGE);
@@ -48,9 +58,15 @@ public final class MigrationVerifier {
 				throw new IllegalArgumentException("Report directories must be disjoint");
 			}
 			Path output = options.get("--output");
-			String name = output.getFileName().toString();
-			if (!name.endsWith(".json") || output.equals(options.get("--mapping"))) {
+			if (output.getFileName() == null || !output.getFileName().toString().endsWith(".json")) {
 				throw new IllegalArgumentException("Use a separate .json output file");
+			}
+			String name = output.getFileName().toString();
+			Path markdown = output.resolveSibling(name.substring(0, name.length() - 5) + ".md");
+			checkDestination(output, options);
+			checkDestination(markdown, options);
+			if (stepSummary != null && !stepSummary.isBlank()) {
+				checkDestination(Path.of(stepSummary), options);
 			}
 			if (options.containsKey("--check") != options.containsKey("--apply")) {
 				throw new IllegalArgumentException("Supply both --check and --apply");
@@ -68,8 +84,7 @@ public final class MigrationVerifier {
 				Files.writeString(output, new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(json));
 				report += "\nReviewed batch `" + batch + "`\n";
 			}
-			Files.writeString(output.resolveSibling(name.substring(0, name.length() - 5) + ".md"),
-					report, StandardCharsets.UTF_8);
+			Files.writeString(markdown, report, StandardCharsets.UTF_8);
 			if (stepSummary != null && !stepSummary.isBlank()) {
 				Files.writeString(Path.of(stepSummary), report, StandardCharsets.UTF_8,
 						StandardOpenOption.CREATE, StandardOpenOption.APPEND);

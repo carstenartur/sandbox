@@ -57,6 +57,21 @@ class BatchEvidenceTest {
 		assertEquals(0, verify("check", "apply"));
 	}
 
+	@Test void reportsNeverOverwriteTheInputs() throws IOException {
+		Path plan = Files.writeString(temp.resolve("check.json"), check.toString());
+		Path applied = Files.writeString(temp.resolve("apply.json"), apply.toString());
+		Path rules = Files.writeString(temp.resolve("rules.md"),
+				"{\"renames\":{},\"allowedMissing\":[],\"allowedAdded\":[]}");
+		for (Path output : List.of(plan, temp.resolve("./apply.json"), temp.resolve("rules.json"))) {
+			assertEquals(2, MigrationVerifier.run(new String[] { "--baseline", temp.resolve("before").toString(),
+					"--migrated", temp.resolve("after").toString(), "--check", plan.toString(),
+					"--apply", applied.toString(), "--mapping", rules.toString(), "--output", output.toString() }, null));
+		}
+		assertEquals(check.toString(), Files.readString(plan));
+		assertEquals(apply.toString(), Files.readString(applied));
+		assertEquals("{\"renames\":{},\"allowedMissing\":[],\"allowedAdded\":[]}", Files.readString(rules));
+	}
+
 	@Test void changedReceiptFailsDespitePassingTests() throws IOException {
 		apply.getAsJsonArray("batches").get(0).getAsJsonObject().addProperty("receipt", "c".repeat(64));
 		assertNotEquals(0, verify("check", "apply"));
