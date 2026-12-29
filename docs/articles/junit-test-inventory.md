@@ -52,4 +52,4 @@ an assertion on purpose in a disposable copy. Counting a test cannot tell you
 whether it still checks the same contract.
 
 Try the [inventory verifier](https://github.com/carstenartur/sandbox/tree/c5ce2bae68e9215c8e26491ad476842e55ecd7fc/qa/migration-verifier)
-or review the [six migration cases](https://github.com/carstenartur/sandbox/tree/8aeb8f065a625d49f89de301c8abc5e8691294b8/qa/tool-comparison).
+or review the [six migration cases](https://github.com/carstenartur/sandbox/tree/ebd1a04280a409f90deed3d5b1df581bae4b53fa/qa/tool-comparison).
