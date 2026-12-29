@@ -26,8 +26,11 @@ loading `org.eclipse.swt.SWTError`. This fixture is platform specific.
 ## What to check
 
 Inspect `first.log` and `second.log` in the printed directory. The launcher
-compiles the source with `-Xlint:all -Werror` before and after each change,
-rejects error markers in Maven output and compares both output files.
+compiles the source with `-Xlint:all -Werror` before and after each change.
+[The Java check](VerifyMavenCleanup.java) requires two successful builds with
+no error markers, the exact expected first edit and byte-identical output
+after the second pass. To check a saved run again without Maven, run
+`java VerifyMavenCleanup.java /path/to/printed-directory` from this directory.
 The expected Java edit is small.
 
 ```diff

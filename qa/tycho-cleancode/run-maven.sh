@@ -19,10 +19,8 @@ source_file=src/demo/Demo.java
 javac -Xlint:all -Werror -d original "$source_file"
 for pass in first second; do
   mvn -B -ntp -Dtycho.localArtifacts=ignore "$@" org.eclipse.tycho:tycho-cleancode-plugin:5.0.4:cleanup 2>&1 | tee "$pass.log"
-  if grep -Fq '[ERROR]' "$pass.log"; then exit 1; fi
-  grep -Fq 'return StandardCharsets.UTF_8;' "$source_file"
   javac -Xlint:all -Werror -d "$pass" "$source_file"
   cp "$source_file" "$pass.java"
 done
-cmp first.java second.java
-echo 'Tycho applied the edit. The second pass produced identical Java source.'
+javac -Xlint:all -Werror -d checks "$fixture/../VerifyMavenCleanup.java"
+java -cp checks VerifyMavenCleanup "$work"
