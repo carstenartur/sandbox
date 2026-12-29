@@ -1,0 +1,10 @@
+{
+  "renames": {
+    "cases.Issue1125Test#usesConstructorDataDuringSetup[north]": "cases.Issue1125Test#usesConstructorDataDuringSetup()[1]",
+    "cases.Issue1125Test#usesConstructorDataDuringSetup[east]": "cases.Issue1125Test#usesConstructorDataDuringSetup()[2]",
+    "cases.Issue1126Test#usesInheritedRows[8]": "cases.Issue1126Test#usesInheritedRows()[1]",
+    "cases.Issue1126Test#usesInheritedRows[13]": "cases.Issue1126Test#usesInheritedRows()[2]"
+  },
+  "allowedMissing": [],
+  "allowedAdded": []
+}
