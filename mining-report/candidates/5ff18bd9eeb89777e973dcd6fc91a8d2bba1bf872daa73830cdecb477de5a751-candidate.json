@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "AFTER_REWRITE",
     "message": "Transformed source is invalid: Java compile error at line 27: Syntax error on token(s), misplaced construct(s)",
-    "verifiedAt": "2026-12-28T02:16:53.862191372Z",
+    "verifiedAt": "2026-12-29T02:21:27.262624879Z",
     "verifierVersion": "9",
     "matches": 1,
     "replacements": 1

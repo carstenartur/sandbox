@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 3: The import org.eclipse.jface.resource cannot be resolved",
-    "verifiedAt": "2026-12-28T02:16:55.585185876Z",
+    "verifiedAt": "2026-12-29T02:21:29.004879851Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
