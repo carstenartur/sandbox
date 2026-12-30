@@ -1,0 +1,19 @@
+{
+  "coordinates": "org.apache.commons:commons-imaging:1.0.0-alpha6",
+  "javaRuntime": "25.0.5+8-LTS",
+  "pilotTargetJava": 8,
+  "sourceEntry": "org/apache/commons/imaging/formats/png/scanlinefilters/ScanlineFilterPaeth.java",
+  "sourceArchiveSha256": "057d8900847c14d643f3b0875cb9bc25f3438803140dc297c42a81b09f24b071",
+  "binaryArchiveSha256": "19da061ae2d28d97dc0489a8735a48c2626168c462cd0c0a0bac87996921af5e",
+  "sourceEntrySha256": "7a5d07df8194d963e73227242191bd5ad1aa23fd8eec2447737e2b86039ee140",
+  "generatedSha256": "6617b775824346d10b21d9bc85a37e8eb23ac690bf1a204a20c3c25852c822b9",
+  "acceptedRegions": 1,
+  "predictorAddSubtractOperationsBefore": 5,
+  "predictorAddSubtractOperationsAfter": 3,
+  "executionComparison": {
+    "scope": "Complete Paeth class; exhaustive byte-domain comparison and scanline samples; no timing claim",
+    "scanlines": 60,
+    "predictorByteTriples": 16777216
+  },
+  "status": "COMPLETE"
+}
