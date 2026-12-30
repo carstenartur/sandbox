@@ -62,4 +62,28 @@ class MigrationVerifierTest {
 		assertEquals(2, MigrationVerifier.run(args, null));
 		assertEquals(mapping, Files.readString(rules));
 	}
+
+	@Test void linkedReportsAreNotIndependentRuns() throws IOException {
+		Path before = reports("before", "eur");
+		Path after = Files.createDirectory(temp.resolve("after"));
+		Files.createLink(after.resolve("renamed.xml"), before.resolve("TEST.xml"));
+		assertEquals(2, compare(before, after));
+	}
+
+	@Test void inheritedInvocationsNeedAnExactRenameForEachConcreteClass() throws IOException {
+		Path before = reports("before", "price[0]", "price[1]");
+		Path after = reports("after", "price[0]", "price[1]");
+		for (Path directory : java.util.List.of(before, after)) {
+			String invocation = directory.equals(before) ? "price[0]" : "total[0]";
+			Files.writeString(directory.resolve("subclass.xml"),
+					"<testsuite><testcase classname='Cash' name='" + invocation + "'/></testsuite>");
+		}
+		assertEquals(1, compare(before, after));
+		Path mapping = Files.writeString(temp.resolve("map.json"), """
+				{"renames":{"Cash#price[0]":"Cash#total[0]"},"allowedMissing":[],"allowedAdded":[]}
+				""");
+		assertEquals(0, MigrationVerifier.run(new String[] { "--baseline", before.toString(),
+				"--migrated", after.toString(), "--mapping", mapping.toString(),
+				"--output", temp.resolve("result.json").toString() }, null));
+	}
 }
