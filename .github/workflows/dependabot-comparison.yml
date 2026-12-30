@@ -1,0 +1,68 @@
+name: Dependabot failure comparison
+
+on:
+  workflow_run:
+    workflows: ["CodeQL", "Java CI with Maven", "Verified test and coverage metrics", "JDT UI JUnit 4 Strict Migration QA"]
+    types: [completed]
+
+# Use existing CI results only. Never check out a PR or execute its artifacts.
+permissions:
+  actions: read
+  pull-requests: read
+
+jobs:
+  compare:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Compare failed jobs and steps with the exact base commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import json, os, subprocess
+          from pathlib import Path
+          run = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())["workflow_run"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          def api(path):
+              return json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/{path}"]))
+          def report(message):
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+                  print(message + "\n", file=out)
+          def failed(run_id):
+              jobs = api(f"actions/runs/{run_id}/jobs?per_page=100")
+              if jobs["total_count"] > len(jobs["jobs"]):
+                  return None
+              return {(j["name"], s["name"]) for j in jobs["jobs"] if j["conclusion"] == "failure"
+                      for s in j.get("steps", []) if s["conclusion"] == "failure"}
+          refs = [p for p in run["pull_requests"] if p["head"]["sha"] == run["head_sha"]]
+          if len(refs) != 1:
+              report("No unique PR for this run. Comparison unavailable.")
+              raise SystemExit
+          ref = refs[0]
+          pr = api(f"pulls/{ref['number']}")
+          if pr["user"]["login"] != "dependabot[bot]":
+              raise SystemExit
+          base = ref["base"]["sha"]
+          report(f"PR #{ref['number']} · [failed run]({run['html_url']}) · base `{base}`")
+          if pr["head"]["sha"] != run["head_sha"] or pr["base"]["sha"] != base:
+              report("The PR or its base has moved. Results apply only to the recorded revisions.")
+          candidates = api(f"actions/runs?head_sha={base}&event=push&per_page=100")["workflow_runs"]
+          match = next((r for r in candidates if r["workflow_id"] == run["workflow_id"]
+                        and r["head_sha"] == base and r["head_branch"] == ref["base"]["ref"]), None)
+          if not match or match["conclusion"] not in ("failure", "success"):
+              report("No conclusive run of this workflow on the exact base. Cause undetermined.")
+              raise SystemExit
+          report(f"[Base run]({match['html_url']}) finished with **{match['conclusion']}**.")
+          current, previous = failed(run["id"]), failed(match["id"])
+          if not current or previous is None:
+              report("No complete step comparison available.")
+          else:
+              report(f"Same failed job and step on both revisions: {len(current & previous)}. "
+                     f"Failed steps seen only on the PR: {len(current - previous)}. "
+                     "Compare logs before attributing a cause. All original checks remain binding.")

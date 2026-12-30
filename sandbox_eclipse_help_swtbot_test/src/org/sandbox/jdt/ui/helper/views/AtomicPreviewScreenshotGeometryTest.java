@@ -45,6 +45,17 @@ class AtomicPreviewScreenshotGeometryTest {
     }
 
     @Test
+    void captureRequiresThreeConsecutiveIdenticalFramesAfterTheLastRepaint() {
+        var frames = new SandboxHelpScreenshotsSWTBotTest.StablePreviewFrames();
+        assertFalse(frames.observe(new byte[] { 1, 2 }));
+        assertFalse(frames.observe(new byte[] { 1, 2 }));
+        assertFalse(frames.observe(new byte[] { 1, 3 }));
+        assertFalse(frames.observe(new byte[] { 1, 2 }));
+        assertFalse(frames.observe(new byte[] { 1, 2 }));
+        assertTrue(frames.observe(new byte[] { 1, 2 }));
+    }
+
+    @Test
     void prepareAcceptsANativeTextHeaderForFourFilesAndATwoFileCandidate() {
         withFixture(4, 2, fixture -> {
             SandboxHelpScreenshotsSWTBotTest.AtomicPreviewScreenshotGeometry.prepare(

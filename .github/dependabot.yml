@@ -2,18 +2,31 @@ version: 2
 updates:
   - package-ecosystem: maven
     directory: /
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
     # Keep the compiler paired with the dependency published by JDT Core.
     groups:
       jdt-compiler:
+        update-types: [minor, patch]
         patterns:
           - org.eclipse.jdt:org.eclipse.jdt.core
           - org.eclipse.jdt:ecj
+      maven-build-tools:
+        patterns: ["org.apache.maven.plugins:*", "org.codehaus.mojo:*", "org.jacoco:*"]
+        update-types: [minor, patch]
+      junit-family:
+        patterns: ["org.junit.*:*", "org.mockito:*", "org.assertj:*"]
+        update-types: [minor, patch]
     # Review Wrapper version and checksum together with the Java/Tycho CI.
     # Dependabot's partial checkout omits the OSGi manifests its Wrapper goal loads.
     # See the Maven Wrapper maintenance section in copilot-ref-build.md.
     ignore:
+      # Frozen byte-for-byte regression inputs in sandbox_math_cleanup_test.
+      # SWT 3.136 has separate release coverage under qa/math-optimization.
+      - dependency-name: "org.eclipse.platform:org.eclipse.swt.gtk.linux.x86_64"
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
       - dependency-name: org.apache.maven:apache-maven
         update-types:
           - version-update:semver-major
@@ -22,5 +35,11 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
+    groups:
+      actions-maintenance:
+        patterns: ["*"]
+        update-types: [minor, patch]
