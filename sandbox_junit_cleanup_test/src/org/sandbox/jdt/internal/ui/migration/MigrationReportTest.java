@@ -16,10 +16,10 @@ class MigrationReportTest {
 	private static final String CHECK= """
 			{"schemaVersion":"1","tool":"sandbox-project-cleanup","mode":"check","project":"Example",
 			 "batchMaxFiles":1,"errorCount":0,"errors":[],"batches":[
-			   {"id":"%s","receipt":"%s","files":["Base.java","Test.java"],
+			   {"id":"BATCH_ID","receipt":"RECEIPT","files":["Base.java","Test.java"],
 			    "prerequisites":["pom.xml"],"dependencies":["Shared base"],"oversized":true}],
 			 "planningDiagnostics":[],"refactoringStatus":[]}
-			""".formatted("1".repeat(64), "a".repeat(64)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			""".replace("BATCH_ID", "1".repeat(64)).replace("RECEIPT", "a".repeat(64)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
 
 	@Test
 	void preservesTheWholeComponent(@TempDir Path temp) throws IOException {

@@ -53,18 +53,18 @@ public class StrictJUnit4CompatibilityRegressionTest {
 			expected[i]= """
 					package test;
 
-					import org.junit.%1$s;
+					import org.junit.${phase};
 					import org.junit.Test;
 
-					public class Repeated%1$s {
-						@%1$s
-						public %2$svoid first() {}
-						@org.junit.%1$s
-						public %2$svoid second() {}
+					public class Repeated${phase} {
+						@${phase}
+						public ${modifier}void first() {}
+						@org.junit.${phase}
+						public ${modifier}void second() {}
 						@Test
 						public void example() {}
 					}
-					""".formatted(phase, phase.endsWith("Class") ? "static " : ""); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+					""".replace("${phase}", phase).replace("${modifier}", phase.endsWith("Class") ? "static " : ""); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
 			units[i]= pack.createCompilationUnit("Repeated" + phase + ".java", expected[i], false, null); //$NON-NLS-1$ //$NON-NLS-2$
 		}
 		expected[phases.length]= """
