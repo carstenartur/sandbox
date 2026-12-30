@@ -33,7 +33,7 @@ To verify the source files with a SHA-256 utility, run the following command fro
 sha256sum paeth/before/ScanlineFilterPaeth.java paeth/after/ScanlineFilterPaeth.java
 ```
 
-The [release test](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java#L53-L118) generates a candidate again. This replay compiles the saved candidate. It compares all 256 cubed byte triples and samples rows of five lengths at six pixel widths with and without a previous row. The [PNG specification](https://www.w3.org/TR/png-3/#9Filters-filter-type-4-Paeth) defines the tie order. [libpng already used the two differences](https://github.com/pnggroup/libpng/blob/v1.6.39/pngrutil.c#L4012-L4031).
+The [release test](https://github.com/carstenartur/sandbox/blob/v1.3.12/sandbox_math_cleanup_test/src/org/sandbox/jdt/math/tests/NewUpstreamMathPilotTest.java#L53-L118) generates a candidate again. This replay compiles the saved candidate. It compares all 256 cubed byte triples and samples rows of five lengths at six pixel widths with and without a previous row. The [PNG specification](https://www.w3.org/TR/png-3/#9Filter-type-4-Paeth) defines the tie order. [libpng already used the two differences](https://github.com/pnggroup/libpng/blob/v1.6.39/pngrutil.c#L4012-L4031).
 
 The files from Apache Commons Imaging and the modified filter retain the Apache License 2.0. See the [license](paeth/LICENSE.txt) and [notice](paeth/NOTICE.txt). The replay program and setup script use EPL-2.0.
 
