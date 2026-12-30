@@ -21,48 +21,46 @@ jobs:
     timeout-minutes: 3
     steps:
       - name: Compare failed jobs and steps with the exact base commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: python
-        run: |
-          import json, os, subprocess
-          from pathlib import Path
-          run = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())["workflow_run"]
-          repo = os.environ["GITHUB_REPOSITORY"]
-          def api(path):
-              return json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/{path}"]))
-          def report(message):
-              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
-                  print(message + "\n", file=out)
-          def failed(run_id):
-              jobs = api(f"actions/runs/{run_id}/jobs?per_page=100")
-              if jobs["total_count"] > len(jobs["jobs"]):
-                  return None
-              return {(j["name"], s["name"]) for j in jobs["jobs"] if j["conclusion"] == "failure"
-                      for s in j.get("steps", []) if s["conclusion"] == "failure"}
-          refs = [p for p in run["pull_requests"] if p["head"]["sha"] == run["head_sha"]]
-          if len(refs) != 1:
-              report("No unique PR for this run. Comparison unavailable.")
-              raise SystemExit
-          ref = refs[0]
-          pr = api(f"pulls/{ref['number']}")
-          if pr["user"]["login"] != "dependabot[bot]":
-              raise SystemExit
-          base = ref["base"]["sha"]
-          report(f"PR #{ref['number']} · [failed run]({run['html_url']}) · base `{base}`")
-          if pr["head"]["sha"] != run["head_sha"] or pr["base"]["sha"] != base:
-              report("The PR or its base has moved. Results apply only to the recorded revisions.")
-          candidates = api(f"actions/runs?head_sha={base}&event=push&per_page=100")["workflow_runs"]
-          match = next((r for r in candidates if r["workflow_id"] == run["workflow_id"]
-                        and r["head_sha"] == base and r["head_branch"] == ref["base"]["ref"]), None)
-          if not match or match["conclusion"] not in ("failure", "success"):
-              report("No conclusive run of this workflow on the exact base. Cause undetermined.")
-              raise SystemExit
-          report(f"[Base run]({match['html_url']}) finished with **{match['conclusion']}**.")
-          current, previous = failed(run["id"]), failed(match["id"])
-          if not current or previous is None:
-              report("No complete step comparison available.")
-          else:
-              report(f"Same failed job and step on both revisions: {len(current & previous)}. "
-                     f"Failed steps seen only on the PR: {len(current - previous)}. "
-                     "Compare logs before attributing a cause. All original checks remain binding.")
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const repo = context.repo;
+            const actions = github.rest.actions;
+            const report = message => core.summary.addRaw(message).addEOL().write();
+            async function failed(run_id) {
+              const { data } = await actions.listJobsForWorkflowRun({ ...repo, run_id, per_page: 100 });
+              if (data.total_count > data.jobs.length) return null;
+              const failures = new Set();
+              for (const job of data.jobs.filter(j => j.conclusion === 'failure')) {
+                const steps = (job.steps ?? []).filter(s => s.conclusion === 'failure');
+                if (!steps.length) return null;
+                for (const step of steps) failures.add(JSON.stringify([job.name, step.name]));
+              }
+              return failures;
+            }
+            const refs = run.pull_requests.filter(p => p.head.sha === run.head_sha);
+            if (refs.length !== 1) return report('No unique PR for this run. Comparison unavailable.');
+            const ref = refs[0];
+            const { data: pr } = await github.rest.pulls.get({ ...repo, pull_number: ref.number });
+            if (pr.user.login !== 'dependabot[bot]') return;
+            const base = ref.base.sha;
+            await report(`PR #${ref.number} · [failed run](${run.html_url}) · base \`${base}\``);
+            if (pr.head.sha !== run.head_sha || pr.base.sha !== base) {
+              await report('The PR or its base has moved. Results apply only to the recorded revisions.');
+            }
+            const { data } = await actions.listWorkflowRuns({
+              ...repo, workflow_id: run.workflow_id, head_sha: base, event: 'push', per_page: 100
+            });
+            const match = data.workflow_runs.find(r => r.head_sha === base && r.head_branch === ref.base.ref);
+            if (!match || !['failure', 'success'].includes(match.conclusion)) {
+              return report('No conclusive run of this workflow on the exact base. Cause undetermined.');
+            }
+            await report(`[Base run](${match.html_url}) finished with **${match.conclusion}**.`);
+            const current = await failed(run.id);
+            const previous = await failed(match.id);
+            if (!current?.size || !previous) return report('No complete step comparison available.');
+            const shared = [...current].filter(step => previous.has(step)).length;
+            return report(`Same failed job and step on both revisions: ${shared}. ` +
+              `Failed steps seen only on the PR: ${current.size - shared}. ` +
+              'Compare logs before attributing a cause. All original checks remain binding.');
