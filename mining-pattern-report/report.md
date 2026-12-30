@@ -1,4 +1,4 @@
-# Refactoring Mining Report — 2026-12-29
+# Refactoring Mining Report — 2026-12-30
 
 ## Summary
 | Eclipse Project | Files | Matches | Rules |
@@ -9,7 +9,7 @@
 | eclipse.platform | 313 | 71 | 4 |
 | eclipse.platform.text | 0 | 0 | 0 |
 | eclipse.platform.debug | 0 | 0 | 0 |
-| sandbox | 2258 | 200 | 10 |
+| sandbox | 2291 | 200 | 10 |
 
 ## Details
 ### eclipse.jdt.core
