@@ -20,7 +20,7 @@
     "successful": false,
     "stage": "DEPENDENCY_RESOLUTION",
     "message": "Java compile error at line 2: The import org.eclipse.jface.viewers cannot be resolved",
-    "verifiedAt": "2026-12-30T02:13:50.732837294Z",
+    "verifiedAt": "2026-12-31T02:14:11.360112449Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
