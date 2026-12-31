@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "BEFORE_PARSE",
     "message": "Java compile error at line 2: Abstract methods do not specify a body",
-    "verifiedAt": "2026-12-30T02:13:53.031609015Z",
+    "verifiedAt": "2026-12-31T02:14:13.616762819Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
