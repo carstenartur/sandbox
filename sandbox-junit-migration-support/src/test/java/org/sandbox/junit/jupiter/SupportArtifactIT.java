@@ -78,7 +78,7 @@ class SupportArtifactIT {
 		assertEquals("4.13.2", junit4);
 		try (var jdt= new JarFile(source(JUnit5TestLoader.class).toFile())) {
 			String version= jdt.getManifest().getMainAttributes().getValue("Bundle-Version");
-			assertTrue(version.startsWith("1.2.100."), version);
+			assertTrue(version.startsWith("1.2.200."), version);
 			System.out.printf("JDT JUnit 5 runtime=%s JUnit 4=%s%n", version, junit4);
 		}
 	}
