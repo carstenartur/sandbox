@@ -1,10 +1,16 @@
 # Released runtime cutover
 
-Normal startup uses **Core, Search and Java Analysis 0.12.2** from Maven Central. The server
+Normal startup uses **Core, Search and Java Analysis 0.13.0** from Maven Central. The server
 registers only the released Core and Search entities. Text, path, report, API and
 optional semantic routes use application DTOs through both `/api` and `/api/v1`.
 The copied storage/parser/query implementation is removed; the OSGi bridge consumes
 Core only. Existing production databases still require explicit operator adoption.
+
+## Upgrade to 0.13.0
+
+Run the bridge and server on Java 25. Upgrade both modules together. The server
+keeps its existing JGit and Hibernate version overrides and its configured index
+directory. The version change does not move existing index files into the database.
 
 ## Upgrade from 0.12.0
 
