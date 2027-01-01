@@ -936,6 +936,7 @@
 						<extensions>true</extensions>
 						<configuration>
 							<publishingServerId>central</publishingServerId>
+							<deploymentName>Sandbox ${project.version}</deploymentName>
 							<autoPublish>true</autoPublish>
 							<waitUntil>published</waitUntil>
 							<skipPublishing>${central.skipPublishing}</skipPublishing>
