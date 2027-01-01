@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "DSL_PARSE",
     "message": "Candidate DSL must contain exactly one transformation rule, but contains 2",
-    "verifiedAt": "2026-12-31T02:14:18.795962516Z",
+    "verifiedAt": "2027-01-01T02:15:55.770338574Z",
     "verifierVersion": "9",
     "matches": 0,
     "replacements": 0
