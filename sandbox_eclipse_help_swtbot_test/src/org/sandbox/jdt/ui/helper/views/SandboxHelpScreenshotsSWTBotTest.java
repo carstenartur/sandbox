@@ -1427,23 +1427,36 @@ public class SandboxHelpScreenshotsSWTBotTest {
         assertTrue(shell.isOpen(), "The Clean Up preview shell must still be open");
         shell.bot().button("Finish");
         shell.bot().button("Cancel");
-        if (UIThreadRunnable.syncExec(shell.display, new Result<Boolean>() {
+        boolean atomic = UIThreadRunnable.syncExec(shell.display, new Result<Boolean>() {
             @Override
             public Boolean run() {
                 return Boolean.valueOf(AtomicPreviewScreenshotGeometry.isPreparedForCapture(shell.widget));
             }
-        })) {
+        });
+        if (atomic) {
             waitForPreparedAtomicPreviewShell(shell);
-            captureAtomicPreview(shell, helpBundle, fileName);
-        } else if ("sandbox_jface_cleanup_help".equals(helpBundle)) {
-            captureStableJFacePreview(shell, helpBundle, fileName);
+        }
+        if (atomic || "sandbox_jface_cleanup_help".equals(helpBundle)) {
+            captureStablePreview(shell, helpBundle, fileName, atomic);
         } else {
             capture(shell, helpBundle, fileName);
         }
         System.out.println("[help-screenshots] Captured real Clean Up preview: " + fileName);
     }
 
-    private static void captureStableJFacePreview(SWTBotShell shell, String helpBundle, String fileName) {
+    static final class StablePreviewFrames {
+        private byte[] previous;
+        private int identicalCaptures;
+
+        boolean observe(byte[] current) {
+            identicalCaptures = Arrays.equals(previous, current) ? identicalCaptures + 1 : 1;
+            previous = current;
+            return identicalCaptures >= 3;
+        }
+    }
+
+    private static void captureStablePreview(SWTBotShell shell, String helpBundle, String fileName,
+            boolean atomic) {
         UIThreadRunnable.syncExec(shell.display, new VoidResult() {
             @Override
             public void run() {
@@ -1458,24 +1471,28 @@ public class SandboxHelpScreenshotsSWTBotTest {
         bot.sleep(GTK_SETTLE_MILLIS);
         Path image = outputRoot.resolve(helpBundle).resolve("images").resolve(fileName);
         bot.waitUntil(new DefaultCondition() {
-            private byte[] previous;
-            private int identicalCaptures;
+            private final StablePreviewFrames frames = new StablePreviewFrames();
 
             @Override
             public boolean test() throws Exception {
-                capture(shell, helpBundle, fileName);
-                byte[] current = Files.readAllBytes(image);
-                identicalCaptures = Arrays.equals(previous, current) ? identicalCaptures + 1 : 1;
-                previous = current;
-                return identicalCaptures >= 3;
+                // GTK can still animate the compare scrollbar after layout has
+                // settled. Sample whole, freshly written images without consulting
+                // the baseline. Its normal comparison runs separately afterwards.
+                Files.deleteIfExists(image);
+                if (atomic) {
+                    captureAtomicPreview(shell, helpBundle, fileName);
+                } else {
+                    capture(shell, helpBundle, fileName);
+                }
+                return frames.observe(Files.readAllBytes(image));
             }
 
             @Override
             public String getFailureMessage() {
-                return "JFace preview native painting did not produce three identical complete images: " + image;
+                return "Native preview painting did not produce three identical complete images: " + image;
             }
         }, 10_000, 500);
-        System.out.println("[help-screenshots] Verified three identical native JFace captures: " + fileName);
+        System.out.println("[help-screenshots] Verified three identical native preview captures: " + fileName);
     }
 
     private static void deleteGeneratedScreenshot(String helpBundle, String fileName) throws IOException {
@@ -1550,6 +1567,8 @@ public class SandboxHelpScreenshotsSWTBotTest {
                 new Result<Rectangle>() {
                     @Override
                     public Rectangle run() {
+                        assertSame(shell.widget, shell.display.getActiveShell(),
+                                "The atomic preview must remain active during capture");
                         return AtomicPreviewScreenshotGeometry.captureBounds(shell.widget);
                     }
                 });

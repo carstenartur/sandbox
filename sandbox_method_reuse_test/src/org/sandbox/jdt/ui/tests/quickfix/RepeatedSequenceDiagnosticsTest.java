@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -33,6 +34,7 @@ import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.jdt.core.IJavaElement;
 import org.eclipse.jdt.core.IJavaProject;
+import org.eclipse.jdt.core.IPackageFragmentRoot;
 import org.eclipse.jdt.core.IType;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.WorkingCopyOwner;
@@ -265,14 +267,13 @@ class RepeatedSequenceDiagnosticsTest {
 				""";
 		var unit= project.getPackageFragmentRoot(resource.getFolder("src")).createPackageFragment("test1", false, null)
 				.createCompilationUnit("Sample.java", source, false, null);
-		addBinarySubtype(directory, source, kind);
-		// External-archive discovery and indexing are asynchronous. Prepare the real
-		// index before exercising the implementor search; do not retry failed assertions.
-		project.getJavaModel().refreshExternalArchives(new IJavaElement[] { project }, null);
+		var binaryRoot= addBinarySubtype(directory, source, kind);
+		assertTrue(binaryRoot.exists() && binaryRoot.isArchive(), "The fixture must be a resolved classpath archive");
+		// Wait for the index of this test's own archive before the project-wide search.
 		var indexedOwners= new ArrayList<String>();
 		new SearchEngine().searchAllTypeNames("test1".toCharArray(), SearchPattern.R_EXACT_MATCH | SearchPattern.R_CASE_SENSITIVE,
 				"BinaryOwner".toCharArray(), SearchPattern.R_EXACT_MATCH | SearchPattern.R_CASE_SENSITIVE,
-				IJavaSearchConstants.TYPE, SearchEngine.createJavaSearchScope(new IJavaElement[] { project }),
+				IJavaSearchConstants.TYPE, SearchEngine.createJavaSearchScope(new IJavaElement[] { binaryRoot }),
 				new TypeNameRequestor() {
 					@Override
 					public void acceptType(int modifiers, char[] packageName, char[] simpleTypeName,
@@ -280,8 +281,8 @@ class RepeatedSequenceDiagnosticsTest {
 						indexedOwners.add(path);
 					}
 				}, IJavaSearchConstants.WAIT_UNTIL_READY_TO_SEARCH, null);
-		assertTrue(indexedOwners.stream().anyMatch(path -> path.contains("binary-subtype.jar")),
-				"The binary fixture must be indexed before checking implementors");
+		assertEquals(1, indexedOwners.size(),
+				() -> "Expected one indexed BinaryOwner in " + binaryRoot.getPath() + ", found " + indexedOwners);
 		var found= new ArrayList<IType>();
 		new SearchEngine().search(SearchPattern.createPattern("test1.Sample", IJavaSearchConstants.TYPE,
 				IJavaSearchConstants.IMPLEMENTORS, SearchPattern.R_CASE_SENSITIVE),
@@ -323,7 +324,7 @@ class RepeatedSequenceDiagnosticsTest {
 		diagnostics.assertRestored();
 	}
 
-	private void addBinarySubtype(Path directory, String baseSource, String kind) throws Exception {
+	private IPackageFragmentRoot addBinarySubtype(Path directory, String baseSource, String kind) throws Exception {
 		Path base= Files.writeString(directory.resolve("Sample.java"), baseSource);
 		String declaration= switch (kind) {
 			case "member" -> "public class BinaryOwner { public static class Child extends Sample {} }";
@@ -339,8 +340,8 @@ class RepeatedSequenceDiagnosticsTest {
 		assertNotNull(compiler, "The Java 25 test runtime must provide the fixture compiler");
 		assertEquals(0, compiler.run(null, output, output, "--release", "21", "-proc:none", "-d", classes.toString(),
 				base.toString(), subclass.toString()), output.toString(StandardCharsets.UTF_8));
-		Path library= directory.resolve("binary-subtype.jar");
-		try (var jar= new JarOutputStream(Files.newOutputStream(library)); var files= Files.walk(classes)) {
+		var archive= new ByteArrayOutputStream();
+		try (var jar= new JarOutputStream(archive); var files= Files.walk(classes)) {
 			for (Path binary : files.filter(Files::isRegularFile).toList()) {
 				if (binary.endsWith("Sample.class")) continue;
 				jar.putNextEntry(new JarEntry(classes.relativize(binary).toString().replace(java.io.File.separatorChar, '/')));
@@ -348,10 +349,17 @@ class RepeatedSequenceDiagnosticsTest {
 				jar.closeEntry();
 			}
 		}
+		// Register the complete JAR as a workspace resource before changing the
+		// classpath. This avoids a race with external archive discovery in JDT.
+		var library= resource.getFile("binary-subtype.jar");
+		try (var input= new ByteArrayInputStream(archive.toByteArray())) {
+			library.create(input, false, null);
+		}
 		var entries= project.getRawClasspath();
 		var extended= Arrays.copyOf(entries, entries.length + 1);
-		extended[entries.length]= JavaCore.newLibraryEntry(org.eclipse.core.runtime.IPath.fromOSString(library.toString()), null, null);
+		extended[entries.length]= JavaCore.newLibraryEntry(library.getFullPath(), null, null);
 		project.setRawClasspath(extended, null);
+		return project.getPackageFragmentRoot(library);
 	}
 
 	@Test
