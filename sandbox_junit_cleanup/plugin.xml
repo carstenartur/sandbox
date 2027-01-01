@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <plugin>
+	<extension point="org.eclipse.ui.views">
+		<view id="org.sandbox.jdt.internal.ui.migration.JUnitMigrationBatchesView"
+			class="org.sandbox.jdt.internal.ui.migration.JUnitMigrationBatchesView"
+			name="JUnit Migration Batches"
+			category="org.eclipse.jdt.ui.java"
+			icon="icons/full/obj16/sandbox.png"/>
+	</extension>
+	<extension point="org.eclipse.ui.perspectiveExtensions">
+		<perspectiveExtension targetID="org.eclipse.jdt.ui.JavaPerspective">
+			<viewShortcut id="org.sandbox.jdt.internal.ui.migration.JUnitMigrationBatchesView"/>
+		</perspectiveExtension>
+	</extension>
    <extension point="sandbox_common.planInspectors">
       <inspector contract="junit3-hierarchy" class="org.sandbox.jdt.internal.corext.fix.multifile.JUnitProjectPlanInspector"/>
       <inspector contract="junit4-parameterized" class="org.sandbox.jdt.internal.corext.fix.multifile.JUnitProjectPlanInspector"/>

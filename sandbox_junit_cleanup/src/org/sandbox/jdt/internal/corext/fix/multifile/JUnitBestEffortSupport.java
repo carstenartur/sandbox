@@ -116,6 +116,9 @@ public final class JUnitBestEffortSupport {
 	private static final String ERROR_COLLECTOR= "org.junit.rules.ErrorCollector"; //$NON-NLS-1$
 	private static final String MARKER_PREFIX= "Sandbox JUnit migration gap "; //$NON-NLS-1$
 	private static final String MIXED_RULE_LIFECYCLE= "MIXED_RULE_LIFECYCLE"; //$NON-NLS-1$
+	private static final String LIFECYCLE_ORDER_UNPROVEN= "JUNIT4_LIFECYCLE_ORDER_UNPROVEN"; //$NON-NLS-1$
+	private static final Set<String> LIFECYCLE_PHASES= Set.of(ORG_JUNIT_BEFORE, ORG_JUNIT_AFTER,
+			ORG_JUNIT_BEFORECLASS, ORG_JUNIT_AFTERCLASS);
 	private static final String EXTERNAL_RESOURCE_INITIALIZER_UNSUPPORTED= "EXTERNAL_RESOURCE_INITIALIZER_UNSUPPORTED"; //$NON-NLS-1$
 	private static final Set<String> INHERITED_TEST_ANNOTATIONS= Set.of(ORG_JUNIT_TEST, ORG_JUNIT_BEFORE,
 			ORG_JUNIT_AFTER, ORG_JUNIT_BEFORECLASS, ORG_JUNIT_AFTERCLASS, ORG_JUNIT_RULE, ORG_JUNIT_CLASS_RULE,
@@ -137,9 +140,9 @@ public final class JUnitBestEffortSupport {
 			remediation= Objects.requireNonNull(remediation);
 		}
 
-		/** The owner's JUnit 4 rule cannot be registered on a Jupiter test. */
-		public boolean retainsUnselectedFixture() {
-			return EXTERNAL_RESOURCE_FIXTURE_OUT_OF_SCOPE.equals(reasonCode);
+		/** Keep the complete JUnit 4 owner, including its lifecycle and test annotations. */
+		public boolean retainsOwner() {
+			return EXTERNAL_RESOURCE_FIXTURE_OUT_OF_SCOPE.equals(reasonCode) || LIFECYCLE_ORDER_UNPROVEN.equals(reasonCode);
 		}
 
 		String markerText() {
@@ -186,13 +189,13 @@ public final class JUnitBestEffortSupport {
 		}
 
 		/** Includes explicit retention decisions in the ordinary coordinated plan report. */
-		public MultiFileCleanUpDiagnostics withUnselectedFixtureDiagnostics(MultiFileCleanUpDiagnostics planner) {
-			var retained= gaps.stream().filter(Gap::retainsUnselectedFixture).toList();
+		public MultiFileCleanUpDiagnostics withRetentionDiagnostics(MultiFileCleanUpDiagnostics planner, boolean bestEffort) {
+			var retained= bestEffort ? gaps.stream().filter(Gap::retainsOwner).toList() : gaps;
 			if (retained.isEmpty()) return planner;
 			var candidates= new ArrayList<>(planner.candidates());
 			for (Gap gap : retained) {
 				candidates.add(MultiFileCandidateDiagnostic.rejected(gap.candidateId(), gap.ownerCompilationUnitHandle(),
-						gap.reasonCode(), gap.explanation(), List.of(gap.ownerCompilationUnitHandle())));
+						gap.reasonCode(), gap.explanation() + " " + gap.remediation(), List.of(gap.ownerCompilationUnitHandle()))); //$NON-NLS-1$
 			}
 			return new MultiFileCleanUpDiagnostics(planner.cleanupId(), planner.scope(), candidates);
 		}
@@ -512,6 +515,7 @@ public final class JUnitBestEffortSupport {
 			addUnselectedResourceCallerGaps(units, roots, sourceTypesByKey, usages, gaps, monitor);
 		}
 		if (changesExecution) {
+			retainUnorderedLifecycleOwners(sourceTypesByKey, gaps);
 			Map<IType, Boolean> inheritedRules= new LinkedHashMap<>();
 			for (SourceType type : sourceTypesByKey.values()) {
 				if (inheritsUnselectedRule(type.binding(), sourceTypesByKey, inheritedRules)) externalFixtureOwners.add(type);
@@ -532,6 +536,36 @@ public final class JUnitBestEffortSupport {
 				? addRetainedExternalResourceGaps(sourceTypesByKey, usages.values(), unsupportedInitializerOwners, gaps)
 				: addStrictMixedRuleGaps(sourceTypesByKey, usages, gaps);
 		return new Analysis(new ArrayList<>(gaps.values()), retainResources);
+	}
+
+	private static void retainUnorderedLifecycleOwners(Map<String, SourceType> types, Map<String, Gap> gaps) {
+		Map<SourceType, String> repeated= new LinkedHashMap<>();
+		for (SourceType type : types.values()) {
+			// A superclass and its subclass may each have one hook. Only peers in the
+			// same declaring type can change relative order between the two engines.
+			Set<String> seen= new LinkedHashSet<>();
+			for (MethodDeclaration method : type.declaration().getMethods()) {
+				for (Object modifier : method.modifiers()) {
+					if (!(modifier instanceof Annotation annotation)) continue;
+					ITypeBinding binding= annotation.resolveTypeBinding();
+					if (binding == null || binding.isRecovered()) continue;
+					String phase= qualifiedName(binding);
+					if (LIFECYCLE_PHASES.contains(phase) && !seen.add(phase)) {
+						repeated.putIfAbsent(type, phase);
+					}
+				}
+			}
+		}
+		if (repeated.isEmpty()) return;
+		Set<SourceType> owners= new LinkedHashSet<>(repeated.keySet());
+		expandResourceComponent(resourceRelationships(types, List.of(), owners), owners);
+		for (SourceType owner : owners) {
+			String phase= repeated.get(owner);
+			addGap(gaps, owner, "lifecycle-order:" + owner.name(), LIFECYCLE_ORDER_UNPROVEN, //$NON-NLS-1$
+					phase == null ? "This test hierarchy depends on a type with unordered JUnit 4 lifecycle methods." //$NON-NLS-1$
+							: "Jupiter may execute the multiple " + phase + " methods in " + owner.name() + " in a different order.", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+					"Combine the methods for each repeated phase in the required order, then rerun the migration."); //$NON-NLS-1$
+		}
 	}
 
 	private static boolean inheritsUnselectedRule(ITypeBinding owner, Map<String, SourceType> selected,

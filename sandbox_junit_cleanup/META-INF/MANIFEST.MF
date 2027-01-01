@@ -26,7 +26,8 @@ Require-Bundle: org.eclipse.core.runtime,
  org.eclipse.ui.cheatsheets;resolution:=optional
 Bundle-ActivationPolicy: lazy
 Eclipse-RegisterBuddy: org.eclipse.jdt.core.manipulation
-Import-Package: org.sandbox.jdt.internal.common,
+Import-Package: com.google.gson,
+ org.sandbox.jdt.internal.common,
  org.sandbox.jdt.internal.corext.fix2,
  org.sandbox.jdt.triggerpattern.api,
  org.sandbox.jdt.triggerpattern.cleanup
