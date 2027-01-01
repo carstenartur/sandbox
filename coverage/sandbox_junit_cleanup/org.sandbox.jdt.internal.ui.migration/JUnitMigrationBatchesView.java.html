@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>JUnitMigrationBatchesView.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">sandbox_coverage</a> &gt; <a href="../index.html" class="el_bundle">sandbox_junit_cleanup</a> &gt; <a href="index.source.html" class="el_package">org.sandbox.jdt.internal.ui.migration</a> &gt; <span class="el_source">JUnitMigrationBatchesView.java</span></div><h1>JUnitMigrationBatchesView.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (c) 2026 Carsten Hammer.
+ * SPDX-License-Identifier: EPL-2.0
+ *******************************************************************************/
+package org.sandbox.jdt.internal.ui.migration;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+
+import org.eclipse.core.runtime.jobs.Job;
+import org.eclipse.jface.dialogs.MessageDialog;
+import org.eclipse.osgi.util.NLS;
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.custom.CLabel;
+import org.eclipse.swt.custom.CTabFolder;
+import org.eclipse.swt.custom.CTabItem;
+import org.eclipse.swt.custom.SashForm;
+import org.eclipse.swt.layout.GridData;
+import org.eclipse.swt.layout.GridLayout;
+import org.eclipse.swt.widgets.Button;
+import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.FileDialog;
+import org.eclipse.swt.widgets.Text;
+import org.eclipse.swt.widgets.Tree;
+import org.eclipse.swt.widgets.TreeItem;
+import org.eclipse.ui.part.ViewPart;
+
+import org.sandbox.jdt.internal.ui.migration.MigrationReport.Batch;
+
+/** Read-only inspection of a CHECK report. Selecting a file still selects its entire batch. */
+<span class="nc" id="L32">public final class JUnitMigrationBatchesView extends ViewPart {</span>
+	private Button open;
+	private CLabel summary;
+	private Tree batches;
+	private CTabFolder details;
+	private CTabItem dependencies;
+	private CTabItem prerequisites;
+	private CTabItem diagnostics;
+	private Text arguments;
+	private Button copy;
+	private MigrationReport report;
+
+	@Override
+	public void createPartControl(Composite parent) {
+<span class="nc" id="L46">		parent.setLayout(new GridLayout(2, false));</span>
+<span class="nc" id="L47">		open= new Button(parent, SWT.PUSH);</span>
+<span class="nc" id="L48">		open.setText(Messages.open);</span>
+<span class="nc" id="L49">		open.addListener(SWT.Selection, event -&gt; chooseReport());</span>
+<span class="nc" id="L50">		summary= new CLabel(parent, SWT.NONE);</span>
+<span class="nc" id="L51">		summary.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));</span>
+<span class="nc" id="L52">		summary.setText(Messages.hint);</span>
+
+<span class="nc" id="L54">		SashForm panes= new SashForm(parent, SWT.HORIZONTAL);</span>
+<span class="nc" id="L55">		panes.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true, 2, 1));</span>
+<span class="nc" id="L56">		batches= new Tree(panes, SWT.BORDER | SWT.SINGLE | SWT.H_SCROLL | SWT.V_SCROLL);</span>
+<span class="nc" id="L57">		batches.addListener(SWT.Selection, event -&gt; selectBatch());</span>
+<span class="nc" id="L58">		details= new CTabFolder(panes, SWT.BORDER);</span>
+<span class="nc" id="L59">		dependencies= tab(Messages.dependencies);</span>
+<span class="nc" id="L60">		prerequisites= tab(Messages.prerequisites);</span>
+<span class="nc" id="L61">		diagnostics= tab(Messages.diagnostics);</span>
+<span class="nc" id="L62">		details.setSelection(dependencies);</span>
+<span class="nc" id="L63">		panes.setWeights(new int[] { 42, 58 });</span>
+
+<span class="nc" id="L65">		copy= new Button(parent, SWT.PUSH);</span>
+<span class="nc" id="L66">		copy.setText(Messages.copy);</span>
+<span class="nc" id="L67">		copy.setToolTipText(Messages.copyHint);</span>
+<span class="nc" id="L68">		copy.setEnabled(false);</span>
+<span class="nc" id="L69">		arguments= new Text(parent, SWT.BORDER | SWT.SINGLE | SWT.READ_ONLY);</span>
+<span class="nc" id="L70">		arguments.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));</span>
+<span class="nc" id="L71">		arguments.setToolTipText(Messages.copyHint);</span>
+<span class="nc" id="L72">		copy.addListener(SWT.Selection, event -&gt; {</span>
+<span class="nc" id="L73">			arguments.setFocus();</span>
+<span class="nc" id="L74">			arguments.selectAll();</span>
+<span class="nc" id="L75">			arguments.copy();</span>
+<span class="nc" id="L76">		});</span>
+<span class="nc" id="L77">	}</span>
+
+	private CTabItem tab(String title) {
+<span class="nc" id="L80">		CTabItem item= new CTabItem(details, SWT.NONE);</span>
+<span class="nc" id="L81">		item.setText(title);</span>
+<span class="nc" id="L82">		item.setControl(new Text(details, SWT.MULTI | SWT.READ_ONLY | SWT.WRAP | SWT.V_SCROLL));</span>
+<span class="nc" id="L83">		return item;</span>
+	}
+
+	private static void show(CTabItem tab, String title, List&lt;String&gt; rows) {
+<span class="nc" id="L87">		tab.setText(title + &quot; (&quot; + rows.size() + &quot;)&quot;); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc bnc" id="L88" title="All 2 branches missed.">		((Text) tab.getControl()).setText(rows.isEmpty() ? Messages.none : String.join(System.lineSeparator(), rows));</span>
+<span class="nc" id="L89">	}</span>
+
+	private void chooseReport() {
+<span class="nc" id="L92">		FileDialog dialog= new FileDialog(open.getShell(), SWT.OPEN);</span>
+<span class="nc" id="L93">		dialog.setText(Messages.choose);</span>
+<span class="nc" id="L94">		dialog.setFilterExtensions(new String[] { &quot;*.json&quot;, &quot;*&quot; }); //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="nc" id="L95">		dialog.openDialog().ifPresent(this::load);</span>
+<span class="nc" id="L96">	}</span>
+
+	private void load(String path) {
+<span class="nc" id="L99">		open.setEnabled(false);</span>
+<span class="nc" id="L100">		summary.setText(Messages.loading);</span>
+<span class="nc" id="L101">		summary.setToolTipText(path);</span>
+<span class="nc" id="L102">		batches.removeAll();</span>
+<span class="nc" id="L103">		report= null;</span>
+<span class="nc" id="L104">		selectBatch();</span>
+<span class="nc" id="L105">		show(diagnostics, Messages.diagnostics, List.of());</span>
+<span class="nc" id="L106">		var display= open.getDisplay();</span>
+<span class="nc" id="L107">		Job job= Job.create(Messages.loading, monitor -&gt; {</span>
+			Runnable update;
+			try {
+<span class="nc" id="L110">				MigrationReport loaded= MigrationReport.read(Path.of(path));</span>
+<span class="nc" id="L111">				update= () -&gt; displayReport(loaded);</span>
+<span class="nc" id="L112">			} catch (IOException | RuntimeException failure) {</span>
+<span class="nc" id="L113">				update= () -&gt; {</span>
+<span class="nc" id="L114">					summary.setText(Messages.error);</span>
+<span class="nc" id="L115">					MessageDialog.openError(open.getShell(), Messages.error, path + &quot;\n&quot; + failure.getMessage()); //$NON-NLS-1$</span>
+<span class="nc" id="L116">					open.setFocus();</span>
+<span class="nc" id="L117">				};</span>
+			}
+<span class="nc bnc" id="L119" title="All 2 branches missed.">			if (!display.isDisposed()) {</span>
+<span class="nc" id="L120">				Runnable finish= update;</span>
+<span class="nc" id="L121">				display.asyncExec(() -&gt; {</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">					if (!open.isDisposed()) {</span>
+<span class="nc" id="L123">						open.setEnabled(true);</span>
+<span class="nc" id="L124">						finish.run();</span>
+					}
+<span class="nc" id="L126">				});</span>
+			}
+<span class="nc" id="L128">		});</span>
+<span class="nc" id="L129">		job.setSystem(true);</span>
+<span class="nc" id="L130">		job.schedule();</span>
+<span class="nc" id="L131">	}</span>
+
+	private void displayReport(MigrationReport loaded) {
+<span class="nc" id="L134">		report= loaded;</span>
+<span class="nc" id="L135">		show(diagnostics, Messages.diagnostics, report.diagnostics());</span>
+<span class="nc bnc" id="L136" title="All 2 branches missed.">		if (report.batches().isEmpty()) {</span>
+<span class="nc" id="L137">			summary.setText(NLS.bind(Messages.empty, report.project()));</span>
+<span class="nc" id="L138">			details.setSelection(diagnostics);</span>
+<span class="nc" id="L139">			details.setFocus();</span>
+<span class="nc" id="L140">			return;</span>
+		}
+<span class="nc" id="L142">		summary.setText(NLS.bind(Messages.summary,</span>
+<span class="nc" id="L143">				new Object[] { report.project(), report.batches().size(), report.batchMaxFiles() }));</span>
+<span class="nc" id="L144">		batches.setRedraw(false);</span>
+		try {
+<span class="nc" id="L146">			int index= 0;</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">			for (Batch batch : report.batches()) {</span>
+<span class="nc" id="L148">				TreeItem item= new TreeItem(batches, SWT.NONE);</span>
+<span class="nc" id="L149">				item.setData(batch);</span>
+<span class="nc bnc" id="L150" title="All 2 branches missed.">				String tag= batch.oversized() ? Messages.oversized : &quot;&quot;; //$NON-NLS-1$</span>
+<span class="nc" id="L151">				item.setText(NLS.bind(Messages.batch, new Object[] { ++index, batch.files().size(), tag }));</span>
+<span class="nc bnc" id="L152" title="All 2 branches missed.">				for (String file : batch.files()) {</span>
+<span class="nc" id="L153">					new TreeItem(item, SWT.NONE).setText(file);</span>
+				}
+			}
+<span class="nc" id="L156">			TreeItem first= batches.getItem(0);</span>
+<span class="nc" id="L157">			first.setExpanded(true);</span>
+<span class="nc" id="L158">			batches.setSelection(first);</span>
+<span class="nc" id="L159">		} finally {</span>
+<span class="nc" id="L160">			batches.setRedraw(true);</span>
+		}
+<span class="nc" id="L162">		details.setSelection(dependencies);</span>
+<span class="nc" id="L163">		selectBatch();</span>
+<span class="nc" id="L164">		batches.setFocus();</span>
+<span class="nc" id="L165">	}</span>
+
+	private void selectBatch() {
+<span class="nc" id="L168">		TreeItem[] selection= batches.getSelection();</span>
+<span class="nc" id="L169">		Batch batch= null;</span>
+<span class="nc bnc" id="L170" title="All 2 branches missed.">		if (selection.length &gt; 0) {</span>
+<span class="nc" id="L171">			TreeItem item= selection[0];</span>
+<span class="nc bnc" id="L172" title="All 2 branches missed.">			batch= (Batch) (item.getParentItem() == null ? item : item.getParentItem()).getData();</span>
+		}
+<span class="nc bnc" id="L174" title="All 2 branches missed.">		show(dependencies, Messages.dependencies, batch == null ? List.of() : batch.dependencies());</span>
+<span class="nc bnc" id="L175" title="All 2 branches missed.">		show(prerequisites, Messages.prerequisites, batch == null ? List.of() : batch.prerequisites());</span>
+<span class="nc bnc" id="L176" title="All 2 branches missed.">		arguments.setText(batch == null ? &quot;&quot; : report.applyArguments(batch)); //$NON-NLS-1$</span>
+<span class="nc bnc" id="L177" title="All 2 branches missed.">		copy.setEnabled(batch != null);</span>
+<span class="nc" id="L178">	}</span>
+
+	@Override
+	public void setFocus() {
+<span class="nc bnc" id="L182" title="All 4 branches missed.">		if (open != null &amp;&amp; !open.isDisposed()) {</span>
+<span class="nc bnc" id="L183" title="All 2 branches missed.">			(batches.getItemCount() == 0 ? open : batches).setFocus();</span>
+		}
+<span class="nc" id="L185">	}</span>
+
+	private static final class Messages extends NLS {
+		public static String open, choose, hint, loading, error, summary, empty, batch, oversized;
+		public static String dependencies, prerequisites, diagnostics, none, copy, copyHint;
+
+		static {
+<span class="nc" id="L192">			initializeMessages(&quot;org.sandbox.jdt.internal.ui.migration.messages&quot;, Messages.class); //$NON-NLS-1$</span>
+<span class="nc" id="L193">		}</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

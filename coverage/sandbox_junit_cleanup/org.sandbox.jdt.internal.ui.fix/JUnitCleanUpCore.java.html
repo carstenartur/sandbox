@@ -197,13 +197,13 @@ public class JUnitCleanUpCore extends AbstractPlannedMultiFileCleanUp&lt;JUnitMi
 <span class="fc" id="L197">		analysis= JUnitBestEffortSupport.reconcileParameterized(analysis, result.plan(), result.diagnostics(),</span>
 <span class="fc bfc" id="L198" title="All 2 branches covered.">				fixes.contains(JUnitCleanUpFixCore.PARAMETERIZED)</span>
 <span class="pc bpc" id="L199" title="1 of 2 branches missed.">						&amp;&amp; project.findType(&quot;org.junit.jupiter.params.ParameterizedClass&quot;) != null); //$NON-NLS-1$</span>
-<span class="fc" id="L200">		var diagnostics= analysis.withUnselectedFixtureDiagnostics(result.diagnostics());</span>
+<span class="fc" id="L200">		var diagnostics= analysis.withRetentionDiagnostics(result.diagnostics(), bestEffort);</span>
 <span class="fc bfc" id="L201" title="All 2 branches covered.">		if (diagnostics != result.diagnostics()) {</span>
 <span class="fc" id="L202">			result= new MultiFileCleanUpPlanResult&lt;&gt;(result.plan(), result.status(), result.metrics(), diagnostics);</span>
 		}
 <span class="fc bfc" id="L204" title="All 4 branches covered.">		if (result.plan() != null &amp;&amp; !analysis.gaps().isEmpty()) {</span>
 <span class="fc" id="L205">			Set&lt;String&gt; blockedRuleUnits= analysis.gaps().stream()</span>
-<span class="fc bfc" id="L206" title="All 4 branches covered.">					.filter(gap -&gt; !bestEffort || gap.retainsUnselectedFixture())</span>
+<span class="fc bfc" id="L206" title="All 4 branches covered.">					.filter(gap -&gt; !bestEffort || gap.retainsOwner())</span>
 <span class="fc" id="L207">					.map(JUnitBestEffortSupport.Gap::ownerCompilationUnitHandle)</span>
 <span class="fc" id="L208">					.collect(Collectors.toCollection(LinkedHashSet::new));</span>
 <span class="fc" id="L209">			JUnitMigrationPlan compatiblePlan=</span>
@@ -239,7 +239,7 @@ public class JUnitCleanUpCore extends AbstractPlannedMultiFileCleanUp&lt;JUnitMi
 <span class="fc bfc" id="L239" title="All 2 branches covered.">		Analysis analysis= hasJupiter ? migrationAnalyses.getOrDefault(</span>
 <span class="fc" id="L240">				context.getCompilationUnit().getJavaProject(), Analysis.empty()) : Analysis.empty();</span>
 <span class="fc" id="L241">		List&lt;JUnitBestEffortSupport.Gap&gt; localGaps= analysis.gapsFor(context.getCompilationUnit());</span>
-<span class="fc bfc" id="L242" title="All 2 branches covered.">		if (localGaps.stream().anyMatch(JUnitBestEffortSupport.Gap::retainsUnselectedFixture)) {</span>
+<span class="fc bfc" id="L242" title="All 2 branches covered.">		if (localGaps.stream().anyMatch(JUnitBestEffortSupport.Gap::retainsOwner)) {</span>
 			// Retain the complete owner. Best-effort mode still records its Javadoc gap.
 <span class="fc" id="L244">			computeFixSet.clear();</span>
 		}

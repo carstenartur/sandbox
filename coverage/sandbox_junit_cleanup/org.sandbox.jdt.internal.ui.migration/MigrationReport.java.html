@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>MigrationReport.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">sandbox_coverage</a> &gt; <a href="../index.html" class="el_bundle">sandbox_junit_cleanup</a> &gt; <a href="index.source.html" class="el_package">org.sandbox.jdt.internal.ui.migration</a> &gt; <span class="el_source">MigrationReport.java</span></div><h1>MigrationReport.java</h1><pre class="source lang-java linenums"><span class="fc" id="L1">/* SPDX-License-Identifier: EPL-2.0 */</span>
+package org.sandbox.jdt.internal.ui.migration;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+import com.google.gson.Strictness;
+
+/** Immutable view of a completed check. Never interpret paths in reports as commands. */
+record MigrationReport(String project, int batchMaxFiles, List&lt;Batch&gt; batches, List&lt;String&gt; diagnostics) {
+	record Batch(String id, String receipt, List&lt;String&gt; files, List&lt;String&gt; prerequisites,
+			List&lt;String&gt; dependencies, boolean oversized) {
+<span class="fc" id="L21">		Batch {</span>
+<span class="fc" id="L22">			files= List.copyOf(files);</span>
+<span class="fc" id="L23">			prerequisites= List.copyOf(prerequisites);</span>
+<span class="fc" id="L24">			dependencies= List.copyOf(dependencies);</span>
+<span class="fc" id="L25">		}</span>
+	}
+
+	private record Input(String tool, String schemaVersion, String project, String mode, Integer errorCount,
+			List&lt;String&gt; errors, Integer batchMaxFiles, List&lt;BatchInput&gt; batches,
+			List&lt;String&gt; refactoringStatus, List&lt;Plan&gt; planningDiagnostics) {}
+	// Validate the JSON before copying collections into the immutable UI model.
+	private record BatchInput(String id, String receipt, List&lt;String&gt; files, List&lt;String&gt; prerequisites,
+			List&lt;String&gt; dependencies, Boolean oversized) {
+		Batch checked(int limit) throws IOException {
+<span class="pc bpc" id="L35" title="2 of 8 branches missed.">			if (id == null || !id.matches(&quot;[0-9a-f]{64}&quot;) || receipt == null || !receipt.matches(&quot;[0-9a-f]{64}&quot;) //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="pc bpc" id="L36" title="3 of 8 branches missed.">					|| required(files).isEmpty() || oversized == null || oversized != (files.size() &gt; limit)) {</span>
+<span class="fc" id="L37">				throw new IOException(&quot;Inconsistent batch identity or size.&quot;); //$NON-NLS-1$</span>
+			}
+<span class="fc" id="L39">			return new Batch(id, receipt, files, required(prerequisites), required(dependencies), oversized);</span>
+		}
+	}
+
+	private static &lt;T&gt; List&lt;T&gt; required(List&lt;T&gt; entries) throws IOException {
+<span class="fc bfc" id="L44" title="All 4 branches covered.">		if (entries == null || entries.stream().anyMatch(Objects::isNull)) {</span>
+<span class="fc" id="L45">			throw new IOException(&quot;Missing report list or null entry.&quot;); //$NON-NLS-1$</span>
+		}
+<span class="fc" id="L47">		return entries;</span>
+	}
+
+	private record Plan(List&lt;Candidate&gt; candidates, Plan planner, List&lt;Gap&gt; gaps) {
+		void describe(List&lt;String&gt; notes) throws IOException {
+<span class="fc bfc" id="L52" title="All 2 branches covered.">			if (planner != null) {</span>
+<span class="fc" id="L53">				planner.describeCandidates(notes);</span>
+			}
+<span class="fc" id="L55">			describeCandidates(notes);</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">			if (gaps != null) {</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">				for (Gap gap : required(gaps)) {</span>
+<span class="fc" id="L58">					notes.add(gap.type + &quot; [&quot; + gap.reasonCode + &quot;] &quot; + gap.explanation + &quot; &quot; + gap.remediation); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$</span>
+				}
+			}
+<span class="fc" id="L61">		}</span>
+
+		private void describeCandidates(List&lt;String&gt; notes) throws IOException {
+<span class="fc bfc" id="L64" title="All 2 branches covered.">			if (candidates != null) {</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">				for (Candidate candidate : required(candidates)) {</span>
+<span class="fc" id="L66">					notes.add(candidate.describe());</span>
+				}
+			}
+<span class="fc" id="L69">		}</span>
+	}
+	private record Gap(String type, String reasonCode, String explanation, String remediation) {}
+	private record Candidate(String candidateId, String reasonCode, String message) {
+		String describe() throws IOException {
+<span class="fc bfc" id="L74" title="All 2 branches covered.">			if (reasonCode == null) {</span>
+<span class="fc" id="L75">				throw new IOException(&quot;Candidate is missing its reason code.&quot;); //$NON-NLS-1$</span>
+			}
+<span class="pc bpc" id="L77" title="3 of 4 branches missed.">			String advice= switch (reasonCode) {</span>
+				case &quot;PARAMETERIZED_HIERARCHY_OUTSIDE_SCOPE&quot;, &quot;EXTERNAL_RESOURCE_FIXTURE_OUT_OF_SCOPE&quot; -&gt; //$NON-NLS-1$ //$NON-NLS-2$
+<span class="fc" id="L79">					&quot; Include the editable base class, fixture and all consumers in one check.&quot;; //$NON-NLS-1$</span>
+				case &quot;PARAMETERIZED_RUNTIME_VERIFICATION_REQUIRED&quot; -&gt; //$NON-NLS-1$
+<span class="nc" id="L81">					&quot; Run the original provider and compare invocation labels and setup events before porting.&quot;; //$NON-NLS-1$</span>
+				case &quot;PARAMETERIZED_FIELD_INJECTION&quot; -&gt; //$NON-NLS-1$
+<span class="nc" id="L83">					&quot; Check the field indices and argument types or port this provider directly.&quot;; //$NON-NLS-1$</span>
+<span class="nc" id="L84">				default -&gt; &quot;&quot;; //$NON-NLS-1$</span>
+			};
+<span class="fc" id="L86">			return candidateId + &quot; [&quot; + reasonCode + &quot;] &quot; + message + advice; //$NON-NLS-1$ //$NON-NLS-2$</span>
+		}
+	}
+
+	static MigrationReport read(Path file) throws IOException {
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">		if (Files.size(file) &gt; 16L * 1024 * 1024) {</span>
+<span class="nc" id="L92">			throw new IOException(&quot;Report exceeds the 16 MiB viewer limit.&quot;); //$NON-NLS-1$</span>
+		}
+<span class="fc" id="L94">		try (var reader= Files.newBufferedReader(file, StandardCharsets.UTF_8)) {</span>
+<span class="fc" id="L95">			var input= new GsonBuilder().setStrictness(Strictness.STRICT).create().fromJson(reader, Input.class);</span>
+<span class="pc bpc" id="L96" title="3 of 6 branches missed.">			if (input == null || !&quot;sandbox-project-cleanup&quot;.equals(input.tool) || !&quot;1&quot;.equals(input.schemaVersion) //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="pc bpc" id="L97" title="2 of 6 branches missed.">					|| !&quot;check&quot;.equals(input.mode) || input.project == null || input.project.isBlank() //$NON-NLS-1$</span>
+<span class="pc bpc" id="L98" title="3 of 6 branches missed.">					|| !Integer.valueOf(0).equals(input.errorCount) || input.errors == null || !input.errors.isEmpty()</span>
+<span class="pc bpc" id="L99" title="2 of 4 branches missed.">					|| input.batchMaxFiles == null || input.batchMaxFiles &lt; 1) {</span>
+<span class="fc" id="L100">				throw new IOException(&quot;Choose a successful project check with --batch-max-files.&quot;); //$NON-NLS-1$</span>
+			}
+<span class="fc" id="L102">			var ids= new HashSet&lt;String&gt;();</span>
+<span class="fc" id="L103">			var batches= new ArrayList&lt;Batch&gt;();</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">			for (BatchInput entry : required(input.batches)) {</span>
+<span class="fc" id="L105">				Batch batch= entry.checked(input.batchMaxFiles);</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">				if (!ids.add(batch.id)) {</span>
+<span class="nc" id="L107">					throw new IOException(&quot;Duplicate batch ID.&quot;); //$NON-NLS-1$</span>
+				}
+<span class="fc" id="L109">				batches.add(batch);</span>
+			}
+<span class="fc" id="L111">			var notes= new ArrayList&lt;&gt;(required(input.refactoringStatus));</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">			for (Plan plan : required(input.planningDiagnostics)) {</span>
+<span class="fc" id="L113">				plan.describe(notes);</span>
+			}
+<span class="fc" id="L115">			return new MigrationReport(input.project, input.batchMaxFiles, List.copyOf(batches), List.copyOf(notes));</span>
+<span class="fc" id="L116">		} catch (JsonParseException ex) {</span>
+<span class="fc" id="L117">			throw new IOException(&quot;Invalid project cleanup report.&quot;, ex); //$NON-NLS-1$</span>
+		}
+	}
+
+	String applyArguments(Batch batch) {
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">		if (!batches.contains(batch)) {</span>
+<span class="nc" id="L123">			throw new IllegalArgumentException(&quot;Select a batch from this check.&quot;); //$NON-NLS-1$</span>
+		}
+<span class="fc" id="L125">		return &quot;--mode apply --batch-max-files &quot; + batchMaxFiles + &quot; --batch &quot; + batch.id //$NON-NLS-1$ //$NON-NLS-2$</span>
+<span class="fc" id="L126">				+ &quot; --batch-receipt &quot; + batch.receipt; //$NON-NLS-1$</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
