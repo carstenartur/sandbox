@@ -6,7 +6,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -20,6 +24,33 @@ public final class MigrationVerifier {
 	private static final Set<String> FLAGS = Set.of("--baseline", "--migrated", "--mapping", "--output", "--check", "--apply");
 
 	private MigrationVerifier() {
+	}
+
+	// Distinct directories can still share XML through symbolic or hard links.
+	private static void checkReports(Path before, Path after) throws IOException {
+		Set<Object> keys = new HashSet<>();
+		List<Path> unkeyed = new ArrayList<>();
+		for (Path directory : List.of(before, after)) {
+			try (var files = Files.walk(directory)) {
+				for (Path report : files.filter(path -> path.toString().endsWith(".xml"))
+						.filter(Files::isRegularFile).toList()) {
+					Object key = Files.readAttributes(report, BasicFileAttributes.class).fileKey();
+					boolean fresh = key == null ? addUnkeyed(unkeyed, report) : keys.add(key);
+						if (!fresh) {
+						throw new IllegalArgumentException("Reused XML report " + report);
+					}
+				}
+			}
+		}
+	}
+
+	private static boolean addUnkeyed(List<Path> reports, Path report) throws IOException {
+		for (Path previous : reports) {
+			if (Files.isSameFile(previous, report)) {
+				return false;
+			}
+		}
+		return reports.add(report);
 	}
 
 	private static void checkDestination(Path destination, Map<String, Path> options) throws IOException {
@@ -57,6 +88,7 @@ public final class MigrationVerifier {
 			if (before.startsWith(after) || after.startsWith(before)) {
 				throw new IllegalArgumentException("Report directories must be disjoint");
 			}
+			checkReports(before, after);
 			Path output = options.get("--output");
 			if (output.getFileName() == null || !output.getFileName().toString().endsWith(".json")) {
 				throw new IllegalArgumentException("Use a separate .json output file");

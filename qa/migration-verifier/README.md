@@ -29,3 +29,19 @@ java -jar qa/migration-verifier/target/migration-verifier.jar \
 ```
 
 A successful comparison identifies the selected batch in both outputs. A stale receipt, changed profile, unreviewed path or failed cleanup invalidates the run before publishing a comparison. Use fresh output paths. The verifier checks the supplied files for consistency. The caller must collect XML from the matching builds. The reports do not attest the origin of test results. Re-plan after every application.
+
+## Review inherited tests and custom runners
+
+Compare the invocations reported for every concrete subclass. For example, renaming
+`Cash#price[0]` leaves `Money#price[0]` and `Cash#price[1]` unchanged. Inspect the
+actual XML before mapping parameter names. If a runner collapses multiple cases
+into a single display name, counts alone cannot identify which inputs ran.
+
+Port a custom JUnit 4 runner directly when it controls discovery, constructs test
+instances or changes lifecycle order. Check its behavior with a focused Jupiter
+extension or test template and a deliberately failing case. Keep the affected
+class on Vintage until the replacement reproduces those observations.
+
+The verifier rejects XML files reused through hard links or symbolic links, even
+under different filenames. Separate copies of one run cannot be distinguished
+from two identical runs. Retain the build commands and logs with the PR summary.
