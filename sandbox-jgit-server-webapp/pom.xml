@@ -25,7 +25,7 @@
 		<jgit-storage-hibernate.version>0.13.0</jgit-storage-hibernate.version>
 		<jackson-core.version>2.23.1</jackson-core.version>
 		<!-- Flyway database plugins must follow the core runtime release. -->
-		<flyway.version>13.13.0</flyway.version>
+		<flyway.version>13.15.0</flyway.version>
 	</properties>
 
     <!-- Server-owned runtime overrides keep public module consumers on one qualified stack. -->
