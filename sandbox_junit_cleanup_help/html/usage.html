@@ -153,6 +153,23 @@ public class MyTest {
       <li>Expand the scope only after the result is understood.</li>
    </ol>
 
+   <h2 id="review-batches">Review a project-wide migration in Eclipse</h2>
+   <ol>
+      <li>Run the project-wide cleanup in check mode with <code>--batch-max-files 3</code>
+         and save its JSON report. Use the same project, workspace and profile for the later apply step.</li>
+      <li>Choose <strong>Window &#8594; Show View &#8594; Other&#8230; &#8594; Java &#8594; JUnit Migration Batches</strong>.
+         Choose <strong>Open CHECK report...</strong> and select the successful report.</li>
+      <li>Expand a batch to review its files, dependencies and prerequisites. An <strong>Oversized</strong>
+         batch keeps related changes together even when it exceeds the requested file count.
+         Check <strong>Diagnostics</strong> for deferred work.</li>
+      <li>Choose <strong>Copy arguments</strong> to copy the apply options, batch ID and receipt.
+         Replace the check options in your original command. The view does not change any files.
+         Run a fresh check after applying a batch.</li>
+   </ol>
+   <p>Two JUnit 4 setup methods may run in a different order under Jupiter. When the coordinated
+      migration retains a class with multiple hooks in the same phase, keep Vintage available.
+      Combine dependent steps in the intended order and test the failure path before trying again.</p>
+
    <h2>Atomic coordinated preview</h2>
    <p>With the pinned optional patched JDT UI host, a coordinated fixture migration and all of its proven
       <code>@Rule</code> or <code>@ClassRule</code> consumers appear as one candidate-level checkbox leaf.

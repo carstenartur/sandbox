@@ -302,7 +302,9 @@ Coordinated support includes ordinary closed JUnit 3 hierarchies, proven `Extern
 
 For a concrete review, compare [two additional JDT UI packages](https://github.com/carstenartur/sandbox/tree/8aeb8f065a625d49f89de301c8abc5e8691294b8/qa/jdt-ui-small-batches). Their 106 test methods were checked on the classpath. The [pinned Workbench scenarios](qa/upstream-jdt/README.md#headless-and-interactive-evidence-are-distinct) exercise two different previews.
 
-If a class has two setup methods that depend on each other, combine the steps explicitly before converting it. Version 1.3.12 changed their order in one regression case. Keep Vintage for remaining JUnit 4 rules and runners. The [lifecycle safeguard](https://github.com/carstenartur/sandbox/commit/95df9e4f28ea99a3c97e6193862e5cddcba4e2d0) and [standalone inventory check](https://github.com/carstenartur/sandbox/tree/c5ce2bae68e9215c8e26491ad476842e55ecd7fc/qa/migration-verifier) are development work beyond 1.3.12.
+In Sandbox 1.3.12, migrating two dependent setup methods could change their execution order. Starting with 1.3.13, the coordinated cleanup keeps the affected JUnit 4 class on Vintage when it finds multiple methods in the same lifecycle phase. Combine dependent steps in the required order, test them and run the check again.
+
+In Eclipse, open **Window → Show View → Other… → Java → JUnit Migration Batches**. Load a [project-wide CHECK report](sandbox_cleanup_application/README.md#reviewing-a-junit-migration-in-batches) to inspect files, dependencies and deferred changes. **Copy arguments** prepares the selected batch for the original CLI invocation. The view is read-only. Compare fresh test reports from both builds with the [standalone migration verifier](qa/migration-verifier/README.md).
 
 📖 **Full Documentation**: [Plugin README](sandbox_junit_cleanup/README.md) | [Architecture](sandbox_junit_cleanup/ARCHITECTURE.md) | [TODO](sandbox_junit_cleanup/TODO.md) | [Testing Guide](sandbox_junit_cleanup_test/TESTING.md)
 
