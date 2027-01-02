@@ -21,7 +21,7 @@
     "successful": false,
     "stage": "AFTER_REWRITE",
     "message": "Transformed source is invalid: Java compile error at line 17: The constructor JavaOutlineInformationControl.OrStringMatcher(String, String, boolean) is undefined",
-    "verifiedAt": "2027-01-01T02:15:46.151151146Z",
+    "verifiedAt": "2027-01-02T02:14:11.559874749Z",
     "verifierVersion": "9",
     "matches": 1,
     "replacements": 1
