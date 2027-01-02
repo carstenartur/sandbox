@@ -23,6 +23,10 @@ updates:
     # Dependabot's partial checkout omits the OSGi manifests its Wrapper goal loads.
     # See the Maven Wrapper maintenance section in copilot-ref-build.md.
     ignore:
+      # MixedSupportImportTest deliberately resolves the older Jupiter 5.14.1 API.
+      # The support module gets its current API from the JUnit BOM.
+      - dependency-name: "org.junit.jupiter:junit-jupiter-api"
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
       # Frozen byte-for-byte regression inputs in sandbox_math_cleanup_test.
       # SWT 3.136 has separate release coverage under qa/math-optimization.
       - dependency-name: "org.eclipse.platform:org.eclipse.swt.gtk.linux.x86_64"
